@@ -21,7 +21,7 @@ async function open(browser, touch, fallback) {
     }
     if (request.resourceType()==='image') {
       // Only exercise the spoiler filter. A passing test does not verify the CDN.
-      if (request.url().includes('img1.ak.crunchyroll.com')) return route.abort()
+      if (['cmsapi-frontend.naruto-official.com','img1.ak.crunchyroll.com'].includes(new URL(request.url()).hostname)) return route.abort()
       return route.fulfill({ contentType:'image/png', body:blankPixel })
     }
     return route.abort()
@@ -118,7 +118,7 @@ async function test(browser) {
   await p.click('[data-act=remove]')
   await p.click('#modal .primary')
   await p.click('.kt-naruto')
-  // The intercepted Crunchyroll request fails. The next image is still blurred.
+  // Both provider requests fail. The fallback is still blurred.
   const firstStill = p.locator('.ep[data-n="1"] .still.loaded img')
   await firstStill.waitFor()
   assert.match(await firstStill.getAttribute('src'), /^https:\/\/artworks\.thetvdb\.com\//)

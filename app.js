@@ -322,7 +322,7 @@ function renderDetail(show) {
   $('.change').onclick = () => customize(show)
   setupMenu(show, banner)
   draw()
-  findStills(show).then(() => {
+  if (kind === 'custom') findStills(show).then(() => {
     if (!rows.isConnected) return
     for (const card of $$('.ep', rows)) {
       loadStill($('.still',card), episodes[Number(card.dataset.n)-1].stills)
@@ -349,24 +349,21 @@ function loadStill(el, sources = []) {
   img.src = sources[i++]
 }
 
-// Keep the catalog usable while checking for newer provider thumbnails.
-const mediaIds = {onepiece:21, naruto:1735}
+// Only user-added series need an online lookup. Built-ins already link to providers.
 function findStills(show) {
-  return show.stillRequest ??= fetchProviderStills(show.kind, show.name, show.episodes)
+  return show.stillRequest ??= fetchProviderStills(show.name, show.episodes)
 }
 
-async function fetchProviderStills(kind, name, episodes) {
+async function fetchProviderStills(name, episodes) {
   try {
-    const id = mediaIds[kind]
-    const query = 'query($id:Int,$name:String){ Media(id:$id,search:$name,type:ANIME){ id title{english romaji native} streamingEpisodes{title thumbnail site} } }'
+    const query = 'query($name:String!){ Media(search:$name,type:ANIME){ title{english romaji native} streamingEpisodes{title thumbnail site} } }'
     const res = await fetch('https://graphql.anilist.co', {
       method:'POST', referrerPolicy:'no-referrer', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({query,variables:id ? {id} : {name}})
+      body:JSON.stringify({query,variables:{name}})
     })
     if (!res.ok) return
     const media = (await res.json()).data?.Media
-    if (!media) return
-    if (id ? media.id !== id : !Object.values(media.title).some(s => s?.toLowerCase()===name.toLowerCase())) return
+    if (!media || !Object.values(media.title).some(s => s?.toLowerCase()===name.toLowerCase())) return
     addProviderStills(episodes, media.streamingEpisodes)
   } catch { /* Offline or unavailable. Keep the saved stills. */ }
 }

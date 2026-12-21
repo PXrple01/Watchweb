@@ -38,7 +38,7 @@ Eigene Serien bekommen nummerierte Folgen und drei neutrale Motive je Kategorie.
 
 - Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die Panoramen für die Banner wurden mit Bildgenerierung erstellt. Die Bewegungen der sechs 3D-Objekte sind frei entworfen.
 - Die Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
-- [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist ein manueller Stand bis Folge 1180. Acht Titel sind englisch. Naruto Shippuden umfasst 500 Episoden.
+- [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist ein manueller Stand bis Folge 1180. Naruto Shippuden umfasst 500 Episoden.
 - [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt).
 
 ## Prüfung
@@ -52,4 +52,4 @@ node checks/watchlist.cjs
 node checks/watchlist.cjs Kassetto.html
 ```
 
-Beide Ausgaben wurden lokal über HTTP getestet. Die Tests prüfen unter anderem die Linkziele, den Spoilerschutz, den Sehstand, die Gestaltung, die Touchbedienung und die Ersatzansicht ohne WebGL. Externe Aufrufe werden abgefangen und die Bildantworten simuliert. Die Cloud blockierte die Live-Prüfung von AniWorld und der Bildserver sowie den direkten Aufruf per file-URL. Die Tests liefen mit emuliertem Touch und SwiftShader.
+Beide Ausgaben wurden lokal über HTTP getestet. Die Tests prüfen unter anderem die Linkziele, den Spoilerschutz, den Sehstand, die Gestaltung, die Touchbedienung und die Ersatzansicht ohne WebGL. Externe Aufrufe werden abgefangen und die Bildantworten simuliert. Die Tests liefen mit emuliertem Touch und SwiftShader. Für den separaten Live-Test wurden alle 43 Staffellisten bei AniWorld mit den erzeugten Links verglichen und stichprobenartig Bilddateien abgerufen. Der externe Dienst AniList für selbst hinzugefügte Serien antwortete im Cloud-Test mit HTTP 403. Die beiden mitgelieferten Serien laden ihre Bilder direkt von den Bildservern.

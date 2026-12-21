@@ -62,7 +62,13 @@ for (const [id, source] of Object.entries(sources)) {
     if (id==='onepiece') {
       assert.equal(episodes[199].url,'https://aniworld.to/anime/one-piece/staffel-7/episode-5')
       assert.equal(episodes[199].title,'Die Rettungsaktion')
-      assert.match(episodes[590].stills[0],/4552175.jpg$/)
+      assert.ok(episodes[590].stills.some(url => url.endsWith('/4552175.jpg')))
+      assert.match(episodes[199].stills[0],/^https:\/\/media\.animationdigitalnetwork\.com\//)
+      assert.equal(episodes.filter(e => new URL(e.stills[0]).hostname === 'ichef.bbci.co.uk').length,279)
+      assert.deepEqual(episodes.filter(e => new URL(e.stills[0]).hostname === 'static.tvmaze.com').map(e=>e.n),[492,542,590])
+      assert.equal(episodes.filter(e => new URL(e.stills[0]).hostname === 'media.animationdigitalnetwork.com').length,898)
+    } else {
+      assert.ok(episodes.every(e=>new URL(e.stills[0]).hostname === 'cmsapi-frontend.naruto-official.com'))
     }
   })
 }
