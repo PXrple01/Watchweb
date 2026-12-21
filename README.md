@@ -6,7 +6,9 @@ Deutschsprachige Anime-Watchlist mit One Piece und Naruto Shippuden. Auf der Sta
 
 [Watchlist öffnen](https://pxrple01.github.io/Watchweb/) · [One Piece](https://pxrple01.github.io/Watchweb/#serie/onepiece) · [Naruto Shippuden](https://pxrple01.github.io/Watchweb/#serie/naruto)
 
-GitHub Pages liefert die statische Seite direkt aus dem Stammverzeichnis von `main` aus. Die leere Datei `.nojekyll` deaktiviert die Jekyll-Verarbeitung. Die Onlineversion verwendet einen eigenen lokalen Speicher im Browser. Der Sehstand aus einer heruntergeladenen HTML-Datei wird nicht automatisch übertragen.
+GitHub Pages liefert die statische Seite direkt aus dem Stammverzeichnis von `gh-pages` aus. Die Datei `.nojekyll` deaktiviert die Jekyll-Verarbeitung. Nach den Tests veröffentlicht `git push origin main:gh-pages` den lokal eingecheckten Stand von `main`.
+
+Die Onlineversion verwendet einen eigenen lokalen Speicher im Browser. Der Sehstand aus einer heruntergeladenen HTML-Datei wird nicht automatisch übertragen.
 
 ## Lokaler Start
 
