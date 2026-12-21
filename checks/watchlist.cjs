@@ -55,6 +55,17 @@ async function design(page, choices) {
   assert.ok(await page.isVisible('.prop canvas'))
 }
 
+async function swipe(page, selector) {
+  const box = await page.locator(selector).boundingBox()
+  const x = Math.round(box.x + box.width/2)
+  const y = Math.round(box.y + box.height/2)
+  const session = await page.context().newCDPSession(page)
+  for (const [type,dx] of [['touchStart',0],['touchMove',-20],['touchMove',-45],['touchMove',-77],['touchEnd',null]]) {
+    await session.send('Input.dispatchTouchEvent',{type,touchPoints:dx===null?[]:[{x:x+dx,y}]})
+  }
+  await session.detach()
+}
+
 async function test(browser) {
   const p = await open(browser,false,false)
   await checkWidths(p)
@@ -200,7 +211,8 @@ async function test(browser) {
 
   for (const fallback of [true,false]) {
     const t = await open(browser,true,fallback)
-    await t.tap('.shelf-item:nth-child(2) .flip')
+    if (fallback) await swipe(t,'.kt-naruto')
+    else await t.tap('.shelf-item:nth-child(2) .flip')
     assert.equal(await t.getAttribute('.kt-naruto','data-flipped'),'true')
     await t.tap('.kt-naruto')
     await t.tap('.ep .rate-ep')

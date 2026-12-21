@@ -126,7 +126,7 @@ function shelfItem(show) {
   $('.average',box).onclick = () => showStats(show)
   const flip = $('.flip',box)
   const jacket = $('.kt-case',tape)
-  let start, turn = 0, dragged = false
+  let start, turn = 0, dragged = false, tapped = false
   function rotate(degrees) {
     turn = degrees
     const back = Math.abs(turn % 360) === 180
@@ -137,13 +137,13 @@ function shelfItem(show) {
   flip.onclick = () => rotate(turn + 180)
   tape.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return
-    dragged = false
-    start = e.clientX
+    dragged = tapped = false
+    start = {x:e.clientX, y:e.clientY, time:e.timeStamp}
     tape.setPointerCapture(e.pointerId)
   }
   tape.onpointermove = e => {
     if (start == null || !e.isPrimary) return
-    const dx = e.clientX-start
+    const dx = e.clientX-start.x
     if (Math.abs(dx)<9 && !dragged) return
     dragged = true
     tape.classList.add('rotating')
@@ -151,11 +151,21 @@ function shelfItem(show) {
   }
   tape.onpointerup = tape.onpointercancel = e => {
     if (start == null || !e.isPrimary) return
-    const dx = e.clientX-start
+    const dx = e.clientX-start.x
+    tapped = !dragged && e.type==='pointerup' && e.pointerType==='touch' &&
+      Math.hypot(dx,e.clientY-start.y)<9 && e.timeStamp-start.time<500
     start = null
     tape.classList.remove('rotating')
     if (dragged) rotate(turn + (e.type==='pointerup' && Math.abs(dx)>Math.min(tape.clientWidth*.19,45) ? Math.sign(dx)*180 : 0))
   }
+  // Some browsers drop the first click after a fast swipe. Handle the tap
+  // directly and suppress the synthetic click before changing screens.
+  tape.addEventListener('touchend',e=>{
+    if (!tapped || e.touches.length || !e.cancelable) return
+    tapped = false
+    e.preventDefault()
+    openSeries(show)
+  },{passive:false})
   tape.onclick = e => {
     if (!dragged || !e.detail) openSeries(show)
   }
