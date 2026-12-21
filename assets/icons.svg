@@ -124,4 +124,13 @@
   <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
   <circle cx="12" cy="12" r="3" />
   </symbol>
+  <symbol id="icon-star" viewBox="0 0 24 24">
+    <path d="m12 2 3.04 6.4 7.01 1-5.06 5 1.17 7.1L12 18.1l-6.16 3.4 1.17-7.1-5.06-5 7.01-1Z"/>
+  </symbol>
+  <symbol id="icon-chart" viewBox="0 0 24 24">
+    <path d="M4 20v-6m8 6V4m8 16V9" stroke-width="3.5"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+  </symbol>
 </svg>

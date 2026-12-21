@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, dirname, posix } from 'node:path'
 
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'assets', 'props', 'vhs', 'data']) {
+for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'assets', 'props', 'vhs', 'data']) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 
@@ -28,7 +28,8 @@ function inlineImports(path) {
 const files = [
   'assets/onepiece.webp', 'assets/onepiece-logo.webp', 'assets/naruto.webp', 'assets/naruto-logo.png',
   'vhs/onepiece-kana.svg', 'vhs/naruto-kana.svg', 'props/onepiece.png', 'props/naruto.png',
-  'data/onepiece.json', 'data/naruto.json', 'data/aniworld.json',
+  'data/aniworld.json', 'data/guides.json',
+  ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
   'props/compass.png', 'props/hat.png', 'props/ramen.png', 'props/headband.png',
   ...['train','city','mountain','sea','sword','night','leaf'].map(name=>'assets/'+name+'.webp')
 ]

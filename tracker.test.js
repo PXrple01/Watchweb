@@ -50,13 +50,13 @@ for (const [id, source] of Object.entries(sources)) {
     assert.equal(new Set(episodes.map(e=>e.url)).size, episodes.length)
     assert.equal(new Set(episodes.map(e=>e.stills[0])).size, episodes.length)
     for (const ep of episodes) {
-      assert.match(ep.url,/^https:\/\/aniworld\.to\/anime\/[a-z-]+\/staffel-\d+\/episode-\d+$/)
+      assert.match(ep.url,/^https:\/\/aniworld\.to\/anime\/[a-z0-9-]+\/staffel-\d+\/episode-\d+$/)
       assert.ok(ep.stills.length >= 1)
       for (const src of ep.stills) assert.match(src,/^https:\/\//)
     }
     const links = id === 'onepiece'
       ? [[61,1,61],[62,2,1],[200,7,5],[1089,22,1],[1156,23,1],[1180,23,25]]
-      : [[1,1,1],[32,1,32],[33,2,1],[180,9,5],[500,20,87]]
+      : id === 'naruto' ? [[1,1,1],[32,1,32],[33,2,1],[180,9,5],[500,20,87]] : []
     for (const [n,s,e] of links) assert.equal(episodes[n-1].url,
       'https://aniworld.to/anime/'+source.slug+'/staffel-'+s+'/episode-'+e)
     if (id==='onepiece') {
@@ -67,7 +67,7 @@ for (const [id, source] of Object.entries(sources)) {
       assert.equal(episodes.filter(e => new URL(e.stills[0]).hostname === 'ichef.bbci.co.uk').length,279)
       assert.deepEqual(episodes.filter(e => new URL(e.stills[0]).hostname === 'static.tvmaze.com').map(e=>e.n),[492,542,590])
       assert.equal(episodes.filter(e => new URL(e.stills[0]).hostname === 'media.animationdigitalnetwork.com').length,898)
-    } else {
+    } else if (id === 'naruto') {
       assert.ok(episodes.every(e=>new URL(e.stills[0]).hostname === 'cmsapi-frontend.naruto-official.com'))
     }
   })

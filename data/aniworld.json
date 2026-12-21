@@ -1,9 +1,11 @@
 {
   "onepiece": {
+    "name": "One Piece", "kind": "onepiece",
     "slug": "one-piece",
     "seasons": [61, 16, 14, 39, 13, 52, 33, 35, 73, 45, 26, 14, 101, 58, 62, 50, 56, 55, 74, 14, 197, 67, 25]
   },
   "naruto": {
+    "name": "Naruto Shippuden", "kind": "naruto",
     "slug": "naruto-shippuden",
     "seasons": [32, 21, 18, 17, 24, 31, 8, 24, 21, 25, 21, 33, 20, 25, 28, 13, 11, 21, 20, 87]
   }
