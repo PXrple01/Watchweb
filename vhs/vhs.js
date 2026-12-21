@@ -1,0 +1,130 @@
+(() => {
+  window.coverChoices = {
+    onepiece: ['Strohhut', 'Piratenflagge', 'Flying Lamb'],
+    naruto: ['Kunai', 'Ramen', 'Stirnband'],
+    custom: ['Mixtape', 'Fuji', 'Neonstadt']
+  };
+
+  const covers = {
+    onepiece: { name: 'One Piece', year: 1999, volume: '01', kana: 'ワンピース' },
+    naruto: { name: 'Naruto', subtitle: 'Shippuden', year: 2007, volume: '02', kana: 'ナルト 疾風伝' },
+    custom: { volume: 'EX' }
+  };
+
+  // Fit long handwritten labels without depending on the tape's eventual size.
+  // Split near word boundaries, then stretch each line to its print width.
+  function printTitle(node, title) {
+    const chars = Array.from(title.toUpperCase());
+    const weight = ch => /[WM@]/.test(ch) ? 1.5 : /[ I.,!]/.test(ch) ? .55 : ch.codePointAt(0) > 1023 ? 2 : 1;
+    const measure = a => a.reduce((sum, ch) => sum + weight(ch), 0);
+    const lines = [];
+    let left = Math.min(4, Math.ceil(measure(chars) / 13));
+    while (left > 1) {
+      const target = measure(chars) / left;
+      let split = 1;
+      let best = Infinity;
+      for (let i = 1; i < chars.length; i++) {
+        const penalty = Math.abs(measure(chars.slice(0, i)) - target) + (chars[i] === ' ' ? 0 : target / 3);
+        if (penalty < best) { best = penalty; split = i; }
+      }
+      lines.push(chars.splice(0, split).join('').trim());
+      if (chars[0] === ' ') chars.shift();
+      left--;
+    }
+    lines.push(chars.join('').trim());
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 450 175');
+    const pitch = 164 / lines.length;
+    const size = Math.min(141, pitch * 1.1);
+    lines.forEach((line, i) => {
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', 225);
+      text.setAttribute('y', 87.5 + (i + .5 - lines.length / 2) * pitch + size * .35);
+      text.setAttribute('font-size', size);
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('textLength', Math.min(441, measure(Array.from(line)) * size * .48));
+      text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      text.textContent = line;
+      svg.append(text);
+    });
+    node.append(svg);
+  }
+
+  window.createTape = function createTape(id, seen, total, variant = 0, customName = '') {
+    const { name, subtitle, volume, year, kana } = covers[id];
+    const custom = id === 'custom';
+    const title = custom ? (String(customName).trim().replace(/\s+/g, ' ') || 'Meine Serie')
+      : subtitle ? `${name} ${subtitle}` : name;
+    const kanaPath = `vhs/${id}-kana.svg`;
+    const strip = custom ? '' :
+      `<img class="kt-kana" lang="ja" src="${window.kassettoAssets?.[kanaPath] ?? kanaPath}" alt="${kana}">`;
+    const tape = document.createElement('button');
+    tape.type = 'button';
+    tape.className = 'kt-tape kt-' + id;
+    tape.dataset.print = String(variant);
+    const label = `<span class="kt-label"><span><b>///</b> KASSETTO VIDEO</span>VOL. ${volume}</span>`;
+    const edge = `<b>VHS</b><strong></strong> KV ${volume}`;
+    const reel = '<span class="kt-reel"><i></i></span>';
+    tape.innerHTML = `
+      <span class="kt-model" aria-hidden="true">
+        <span class="kt-case">
+          <span class="kt-cassette">
+            <span class="kt-cap"></span>
+            <span class="kt-rim"></span>
+            <span class="kt-rim kt-right"></span>
+          </span>
+          <span class="kt-front">
+            ${label}
+            <strong class="kt-title"></strong>
+            ${strip}
+            <span class="kt-footer"><b>VHS</b><span>HI-FI<br>STEREO</span><em>${custom ? 'STUDIO' : 'JAPAN'}</em><i>${year || 'HQ'}</i></span>
+          </span>
+          <span class="kt-back">
+            ${label}
+            <strong></strong>
+            <span class="kt-windows">${reel}${reel}</span>
+            GESEHENE FOLGEN
+            <b></b>
+            <span class="kt-progress"></span>
+            <span class="kt-meta">${custom ? 'STUDIO' : 'JP · ' + year} · HI-FI</span>
+          </span>
+          <span class="kt-spine">${edge}</span>
+          <span class="kt-spine kt-side">${edge}</span>
+          <span class="kt-base"></span>
+        </span>
+      </span>`;
+    const front = tape.querySelector('.kt-title');
+    const back = tape.querySelector('.kt-back > strong');
+    if (custom) {
+      printTitle(front, title);
+      back.append(front.firstChild.cloneNode(true));
+    } else {
+      front.textContent = name;
+      if (subtitle) {
+        const sub = document.createElement('small');
+        sub.textContent = subtitle;
+        front.append(sub);
+      }
+      back.textContent = title;
+    }
+    tape.querySelectorAll('.kt-spine strong').forEach(edge => { edge.textContent = title; });
+    tape.setAttribute('aria-label', title);
+    tape.turn = flipped => { tape.dataset.flipped = String(Boolean(flipped)); };
+    tape.update = (watched, count) => {
+      const ratio = count ? watched / count : 0;
+      const stats = `${watched} / ${count}`;
+      tape.querySelector('.kt-back > b').textContent = stats;
+      tape.setAttribute('aria-description', `${watched} von ${count} Folgen gesehen`);
+      tape.style.setProperty('--kt-watched', ratio * 100 + '%');
+      // The cross-sectional area of each coil tracks playback.
+      tape.querySelectorAll('.kt-reel').forEach((reel, index) => {
+        const amount = index === 0 ? 1 - ratio : ratio;
+        reel.style.setProperty('--kt-radius', Math.sqrt(.16 + .84 * amount));
+      });
+    };
+    tape.turn(false);
+    tape.update(seen, total);
+    return tape;
+  };
+})();

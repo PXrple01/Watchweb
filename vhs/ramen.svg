@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Eine Schale Ramen bei Ichiraku</title>
+  <defs>
+    <linearGradient id="warm" x2="0" y2="1">
+      <stop stop-color="#54101e"/><stop offset=".25" stop-color="#601424"/>
+      <stop offset=".43" stop-color="#d62c18"/><stop offset=".56" stop-color="#ff9110"/>
+      <stop offset=".83" stop-color="#a32121"/><stop offset=".91" stop-color="#54101e"/>
+    </linearGradient>
+    <pattern id="screen" width="9" height="9" patternTransform="rotate(32)" patternUnits="userSpaceOnUse">
+      <circle cx="4.5" cy="4.5" r="2.7" fill="#6c0c14"/>
+    </pattern>
+    <pattern id="key" width="40" height="27" patternUnits="userSpaceOnUse">
+      <path d="M0 24H30V4H7V14H20M40 24H37V1" stroke="#fff1ce" stroke-width="4" fill="none"/>
+    </pattern>
+    <path id="spark" fill="#fff9cd" d="M0-36 4-4 26 0 4 4 0 36-4 4-26 0-4-4Z"/>
+    <g id="egg" stroke="#53101a" stroke-width="6">
+      <ellipse rx="51" ry="38" fill="#fff7df"/>
+      <ellipse cx="9" rx="26" ry="24" fill="#fd9613"/>
+      <path fill="#ffe895" d="M-9-5Q-4-27 21-15L1-10Z" stroke="none"/>
+    </g>
+    <g id="narutomaki" stroke-linejoin="round">
+      <path fill="#fff0d4" d="M0-45 10-40 20-40 26-31 34-30 38-20 45-12 42-2 46 8 39 15 37 26 27 31 22 40 11 40 0 46-9 40-20 40-25 31-37 26-38 14-45 9-41-3-45-14-36-21-35-31-23-33-19-40-8-39Z" stroke="#521220" stroke-width="6"/>
+      <path d="M20 24Q51-11 13-27C-12-38-33-14-24 6Q-10 34 9 15Q17 4 8-7Q-8-15-9 2" fill="none" stroke="#eb4760" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <g id="chive">
+      <path d="M-10-6H10V7H-10Z" fill="#58a33f" stroke="#173528" stroke-width="3"/>
+      <path d="M-7 0H7" stroke="#afdd4d" stroke-width="4"/>
+    </g>
+  </defs>
+  <path fill="url(#warm)" d="M0 0H480V840H0Z"/>
+  <path fill="#fc9512" d="M0 250 155 422 115 246 230 420 309 252 317 432 480 221V678H0Z"/>
+  <path fill="url(#screen)" opacity=".8" d="M0 195 480 243V548L0 562ZM0 576H480V740L0 707Z"/>
+  <circle cx="228" cy="479" r="190" fill="#ffb628" stroke="#781221" stroke-width="6"/>
+  <circle cx="228" cy="479" r="202" fill="none" stroke="#ffc941" stroke-dasharray="30 4 5 5" stroke-width="4"/>
+  <g fill="#ffda50">
+    <path d="M224 504 0 263V331ZM224 504 28 482 0 428ZM224 504 150 293 204 287ZM224 504 345 298 290 304ZM224 504 408 380 465 425ZM224 504 480 492V535Z"/>
+  </g>
+  <!-- Steam -->
+  <path fill="#fff8d5" d="M93 440Q49 420 90 366Q119 335 67 310Q142 306 113 372Q84 414 130 423ZM275 421Q232 393 279 373Q341 342 315 305Q372 343 294 389Q261 404 310 429Z"/>
+  <!-- Chopsticks and noodles -->
+  <g stroke="#3b1222" stroke-width="6">
+    <path fill="#d73718" d="M-8 386 396 276 404 298 0 394Z"/>
+    <path fill="#bd231b" d="M4 373 408 319 411 340 9 382Z"/>
+    <path fill="#ffe185" d="M311 301 340 293 346 310 315 317ZM321 331 350 327 353 344 324 348Z"/>
+    <path fill="#ffb526" d="M141 350Q142 330 157 336Q166 321 182 328Q193 313 207 321Q219 307 231 316Q251 310 248 342Q217 401 264 465H136Q163 410 141 350Z"/>
+    <path stroke="#b54617" stroke-width="5" fill="none" d="M158 337Q184 386 161 435M180 333Q170 418 184 450M203 324Q183 371 211 447M225 317Q203 363 236 442"/>
+    <path stroke="#fff1a7" stroke-width="8" fill="none" d="M172 333Q191 355 171 411M235 325Q215 360 236 407"/>
+  </g>
+  <!-- Lacquer bowl and toppings -->
+  <g transform="translate(234 496) rotate(-7)" stroke="#421020" stroke-width="8" stroke-linejoin="round">
+    <ellipse cy="181" rx="102" ry="24" fill="#ffe7bc"/>
+    <path fill="#fff0cd" d="M-203 0C-190 225 190 225 203 0Z"/>
+    <path fill="#d86a32" stroke="none" d="M-57 167Q126 160 167 57L190 51Q166 184-57 167Z"/>
+    <path fill="url(#screen)" stroke="none" d="M8 172Q131 150 149 76L178 75Q125 175 8 172Z"/>
+    <ellipse rx="203" ry="87" fill="#fff4d7"/>
+    <ellipse rx="181" ry="66" fill="#bd4019"/>
+    <path fill="#eb9622" stroke="none" d="M-171 10Q-165-55-41-47Q-54-29-93-8L13-34Q90-63 157-24Q188-6 146 29Q22 90-171 10Z"/>
+    <g fill="#123528" stroke-width="6">
+      <path d="M64-13 67-99 100-121 132-21Z"/>
+      <path d="M92-13 118-99 155-109 157-21Z"/>
+    </g>
+    <path fill="#f3a165" d="M-159-12Q-142-70-65-65Q-19-69-30-14L-87 20Z"/>
+    <path fill="none" stroke="#cb4b25" stroke-width="6" d="M-126-7Q-79-61-32-37M-143-21Q-91-69-40-54"/>
+    <path fill="none" stroke="#ffe273" stroke-width="7" d="M-58 38Q-17 2 24 31T107 29M-29 12Q13 3 39 18T99 12M-143 22Q-91-20-64 4"/>
+    <use href="#egg" transform="translate(104 -9) rotate(-24)"/>
+    <use href="#narutomaki" transform="translate(-79 10) rotate(34) scale(1.05 .89)"/>
+    <use href="#narutomaki" transform="translate(-16 -10) rotate(26) scale(.83 .68)"/>
+    <use href="#chive" transform="translate(15 22) rotate(23)"/>
+    <use href="#chive" transform="translate(57 -13) rotate(-63)"/>
+    <use href="#chive" transform="translate(-33 49) rotate(12)"/>
+    <use href="#chive" transform="translate(34 -27) rotate(-15)"/>
+    <use href="#chive" transform="translate(67 28) rotate(45)"/>
+    <path fill="#c22520" stroke-width="5" d="M-203 0Q-201 76 0 85Q201 76 203 0L191 55Q145 123 0 124Q-148 124-192 55Z"/>
+    <path fill="none" stroke="#ffedb9" stroke-width="6" stroke-dasharray="13 8" d="M-187 31Q-140 104 0 103Q140 104 187 31"/>
+  </g>
+  <path fill="#ffcf63" d="M0 673Q102 703 216 710Q158 716 0 699ZM480 624Q395 666 298 701Q411 688 480 652Z"/>
+  <use href="#spark" transform="translate(64 388)"/>
+  <use href="#spark" transform="translate(390 430) scale(.8)"/>
+  <use href="#spark" transform="translate(359 623)"/>
+  <use href="#spark" transform="translate(105 656) scale(.75)"/>
+</svg>

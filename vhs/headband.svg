@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Konohas Stirnband im Wind</title>
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1">
+      <stop stop-color="#141946"/><stop offset=".25" stop-color="#171651"/>
+      <stop offset=".47" stop-color="#1166d6"/><stop offset=".64" stop-color="#20d9e8"/>
+      <stop offset=".85" stop-color="#242b92"/><stop offset=".93" stop-color="#141946"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" x2=".85" y1=".1" y2=".6">
+      <stop stop-color="#a5d6ef"/><stop offset=".24" stop-color="#e9ffff"/>
+      <stop offset=".25" stop-color="#a2c2df"/><stop offset=".43" stop-color="#7395bd"/>
+      <stop offset=".45" stop-color="#c1eef0"/><stop offset=".68" stop-color="#87b3dc"/>
+      <stop offset=".7" stop-color="#e8ffff"/><stop offset=".83" stop-color="#b5dcf4"/><stop offset="1" stop-color="#6382a8"/>
+    </linearGradient>
+    <pattern id="screen" width="8" height="8" patternTransform="rotate(37)" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2.5" fill="#080d31"/>
+    </pattern>
+    <path id="spark" fill="#fff9de" d="M0-44 4-4 27 0 4 4 0 44-4 4-27 0-4-4Z"/>
+    <g id="petal">
+      <path fill="#ffb3c5" d="M-24 0Q-3-20 23-5L18 0L24 5Q-1 18-24 0Z"/>
+      <path fill="#f65582" d="M-24 0Q-3-21 23-5L18-1Q1-11-24 0Z"/>
+    </g>
+    <g id="rivet">
+      <circle r="9" stroke="#141337" stroke-width="4" fill="#719dc0"/>
+      <circle cx="-2" cy="-3" r="4" fill="#fff6de"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+  <path fill="#1786fd" d="M0 440 151 486 15 233 169 377 151 225 250 335 341 202 301 360 480 216V552L0 668Z"/>
+  <path fill="url(#screen)" opacity=".77" d="M0 276 480 185V311L0 515ZM0 568L480 464V678L0 738Z"/>
+  <circle cx="231" cy="461" r="186" fill="#82f7ed"/>
+  <circle cx="231" cy="461" r="197" fill="none" stroke="#d3fff2" stroke-width="4"/>
+  <path fill="#ddfffb" d="M0 412 120 386 54 369 215 354 0 367ZM480 428 382 424 480 420ZM480 496 310 553 480 530ZM0 634 254 594 0 620Z"/>
+  <path fill="#0c1230" stroke="#090f2e" stroke-width="7" d="M261 565C50 504 180 354 49 302L63 278Q187 306 195 381Q205 299 0 268V226Q166 275 269 377Z"/>
+  <path fill="#1444a5" d="M36 280Q140 279 192 357Q97 287 36 280ZM21 247Q185 270 223 371Q158 282 21 247ZM154 333Q225 363 210 414L168 395Z"/>
+  <path fill="#47bffb" d="M0 247Q89 264 122 292Q63 266 0 260Z"/>
+  <path fill="#0d1438" stroke="#090f2e" stroke-width="7" d="M328 375C458 246 515 502 350 576Q237 637 343 681Q135 658 280 550Q408 460 328 375Z"/>
+  <path fill="#176ced" d="M286 552Q477 426 360 362Q462 349 388 493Q314 572 286 552Z"/>
+  <path fill="#3275e7" d="M0 529 109 432Q209 323 400 305L437 495Q277 490 82 649L0 567Z" stroke="#080f2b" stroke-width="10"/>
+  <path fill="#0e1e55" d="M0 543Q171 373 388 324Q305 355 296 416Q414 435 423 482Q275 486 78 644L0 559Z"/>
+  <path fill="url(#screen)" d="M0 545Q171 373 388 324L423 482Q275 486 78 644L0 559Z"/>
+
+  <!-- Polished plate and rivets -->
+  <g transform="translate(226 466) rotate(-22)">
+    <path d="M-160-54Q-12-94 149-58Q164-54 165-35L165 50Q164 77 142 76Q-4 51-154 81Q-173 80-173 66V-29Q-173-48-160-54Z" stroke="#0a112e" stroke-width="10" fill="#4d729e"/>
+    <path d="M-160-60Q0-108 148-66Q164-63 165-47L165 45Q164 64 148 63Q0 37-154 68Q-173 67-173 52V-36Q-173-54-160-60Z" stroke="#0a112e" stroke-width="7" fill="url(#metal)"/>
+    <path fill="#fafff5" d="M-156-56Q-42-90 118-68Q-37-80-156-47ZM-119 52 6 36-44 46Z"/>
+    <path stroke="#3f6091" fill="none" stroke-width="3.5" d="M-114-36L-71-57M-105-24L-62-44M39 32L95 20M69 35L114 27"/>
+    <path fill="none" stroke="#f7fcff" stroke-width="5" d="M-126 22L-66-31M54-48L74-58M90 13L123-12"/>
+    <path fill="none" stroke="#101c37" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" d="M-33-16-75 22H4C52 22 47-51 8-51C-38-51-53 16-3 21M-17 1Q-32-22 0-29Q24-32 19-9Q14 2 1-3M23-47L64-61"/>
+    <use href="#rivet" x="-148" y="-35"/><use href="#rivet" x="-148" y="1"/><use href="#rivet" x="-148" y="40"/>
+    <use href="#rivet" x="143" y="-42"/><use href="#rivet" x="143" y="-5"/><use href="#rivet" x="143" y="32"/>
+  </g>
+  <path fill="#111736" stroke="#0a102c" stroke-width="7" d="M0 619Q132 704 287 605Q483 505 520 629L487 698Q339 613 311 644Q123 789-14 701Z"/>
+  <path fill="#206ced" d="M0 627Q92 680 168 659Q111 688 0 653ZM136 681Q240 640 329 605Q437 555 480 606L480 640Q406 583 321 626Q206 678 136 681Z"/>
+  <path fill="#82dfed" d="M0 630Q57 658 106 661Q53 667 0 637ZM291 608Q429 542 480 603Q417 561 291 608Z"/>
+  <path fill="url(#screen)" d="M120 696 480 607V678L0 730Z"/>
+  <use href="#petal" transform="translate(106 365) rotate(43) scale(1.4)"/>
+  <use href="#petal" transform="translate(249 321) rotate(-40)"/>
+  <use href="#petal" transform="translate(324 253) rotate(-24) scale(.7)"/>
+  <use href="#petal" transform="translate(366 550) rotate(-34) scale(1.25)"/>
+  <use href="#petal" transform="translate(197 644) rotate(79) scale(1.65)"/>
+  <use href="#petal" transform="translate(66 601) rotate(-45)"/>
+  <use href="#petal" transform="translate(394 673) rotate(23)"/>
+  <use href="#spark" transform="translate(120 435)"/>
+  <use href="#spark" transform="translate(354 483)"/>
+  <use href="#spark" transform="translate(294 354) scale(.7)"/>
+  <use href="#spark" transform="translate(267 636) scale(.62)"/>
+</svg>

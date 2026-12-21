@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Kunai im Abendrot über dem Dorf hinter den Blättern</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#290f21"/><stop offset=".23" stop-color="#361126"/>
+      <stop offset=".38" stop-color="#c42414"/><stop offset=".67" stop-color="#ff9218"/>
+      <stop offset=".85" stop-color="#861316"/><stop offset=".93" stop-color="#290f21"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffeb87"/><stop offset=".32" stop-color="#ffc03b"/><stop offset="1" stop-color="#fa4810"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#f8fcff"/><stop offset=".32" stop-color="#8199b4"/>
+      <stop offset=".34" stop-color="#f8fcff"/><stop offset=".71" stop-color="#91a2ae"/>
+      <stop offset=".93" stop-color="#3d4768"/><stop offset="1" stop-color="#ffeac1"/>
+    </linearGradient>
+    <pattern id="screen" width="8" height="8" patternTransform="rotate(32)" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2.3" fill="#260d1d"/>
+    </pattern>
+    <pattern id="etch" width="8" height="8" patternTransform="rotate(-32)" patternUnits="userSpaceOnUse">
+      <path d="M1 0V8" stroke="#1b0d27" stroke-width="3"/>
+    </pattern>
+    <path id="spark" d="M0-41 4-5 27 0 4 4 0 40-4 4-28 0-4-4Z" fill="#fffada"/>
+    <g id="leaf" stroke="#451025" stroke-width="4" stroke-linejoin="round">
+      <path d="M-21 7Q-12-19 27-9Q10 19-21 7Z" fill="#ec310f"/>
+      <path d="M-26 13Q-16 2 15-6" fill="none" stroke-width="3"/>
+      <path d="M-9-2 0-7 11-7Z" fill="#ffda38" stroke="none"/>
+    </g>
+    <g id="roof">
+      <path d="M-20 1H20V81H-20Z" fill="#521123"/>
+      <path d="M-33 0Q-7-3 0-25Q9-6 33 0L29 5H-29Z" fill="#2c1021"/>
+      <path d="M-30-2 0-13 33 0" fill="#701627"/>
+      <path d="M-15 12H-10V23H-15ZM-4 12H1V23H-4ZM6 12H11V23H6Z" fill="#ff9512"/>
+    </g>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+  <path fill="#f45312" d="M0 220 171 378 114 242 219 372 255 227 276 379 480 179 351 379 480 323V575H0Z"/>
+  <path fill="url(#screen)" opacity=".8" d="M0 194 240 264 480 124V467H0Z"/>
+  <circle cx="242" cy="461" r="198" fill="url(#sun)" stroke="#751125" stroke-width="7"/>
+  <circle cx="242" cy="461" r="207" fill="none" stroke="#ffe073" stroke-width="3"/>
+  <path fill="#fff8b6" d="M0 351 38 346Q65 312 103 332Q125 283 186 319L256 315 143 342 208 342 0 374ZM480 388 326 404Q304 361 255 396L184 412 480 403ZM0 432 121 420 150 426 242 432 0 444Z"/>
+  <path fill="#e85810" d="M0 532 46 505 76 510 99 461 118 501 160 454 167 479 208 492 257 444 311 481 369 450 388 463 423 449 460 491 480 506V669H0Z"/>
+  <path fill="#b21d14" d="M0 555Q104 470 181 495L240 530 337 494 480 518V659H0Z"/>
+  <use href="#roof" transform="translate(82 536)"/>
+  <use href="#roof" transform="translate(341 514) scale(1.35)"/>
+  <use href="#roof" transform="translate(341 481) scale(1.03)"/>
+  <use href="#roof" transform="translate(416 525) scale(.8)"/>
+  <use href="#roof" transform="translate(453 514)"/>
+  <path fill="#290f21" d="M0 591Q163 543 253 581L480 534V840H0Z"/>
+  <path fill="#cf2814" d="M0 605 480 549 317 609 480 581 201 665 327 608 0 648Z"/>
+  <path fill="url(#screen)" d="M0 501 480 565V655H0Z"/>
+
+  <!-- Fabric at the far side of the loop -->
+  <path fill="#a00b23" stroke="#280a23" stroke-width="8" d="M-12 379Q56 389 84 445C122 519 276 571 359 489C423 425 457 434 499 468Q527 541 476 574L412 545Q438 459 382 510C215 665 97 599 39 493Q8 446-18 465Z"/>
+  <path fill="#f52c17" d="M-7 385Q40 391 84 459Q123 525 214 529Q115 555 58 468Q37 424-5 421ZM367 493Q415 435 467 455Q394 463 367 493Z"/>
+  <path fill="#ff9e32" d="M-5 391Q36 393 75 461Q43 421-4 408Z"/>
+  <path fill="url(#screen)" d="M0 418Q55 447 80 508Q106 546 135 553L124 578Q57 542 49 500L0 448Z"/>
+
+  <!-- Kunai, from pommel ring to sharpened point -->
+  <g transform="translate(232 452) rotate(38)" stroke="#1a1025" stroke-linejoin="round">
+    <g stroke-width="8">
+      <path d="M-13 218V178H13V218Z" fill="#526276"/>
+      <path d="M0 195a44 44 0 1 1 0 88a44 44 0 1 1 0-88M0 217a22 22 0 1 0 0 44a22 22 0 1 0 0-44Z" fill="url(#steel)" fill-rule="evenodd"/>
+      <path d="M-26 37H26V191H-26Z" fill="#37344b"/>
+      <path fill="#eae2d4" d="M-25 46H25V170L-25 186Z"/>
+      <path fill="#5a5872" d="M-43 30H43V59L22 68H-22L-43 59Z"/>
+      <path fill="#313249" d="M0-253 79-19 26 44H-26L-79-19Z"/>
+    </g>
+    <g stroke="none">
+      <path fill="#fff4e6" d="M-34 236Q-31 204 0 202Q-26 216-34 236Z"/>
+      <path fill="#171224" d="M-34 246Q-2 296 36 233Q26 289-15 273Z"/>
+      <path fill="#996c5a" d="M6 69H21V166L6 171Z"/>
+      <path fill="url(#etch)" d="M4 71H21V166L4 172Z"/>
+      <path fill="#ffc555" d="M-39 38-18 46V61L-39 55Z"/>
+      <path fill="#232036" d="M6 50 38 40V55L12 62H0Z"/>
+      <path fill="url(#steel)" d="M0-242 0 40H-24L-74-18Z"/>
+      <path fill="#f4efda" d="M0-241-60-15-74-18Z"/>
+      <path fill="#646a8c" d="M0-241 74-18 46-22Z"/>
+      <path fill="#e8e5e0" d="M22-175 52-89 34-129Z"/>
+      <path fill="url(#etch)" d="M6-211 50-8 19 38H6Z"/>
+      <path fill="#1c1832" d="M-74-18-1 35 73-18 22 40H-22Z"/>
+      <path fill="#ffc772" d="M-60-4-37 16-22 34Z"/>
+      <path fill="#ffedc5" d="M66-8 26 31 18 38Z"/>
+      <path fill="#ffffff" d="M-62-30-8-64-36-40-18-49-43-24Z"/>
+    </g>
+    <path d="M-25 83 26 67M-26 111 26 93M-26 137 26 120M-26 165 26 146" stroke-width="6" fill="none"/>
+    <path d="M0-218V33" stroke-width="5"/>
+  </g>
+
+  <!-- Near end of the ribbon and leaves -->
+  <path d="M-44 541C24 472 173 539 260 590Q445 720 523 489L511 639Q401 763 227 644Q62 528-29 641Z"
+    fill="#f12817" stroke="#210c21" stroke-width="9"/>
+  <path fill="#8f0f28" d="M0 540Q101 501 270 624Q413 731 480 604V659Q374 744 224 637Q111 550 0 609Z"/>
+  <path fill="#ff8e35" d="M0 526Q85 504 229 580Q113 532 0 553ZM293 620Q410 671 475 576Q413 683 293 620Z"/>
+  <path fill="#e12914" d="M0 688Q60 713 180 682Q85 724 0 713ZM249 675Q356 729 480 697V706Q349 744 249 675Z"/>
+  <use href="#leaf" transform="translate(107 307) rotate(43) scale(1.8)"/>
+  <use href="#leaf" transform="translate(430 590) rotate(16) scale(1.55)"/>
+  <use href="#leaf" transform="translate(325 682) rotate(-33) scale(.8)"/>
+  <use href="#leaf" transform="translate(71 469) rotate(79) scale(1.1)"/>
+  <use href="#leaf" transform="translate(184 394) rotate(-30) scale(.85)"/>
+  <use href="#leaf" transform="translate(190 699) rotate(49) scale(1.6)"/>
+  <use href="#leaf" transform="translate(217 264) rotate(88) scale(.85)"/>
+  <use href="#spark" transform="translate(326 299) scale(1.05)"/>
+  <use href="#spark" transform="translate(380 372) scale(.63)"/>
+  <use href="#spark" transform="translate(97 377) scale(.7)"/>
+  <use href="#spark" transform="translate(51 635) scale(.84)"/>
+  <use href="#spark" transform="translate(390 670) scale(.94)"/>
+</svg>

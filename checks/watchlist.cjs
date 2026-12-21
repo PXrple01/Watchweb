@@ -1,0 +1,156 @@
+// Run with Playwright and a Chromium executable against "npm start".
+// The test never navigates to an external site. The navigation target is recorded.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const url = 'http://127.0.0.1:5173/' + (process.argv[2] || '')
+const errors = []
+const targets = []
+const expected = 'https://aniworld.to/anime/one-piece/staffel-7/episode-5'
+const blankPixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+
+async function open(browser, touch, fallback) {
+  const page = await browser.newPage({ reducedMotion:'reduce', hasTouch:touch, isMobile:touch,
+    viewport: touch ? {width:390,height:844} : {width:1440,height:940} })
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(6000)
+  await page.context().route(/^https:/, route => {
+    const request = route.request()
+    if (request.isNavigationRequest()) {
+      targets.push(request.url())
+      return route.fulfill({ contentType:'text/html', body:'' })
+    }
+    if (request.resourceType()==='image') {
+      // Only exercise the spoiler filter. A passing test does not verify the CDN.
+      if (request.url().includes('img1.ak.crunchyroll.com')) return route.abort()
+      return route.fulfill({ contentType:'image/png', body:blankPixel })
+    }
+    return route.abort()
+  })
+  if (fallback) await page.addInitScript(() => {
+    const ctx = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function(type,...rest) {
+      return type === 'webgl2' ? null : ctx.call(this,type,...rest)
+    }
+  })
+  await page.goto(url)
+  await page.waitForSelector('.shelf .kt-onepiece')
+  assert.equal(await page.locator('.scene').count(),0)
+  return page
+}
+
+async function checkWidths(page) {
+  for (const width of [320,375,390,405,406,540,680,681,760,761,820,980,981,1280,1440]) {
+    await page.setViewportSize({width,height:900})
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+  }
+}
+
+async function design(page, choices) {
+  await page.click('.change')
+  assert.equal(await page.locator('.sample button').count(),9)
+  for (const [i,n] of choices.entries()) {
+    await page.locator('.options').nth(i).locator('button').nth(n).click()
+  }
+  await page.click('.save')
+  assert.ok(await page.isVisible('.prop canvas'))
+}
+
+async function test(browser) {
+  const p = await open(browser,false,false)
+  await checkWidths(p)
+  await p.click('.kt-onepiece')
+  await p.waitForSelector('.still.loaded')
+  await checkWidths(p)
+  const search = '.episode-header input'
+  await p.fill(search,'200')
+  const card = '.ep[data-n="200"]'
+  const link = card+' a'
+  const img = card+' img'
+  const toggle = card+' .mark'
+  await p.waitForSelector(img)
+  assert.equal(await p.getAttribute(link,'href'),expected)
+  const [detail] = await Promise.all([p.waitForEvent('popup'),p.click(link)])
+  await detail.close()
+  assert.equal(targets[0],expected)
+  assert.equal(await p.getAttribute(toggle,'aria-pressed'),'false')
+  assert.match(await p.locator(img).evaluate(el=>getComputedStyle(el).filter),/blur/)
+  await p.click(toggle)
+  assert.equal(await p.locator(img).evaluate(el=>getComputedStyle(el).filter),'none')
+  await p.click(toggle)
+  await p.selectOption('.episode-header select','7')
+  assert.equal(await p.getAttribute('.ep','data-n'),'196')
+  await p.click('.after')
+  assert.equal(await p.getAttribute('.ep','data-n'),'220')
+  await p.click('.progress')
+  await p.fill('#modal input','199')
+  await p.click('#modal .primary')
+  for (const selector of [':focus','.prop','.next']) assert.equal(await p.getAttribute(selector,'href'),expected)
+  await p.hover('.prop')
+  assert.equal(await p.getAttribute('.prop','aria-expanded'),'true')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.getAttribute('.prop','aria-expanded'),'false')
+  await p.click('.like')
+  await p.click('button[data-theme="dark"]')
+  for (const choices of [[1,2,1],[2,1,2]]) await design(p,choices)
+  await p.reload()
+  await p.waitForSelector('.scene')
+  assert.equal(await p.getAttribute('html','data-theme'),'dark')
+  assert.equal(await p.getAttribute('.next','href'),expected)
+  assert.match(await p.getAttribute('.prop','aria-label'),/Strohhut/)
+  await p.click('a[href="#favoriten"]')
+  await p.waitForSelector('.shelf .kt-tape')
+  assert.equal(await p.locator('.shelf .kt-tape').count(),1)
+  assert.equal(await p.getAttribute('.kt-tape','data-print'),'2')
+  await p.click('#add')
+  await p.fill('[name="series"]','Attack on Titan')
+  await p.fill('[name="counts"]','25, 12')
+  await p.click('form .primary')
+  await p.click('.save')
+  await p.fill(search,'26')
+  assert.equal(await p.getAttribute('.ep a','href'),'https://aniworld.to/anime/attack-on-titan/staffel-2/episode-1')
+  await p.click('.more')
+  await p.click('[data-act=source]')
+  await p.fill('[name=counts]','20, 17')
+  await p.click('#modal .primary')
+  await p.fill(search,'26')
+  assert.match(await p.getAttribute('.ep a','href'),/staffel-2\/episode-6$/)
+  await p.click('.more')
+  await p.click('[data-act=remove]')
+  await p.click('#modal .primary')
+  await p.click('.kt-naruto')
+  // The intercepted Crunchyroll request fails. The next image is still blurred.
+  const firstStill = p.locator('.ep[data-n="1"] .still.loaded img')
+  await firstStill.waitFor()
+  assert.match(await firstStill.getAttribute('src'), /^https:\/\/artworks\.thetvdb\.com\//)
+  assert.match(await firstStill.evaluate(el=>getComputedStyle(el).filter), /blur/)
+  for (const choices of [[2,2,2],[1,1,1]]) await design(p,choices)
+  await p.fill(search,'500')
+  assert.match(await p.getAttribute('.ep a','href'),/naruto-shippuden\/staffel-20\/episode-87$/)
+  await p.close()
+
+  for (const fallback of [true,false]) {
+    const t = await open(browser,true,fallback)
+    await t.tap('.kt-naruto')
+    await t.tap('.prop')
+    assert.equal(await t.getAttribute('.prop','aria-expanded'),'true')
+    if(fallback) assert.equal(await t.innerText('.flat-number'),'Folge 1')
+    const [external] = await Promise.all([t.waitForEvent('popup'),t.tap('.prop')])
+    await external.close()
+    assert.equal(targets.at(-1),'https://aniworld.to/anime/naruto-shippuden/staffel-1/episode-1')
+    await t.tap('.ep .mark')
+    assert.match(await t.getAttribute('.next','href'),/episode-2$/)
+    await t.tap('.change')
+    await t.tap('.turn')
+    assert.equal(await t.getAttribute('.kt-tape','data-flipped'),'true')
+    await t.tap('.close')
+    await t.close()
+  }
+  assert.deepEqual(errors,[])
+}
+
+;(async()=>{
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
+    args:['--enable-unsafe-swiftshader']})
+  try { await test(browser); console.log('Browser checks passed for',url) }
+  finally { await browser.close() }
+})().catch(error=>{console.error(error);process.exitCode=1})

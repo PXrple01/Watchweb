@@ -1,0 +1,192 @@
+import { geometry } from './geometry.js'
+import { vertex, fragment, makePrint } from './materials.js'
+
+const names = {
+  onepiece: 'Schatztruhe', naruto: 'Schriftrolle',
+  compass: 'Kompass', hat: 'Strohhut', ramen: 'Ramen', headband: 'Stirnband'
+}
+const choices = (...keys) => keys.map(key => ({name:names[key], image:`props/${key}.png`, key}))
+export const propChoices = {
+  onepiece: choices('onepiece','compass','hat'),
+  naruto: choices('naruto','ramen','headband'),
+  custom: choices('compass','ramen','onepiece')
+}
+
+function build(gl,key) {
+  const program=gl.createProgram()
+  const buffer=gl.createBuffer()
+  const texture=gl.createTexture()
+
+  function dispose() {
+    gl.deleteBuffer(buffer)
+    gl.deleteTexture(texture)
+    gl.useProgram(null)
+    gl.deleteProgram(program)
+  }
+
+  function compile(kind,source) {
+    const shader=gl.createShader(kind)
+    gl.shaderSource(shader,source)
+    gl.compileShader(shader)
+    gl.attachShader(program,shader)
+    gl.deleteShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){
+      throw new Error(gl.getShaderInfoLog(shader))
+    }
+  }
+
+  try {
+    compile(gl.VERTEX_SHADER,vertex)
+    compile(gl.FRAGMENT_SHADER,fragment)
+    gl.linkProgram(program)
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+      throw new Error(gl.getProgramInfoLog(program))
+    }
+  } catch(error) {
+    dispose()
+    throw error
+  }
+
+  const mesh=geometry(key)
+  const count=mesh.length/8
+  gl.useProgram(program)
+  gl.uniform1i(gl.getUniformLocation(program,'item'),Object.keys(names).indexOf(key))
+  const phase=gl.getUniformLocation(program,'phase')
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+  gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
+  for(const [index,offset] of [0,3,6,7].entries()){
+    gl.enableVertexAttribArray(index)
+    gl.vertexAttribPointer(index,index<2?3:1,gl.FLOAT,false,32,offset*4)
+  }
+  gl.enable(gl.DEPTH_TEST)
+  gl.bindTexture(gl.TEXTURE_2D,texture)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  return {
+    print(page){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page)
+      gl.generateMipmap(gl.TEXTURE_2D)
+    },
+    render(time,progress){
+      gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      gl.uniform3f(phase,time,smooth(progress/.73),smooth((progress-.2)/.8))
+      gl.drawArrays(gl.TRIANGLES,0,count)
+    },
+    dispose
+  }
+}
+
+function smooth(p) {
+  const x=Math.min(1,Math.max(0,p))
+  return x*x*(3-2*x)
+}
+
+export function createProp(canvas,id,variant=0) {
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
+  if(!gl)return null
+  const options=Object.hasOwn(propChoices,id)?propChoices[id]:propChoices.custom
+  const key=(options[variant] || options[0]).key
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let episode=1, active=false, frame, last, progress=0, time=0, target=0
+  let model
+  let print=makePrint(key)
+
+  function redraw(now) {
+    if(!model || !active || document.hidden)return
+    // Idle motion only needs 30 Hz. Respond at full frame rate during interaction.
+    const dt=Math.max(0,Math.min(.09,(now-last)/1000))
+    if(dt>0 && dt<.032 && !target && progress===0 && !reduced.matches){
+      frame=requestAnimationFrame(redraw)
+      return
+    }
+    last=now
+    if(reduced.matches) progress=target
+    else {
+      progress=target?Math.min(1,progress+dt/.74):Math.max(0,progress-dt/.54)
+      time+=dt*(1-smooth(progress/.32))
+    }
+    model.render(time,progress)
+    if(!reduced.matches && (!target || progress<1)){
+      frame=requestAnimationFrame(redraw)
+    }
+  }
+  function refresh() {
+    cancelAnimationFrame(frame)
+    last=performance.now()
+    redraw(last)
+  }
+  function repaint() {
+    if(!model)return
+    model.print(print(episode))
+    refresh()
+  }
+  function restore(){
+    model=build(gl,key)
+    repaint()
+  }
+  function lost(e){
+    e.preventDefault()
+    model=null
+    cancelAnimationFrame(frame)
+  }
+
+  try {
+    restore()
+  } catch(error) {
+    console.warn('3D',error)
+    model?.dispose()
+    return null
+  }
+  const resize=new ResizeObserver(()=>{
+    const size=Math.min(1024,Math.round(canvas.clientWidth*Math.max(2,devicePixelRatio)))
+    if(size && (canvas.width!==size || canvas.height!==size)){
+      canvas.width=canvas.height=size
+      refresh()
+    }
+  })
+  const observer=new IntersectionObserver(([entry])=>{
+    active=entry.isIntersecting
+    refresh()
+  })
+  resize.observe(canvas)
+  observer.observe(canvas)
+  canvas.addEventListener('webglcontextlost',lost)
+  canvas.addEventListener('webglcontextrestored',restore)
+  document.addEventListener('visibilitychange',refresh)
+  const font='700 91px "Barlow Condensed"'
+  if(!document.fonts.check(font)){
+    document.fonts.load(font).then(()=>{
+      if(!model)return
+      print=makePrint(key)
+      repaint()
+    }).catch(()=>{}) // Continue with the system font if the local font is unavailable.
+  }
+  reduced.addEventListener('change',refresh)
+  return {
+    setOpen(flag,instant=false) {
+      if(!instant && target===Number(flag))return
+      target=Number(flag)
+      if(instant)progress=target
+      refresh()
+    },
+    setEpisode(value){
+      if(value===episode)return
+      episode=value
+      repaint()
+    },
+    destroy(){
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+      observer.disconnect()
+      canvas.removeEventListener('webglcontextlost',lost)
+      canvas.removeEventListener('webglcontextrestored',restore)
+      document.removeEventListener('visibilitychange',refresh)
+      reduced.removeEventListener('change',refresh)
+      model?.dispose()
+      model=null
+      print=null
+    }
+  }
+}

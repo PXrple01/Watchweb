@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Die Flying Lamb auf hoher See</title>
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#032d3d"/><stop offset=".22" stop-color="#033040"/>
+      <stop offset=".49" stop-color="#2ab9bc"/><stop offset=".58" stop-color="#9ef3de"/>
+      <stop offset=".73" stop-color="#02878f"/><stop offset=".89" stop-color="#032d3d"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffeba8"/><stop offset="1" stop-color="#fe8737"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4" cy="4" r="2.6" fill="#032d3d"/>
+    </pattern>
+    <path id="spark" fill="#fffadb" d="M0-36 4-4 27 0 4 4 0 36-4 4-26 0-4-4Z"/>
+    <path id="gull" fill="#0b3946" d="M-30-10Q-6-10 0 2Q7-14 35-12Q14-8 0 11Q-14-6-30-10Z"/>
+  </defs>
+  <path fill="url(#water)" d="M0 0H480V840H0Z"/>
+  <path fill="url(#dots)" opacity=".62" d="M0 214 210 272 480 183V398L0 344Z"/>
+  <circle cx="214" cy="451" r="181" fill="url(#sun)" stroke="#063339" stroke-width="5"/>
+  <circle cx="214" cy="451" r="193" stroke="#ffe590" stroke-width="4" stroke-dasharray="54 6 11 5" fill="none"/>
+  <path fill="#fff6d5" d="M0 332Q28 291 55 320Q95 291 111 328L180 341L0 351ZM480 448Q394 385 378 432Q291 406 300 444L214 449L480 465ZM0 458 137 476H0Z"/>
+  <use href="#gull" transform="translate(76 390) rotate(-11)"/>
+  <use href="#gull" transform="translate(122 351) scale(.7)"/>
+  <path fill="#007886" d="M0 506 82 492 44 518 231 501 480 489V594H0Z"/>
+  <path fill="#fff8d5" d="M0 523Q45 491 91 518L0 553ZM480 508Q407 469 350 511Q400 496 432 534L480 554Z"/>
+
+  <g transform="translate(236 465) rotate(-10)" stroke="#052333" stroke-linejoin="round" stroke-width="6">
+    <!-- Mast, rigging and flag -->
+    <path d="M-113 12V96H-129V-59H-113L-113-18M-6 53V-223H10V53Z" fill="#ab5528"/>
+    <path d="M-135-50 -86-70 -83-39 -149-19Z" fill="#172334"/>
+    <path d="M3-220Q-46-187-108-218L-129-183Q-57-145 5-184Z" fill="#0e2331"/>
+    <path d="M-94-190L-47-173M-90-177L-51-189" stroke="#ffedc5" stroke-width="5"/>
+    <circle cx="-70" cy="-187" r="10" fill="#ffedc5" stroke="none"/>
+    <path d="M-158 39 5-174 125 82M90-111 168 73" fill="none" stroke-width="4"/>
+    <!-- Striped rear sail -->
+    <path fill="#fff0b0" d="M-120-29Q-158 7-134 52L-49 61Q-74 25-42-13Z"/>
+    <path d="M-109-24Q-134 8-118 50M-80-18Q-111 17-92 54" fill="none" stroke="#d95a2e" stroke-width="11"/>
+    <path d="M-137-33L-39-15" stroke-width="9"/>
+    <!-- Mainsail -->
+    <path fill="#fff4ce" d="M-83-134Q-39-63-94 4Q6 48 123-1Q156-60 92-136Q-11-99-83-134Z"/>
+    <path fill="#f3c174" stroke="none" d="M-73-124Q-27-77-77 5Q-40 22 17 19Q-20-10-19-111ZM98-120Q143-72 118-10L84 6Q126-33 98-120Z"/>
+    <path fill="url(#dots)" stroke="none" opacity=".47" d="M-66-117Q-25-45-84 0L-37 16Q-14-59-36-108Z"/>
+    <path d="M-95-142Q-15-107 100-143M-99 4Q10 51 130-4" fill="none" stroke-width="10"/>
+    <g transform="translate(21 -46) rotate(5)" stroke-width="5">
+      <path stroke-width="15" d="M-49-39 49 36M49-39-49 36"/>
+      <path stroke="#fff1c6" d="M-49-39 49 36M49-39-49 36"/>
+      <rect x="-20" y="1" width="40" height="35" rx="14" fill="#fff4d2"/>
+      <path d="M-19 25H19M-7 20V35M7 20V35"/>
+      <circle r="31" cy="-10" fill="#fff5d5"/>
+      <circle cx="-13" cy="-5" r="8" fill="#052333"/><circle cx="13" cy="-5" r="8" fill="#052333"/>
+      <path fill="#ffbc26" d="M-30-17Q-30-51 0-51Q30-51 30-17Z"/>
+      <path d="M-27-28H27" stroke="#e43018" stroke-width="9"/>
+      <path d="M-44-19H44" stroke-width="8"/>
+    </g>
+    <!-- Hull and ram figurehead -->
+    <path fill="#f9da8f" d="M-170 24H-86V69H-170Z"/>
+    <path fill="#c23417" d="M-176 24Q-143-33-83 24Z"/>
+    <path fill="#99451e" d="M-185 36-64 75Q73 104 172 47L144 137Q73 201-136 125Z"/>
+    <path fill="#f8cc77" d="M-181 36-64 75Q73 104 172 47L161 71Q67 130-81 90L-172 56Z"/>
+    <path fill="#fff5d2" d="M128 69Q143 55 130 26Q123-13 166-8Q192-13 207 11Q222 37 187 42L166 37L162 70Q158 77 128 69Z"/>
+    <circle cx="143" cy="9" r="23" fill="#864627"/>
+    <path fill="none" stroke="#e38b4e" d="M153 18Q163-4 144-4Q124-4 135 16Q154 17 147 5"/>
+    <circle cx="182" cy="9" r="4" fill="#032d3d"/>
+    <path d="M-122 66V125M-84 75V139M64 89V139M132 78V130M-156 87Q30 164 157 93" fill="none" stroke-width="5"/>
+  </g>
+  <path fill="#018792" stroke="#032d3d" stroke-width="7" d="M-40 546Q86 628 175 607Q305 571 480 585V723H0Z"/>
+  <path fill="#42efdc" d="M0 558Q133 651 238 582Q377 537 480 572V636Q405 577 263 639Q393 558 112 634L0 602Z"/>
+  <path fill="#fff4d2" d="M0 531Q45 534 65 583Q112 579 151 605Q254 596 301 546Q317 533 344 539Q368 514 418 537Q450 513 480 523V557Q393 531 389 563Q313 536 222 614Q87 667 0 581Z"/>
+  <path fill="#032d3d" d="M0 651Q54 615 196 641Q342 678 480 566V645Q301 775 112 689Q58 658 0 690Z"/>
+  <path fill="url(#dots)" d="M0 603 480 572V690H0Z"/>
+  <path fill="#fff5d3" d="M0 681Q53 639 224 692Q55 655 0 700ZM341 642Q403 620 480 573V581Q438 620 341 642Z"/>
+  <use href="#spark" transform="translate(333 298) scale(.8)"/>
+  <use href="#spark" transform="translate(115 478)"/>
+  <use href="#spark" transform="translate(427 576)"/>
+  <use href="#spark" transform="translate(180 656) scale(.7)"/>
+</svg>

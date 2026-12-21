@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kassetto · Meine Watchlist</title>
+  <link rel="icon" href="assets/tape.svg">
+  <link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/barlow.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vhs/vhs.css">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem('kassetto-theme') || 'light' } catch {}
+  </script>
+  <script defer src="vhs/vhs.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a href="#watchlist" class="brand" aria-label="Kassetto – Watchlist"><img src="assets/tape.svg" width="47" height="36" alt="">Kassetto</a>
+      <nav aria-label="Bibliothek">
+        <a href="#watchlist" aria-current="page"><i data-icon="bookmark"></i>Watchlist</a>
+        <a href="#favoriten"><i data-icon="heart"></i>Favoriten</a>
+        <a href="#verlauf"><i data-icon="history"></i>Verlauf</a>
+      </nav>
+      <div class="tools">
+        <button id="search" aria-label="Serie suchen" title="Serie suchen"><i data-icon="search"></i></button>
+        <span class="divider"></span>
+        <div class="themes" role="group" aria-label="Farbschema">
+          <button data-theme="light" title="Helles Design" aria-label="Helles Design"><i data-icon="sun"></i></button>
+          <button data-theme="dark" title="Dunkles Design" aria-label="Dunkles Design"><i data-icon="moon"></i></button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-title">
+      <h1>Meine Watchlist</h1>
+      <div class="actions">
+        <label id="filter" class="btn muted"><i data-icon="sliders-horizontal"></i><span>Alle Serien</span><i data-icon="chevron-down"></i>
+          <select aria-label="Nach Status filtern">
+            <option value="all">Alle Serien</option>
+            <option value="planned">Geplant</option>
+            <option value="watching">Angefangen</option>
+            <option value="done">Abgeschlossen</option>
+          </select>
+        </label>
+        <button class="btn primary" id="add"><i data-icon="plus"></i>Serie hinzufügen</button>
+      </div>
+    </div>
+    <div id="library"><noscript>Bitte aktiviere JavaScript für deine Watchlist.</noscript></div>
+  </main>
+  <dialog aria-labelledby="modal-heading" id="modal"></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

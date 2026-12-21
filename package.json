@@ -1,0 +1,12 @@
+{
+  "name": "kassetto-watchlist",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm run build && python3 -m http.server 5173 --bind 0.0.0.0 --directory dist",
+    "dev": "npm start",
+    "build": "node build.js",
+    "test": "node --test"
+  }
+}

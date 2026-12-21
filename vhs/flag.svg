@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Die Piratenflagge im Sturm</title>
+  <defs>
+    <linearGradient id="storm" x2="0" y2="1">
+      <stop stop-color="#211023"/><stop offset=".22" stop-color="#321126"/>
+      <stop offset=".49" stop-color="#c4181c"/><stop offset=".73" stop-color="#fc5220"/>
+      <stop offset=".91" stop-color="#211023"/>
+    </linearGradient>
+    <linearGradient id="black" x2="1" y2=".1">
+      <stop stop-color="#161330"/><stop offset=".44" stop-color="#161127"/>
+      <stop offset=".7" stop-color="#0a091a"/><stop offset=".97" stop-color="#3d2945"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.7" fill="#190c21"/>
+    </pattern>
+    <path id="bone" d="M-148-10Q-173-37-183-16Q-187-6-177 0Q-193 15-177 22Q-166 26-149 10H148Q173 37 183 16Q187 6 177 0Q193-15 177-22Q166-26 149-10Z" fill="#ffefc2" stroke="#0f0b20" stroke-width="6"/>
+    <path id="spark" fill="#fff5c3" d="M0-38 4-4 26 0 4 4 0 38-4 4-26 0-4-4Z"/>
+    <path id="ember" d="M0 16Q-7-7 1-27Q8-8 0 16Z" fill="#ffda54"/>
+  </defs>
+  <path fill="url(#storm)" d="M0 0H480V840H0Z"/>
+  <path fill="#f35d15" d="M0 227 189 372 124 181 267 342 381 171 345 349 480 246V680L0 696Z"/>
+  <path fill="url(#dots)" opacity=".8" d="M0 136 139 260 334 228 480 183V370L0 408ZM0 605L480 503V728H0Z"/>
+  <path fill="#ffba2d" d="M0 292 160 374 93 258 238 326 307 224 347 303 480 201V461L0 508Z"/>
+  <path fill="#fff1ab" d="M0 350 253 411 191 265 326 385 480 273V594L334 514 301 681 181 525 0 704Z"/>
+  <path fill="#fdbd33" d="M0 512 209 493 0 676 179 586 116 687 301 554 480 642V558L0 456Z"/>
+
+  <!-- Mast and lashings -->
+  <g transform="translate(437 260) rotate(12)">
+    <path fill="#bd571c" d="M-13 9H13V465H-13Z" stroke="#1b1022" stroke-width="7"/>
+    <path fill="#ffe998" d="M-7 4H-3V462H-7Z"/>
+    <circle r="19" fill="#ffba2d" stroke="#1b1022" stroke-width="7"/>
+    <path stroke="#eee3b1" stroke-width="7" d="M-26 72L19 67M-26 81L19 76M-26 251L19 246M-26 260L19 255"/>
+  </g>
+
+  <!-- Frayed silk banner -->
+  <path fill="url(#black)" stroke="#130b1d" stroke-width="9" d="M416 324Q375 275 315 290C201 318 194 255 80 311L93 324L10 313L32 353L-47 335L1 414L-6 441L90 470L10 459L24 484L-16 478L39 525L11 524L-10 612L93 587L64 617C192 589 193 637 264 587Q342 520 379 553Z"/>
+  <path fill="#493042" d="M405 334Q352 300 309 326Q268 348 197 319Q250 323 310 302Q358 283 405 334ZM26 340Q120 364 163 312Q140 390 57 371ZM0 529 119 503 43 555 151 532 33 583ZM269 558Q330 492 378 496L371 540Q346 513 269 558Z"/>
+  <path fill="#161126" d="M378 436 298 539 385 493ZM0 392 163 421 0 424Z"/>
+  <path fill="url(#dots)" d="M26 336 285 364 116 603 1 526ZM313 402 386 353 368 530 245 582Z"/>
+
+  <!-- Skull and straw hat -->
+  <g transform="translate(213 440) rotate(-13) scale(.92)">
+    <use href="#bone" transform="rotate(38)"/>
+    <use href="#bone" transform="rotate(-38)"/>
+    <g fill="#fff2c9" stroke="#100b1f" stroke-width="7">
+      <path d="M-68 23V76Q-68 122 0 122Q68 122 68 76V23Z"/>
+      <circle r="92" cy="-19"/>
+      <path d="M-66 61Q0 109 66 61M-42 63V109M-15 70V119M14 70V119M41 63V108" fill="none" stroke-width="5"/>
+      <path d="M-91-46Q-89-137 0-139Q89-137 91-46Z" fill="#ffca2b"/>
+      <path d="M-91-46-87-78H87L91-46Z" fill="#ed2e23"/>
+      <rect x="-134" y="-56" width="268" height="19" rx="9" fill="#ffbd26"/>
+    </g>
+    <path d="M-64-88L-57-99M-47-95L-42-110M-22-113L-17-124M16-110L21-100M35-110L41-100M56-108L62-99" stroke="#bc6012" stroke-width="5"/>
+    <path fill="#e1ae78" d="M-83-33H83L85-21H-84ZM50 48Q95 0 71-32H85Q101 14 50 48Z"/>
+    <g fill="#110c1e">
+      <circle cx="-43" cy="1" r="27"/>
+      <circle cx="43" cy="1" r="27"/>
+      <circle cy="36" r="10"/>
+    </g>
+  </g>
+  <path fill="#190b22" d="M0 690Q84 594 194 653Q106 629 105 676Q204 609 293 620Q248 656 240 687Q369 583 480 588V840H0Z"/>
+  <path fill="#f34b17" d="M0 719Q90 633 196 655Q130 672 132 702Q246 638 316 631Q215 673 225 709Q402 601 480 613V650Q350 660 223 721L253 688 106 727 151 677Z"/>
+  <path fill="#ffd269" d="M0 687Q76 626 127 640Q90 646 0 706ZM306 665Q415 585 480 601V615Z"/>
+  <use href="#spark" transform="translate(108 315) scale(.72)"/>
+  <use href="#spark" transform="translate(293 511)"/>
+  <use href="#spark" transform="translate(431 598)"/>
+  <use href="#ember" transform="translate(349 238) rotate(45)"/>
+  <use href="#ember" transform="translate(71 645) rotate(59)"/>
+  <use href="#ember" transform="translate(302 613) rotate(70)"/>
+  <use href="#ember" transform="translate(53 403) rotate(12)"/>
+</svg>

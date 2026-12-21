@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Der Strohhut vor der Brandung</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#061633"/><stop offset=".23" stop-color="#081939"/>
+      <stop offset=".46" stop-color="#0062ca"/><stop offset=".68" stop-color="#22ddec"/>
+      <stop offset=".84" stop-color="#06378f"/><stop offset=".92" stop-color="#061633"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fffadf"/><stop offset="1" stop-color="#ff9732"/>
+    </linearGradient>
+    <pattern id="screen" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.6" fill="#061633"/>
+    </pattern>
+    <pattern id="weave" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+      <path d="M2 5h12m4 8h7M6 22h15" stroke="#812b18" stroke-width="4" fill="none"/>
+    </pattern>
+    <path id="spark" d="M0-39 4-5 24 0 4 4 0 36-4 4-26 0-4-4Z" fill="#fffada"/>
+    <path id="gull" d="M-30-10Q-6-10 0 2Q7-14 35-12Q14-8 0 11Q-14-6-30-10Z" fill="#fff5da"/>
+    <path id="leaf" d="M-11 0Q0-10 22 0Q-5 8-11 0" fill="#fff6d8"/>
+  </defs>
+
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+  <path fill="#073b8f" d="M0 173 190 326 130 171 243 363 295 208 285 355 480 143V234L353 377 480 308V499H0Z"/>
+  <path fill="url(#screen)" opacity=".73" d="M0 218 480 128V317L80 516 0 534Z"/>
+  <path fill="#20acfa" d="M0 265 136 391 62 247 201 377 165 205 247 373 317 217 287 373 480 221V307L330 431 480 376V559H0Z"/>
+  <circle cx="225" cy="453" r="181" fill="url(#sun)" stroke="#071a3e" stroke-width="7"/>
+  <circle cx="225" cy="453" r="194" fill="none" stroke="#ffe0a6" stroke-width="4" stroke-dasharray="39 3 5 5 8 6"/>
+  <path fill="#fff5d5" d="M0 400 126 379 66 370 234 358 0 364ZM480 337 319 372 480 363ZM480 426 194 461 480 454Z"/>
+  <use href="#gull" transform="translate(145 268) rotate(-17) scale(1.05)"/>
+  <use href="#gull" transform="translate(190 239) rotate(-13) scale(.67)"/>
+  <use href="#gull" transform="translate(89 282) scale(.6)"/>
+  <use href="#spark" transform="translate(51 306) scale(.78)"/>
+
+  <!-- Water behind the brim -->
+  <path fill="#0062c8" stroke="#061633" stroke-width="7" d="M-20 435Q15 392 63 427Q12 432 62 470Q80 492 150 489L410 453Q504 397 480 349L530 376V695H-20Z"/>
+  <path fill="#69e6fa" d="M-10 438Q18 388 79 428Q25 413 25 447Q21 476 104 514Q24 501 6 458Q-4 482-10 494Z"/>
+  <path fill="#fff9da" d="M0 406Q11 396 27 402Q52 389 80 428Q59 419 62 437Q43 421 29 437Q27 421 16 432L4 443L10 416L0 425Z"/>
+
+  <!-- Ribbon tail -->
+  <path d="M200 472C88 427 102 303-24 314L-50 399Q14 373 35 396Q-7 327 75 419Q124 510 219 523Z"
+    fill="#f32321" stroke="#051230" stroke-width="9"/>
+  <path fill="#920f23" d="M0 329Q54 329 86 397Q54 360 28 365L0 367Z"/>
+  <path fill="#ff9c54" d="M10 321Q74 312 103 401Q60 329 10 321Z"/>
+
+  <!-- Straw hat -->
+  <g transform="translate(230 499) rotate(-21)">
+    <g stroke="#061331" stroke-width="10" stroke-linejoin="round">
+      <ellipse rx="204" ry="76" cy="15" fill="#b95a1b"/>
+      <ellipse rx="207" ry="73" cy="2" fill="#ffbf29"/>
+    </g>
+    <ellipse rx="196" ry="64" cy="3" fill="url(#weave)" opacity=".58"/>
+    <ellipse rx="163" ry="53" cy="4" stroke="#ae4e0e" stroke-width="5" stroke-dasharray="15 7" fill="none"/>
+    <path fill="#fff1a7" d="M-199 3Q-182-59-31-60Q-156-52-188-4L-182-22ZM-190 24Q-104 82 54 62Q-113 91-190 24Z"/>
+    <path fill="#7b3016" d="M-118 6Q-116 45-45 60Q119 76 189 16Q177-14 131-18L97-37Z"/>
+    <path fill="#ffcc3b" stroke="#061331" stroke-width="10" d="M-125-4Q-118-159-4-163Q113-162 125-4Q125 39 3 41Q-116 38-125-4Z"/>
+    <path fill="#e88a1c" d="M-85-128Q-4-186 67-132Q109-100 117-43Q71-17-106-30Q25-52 46-108Q51-163-85-128Z"/>
+    <path fill="url(#weave)" opacity=".66" d="M-120-37Q-102-114-24-140Q63-164 96-98L116-43Q38 7-120-37Z"/>
+    <path fill="#fff097" d="M-107-79Q-74-156 0-154Q-70-138-95-69L-104-58L-99-81Z"/>
+    <path stroke="#b36123" stroke-width="5" stroke-dasharray="21 9 10 7" d="M-76-124Q-27-99 54-138M-105-89Q-41-55 92-102" fill="none"/>
+    <path fill="#ef191a" stroke="#061331" stroke-width="9" d="M-119-54Q-12 9 118-54L126-1C100 49-104 47-125-2Z"/>
+    <path fill="#970d20" d="M-119-9Q29 19 113-44L120-6Q91 47-72 23Z"/>
+    <path fill="#ff8143" d="M-110-43Q-60-16 7-21L-38-11L-58-15L-42-21Q-91-22-110-43Z"/>
+    <path d="M-191 44Q-49 124 162 62" fill="none" stroke="#061331" stroke-width="6" stroke-dasharray="4 12"/>
+  </g>
+
+  <!-- Rolling foam in front of hat -->
+  <path fill="#0642a4" stroke="#061633" stroke-width="9" d="M-13 533C129 670 328 660 410 515Q421 474 355 491Q435 435 503 504V725L-25 762Z"/>
+  <path fill="#0098de" d="M0 564Q204 736 432 508Q401 612 265 649Q423 623 480 496V563Q435 662 325 672Q411 671 480 628V687L0 755Z"/>
+  <path fill="#70e7ee" d="M0 557Q225 724 405 522Q352 601 253 624Q358 611 427 525Q389 622 247 643Q102 679 0 603Z"/>
+  <path fill="#fff9df" d="M0 507Q12 505 25 543Q44 541 57 573Q72 557 82 599Q116 594 125 613Q220 652 327 588Q386 557 388 523Q404 468 347 503Q342 472 390 468Q396 444 421 463Q448 447 468 468L491 460V553L471 535Q448 558 444 512Q417 497 401 562Q393 548 366 591Q327 627 279 630Q304 616 313 611Q212 671 75 615Q22 594 0 574Z"/>
+  <path fill="#061633" d="M0 613Q92 704 269 680Q372 673 480 567V600Q429 690 266 710Q406 717 480 663V840H0Z"/>
+  <path fill="#137dd7" d="M0 629Q84 703 233 692Q100 712 0 658ZM480 617Q431 714 225 717Q401 695 480 617Z"/>
+  <path fill="url(#screen)" opacity=".55" d="M0 623 480 554V728L0 752Z"/>
+  <path fill="#fff4d8" d="M6 621Q95 661 166 660Q65 671 6 621ZM346 650Q441 603 468 546Q443 623 346 650Z"/>
+  <g fill="#fff6dc">
+    <circle cx="40" cy="486" r="8"/><circle cx="460" cy="436" r="10"/><circle cx="55" cy="522" r="7"/>
+    <circle cx="346" cy="524" r="7"/><circle cx="43" cy="647" r="5"/><circle cx="420" cy="592" r="4"/>
+  </g>
+  <use href="#leaf" transform="translate(364 435) rotate(34)"/>
+  <use href="#leaf" transform="translate(79 554) rotate(45)"/>
+  <use href="#spark" transform="translate(106 367) scale(1.1)"/>
+  <use href="#spark" transform="translate(370 328) scale(.93)"/>
+  <use href="#spark" transform="translate(276 620)"/>
+  <use href="#spark" transform="translate(134 685) scale(.64)"/>
+  <use href="#spark" transform="translate(431 642) scale(.58)"/>
+</svg>
