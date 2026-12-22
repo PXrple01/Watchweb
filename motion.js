@@ -221,18 +221,29 @@ function snow(scene, animate, delay) {
 }
 
 // The last picture goes out like an old television: a line first, then a point.
-function switchOff({article, view}, layer, animate) {
+// With "noise" the tape loses its signal before, like the picture finds it when it starts.
+function switchOff({article, view}, layer, animate, noise) {
   const screen = document.createElement('div')
   screen.className = 'screen'
   screen.inert = true
   Object.assign(screen.style,{left:view.left+'px',top:view.top+'px',width:view.width+'px'})
   screen.append(article)
   layer.append(screen)
-  tube(article.querySelector('.scene'),animate,[
+  const scene = article.querySelector('.scene'), timing = {duration:230,delay:noise}
+  if (noise) {
+    const band = document.createElement('div')
+    band.className = 'snow'
+    band.style.setProperty('--grain',grain())
+    scene.append(band)
+    animate(band,[{opacity:0},{opacity:.6,offset:.45},{opacity:.85}],{duration:noise})
+  }
+  tube(scene,animate,[
     {across:0, along:0, flash:0, easing:'cubic-bezier(.6,0,.8,.4)'},
     {across:.04, along:.492, flash:.6, offset:.62, easing:'ease-in'},
     {across:.5, along:.496, flash:.9}
-  ],{duration:230})
+  ],timing)
+  // The shutters are gone now. Take the picture away with them, or it shows up again.
+  animate(screen,[{opacity:1},{opacity:1}],timing).finished.catch(()=>{}).finally(()=>screen.remove())
 }
 
 // The shelf closes up around the gap. Every neighbour comes from its own side.
@@ -255,10 +266,11 @@ function closeUp(tape, animate, delay) {
 export function eject(tape, picture, farewell = 'EJECT') {
   if (!tape || !picture) return Promise.resolve()
   if (still()) { play('toggle'); return Promise.resolve() }
-  play('eject',recorder)
   const {copy,rect,from} = lift(tape)
   const {view} = picture
-  const [start,out,end] = recorder ? [310,540,1210] : [150,410,1020]
+  const visible = view.bottom>0 && view.top<innerHeight, noise = recorder && visible ? 380 : 0
+  const [start,out,end] = (recorder ? [310,540,1210] : [150,410,1020]).map(time=>time+noise)
+  const sound = setTimeout(()=>play('eject',recorder),noise)
   const shelf = out+(recorder ? 230 : 170)
   const {layer,animate,done} = stage(shelf+100)
   // The list may have been scrolled far down. Keep the recorder in view.
@@ -266,12 +278,12 @@ export function eject(tape, picture, farewell = 'EJECT') {
   const top = document.querySelector('header').getBoundingClientRect().bottom+slotFor(room)*.4
   const middle = {x:view.left+view.width/2, y:Math.max(top,Math.min(innerHeight*.45,view.top+view.height/2))}
   const {x,y,slot,scale} = target(rect,middle,room)
-  if (view.bottom>0 && view.top<innerHeight) switchOff(picture,layer,animate)
+  if (visible) switchOff(picture,layer,animate,noise)
   if (recorder) {
     const {box,lid,flap,cast,key} = buildRecorder(layer,middle,slot,farewell)
     box.after(copy)
     for (const part of [box,lid]) {
-      animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:170,delay:130,easing:glide})
+      animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:170,delay:noise+130,easing:glide})
       animate(part,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 80px'}],{duration:210,delay:out+20,easing:'ease-in',fill:'forwards'})
     }
     animate(cast,shadow,{duration:330,delay:start+40})
@@ -303,7 +315,7 @@ export function eject(tape, picture, farewell = 'EJECT') {
   animate(tape.querySelector('.kt-model'),[{opacity:0},{opacity:0}],{duration:end})
   animate(tape,[{opacity:0},{opacity:1}],{duration:190,delay:end-190,easing:'ease-in'})
   closeUp(tape,animate,shelf)
-  return new Promise(done)
+  return new Promise(done).then(()=>clearTimeout(sound))
 }
 
 // A new sticker lands on the back, then the tape shows its front again.

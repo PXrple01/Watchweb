@@ -56,7 +56,7 @@ const files = {
   'icons/maskable-512.png':'0fdb4f6e39',
   'index.html':'1ad96d1670',
   'manifest.webmanifest':'f3b5c8a721',
-  'motion.js':'95194e963e',
+  'motion.js':'6be5499bf4',
   'osd.js':'3182f537d1',
   'particles.js':'23cafb44ae',
   'props/badge.png':'85ba930756',
