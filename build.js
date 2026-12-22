@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { extname, dirname, posix } from 'node:path'
 
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'motion.js', 'sound.js', 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
+for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'motion.js', 'sound.js', 'stickers.js', 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 
@@ -26,7 +26,7 @@ function inlineImports(path) {
 }
 
 const files = [
-  'data/aniworld.json','data/guides.json',
+  'data/aniworld.json','data/guides.json','data/stickers.json',
   ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
   ...['assets','props','vhs'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(png|webp)$|-kana\.svg$/.test(name)).map(name=>dir+'/'+name))

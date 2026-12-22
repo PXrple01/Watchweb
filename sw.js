@@ -1,11 +1,11 @@
 // Kassetto offline. Fresh files win, the saved copy steps in without a connection.
 const name = 'kassetto-app-1'
 const shell = [
-  './','style.css','app.js','tracker.js','ratings.js','sync.js','motion.js','sound.js','manifest.webmanifest','icons/icon-192.png',
+  './','style.css','app.js','tracker.js','ratings.js','sync.js','motion.js','sound.js','stickers.js','manifest.webmanifest','icons/icon-192.png',
   'assets/barlow.ttf','assets/bleach-logo.png','assets/fmab-logo.png','assets/icons.svg','assets/ippo-logo.png',
   'assets/manrope.ttf','assets/monster-logo.png','assets/naruto-logo.png','assets/onepiece-logo.webp',
   'assets/tape.svg','data/aniworld.json','data/bleach.json','data/fmab.json','data/guides.json','data/ippo.json',
-  'data/monster.json','data/naruto.json','data/onepiece.json','props/decoration.js','props/geometry.js',
+  'data/monster.json','data/naruto.json','data/onepiece.json','data/stickers.json','props/decoration.js','props/geometry.js',
   'props/index.js','props/materials.js','props/models.js','props/motion.js','props/prints.js','props/studies.js',
   'vhs/automail.svg','vhs/belt.svg','vhs/bleach-kana.svg','vhs/boat.svg','vhs/book.svg','vhs/butterfly.svg',
   'vhs/flag.svg','vhs/flamel.svg','vhs/fmab-kana.svg','vhs/fuji.svg','vhs/glove.svg','vhs/headband.svg',

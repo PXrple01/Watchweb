@@ -66,21 +66,36 @@ function motor(out, t, length, level) {
   for (let at=.03; at<length-.04; at+=.047) noise(out,t+at,.016,3100,2500,level*.3,{q:3})
 }
 
+// The lid of the recorder: a hollow slap with a rattle.
+function lid(out, t, level) {
+  clack(out,t,level,.62)
+  noise(out,t+.04,.05,900,500,level*.4,{q:1.5})
+}
+
 export const sounds = {
-  insert(out, t) {
+  insert(out, t, recorder) {
     noise(out,t,.42,500,1700,.12,{q:.8,attack:.26})
-    motor(out,t+.36,.34,.3)
-    clack(out,t+.62,.6,.62)
-    clack(out,t+.67,.26,1.1)
+    if (recorder) {
+      clack(out,t+.44,.22,1.2)
+      motor(out,t+.46,.36,.3)
+      lid(out,t+.84,.6)
+    } else noise(out,t+.42,.42,1500,260,.17,{q:.9,attack:.1})
     // The picture tube comes on.
-    tone(out,t+.68,.4,190,2400,.035,{attack:.12})
-    noise(out,t+.68,.45,5200,7600,.05,{type:'highpass',q:.5,attack:.05})
+    const picture = t+(recorder ? 1.04 : .78)
+    tone(out,picture,.4,190,2400,.035,{attack:.12})
+    noise(out,picture,.45,5200,7600,recorder ? .08 : .05,{type:'highpass',q:.5,attack:.05})
   },
-  eject(out, t) {
-    clack(out,t,.4,.8)
-    motor(out,t+.04,.26,.28)
-    noise(out,t+.24,.4,1500,550,.1,{q:.8,attack:.12})
-    clack(out,t+.7,.42,.72)
+  eject(out, t, recorder) {
+    if (recorder) {
+      lid(out,t+.05,.4)
+      motor(out,t+.08,.3,.28)
+    }
+    noise(out,t+(recorder ? .4 : .02),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
+    clack(out,t+(recorder ? .92 : .68),.42,.72)
+  },
+  stick(out, t) {
+    noise(out,t,.12,3800,1200,.12,{q:.7,attack:.08})
+    clack(out,t+.12,.4,.7)
   },
   flip(out, t) {
     noise(out,t,.2,700,1800,.09,{q:.8,attack:.1})

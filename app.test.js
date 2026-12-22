@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { activity } from './tracker.js'
+import { prepareRatings } from './ratings.js'
+import { earned, loadStickers, sheet } from './stickers.js'
 
 const at = (y,m,d,h=20) => new Date(y,m-1,d,h).getTime()
 const show = seen => ({episodes:Array.from({length:9},(_,i)=>({n:i+1})),seen,filmSeen:{}})
@@ -28,4 +30,34 @@ test('the offline copy contains every file the app needs', () => {
   for (const [,file] of readFileSync('app.js','utf8').matchAll(/from '\.\/([^']+)'/g)) needed.push(file)
   assert.deepEqual(needed.filter(file=>!files.includes(file)),[])
   for (const {src} of JSON.parse(readFileSync('manifest.webmanifest')).icons) assert.ok(existsSync(src),src)
+})
+
+const guides = JSON.parse(readFileSync('data/guides.json'))
+const stickers = JSON.parse(readFileSync('data/stickers.json'))
+
+test('every arc has a sticker motif', () => {
+  for (const [slug,{arcs}] of Object.entries(guides)) for (const arc of arcs ?? []) {
+    assert.ok(stickers.glyphs[stickers.motifs[slug]?.[parseInt(arc.episodes)]],slug+' '+arc.name)
+  }
+})
+
+test('stickers follow finished arcs and keep their places', () => {
+  loadStickers(stickers)
+  const slug = 'fullmetal-alchemist-brotherhood'
+  const series = prepareRatings({episodes:Array.from({length:64},(_,i)=>({n:i+1})),seen:{},source:{slug}},guides[slug])
+  assert.equal(sheet(series,arc=>arc.name),'')
+  const watch = n => { for (let i=1;i<=n;i++) series.seen[i] = i }
+  watch(5)
+  const first = sheet(series,arc=>arc.name).match(/<g data-arc="1"[^>]+>/)[0]
+  watch(64)
+  assert.equal(earned(series).length,series.arcs.length)
+  assert.ok(sheet(series,arc=>arc.name).includes(first))
+  for (const slug of Object.keys(guides)) {
+    const full = prepareRatings({episodes:Array.from({length:1200},(_,i)=>({n:i+1})),seen:{},source:{slug}},guides[slug])
+    for (let i=1;i<=1200;i++) full.seen[i] = i
+    const places = [...sheet(full,arc=>arc.name).matchAll(/translate\(([\d.]+ [\d.]+)\) rotate/g)].map(m=>m[1])
+    assert.equal(new Set(places).size,earned(full).length,slug)
+  }
+  delete series.seen[3]
+  assert.ok(!earned(series).some(arc=>arc.id===1))
 })

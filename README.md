@@ -49,6 +49,8 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
+- Im Zahnrad legt „Videorekorder“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet.
+- Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
 - `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Bei reduzierter Bewegung entfallen sie.
 
 ## Geräte abgleichen

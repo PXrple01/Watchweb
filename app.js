@@ -1,7 +1,8 @@
 import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
 import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
-import { lift, insert, eject, foil, shuffle, wipe } from './motion.js'
+import { lift, insert, eject, foil, shuffle, wipe, reward, usesRecorder, setRecorder } from './motion.js'
+import { loadStickers, earned, collectable, sticker, sheet } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
@@ -26,12 +27,13 @@ const propName = obj => english ? ({
 })[obj.key] || obj.name : obj.name
 function localize() {
   document.documentElement.lang = t('de','en')
-  for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),
+  for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),recorder:t('Videorekorder','Video recorder'),
     sync:t('Geräte abgleichen','Sync devices'),install:t('Als App installieren','Install as an app')})) $(`[data-label="${key}"]`).textContent = text
   for (const button of $$('.languages button')) button.setAttribute('aria-pressed',button.dataset.lang===t('de','en'))
   $('.languages').setAttribute('aria-label',t('Sprache','Language'))
   $('#settings').setAttribute('aria-label',t('Einstellungen','Settings'))
   updateSyncButton()
+  updateRecorder()
   $('#draw span').textContent = t('Zufall','Surprise me')
   $('#draw').title = t('Kassetto wählt eine Serie für dich','Let Kassetto pick a series')
   $('#draw').setAttribute('aria-label',$('#draw').title)
@@ -69,6 +71,12 @@ function notify(message, undo) {
   notice.classList.add('show')
   clearTimeout(noticeTimer)
   noticeTimer = setTimeout(() => notice.classList.remove('show'), undo ? 5000 : 2600)
+}
+
+function updateRecorder() {
+  const button = $('#recorder')
+  button.setAttribute('aria-checked',usesRecorder())
+  $('small',button).textContent = usesRecorder() ? t('Mit Gerät einlegen','Insert into the machine') : t('Nur drehen','Only turn the tape')
 }
 
 function save() {
@@ -147,7 +155,7 @@ function render() {
   library.className = show ? 'series' : ''
   if (show) {
     renderDetail(show)
-    if (flight) insert(flight,$('.scene'))
+    if (flight) insert(flight,$('.scene'),'▶ '+epLabel(tracker(show).next))
     flight = null
     return
   }
@@ -207,11 +215,26 @@ function scoreColor(score) {
   return 'rgb('+previous.map((v,i)=>Math.round(v+(score-low)*(next[i]-v))).join(',')+')'
 }
 
+// Remember which stickers were already on the tape. Only new ones get a show.
+const known = new Map()
+const rememberStickers = show => known.set(show.id,new Set(earned(show).map(arc=>arc.id)))
+
+function decorate(tape, show) {
+  const done = earned(show).length
+  if (!done) return
+  const back = $('.kt-back',tape)
+  back.classList.add('stickered')
+  back.insertAdjacentHTML('beforeend',sheet(show,titleOf))
+  $('.kt-meta',back).firstChild.textContent = done+' / '+collectable(show).length+' STICKER'+(english && done!==1 ? 'S' : '')
+  tape.setAttribute('aria-description',tape.getAttribute('aria-description')+' · '+done+' Sticker')
+}
+
 function shelfItem(show) {
   const box = document.createElement('div')
   box.className = 'shelf-item'
   box.dataset.show = show.id
   const tape = window.createTape(show.kind, tracker(show).count, show.episodes.length, show.design[0], show.name)
+  decorate(tape,show)
   tape.title = show.name+t(' · Alle Folgen · Zum Drehen ziehen',' · All episodes · Drag to rotate')
   const score = stats(show).all.average
   const label = score == null ? t('Noch keine Bewertung','No ratings yet') : scoreText(score)+'/10'
@@ -233,6 +256,7 @@ function shelfItem(show) {
     tape.setAttribute('aria-pressed',back)
     jacket.style.setProperty('--kt-turn',turn+'deg')
   }
+  tape.spin = turns => rotate(turn+turns*180)
   tape.onkeydown = e=>{
     if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return
     e.preventDefault()
@@ -284,6 +308,7 @@ function chooseRating(show, item, onChange, justFinished=false) {
     t('Folge '+id+' bewerten','Rate episode '+id)
   const initial = current ?? 5.5
   dialog(headline, `
+    ${justFinished ? `<div class="new-sticker">${sticker(show,item,titleOf(item))}<span>${t('Neuer Sticker für die Rückseite deiner Kassette','A new sticker for the back of your tape')}</span></div>` : ''}
     <p class="rating-title">${escape(titleOf(item))}</p>
     <form class="rating-form">
       <output for="score"></output>
@@ -300,6 +325,7 @@ function chooseRating(show, item, onChange, justFinished=false) {
     onChange()
     save()
   }
+  if (justFinished) setTimeout(()=>play('stick'),180)
   const input = $('#score',modal)
   input.oninput = () => {
     const score = input.valueAsNumber
@@ -425,7 +451,7 @@ function arcRows(show, container, update) {
     const label = omit ? t('Übersprungen','Skipped') : score ? scoreText(score)+' / 10' :
       ready ? t('Bewerten','Rate') : arc.ongoing ? t('Läuft','Ongoing') : count+' / '+total
     return `<div class="arc-row">
-      <span class="arc-index">${String(i+1).padStart(2,'0')}</span>
+      <span class="arc-index">${ready ? sticker(show,arc,titleOf(arc)) : String(i+1).padStart(2,'0')}</span>
       <div class="arc-info"><strong>${escape(titleOf(arc))}${arc.filler?'<span class="filler-badge">Filler</span>':''}</strong>
         <small>${arc.members.length===1?t('Folge','Episode'):t('Folgen','Episodes')} ${arc.range}</small>
         <span class="arc-meter"><i style="width:${total?100*count/total:0}%"></i></span>
@@ -996,7 +1022,10 @@ function customize(show) {
     const buttons = $$('.option',group).map((option,j)=>{
       const sample = $('.sample',option)
       const button = i===0 ? window.createTape(kind,count,total,j,show.name) : document.createElement('button')
-      if (i===0) tapes.push(button)
+      if (i===0) {
+        decorate(button,show)
+        tapes.push(button)
+      }
       else {
         const image = new Image()
         image.alt=''
@@ -1106,6 +1135,7 @@ function applyDocument(doc) {
       prepareRatings(show,guides[show.source.slug],item.ratings)
     } catch (error) { console.error(error) }
   }
+  all.forEach(rememberStickers)
   if (modal.open) renderLater = true
   else rerender()
 }
@@ -1211,8 +1241,9 @@ async function start() {
     if (!response.ok) throw new Error('Katalog fehlt: '+id)
     return response.json()
   }
-  const [sources,metadata] = await Promise.all([load('aniworld'),load('guides')])
+  const [sources,metadata,stickers] = await Promise.all([load('aniworld'),load('guides'),load('stickers')])
   guides = metadata
+  loadStickers(stickers)
   const catalog = await Promise.all(Object.entries(sources).map(async ([id,source]) => {
     const saved = state.find(s => s.id === id)
     const show = setSource({id, kind:source.kind || 'custom', name:source.name, episodes:await load(id),
@@ -1225,6 +1256,7 @@ async function start() {
     const show = customShow(item)
     all.push(prepareRatings(show,guides[show.source.slug],item.ratings))
   }
+  all.forEach(rememberStickers)
   render()
   $('#sync').disabled = false
   try {
@@ -1284,6 +1316,11 @@ $('#sound').onclick = () => {
   play('mark')
 }
 $('#sound').setAttribute('aria-checked',soundOn())
+$('#recorder').onclick = () => {
+  setRecorder(!usesRecorder())
+  updateRecorder()
+  play('toggle')
+}
 $('#sync').disabled = true
 $('#sync').onclick = () => {
   settings(false)
@@ -1339,7 +1376,11 @@ window.onhashchange = () => {
   modal.close()
   filter.value = 'all'
   render()
-  if (left) eject($(`.shelf [data-show="${left.id}"] .kt-tape`),scene)
+  if (!left) return
+  const tape = $(`.shelf [data-show="${left.id}"] .kt-tape`)
+  const fresh = earned(left).map(arc=>arc.id).filter(id=>!known.get(left.id)?.has(id))
+  rememberStickers(left)
+  eject(tape,scene).then(()=>{ if (tape?.isConnected) reward(tape,fresh) })
 }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault()

@@ -666,7 +666,11 @@ dialog .sync-error { color:var(--red) }
 .backup { display:flex;gap:10px }
 
 /* Cassette ritual. The script is in motion.js. */
-.flying { position:fixed!important;z-index:20;pointer-events:none }
+.ritual { position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;contain:strict }
+.ritual .flying { position:absolute;z-index:1 }
+.ritual .flying::before { display:none }
+.flying .kt-case { transition:none }
+.flying .kt-cassette { transform:translateY(-1%) }
 .kt-tape .kt-front::after {
   content:"";position:absolute;inset:0;opacity:0;transition:opacity .35s;mix-blend-mode:screen;
   background:radial-gradient(circle at var(--light-x,50%) var(--light-y,50%),#fff9 0,#ffd98a55 18%,transparent 46%),
@@ -772,3 +776,46 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .switch::after { content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 4px #0005;transition:transform .3s cubic-bezier(.3,1.5,.5,1) }
 [aria-checked=true]>.switch { background:var(--accent) }
 [aria-checked=true]>.switch::after { transform:translateX(20px) }
+#settings .row:nth-child(6) { --i:5 }
+
+/* Video recorder. One em is a fiftieth of the slot, so it scales as a whole. */
+.vcr { position:absolute;width:92em;height:30em;margin:-15.5em 0 0 -46em;font-family:"Barlow Condensed",sans-serif;color:#2a282c }
+.vcr-body { position:absolute;inset:0;border-radius:1.2em;background:linear-gradient(#f3efe6,#cfcac0 8%,#bdb8ae 82%,#8f8b84);box-shadow:inset 0 .25em 0 #fff,inset 0 -.3em .3em #0005,0 1.8em 4em #0009,0 0 0 1px #0004 }
+.vcr-body::before { content:"";position:absolute;left:1.5em;right:1.5em;bottom:100%;height:1.8em;background:linear-gradient(#8d8981,#d9d4ca);clip-path:polygon(2.5% 0,97.5% 0,100% 100%,0 100%) }
+.vcr-body::after { content:"";position:absolute;left:7em;right:7em;top:100%;height:1em;background:linear-gradient(90deg,#17161a 9em,transparent 9em calc(100% - 9em),#17161a calc(100% - 9em)) }
+.vcr-brand { position:absolute;left:2em;top:.75em;font-size:1.5em;font-weight:900;line-height:1;text-transform:uppercase;transform:skewX(-9deg);letter-spacing:-.02em }
+.vcr-type { position:absolute;right:3em;top:1.5em;font-size:1.25em;font-weight:700;letter-spacing:.1em }
+.vcr-glass { position:absolute;inset:5em 2em 7em;border-radius:.7em;background:linear-gradient(165deg,#35333c,#131217 45%,#1d1b22);box-shadow:inset 0 .2em .5em #000,0 .12em 0 #fff9 }
+.vcr-hole { position:absolute;left:3em;top:4.300em;width:52em;height:9.200em;border-radius:.4em;background:#050506;box-shadow:inset 0 .6em 1.2em #000,0 0 0 .3em #3d3b45 }
+.vcr-display { position:absolute;right:2.5em;top:4.300em;width:26em;height:9.200em;display:grid;place-items:center;border-radius:.4em;background:#07130f;box-shadow:inset 0 0 1em #000 }
+.vcr-display i { font:700 4.500em/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#39866b;white-space:nowrap }
+.vcr-display.on i { color:#6dffc9;text-shadow:0 0 .35em #35f3ab99 }
+.vcr-keys { position:absolute;right:4em;bottom:2em;display:flex;gap:1em }
+.vcr-keys i { width:5.500em;height:2.800em;border-radius:.4em;background:linear-gradient(#54515a,#2a282e);box-shadow:0 .25em 0 #0007,inset 0 .15em 0 #fff4 }
+.vcr-keys i:last-child { background:linear-gradient(#ff6a4d,#cf2b18) }
+.vcr-stripes { position:absolute;left:3em;bottom:2.200em;width:34em;height:2.400em;transform:skewX(-20deg);background:linear-gradient(#ee402b 33%,#fc802f 33% 66%,#f7b833 66%) }
+.vcr-front { z-index:2;perspective:60em }
+.vcr-lid { position:absolute;left:5em;top:9.300em;width:52em;height:9.200em;display:grid;place-items:center;transform-origin:top;border-radius:.4em;background:linear-gradient(#4b4854,#2b2931 12%,#1c1a21);box-shadow:inset 0 .15em 0 #fff5,0 .3em .6em #000a }
+.vcr-lid b { font-size:4em;line-height:1.150;padding:0 .25em;border:.12em solid;color:#b9b4a9 }
+
+/* Tape noise over the first moments of the picture */
+.snow { position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;background:var(--grain);animation:grain .3s steps(4) infinite }
+.snow::before { content:"";position:absolute;left:0;right:0;height:16%;background:linear-gradient(transparent,#fffb 30%,#fff5 60%,transparent);animation:tracking .8s linear both }
+@keyframes grain { to { background-position:97px 131px } }
+@keyframes tracking { from { top:85% } to { top:-20% } }
+
+/* Collector stickers. The reels make room for them. */
+.stickered { padding-top:17% }
+.stickered>strong { margin-bottom:2.500cqw }
+.stickered .kt-windows { padding:2.500cqw 13cqw;margin-bottom:4cqw }
+.stickered .kt-reel { width:24cqw }
+.stickered .kt-reel i { width:9.500cqw;border-width:1cqw }
+.stickered>b { font-size:11cqw;line-height:1.150;margin:0 0 2cqw }
+.stickered .kt-meta { position:absolute;inset:auto 7% 4%;margin:0;padding-top:3cqw }
+.kt-stickers { position:absolute;left:3%;bottom:11%;width:94%;aspect-ratio:94/46;overflow:visible }
+.kt-stickers>g>g { transform-box:fill-box;transform-origin:center }
+.arc-index .sticker { display:block;width:46px;margin:-6px }
+.new-sticker { display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:12px 14px;border-radius:14px;background:var(--wash);font-size:14px;line-height:1.35 }
+.new-sticker .sticker { flex:none;width:108px;margin:-4px -8px }
+@media(prefers-reduced-motion:no-preference) { .new-sticker .sticker { animation:slap .34s .12s cubic-bezier(.5,0,.8,.6) both } }
+@keyframes slap { from { transform:scale(2.6) rotate(-24deg);opacity:0 } 75% { transform:scale(.9) rotate(4deg);opacity:1 } }
