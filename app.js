@@ -1,6 +1,7 @@
 import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
 import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills } from './tracker.js'
+import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
@@ -27,6 +28,7 @@ function localize() {
   $('#language').lang = t('en','de')
   $('#language').title = t('Switch to English','Auf Deutsch wechseln')
   $('#language').setAttribute('aria-label',$('#language').title)
+  updateSyncButton()
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
   $('.themes').setAttribute('aria-label',t('Farbschema','Color scheme'))
@@ -44,6 +46,9 @@ const all = []
 let guides
 const active = () => all.filter(show => !show.removed)
 const storageKey = 'kassetto-v1'
+const syncKey = 'kassetto-sync'
+const syncBaseKey = 'kassetto-sync-base'
+var sync, syncTimer, syncState, syncTime, syncConfig, renderLater
 
 let noticeTimer
 function notify(message) {
@@ -55,9 +60,19 @@ function notify(message) {
 }
 
 function save() {
+  saveLocal()
+  clearTimeout(syncTimer)
+  if (sync) syncTimer = setTimeout(()=>sync?.run(),2500)
+}
+
+function saveLocal() {
   const data = all.map(({id, name, episodes, seen, filmSeen, picks, skipFiller, removed, design, source, ratings}) =>
     ({id, name, total:episodes.length, seen, filmSeen, picks, skipFiller, removed, design, source, ratings}))
-  try { localStorage.setItem(storageKey, JSON.stringify(data)) }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(data))
+    // The state and its last common version belong together, also with several tabs.
+    if (sync?.base) localStorage.setItem(syncBaseKey, JSON.stringify(sync.base))
+  }
   catch { notify(t('Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.','Cannot save. Changes apply to this session only.')) }
 }
 
@@ -970,6 +985,143 @@ function findShow() {
   input.oninput()
 }
 
+const syncMessages = () => ({
+  running:t('Wird abgeglichen …','Syncing …'),
+  ok:t('Alles auf dem neuesten Stand','Everything is up to date'),
+  offline:t('Keine Verbindung. Dein Stand bleibt auf diesem Gerät und wird später abgeglichen.','Offline. Your progress stays on this device and will sync later.'),
+  token:t('GitHub lehnt den Schlüssel ab. Er ist falsch oder abgelaufen.','GitHub rejected the token. It is wrong or expired.'),
+  denied:t('GitHub verweigert den Zugriff. Der Schlüssel braucht „Contents: Read and write“.','GitHub denied access. The token needs “Contents: Read and write”.'),
+  repo:t('Repository nicht gefunden. Prüfe den Namen und ob der Schlüssel dafür freigegeben ist.','Repository not found. Check its name and whether the token may access it.'),
+  public:t('Dieses Repository ist öffentlich. Bitte nimm ein privates.','This repository is public. Please use a private one.'),
+  format:t('Die gespeicherte Datei ist beschädigt oder stammt von einer neueren Version. Es wurde nichts überschrieben.','The saved file is damaged or from a newer version. Nothing was overwritten.'),
+  busy:t('GitHub ist gerade nicht auf dem neuesten Stand. Bitte versuche es gleich noch einmal.','GitHub is still catching up. Please try again shortly.'),
+  server:t('GitHub antwortet gerade nicht richtig. Bitte versuche es später noch einmal.','GitHub is not responding correctly. Please try again later.')
+})
+
+function updateSyncButton() {
+  const button = $('#sync')
+  button.dataset.state = !sync ? 'off' : ['ok','running'].includes(syncState) ? 'ok' : 'error'
+  button.title = t('Geräte abgleichen','Sync devices') + (sync && syncState ? ' · '+syncMessages()[syncState] : '')
+  button.setAttribute('aria-label',button.title)
+  const line = $('.sync-status',modal)
+  if (line) line.textContent = (syncMessages()[syncState] || '') + (syncState==='ok' && syncTime ? ' · '+syncTime.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}) : '')
+}
+
+// Take over a merged state from another device or an imported file.
+function applyDocument(doc) {
+  const stamps = values => Object.fromEntries(Object.entries(values || {}).filter(([,time])=>Number.isFinite(time) && time>0))
+  for (const [id,item] of Object.entries(doc.shows)) {
+    let show = all.find(s=>s.id===id)
+    try {
+      const {meta} = item
+      if (/^s\d+$/.test(id) && meta && (!show || !sameShows({shows:meta},{shows:{name:show.name,total:show.episodes.length,source:show.source}}))) {
+        const updated = customShow({id, name:String(meta.name), total:meta.total, source:meta.source})
+        if (show) Object.assign(show,updated,{stillRequest:null})
+        else all.push(show = updated)
+      }
+      if (!show) continue
+      show.seen = Object.fromEntries(Object.entries(stamps(item.seen)).filter(([n])=>show.episodes[n-1]))
+      show.filmSeen = stamps(item.filmSeen)
+      show.picks = {...item.picks}
+      show.skipFiller = !!item.skipFiller
+      show.removed = !!item.removed
+      if (Array.isArray(item.design) && item.design.length===3 && item.design.every(n=>[0,1,2].includes(n))) show.design = [...item.design]
+      prepareRatings(show,guides[show.source.slug],item.ratings)
+    } catch (error) { console.error(error) }
+  }
+  if (modal.open) renderLater = true
+  else rerender()
+}
+
+function startSync(config, base = null) {
+  sync?.stop()
+  syncConfig = config
+  syncState = 'running'
+  sync = createSync({
+    store:remoteStore(config), base, local:last=>snapshot(all,last),
+    apply(doc,changed) {
+      if (changed) applyDocument(doc)
+      saveLocal()
+    },
+    status(state) {
+      if (state!==syncState && !['ok','running','offline'].includes(state)) notify(syncMessages()[state])
+      syncState = state
+      if (state==='ok') syncTime = new Date()
+      updateSyncButton()
+    }
+  })
+  updateSyncButton()
+  return sync.run()
+}
+
+function syncDialog() {
+  const connected = !!sync
+  dialog(t('Geräte abgleichen','Sync devices'), `
+    ${connected ? `<p>${t('Verbunden mit','Connected to')} <b>${escape(syncConfig.repo)}</b></p>
+      <p class="sync-status" role="status"></p>
+      <button class="btn primary sync-now">${icon('rotate-ccw')}${t('Jetzt abgleichen','Sync now')}</button>
+      <button class="btn muted sync-off">${t('Dieses Gerät trennen','Disconnect this device')}</button>` : `
+      <form>
+        <p>${t('Dein Stand wird in deinem privaten GitHub-Repository gespeichert. Gib den Schlüssel nur auf deinen eigenen Geräten ein.','Your progress is stored in your private GitHub repository. Only enter the token on your own devices.')}</p>
+        <label>${t('Privates Repository','Private repository')}<input name="repo" required value="PXrple01/kassetto-stand" pattern="[A-Za-z0-9\\-]+/[A-Za-z0-9._\\-]+" autocapitalize="off" spellcheck="false"></label>
+        <label>${t('Schlüssel (Token)','Token')}<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+        <p class="sync-error" role="alert"></p>
+        <button class="btn primary">${t('Verbinden','Connect')}</button>
+      </form>`}
+    <h3>${t('Sicherung','Backup')}</h3>
+    <p>${t('Speichert deinen Stand als Datei. Beim Laden wird die Datei mit deinem Stand zusammengeführt.','Saves your progress as a file. Loading merges the file with your progress.')}</p>
+    <div class="backup"><button class="btn muted export">${t('Datei speichern','Save file')}</button>
+      <button class="btn muted import">${t('Datei laden','Load file')}</button>
+      <input type="file" accept="application/json,.json" hidden></div>`)
+  if (connected) {
+    $('.sync-now',modal).onclick = () => sync?.run()
+    $('.sync-off',modal).onclick = () => {
+      sync.stop()
+      sync = syncConfig = syncState = null
+      clearTimeout(syncTimer)
+      for (const key of [syncKey,syncBaseKey]) try { localStorage.removeItem(key) } catch {}
+      updateSyncButton()
+      syncDialog()
+    }
+    updateSyncButton()
+  } else $('form',modal).onsubmit = async e => {
+    e.preventDefault()
+    const form = e.target, button = $('.primary',form), error = $('.sync-error',form)
+    const config = {repo:form.elements.repo.value.trim(), token:form.elements.token.value.trim()}
+    button.disabled = true
+    error.textContent = ''
+    try {
+      await remoteStore(config).check()
+      localStorage.removeItem(syncBaseKey)
+      localStorage.setItem(syncKey,JSON.stringify(config))
+      const first = startSync(config)
+      if (form.isConnected) syncDialog()
+      await first
+    } catch (problem) {
+      error.textContent = syncMessages()[problem.code] || syncMessages().server
+      button.disabled = false
+    }
+  }
+  $('.export',modal).onclick = () => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(all,sync?.base))],{type:'application/json'}))
+    link.download = 'kassetto-' + new Date().toISOString().slice(0,10) + '.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+  }
+  const picker = $('input[type=file]',modal)
+  $('.import',modal).onclick = () => picker.click()
+  picker.onchange = async () => {
+    try {
+      const doc = readDocument(await picker.files[0].text())
+      applyDocument(merge(null,snapshot(all,sync?.base),doc))
+      save()
+      notify(t('Sicherung geladen','Backup loaded'))
+    } catch { notify(t('Diese Datei ist keine Kassetto-Sicherung.','This file is not a Kassetto backup.')) }
+    picker.value = ''
+  }
+}
+
 async function start() {
   let state = []
   try {
@@ -997,20 +1149,25 @@ async function start() {
     all.push(prepareRatings(show,guides[show.source.slug],item.ratings))
   }
   render()
+  $('#sync').disabled = false
+  try {
+    const config = JSON.parse(localStorage.getItem(syncKey))
+    if (config?.repo && config.token) {
+      let base = null
+      try { base = readDocument(localStorage.getItem(syncBaseKey)) } catch {}
+      startSync(config,base)
+    }
+  } catch { /* Sync stays off without readable settings. */ }
 }
 
-for (const el of $$('i[data-icon]')) el.outerHTML = icon(el.dataset.icon)
-localize()
-$('#language').onclick = () => {
+// Redraw without losing the open tab, search or scroll position.
+function rerender() {
   const view = $('.view-switch [aria-pressed="true"]')?.dataset.view
   const query = $('.episode-header input')?.value
   const season = $('.episode-header select')?.value
   const y = window.scrollY
-  english = !english
-  try { localStorage.setItem('kassetto-language',t('de','en')) } catch {}
-  localize()
   render()
-  if (view) {
+  if (view && $('.view-switch')) {
     if (season!=='all') {
       $('.episode-header select').value = season
       $('.episode-header select').onchange()
@@ -1022,6 +1179,28 @@ $('#language').onclick = () => {
   }
   window.scrollTo(0,y)
 }
+
+for (const el of $$('i[data-icon]')) el.outerHTML = icon(el.dataset.icon)
+localize()
+$('#language').onclick = () => {
+  english = !english
+  try { localStorage.setItem('kassetto-language',t('de','en')) } catch {}
+  localize()
+  rerender()
+}
+$('#sync').disabled = true
+$('#sync').onclick = syncDialog
+modal.addEventListener('close', () => {
+  if (!renderLater || modal.open) return
+  renderLater = false
+  rerender()
+})
+// Fetch the other device's progress on return, send pending changes on leaving.
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(syncTimer)
+  sync?.run()
+})
+window.addEventListener('online', () => sync?.run())
 theme(document.documentElement.dataset.theme || 'light')
 for (const button of $$('.themes button')) button.onclick = () => {
   theme(button.dataset.theme)

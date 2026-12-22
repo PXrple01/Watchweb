@@ -240,7 +240,66 @@ async function test(browser) {
     await t.tap('.close')
     await t.close()
   }
+  await syncDevices(browser)
   assert.deepEqual(errors,[])
+}
+
+async function syncDevices(browser) {
+  let sha = 0, content
+  const connect = async touch => {
+    const page = await open(browser,touch,true)
+    await page.context().route('https://api.github.com/**', route => {
+      const request = route.request()
+      const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'}
+      const reply = (status,data) => route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)})
+      if (request.method()==='OPTIONS') return reply(200,{})
+      if (request.headers().authorization!=='Bearer good') return reply(401,{})
+      if (!request.url().includes('/contents/')) return reply(200,{private:true})
+      if (request.method()==='PUT') {
+        const put = request.postDataJSON()
+        if ((put.sha || '0')!==String(sha)) return reply(409,{})
+        content = put.content; sha++
+        return reply(200,{})
+      }
+      return content ? reply(200,{sha:String(sha),content}) : reply(404,{})
+    })
+    await page.click('#sync')
+    await page.fill('[name=token]','bad')
+    await page.click('#modal form .primary')
+    await page.waitForFunction(()=>document.querySelector('.sync-error').textContent)
+    await page.fill('[name=token]','good')
+    await page.click('#modal form .primary')
+    await page.waitForFunction(()=>/neuesten Stand/.test(document.querySelector('.sync-status')?.textContent))
+    await page.click('.close')
+    return page
+  }
+  const now = async page => {
+    await page.click('#sync')
+    await page.click('.sync-now')
+    await page.waitForFunction(()=>/neuesten Stand/.test(document.querySelector('.sync-status').textContent))
+    await page.click('.close')
+  }
+  const a = await connect(false)
+  await a.click('.kt-monster')
+  await a.click('.ep[data-n="1"] .mark')
+  await now(a)
+  const b = await connect(true)
+  await b.click('.kt-monster')
+  assert.match(await b.innerText('.numbers'),/^1 /)
+  await b.click('.ep[data-n="2"] .mark')
+  await b.click('.ep[data-n="1"] .mark')
+  await now(b)
+  await now(a)
+  await a.waitForFunction(()=>document.querySelector('.ep[data-n="2"] .mark').getAttribute('aria-pressed')==='true')
+  assert.equal(await a.getAttribute('.ep[data-n="1"] .mark','aria-pressed'),'false')
+  await a.reload()
+  await a.waitForSelector('.scene')
+  assert.match(await a.innerText('.numbers'),/^1 /)
+  await a.waitForFunction(()=>document.querySelector('#sync').dataset.state==='ok')
+  await a.click('#sync')
+  await a.click('.sync-off')
+  assert.equal(await a.evaluate(()=>localStorage.getItem('kassetto-sync')),null)
+  await a.close(); await b.close()
 }
 
 ;(async()=>{

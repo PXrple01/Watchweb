@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { extname, dirname, posix } from 'node:path'
 
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'assets', 'props', 'vhs', 'data']) {
+for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'assets', 'props', 'vhs', 'data']) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 

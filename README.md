@@ -35,7 +35,17 @@ Der Haken pro Folge ändert den Sehstand. Gesehene Folgen haben ein scharfes Vor
 
 Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Nummer bei Mausberührung oder Tastaturfokus. Klick oder Enter öffnet die Folge. Auf Touchscreens zeigt das erste Tippen die Nummer, das zweite öffnet die Folge. Escape schließt das Objekt. Ohne WebGL 2 gibt es eine statische Ansicht mit derselben Funktion.
 
-Über die Fortschrittsanzeige lassen sich alle Folgen bis zu einer Nummer gemeinsam markieren. Spätere Haken werden dabei entfernt. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Konto, keine Synchronisierung und kein Videoplayer.
+Über die Fortschrittsanzeige lassen sich alle Folgen bis zu einer Nummer gemeinsam markieren. Spätere Haken werden dabei entfernt. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
+
+## Geräte abgleichen
+
+Das Wolkensymbol verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und helles oder dunkles Design bleiben pro Gerät.
+
+1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
+2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
+3. Repository und Token auf jedem eigenen Gerät einmal eingeben.
+
+Abgeglichen wird beim Öffnen, beim Zurückkehren zur Seite und kurz nach jeder Änderung. Änderungen mehrerer Geräte werden zusammengeführt. Bei einem Konflikt bleibt der Haken erhalten. Der Token liegt unverschlüsselt im Speicher des Browsers und gehört weder in den Code noch in ein Repository. Öffentliche Repositorys lehnt Kassetto ab. Im selben Dialog lässt sich der Stand als Datei sichern und laden.
 
 ## Folgen und Arcs bewerten
 
