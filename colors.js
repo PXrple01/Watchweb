@@ -38,17 +38,23 @@ export function readable(color, grounds, wanted = goal) {
   return step>0 ? '#ffffff' : '#000000'
 }
 
+// Buttons and boxes lie on a slightly tinted paper, see --wash in style.css.
+export function tinted(paper) {
+  const [wash,share] = isDark(paper) ? ['#efeff3',19/255] : ['#26201a',12/255], below = channels(paper)
+  return '#'+channels(wash).map((v,i) => Math.round(255*(v*share+below[i]*(1-share))).toString(16).padStart(2,'0')).join('')
+}
+
 // The names are the variables at the top of style.css.
 export function palette(ground, accent) {
   const dark = isDark(ground)
   const [l,c,h] = toLch(ground), [,strength,hue] = toLch(accent)
   const paper = toHex(dark ? [l+.052,c*1.12,h] : [Math.min(.992,l+.022),c*.55,h])
-  const grounds = [ground,paper], soft = Math.min(c,.03)
+  const grounds = [ground,paper,tinted(paper)], soft = Math.min(c,.03)
   const labels = ['#ffffff',toHex([.14,Math.min(strength,.05),hue])]
   return {
     bg:ground, paper, ink:toHex(dark ? [.967,soft*.5,h] : [.22,soft,h]),
-    sub:readable(toHex(dark ? [.77,soft,h] : [.47,soft,h]),grounds,6.3),
-    accent, 'accent-text':readable(accent,grounds,6.2),
+    sub:readable(toHex(dark ? [.77,soft,h] : [.47,soft,h]),grounds,6.1),
+    accent, 'accent-text':readable(accent,grounds,6.1),
     'on-accent':contrast(labels[0],accent)>contrast(labels[1],accent) ? labels[0] : labels[1],
     'accent-bright':dark ? accent : toHex([.72,strength,hue]),
     danger:readable(dark ? '#ff7a68' : '#d6321d',grounds)

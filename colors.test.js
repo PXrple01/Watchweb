@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { accentAt, contrast, goal, groundAt, isDark, palette, readability, repair, sliderFor, spectrum, tapePalette, toHex, toLch } from './colors.js'
+import { accentAt, contrast, goal, groundAt, isDark, palette, readability, repair, sliderFor, spectrum, tapePalette, tinted, toHex, toLch } from './colors.js'
 
 test('contrast and colour space are calculated correctly', () => {
   assert.equal(contrast('#000000','#ffffff'),21)
@@ -17,6 +17,7 @@ test('every cover gives its page colours that are easy to read', () => {
     const colors = tapePalette([ink,dye],dark)
     assert.equal(isDark(colors.bg),dark)
     assert.ok(readability(colors)>=goal,ink+' '+dye+' '+readability(colors).toFixed(2))
+    for (const name of ['sub','accent-text','danger']) assert.ok(contrast(colors[name],tinted(colors.paper))>=goal,ink+' '+name)
   }
 })
 
