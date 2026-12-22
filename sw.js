@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'c317ed9f4c',
+  'app.js':'01e216808a',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -39,7 +39,7 @@ const files = {
   'badges.js':'fa8911fc19',
   'card.js':'63c8a89898',
   'colors.js':'45797d317c',
-  'data/aniworld.json':'629c5221bc',
+  'data/aniworld.json':'466691cfd0',
   'data/bleach.json':'5aad0cc34b',
   'data/fmab.json':'35dee02576',
   'data/guides.json':'39805fda6e',
@@ -48,13 +48,14 @@ const files = {
   'data/naruto.json':'2e2182ce65',
   'data/onepiece.json':'868e973ad0',
   'data/stickers.json':'322a86a73a',
+  'episodes.js':'75d90de034',
   'finds.js':'f80bebc992',
   'icons/apple-180.png':'bca2902e4d',
   'icons/icon-192.png':'8dfa7d7ac8',
   'icons/icon-512.png':'34c410aabc',
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
-  'index.html':'1ad96d1670',
+  'index.html':'c13433e0e1',
   'manifest.webmanifest':'f3b5c8a721',
   'motion.js':'6be5499bf4',
   'osd.js':'3182f537d1',

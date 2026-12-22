@@ -12,6 +12,7 @@ import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime } from './osd.js'
+import { append, following, requestEpisodes } from './episodes.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -84,6 +85,45 @@ function save() {
   clearTimeout(syncTimer)
   if (sync) syncTimer = setTimeout(()=>sync?.run(),2500)
 }
+
+// --- New episodes, see episodes.js -------------------------------------------------
+
+const episodesKey = 'kassetto-episodes'
+let running = {}, catalogLength = {}, checking = false
+const savedEpisodes = () => { try { return JSON.parse(localStorage.getItem(episodesKey)) || {} } catch { return {} } }
+
+async function checkEpisodes() {
+  if (checking) return
+  checking = true
+  try {
+    for (const [id,service] of Object.entries(running)) {
+      const show = active().find(s=>s.id===id), {checked = 0, list = []} = savedEpisodes()[id] ?? {}
+      if (!show || Math.abs(Date.now()-checked)<6*36e5) continue
+      const fresh = following(catalogLength[id],list,await requestEpisodes(service))
+      // Wait for a tape that is just moving.
+      await quiet()
+      const before = show.episodes.length, added = append(show,guides[show.source.slug],fresh)
+      if (added.length) {
+        prepareRatings(show,guides[show.source.slug],show.ratings)
+        // Another device can know these episodes already. Keep its checkmarks and ratings.
+        const other = sync?.base?.shows[id]
+        for (const [mine,theirs] of [[show.seen,other?.seen],[show.ratings.episodes,other?.ratings?.episodes]]) {
+          for (const {n} of added) if (theirs?.[n]) mine[n] ??= theirs[n]
+        }
+        saveLocal()
+      }
+      try { localStorage.setItem(episodesKey,JSON.stringify({...savedEpisodes(),[id]:{checked:Date.now(),list:fresh}})) } catch {}
+      if (!added.length) continue
+      if (modal.open) renderLater = true
+      else rerender()
+      const many = added.length>1
+      notify(many ? added.length+t(' neue Folgen von ',' new episodes of ')+show.name : t('Neue Folge von ','New episode of ')+show.name,
+        ()=>openAt(show,{n:before+1}),t('Ansehen','Show'),9000)
+    }
+  } catch { /* Offline or unavailable. The next visit tries again. */ }
+  finally { checking = false }
+}
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkEpisodes() })
 
 function saveLocal() {
   const data = all.map(({id, name, episodes, seen, filmSeen, picks, skipFiller, removed, design, source, ratings}) =>
@@ -1274,11 +1314,18 @@ async function start() {
   const [sources,metadata,stickers] = await Promise.all([load('aniworld'),load('guides'),load('stickers')])
   guides = metadata
   loadStickers(stickers)
+  const extra = savedEpisodes()
   const catalog = await Promise.all(Object.entries(sources).map(async ([id,source]) => {
     const saved = state.find(s => s.id === id)
     const show = setSource({id, kind:source.kind || 'custom', name:source.name, episodes:await load(id),
       design:saved?.design || [0,0,0], minutes:source.minutes, filmSeen:saved?.filmSeen,
       picks:saved?.picks, skipFiller:!!saved?.skipFiller, removed:!!saved?.removed, seen:saved?.seen ?? {}},source)
+    if (source.adn) {
+      running[id] = source.adn
+      catalogLength[id] = show.episodes.length
+      append(show,guides[source.slug],following(show.episodes.length,extra[id]?.list ?? [],[]))
+    }
+    show.seen = Object.fromEntries(Object.entries(show.seen).filter(([n])=>show.episodes[n-1]))
     return prepareRatings(show,guides[source.slug],saved?.ratings)
   }))
   all.push(...catalog)
@@ -1299,6 +1346,7 @@ async function start() {
       startSync(config,base)
     }
   } catch { /* Sync stays off without readable settings. */ }
+  checkEpisodes()
 }
 
 // Redraw without losing the open tab, search or scroll position.

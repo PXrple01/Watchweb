@@ -3,7 +3,7 @@
 Die Watchlist verwendet die fortlaufende japanische TV-Nummer (`n`) und den Tag der japanischen Erstausstrahlung (`date`). Die Staffelgrenzen und die angezeigten Nummern bei Streamingdiensten können abweichen. Zum Beispiel überspringt ein Anbieter möglicherweise eine Crossover-Folge. Jede nummerierte Episode bleibt deshalb im Katalog, einschließlich One Piece 492, 542 und 590. Filme und ausgewählte Specials werden getrennt von der TV-Zählung geführt.
 
 - **Naruto Shippuden** umfasst alle 500 Folgen der TV-Serie von 2007 bis 2017.
-- **One Piece** umfasst die Folgen 1 bis 1180, zuletzt ausgestrahlt am 27. September 2026. Der Katalog ist ein lokaler Stand und wird bei neuen Folgen manuell ergänzt.
+- **One Piece** umfasst die Folgen 1 bis 1180, zuletzt ausgestrahlt am 27. September 2026. Spätere Folgen fragt die Seite selbst bei [Animation Digital Network](https://animationdigitalnetwork.com/de/video/561-one-piece) ab, siehe `episodes.js`.
 
 ## Quellen
 
