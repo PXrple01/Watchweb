@@ -3,7 +3,7 @@ import { createProp, propChoices } from './props/index.js'
 import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
 import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, usesRecorder, setRecorder } from './motion.js'
 import { localizeTheme, wear } from './theme.js'
-import { loadStickers, earned, collectable, sticker, special, sheet } from './stickers.js'
+import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, epLabel, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
 import { createIndex, search } from './search.js'
@@ -113,7 +113,7 @@ const imageFor = banner => asset('assets/' + banner[0] + '.webp')
 const shelfLink = show => '#serie/' + show.id
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
 let destroyScene
-let refreshDetail, visit
+let refreshDetail, visit, unroll
 let flight, goal, installPrompt
 
 function openSeries(show, tape) {
@@ -134,7 +134,7 @@ function openAt(show, target) {
 
 function render() {
   destroyScene?.()
-  destroyScene = refreshDetail = visit = null
+  destroyScene = refreshDetail = visit = unroll = null
   const page = pageName()
   const show = active().find(s => shelfLink(s) === location.hash)
   for (const link of $$('nav a')) {
@@ -150,9 +150,12 @@ function render() {
   library.className = show ? 'series' : ''
   wear(show,!!flight)
   if (show) {
-    renderDetail(show)
+    renderDetail(show,flight && !goal)
     if (goal) visit(goal)
-    else if (flight) insert(flight,$('.scene'),epLabel(tracker(show).next),show.kind,blinks())
+    else if (flight) {
+      insert(flight,$('.scene'),epLabel(tracker(show).next),show.kind,blinks())
+      quiet().then(unroll)
+    }
     flight = goal = null
     return
   }
@@ -210,7 +213,13 @@ function decorate(tape, show) {
   if (!done) return
   const back = $('.kt-back',tape)
   back.classList.add('stickered')
-  back.insertAdjacentHTML('beforeend',sheet(show,titleOf))
+  // A picture of the sheet, because dozens of drawings slow down a turning tape. Before
+  // a new sticker lands on it, "loosen" puts the single stickers back.
+  const markup = sheet(show,titleOf)
+  back.insertAdjacentHTML('beforeend','<img class="kt-stickers" alt="" decoding="sync">')
+  const picture = back.lastElementChild
+  tape.loosen = () => { if (picture.isConnected) picture.outerHTML = markup }
+  photograph(show.id,markup).then(url => { picture.src = url },tape.loosen)
   $('.kt-meta',back).firstChild.textContent = done+' / '+collectable(show).length+' STICKER'+(english && done!==1 ? 'S' : '')
   tape.setAttribute('aria-description',tape.getAttribute('aria-description')+' · '+done+' Sticker')
 }
@@ -484,7 +493,8 @@ function mountObject(button, show, jump) {
   }
 }
 
-function renderDetail(show) {
+// "brief" starts with a short list, because a tape is about to slide in.
+function renderDetail(show, brief) {
   const banner = banners[show.kind][show.design[1]]
   const {kind, episodes, source} = show
   library.innerHTML = `
@@ -561,15 +571,10 @@ function renderDetail(show) {
   const badge = $('span',arcButton)
   const header = $('.episode-header')
   let key = 'episodes', mode = 'all'
-  const observer = new IntersectionObserver(entries=>{
-    for (const {target,isIntersecting} of entries) {
-      if (!isIntersecting || !target.isConnected) continue
-      observer.unobserve(target)
-      loadStill($('.still',target),episodes[Number(target.dataset.n)-1].stills)
-    }
-  },{rootMargin:'500px 0px'})
-  const stop = destroyScene
-  destroyScene = () => { observer.disconnect(); stop() }
+  let waiting = [], shown = []
+  const watch = new AbortController(), stop = destroyScene
+  for (const type of ['scroll','resize']) addEventListener(type,nearby,{passive:true,signal:watch.signal})
+  destroyScene = () => { watch.abort(); stop() }
 
   function switchView(view) {
     key = view
@@ -581,6 +586,7 @@ function renderDetail(show) {
     skip.hidden = view==='films' || !episodes.some(ep=>ep.tag==='filler')
     update()
     if (header.getBoundingClientRect().top<=1) $('.chapters').scrollIntoView()
+    nearby()
   }
   for (const b of $$('[data-view]',header)) b.onclick = ()=>switchView(b.dataset.view)
   $('.series-stats').onclick = () => showStats(show)
@@ -608,6 +614,7 @@ function renderDetail(show) {
     card.classList.toggle('seen',seen)
     card.classList.toggle('skipped',ignored)
     const rating = $('.rate-ep',card)
+    if (!rating) return
     const score = show.ratings.episodes[n]
     rating.hidden = ignored
     rating.style.setProperty('--score',score ? scoreColor(score) : '')
@@ -623,7 +630,7 @@ function renderDetail(show) {
   }
 
   function update() {
-    const {count,total,next,status,skipped:skipCount} = tracker(show)
+    const {count,total,next,skipped:skipCount} = tracker(show)
     const included = total-skipCount
     const ratio = included ? count/included : 1
     const percent = Math.floor(ratio*1000)/10
@@ -644,41 +651,72 @@ function renderDetail(show) {
     arcButton.title = pending ? pending+t(' abgeschlossene Arcs ohne Bewertung',' completed arcs without a rating') : t('Arc-Übersicht','Arc overview')
     if (key==='arcs') arcRows(show,$('.arc-list'),update)
     if (key==='films') $('.film-list').innerHTML = show.films.map(filmCard).join('')
+    flag()
+  }
+  function flag() {
+    const {status,next} = tracker(show)
     $('.up-next',rows)?.classList.remove('up-next')
     if (status!=='done') $(`[data-n="${next}"]`,rows)?.classList.add('up-next')
   }
 
+  // A card far from the screen is only a title and an empty frame of the final size.
+  // With more than a thousand episodes, buttons and icons for all of them would be too
+  // much for a phone. They move in together with the image when the card comes close.
   function episodeCard(ep) {
-    return `<div class="ep" data-n="${ep.n}">
-      <a href="${ep.url}" ${episodeTarget} title="AniWorld · ${t('Staffel','Season')} ${ep.season}, ${epLabel(ep.number)}">
-        <span class="thumb">
-          <span class="still">${icon('film')}</span>
-          ${ep.tag ? `<span class="episode-tag ${ep.tag}">${ep.tag==='filler'?'Filler':t('Kanon + Filler','Canon + Filler')}</span>` : ''}
-          <span class="play">${icon('play')}</span>
-        </span>
-        <span class="ep-info"><small>${epLabel(ep.n)}</small>${escape(titleOf(ep))}</span>
-      </a>
-      <button class="rate-ep">${icon('star')}<span></span></button>
-      <button class="mark">${icon('check')}</button>
-    </div>`
+    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}"><a href="${ep.url}" ${episodeTarget} title="AniWorld · ${t('Staffel','Season')} ${ep.season}, ${epLabel(ep.number)}"><span class="thumb"></span><span class="ep-info"><small>${epLabel(ep.n)}</small>${escape(titleOf(ep))}</span></a></div>`
+  }
+  function furnish(card) {
+    if (!card.dataset.n || $('.mark',card)) return
+    const {tag,stills} = episodes[Number(card.dataset.n)-1]
+    $('.thumb',card).innerHTML = `<span class="still">${icon('film')}</span>
+      ${tag ? `<span class="episode-tag ${tag}">${tag==='filler'?'Filler':t('Kanon + Filler','Canon + Filler')}</span>` : ''}
+      <span class="play">${icon('play')}</span>`
+    card.insertAdjacentHTML('beforeend',`<button class="rate-ep">${icon('star')}<span></span></button><button class="mark">${icon('check')}</button>`)
+    updateCard(card)
+    loadStill($('.still',card),stills)
+  }
+
+  // Completes the cards around the screen. They are in order, so a few looks are enough
+  // to find the first one. Observing each of a thousand cards would slow down scrolling.
+  function nearby() {
+    if (rows.hidden) return
+    const reach = 700, close = []
+    let from = 0, to = shown.length
+    while (from<to) {
+      const middle = (from+to)>>1
+      if (shown[middle].getBoundingClientRect().bottom<-reach) from = middle+1
+      else to = middle
+    }
+    while (from<shown.length && shown[from].getBoundingClientRect().top<innerHeight+reach) close.push(shown[from++])
+    close.forEach(furnish)
   }
 
   // Keep the entire sequence addressable. Only nearby cards request their images.
-  function draw() {
-    observer.disconnect()
-    const matches = episodes.filter(ep=>select.value==='all' || ep.season===Number(select.value))
-    rows.innerHTML = matches.map(ep=>episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join('')
-    for (const card of $$('.ep',rows)) {
-      observer.observe(card)
-      updateCard(card)
-    }
+  function draw(count) {
+    waiting = episodes.filter(ep=>select.value==='all' || ep.season===Number(select.value))
+    rows.replaceChildren()
+    more(count)
     mode = select.value
     update()
+  }
+  function more(count = waiting.length) {
+    if (!waiting.length) return
+    rows.insertAdjacentHTML('beforeend',waiting.splice(0,count).map(ep=>episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join(''))
+    shown = [...rows.children]
+    nearby()
+  }
+  // The rest of the list follows in portions, so that the page never stops for long.
+  unroll = () => {
+    if (!rows.isConnected || !waiting.length) return
+    more(200)
+    flag()
+    setTimeout(unroll,60)
   }
 
   function jumpTo(n,focus=false,film) {
     const card = $(film ? `[data-film="${film}"]` : `[data-n="${n}"]`,rows)
     if (!card) return
+    if (!film) furnish(card)
     $('.jump-target',rows)?.classList.remove('jump-target')
     card.classList.add('jump-target')
     if (focus) $('a',card).focus({preventScroll:true})
@@ -690,7 +728,9 @@ function renderDetail(show) {
     input.value = ''
     $('.no-match').hidden=true
     if (mode!=='all') draw()
-    else for (const card of rows.children) card.hidden=false
+    more()
+    for (const card of rows.children) card.hidden=false
+    shown = [...rows.children]
     jumpTo(n,true,film)
   }
   const jump = () => visit({n:tracker(show).next})
@@ -703,6 +743,7 @@ function renderDetail(show) {
   input.oninput = () => {
     select.value='all'
     if (mode!=='all') draw()
+    more()
     const q=input.value.trim().toLowerCase()
     const numeric=/^\d+$/.test(q)
     const n=numeric ? Number(q) : null
@@ -714,9 +755,11 @@ function renderDetail(show) {
       card.hidden = !visible
       any ||= visible
     }
+    shown = [...rows.children].filter(card=>!card.hidden)
     $('.no-match').hidden = !q || (numeric ? !!episodes[n-1] : any)
     if (numeric && episodes[n-1]) jumpTo(n)
     else $('.chapters').scrollIntoView({block:'start'})
+    nearby()
   }
   input.onkeydown = e=>{
     if (e.key==='Enter' && /^\d+$/.test(input.value.trim())) jumpTo(Number(input.value),true)
@@ -769,10 +812,9 @@ function renderDetail(show) {
   $('.change').onclick = () => customize(show)
   setupMenu(show, banner)
   rows.insertAdjacentHTML('beforebegin',`<p class="no-match" hidden>${t('Keine passende Folge gefunden.','No matching episode.')}</p>`)
-  draw()
+  draw(brief ? 24 : undefined)
   if (show.userAdded) findStills(show).then(() => {
-    if (!rows.isConnected) return
-    for (const card of $$('.ep',rows)) observer.observe(card)
+    for (const still of $$('.still',rows)) loadStill(still,episodes[Number(still.closest('.ep').dataset.n)-1].stills)
   })
 }
 
@@ -784,6 +826,7 @@ function loadStill(el, sources = []) {
   el.classList.remove('loaded')
   const img = new Image()
   img.loading = 'lazy'
+  img.decoding = 'async'
   img.alt = ''
   img.referrerPolicy = 'no-referrer'
   let i = 0
@@ -1007,7 +1050,7 @@ function findShow() {
   let limit = 8
   function row(show, small, title, end, action) {
     const button = document.createElement('button')
-    button.innerHTML = `${show ? `<i class="kt-print kt-${show.kind}" data-print="${show.design[0]}"></i>` : icon('sparkles')}
+    button.innerHTML = `${show ? `<i class="kt-print kt-${show.kind}" data-print="${show.design[0]}">${window.coverArt(show.kind,show.design[0])}</i>` : icon('sparkles')}
       <span>${small ? `<small>${small}</small>` : ''}${title}</span>${end}`
     button.onclick = action
     results.append(button)
@@ -1384,8 +1427,27 @@ window.addEventListener('appinstalled', () => {
   installPrompt = null
   updateInstall()
 })
+// All files come from this device, see sw.js. A new version is loaded in the background and
+// is there after the next reload. An open page only hears about it.
+async function stayCurrent() {
+  const worker = navigator.serviceWorker, before = worker.controller
+  if (before) worker.addEventListener('controllerchange',()=>{
+    // Do not mix files of both versions while the page is still loading.
+    if (document.readyState!=='complete') return location.reload()
+    notify(t('Eine neue Version ist da.','A new version is here.'),()=>location.reload(),t('Neu laden','Reload'),12000)
+  })
+  if (document.readyState!=='complete') await new Promise(done=>addEventListener('load',done,{once:true}))
+  const registration = await worker.register('sw.js')
+  // An app on the home screen can stay open for days.
+  let last = Date.now()
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden || Date.now()-last<36e5) return
+    last = Date.now()
+    registration.update().catch(()=>{})
+  })
+}
 // The portable file has no server and therefore no offline copy to manage.
-if ('serviceWorker' in navigator && !window.kassettoAssets) navigator.serviceWorker.register('sw.js').catch(console.error)
+if ('serviceWorker' in navigator && !window.kassettoAssets) stayCurrent().catch(console.error)
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('#settings').contains(document.activeElement)) $('#gear').focus()

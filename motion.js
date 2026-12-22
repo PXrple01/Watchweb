@@ -160,15 +160,37 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
   // The cassette slips down into its case.
   animate(copy.querySelector('.kt-cassette'),[{transform:'translateY(-5%)'},{transform:'translateY(-1%)'}],{duration:220,easing:'ease-in'})
   // The picture widens from a line and opens like an old television.
-  animate(scene,[
-    {clipPath:'inset(49.6% 50% 49.6% 50% round 6px)', filter:'brightness(4)', easing:glide},
-    {clipPath:'inset(49.2% 8% 49.2% 8% round 6px)', filter:'brightness(4)', offset:.32, easing:glide},
-    {clipPath:'inset(0% 0% 0% 0% round 12px)', filter:'brightness(1)'}
+  animate(scene,[{opacity:0},{opacity:0}],{duration:picture,fill:'backwards'})
+  tube(scene,animate,[
+    {across:.5, along:.496, flash:.9, easing:glide},
+    {across:.08, along:.492, flash:.9, offset:.32, easing:glide},
+    {across:0, along:0, flash:0}
   ],{duration:620,delay:picture})
-  for (const el of document.querySelectorAll('.crumbs,.chapters')) {
+  // Only what is on the screen fades in. The whole list would be a layer of immense size.
+  for (const el of document.querySelectorAll('.crumbs,.episode-header,.grid>*')) {
+    if (el.getBoundingClientRect().top>innerHeight) break
     animate(el,[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:420,delay:picture-120,easing:glide})
   }
   done()
+}
+
+// The tube of an old television: four shutters in the colour of the page and a flash.
+// Moving them is far cheaper than cutting out the picture again and again. "across" and
+// "along" say how much of the width and height every shutter covers.
+function tube(scene, animate, steps, timing) {
+  const part = (side, frame) => {
+    const el = document.createElement('i')
+    el.className = 'tube'
+    el.dataset.side = side
+    scene.append(el)
+    animate(el,steps.map(step => ({offset:step.offset ?? null,easing:step.easing ?? 'linear',...frame(step)})),timing)
+      .finished.catch(()=>{}).finally(()=>el.remove())
+  }
+  // Frame and shadow of the picture belong to the open picture only, see .scene:has(.tube).
+  part('flash',({flash}) => ({opacity:flash}))
+  for (const [side,axis,name,sign] of [['left','X','across',-1],['right','X','across',1],['top','Y','along',-1],['bottom','Y','along',1]]) {
+    part(side,step => ({transform:`translate${axis}(${sign*(100-step[name]*200)}%)`}))
+  }
 }
 
 let noise
@@ -206,10 +228,10 @@ function switchOff({article, view}, layer, animate) {
   Object.assign(screen.style,{left:view.left+'px',top:view.top+'px',width:view.width+'px'})
   screen.append(article)
   layer.append(screen)
-  animate(article.querySelector('.scene'),[
-    {clipPath:'inset(0% 0% 0% 0% round 12px)',filter:'brightness(1)',easing:'cubic-bezier(.6,0,.8,.4)'},
-    {clipPath:'inset(49.2% 4% 49.2% 4% round 6px)',filter:'brightness(2.4)',offset:.62,easing:'ease-in'},
-    {clipPath:'inset(49.6% 50% 49.6% 50% round 6px)',filter:'brightness(4)'}
+  tube(article.querySelector('.scene'),animate,[
+    {across:0, along:0, flash:0, easing:'cubic-bezier(.6,0,.8,.4)'},
+    {across:.04, along:.492, flash:.6, offset:.62, easing:'ease-in'},
+    {across:.5, along:.496, flash:.9}
   ],{duration:230})
 }
 
@@ -287,6 +309,7 @@ export function eject(tape, picture, farewell = 'EJECT') {
 // A new sticker lands on the back, then the tape shows its front again.
 export async function reward(tape, ids) {
   if (still()) return
+  tape.loosen?.()
   const fresh = ids.map(id=>tape.querySelector(`.kt-stickers [data-arc="${id}"]>g`)).filter(Boolean).slice(0,6)
   if (!fresh.length) return
   let touched = false

@@ -233,7 +233,7 @@ async function test(browser) {
   // The finished arc is on the back of the tape. The switch and the design are remembered.
   await p.click('.crumbs a')
   await p.waitForSelector('.shelf .kt-tape')
-  assert.equal(await p.locator('.kt-naruto .kt-stickers>g').count(),1)
+  await p.waitForFunction(()=>document.querySelector('.kt-naruto img.kt-stickers')?.naturalWidth>0)
   await p.click('#gear')
   await p.click('#recorder')
   assert.equal(await p.locator('.themes button').count(),8)

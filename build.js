@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { extname, dirname, posix } from 'node:path'
 
 // Follow the imports from app.js, so a new module needs no entry here.
@@ -6,15 +7,24 @@ const read = path => readFileSync(path, 'utf8')
 const modules = new Set(['app.js'])
 for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.\/([^'/]+)'/g)) modules.add(name)
 
+// The service worker compares the fingerprints and only loads what changed. GitHub Pages
+// publishes the files as they are, so the list belongs into the source as well.
+const pages = ['index.html', 'style.css', ...modules, 'manifest.webmanifest']
+const folders = ['icons', 'assets', 'props', 'vhs', 'data']
+const shipped = [...pages, ...folders.flatMap(dir => readdirSync(dir).filter(name => !/\.(txt|md)$/.test(name)).map(name => dir + '/' + name))].sort()
+const print = path => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 10)
+writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
+  () => 'const files = {\n' + shipped.map(path => `  '${path}':'${print(path)}'`).join(',\n') + '\n}'))
+
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', ...modules, 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
+for (const path of [...pages, 'sw.js', ...folders]) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 
 // Also build a portable page. Embed the module graph with data URLs so file:
 // works without running a server or relaxing browser security.
 const types = {
-  '.ttf':'font/ttf', '.webp':'image/webp', '.png':'image/png',
+  '.woff2':'font/woff2', '.webp':'image/webp', '.png':'image/png',
   '.svg':'image/svg+xml', '.json':'application/json'
 }
 const url = path => 'data:' + types[extname(path)] + ';base64,' + readFileSync(path).toString('base64')
@@ -42,7 +52,7 @@ const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.tx
   .map(read).join('\n')
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))
-  .replace(/<link rel="(preload|manifest|apple-touch-icon)".*>/g, '')
+  .replace(/<link rel="(preload|modulepreload|manifest|apple-touch-icon)".*>/g, '')
   .replace(/<link rel="stylesheet" href="(.+?)">/g, (_, path) => '<style>' + styles(path) + '</style>')
   .replace('<body>', '<body>' + sprite)
   .replace('<script defer src="vhs/vhs.js"></script>', () =>

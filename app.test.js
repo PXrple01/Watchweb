@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { activity } from './tracker.js'
 import { prepareRatings } from './ratings.js'
@@ -25,17 +26,25 @@ test('marking many episodes at once is not a watching day', () => {
 })
 
 test('the offline copy contains every file the app needs', () => {
-  const files = [...readFileSync('sw.js','utf8').match(/const shell = \[([^]*?)\n\]/)[1].matchAll(/'([^']+)'/g)].map(m=>m[1])
-  for (const file of files) assert.ok(existsSync(file),file)
+  const list = Object.fromEntries([...readFileSync('sw.js','utf8').match(/const files = \{([^]*?)\n\}/)[1].matchAll(/'(.+?)':'(\w+)'/g)].map(m=>m.slice(1)))
+  const files = Object.keys(list)
+  for (const file of files) {
+    const print = createHash('sha256').update(readFileSync(file)).digest('hex')
+    assert.ok(print.startsWith(list[file]),file+' has changed. Run "npm run build" first.')
+  }
   const needed = ['assets','data','props','vhs'].flatMap(dir=>readdirSync(dir)
-    .filter(name=>/\.(js|json|css|svg|ttf)$|-logo\./.test(name)).map(name=>dir+'/'+name))
+    .filter(name=>/\.(js|json|css|svg|woff2|webp|png)$/.test(name)).map(name=>dir+'/'+name))
   const modules = new Set(['app.js'])
   for (const file of modules) if (!file.includes('/')) {
     for (const [,name] of readFileSync(file,'utf8').matchAll(/from '\.\/([^']+)'/g)) modules.add(name)
   }
-  needed.push(...modules)
+  needed.push(...modules,'index.html','style.css')
   assert.deepEqual(needed.filter(file=>!files.includes(file)),[])
   for (const {src} of JSON.parse(readFileSync('manifest.webmanifest')).icons) assert.ok(existsSync(src),src)
+  // The page asks for all modules and catalogs at once.
+  const html = readFileSync('index.html','utf8')
+  const early = [...modules].slice(1).concat(files.filter(file=>/^(props\/.+\.js|data\/.+\.json)$/.test(file)))
+  for (const file of early) assert.ok(html.includes(`href="${file}"`),file)
 })
 
 test('every design has a name and colours that are easy to read', () => {

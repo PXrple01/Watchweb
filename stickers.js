@@ -98,3 +98,60 @@ export function sheet(show, nameOf) {
     return `<g data-arc="${arc.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(random(arc.id+.7)*34).toFixed(0)}) scale(${(size/10).toFixed(3)})"><g>${draw(show,arc,nameOf(arc))}</g></g>`
   }).join('')}</svg>`
 }
+
+// Draws the simple shapes of a sticker sheet on a canvas. An image made from the same
+// markup could not use the fonts of the page.
+function paint(context, node, inherited = {}) {
+  const look = {...inherited}
+  for (const {name,value} of node.attributes) look[name] = value
+  const n = name => Number(node.getAttribute(name)), matrix = node.transform?.baseVal.consolidate()?.matrix
+  context.save()
+  if (matrix) context.transform(matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f)
+  context.fillStyle = look.fill ?? '#000'
+  context.strokeStyle = look.stroke ?? '#000'
+  context.lineWidth = look['stroke-width'] ?? 1
+  context.lineCap = look['stroke-linecap'] ?? 'butt'
+  context.lineJoin = look['stroke-linejoin'] ?? 'miter'
+  if (node.tagName==='text') {
+    context.font = `${look['font-weight']} ${look['font-size']}px "${look['font-family']}"`
+    context.textAlign = 'center'
+    context.translate(n('x'),n('y'))
+    context.scale(n('textLength')/context.measureText(node.textContent).width,1)
+    context.fillText(node.textContent,0,0)
+  } else {
+    const path = new Path2D(node.getAttribute('d') ?? undefined)
+    if (node.tagName==='circle') path.arc(n('cx'),n('cy'),n('r'),0,2*Math.PI)
+    if (node.tagName==='line') { path.moveTo(n('x1'),n('y1')); path.lineTo(n('x2'),n('y2')) }
+    if (node.tagName==='rect') path.roundRect ? path.roundRect(n('x'),n('y'),n('width'),n('height'),n('rx')) : path.rect(n('x'),n('y'),n('width'),n('height'))
+    if (look.fill!=='none') context.fill(path)
+    if (look.stroke && look.stroke!=='none') context.stroke(path)
+  }
+  delete look.transform
+  for (const child of node.children) paint(context,child,look)
+  context.restore()
+}
+
+// One picture per series. It stays until a sticker is added. Stickers may stick out
+// of the sheet, so the picture has an edge (see .kt-stickers in style.css).
+const photos = new Map(), edge = 6
+export function photograph(id, markup) {
+  const last = photos.get(id)
+  if (last?.markup===markup) return last.url
+  last?.url.then(URL.revokeObjectURL,()=>{})
+  const url = (async () => {
+    await document.fonts.load('800 8px "Barlow Condensed"').catch(()=>{})
+    const box = document.createElement('div'), canvas = document.createElement('canvas'), scale = 7
+    box.innerHTML = markup
+    canvas.width = (width+2*edge)*scale
+    canvas.height = (height+2*edge)*scale
+    const context = canvas.getContext('2d')
+    context.scale(scale,scale)
+    context.translate(edge,edge)
+    paint(context,box.firstChild)
+    const blob = await new Promise(done => canvas.toBlob(done))
+    canvas.width = 0
+    return URL.createObjectURL(blob)
+  })()
+  photos.set(id,{markup,url})
+  return url
+}

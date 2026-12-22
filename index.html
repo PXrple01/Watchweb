@@ -9,10 +9,45 @@
   <link rel="icon" href="assets/tape.svg">
   <link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="assets/barlow.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="vhs/vhs.css">
+  <!-- Ask for everything at once, not only when the file before has arrived. -->
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="sound.js">
+  <link rel="modulepreload" href="motion.js">
+  <link rel="modulepreload" href="recorder.js">
+  <link rel="modulepreload" href="tracker.js">
+  <link rel="modulepreload" href="ratings.js">
+  <link rel="modulepreload" href="theme.js">
+  <link rel="modulepreload" href="colors.js">
+  <link rel="modulepreload" href="finds.js">
+  <link rel="modulepreload" href="search.js">
+  <link rel="modulepreload" href="stickers.js">
+  <link rel="modulepreload" href="badges.js">
+  <link rel="modulepreload" href="card.js">
+  <link rel="modulepreload" href="secrets.js">
+  <link rel="modulepreload" href="osd.js">
+  <link rel="modulepreload" href="particles.js">
+  <link rel="modulepreload" href="sync.js">
+  <link rel="modulepreload" href="props/decoration.js">
+  <link rel="modulepreload" href="props/geometry.js">
+  <link rel="modulepreload" href="props/index.js">
+  <link rel="modulepreload" href="props/materials.js">
+  <link rel="modulepreload" href="props/models.js">
+  <link rel="modulepreload" href="props/motion.js">
+  <link rel="modulepreload" href="props/prints.js">
+  <link rel="modulepreload" href="props/studies.js">
+  <link rel="preload" href="data/aniworld.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/guides.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/stickers.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/onepiece.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/naruto.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/bleach.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/ippo.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/monster.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/fmab.json" as="fetch" crossorigin>
   <script>
     // Paint the page in the right colours before anything is visible.
     try {

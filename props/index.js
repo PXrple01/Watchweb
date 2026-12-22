@@ -96,16 +96,24 @@ function smooth(p) {
   return x*x*(3-2*x)
 }
 
+// Behind a dialog or the recorder nobody sees the idle motion.
+const dialogs=document.getElementsByTagName('dialog'), rituals=document.getElementsByClassName('ritual')
+const covered=()=>rituals.length>0 || [...dialogs].some(dialog=>dialog.open)
+
 export function createProp(canvas,id,variant=0) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!gl)return null
   const options=Object.hasOwn(propChoices,id)?propChoices[id]:propChoices.custom
   const key=(options[variant] || options[0]).key
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let episode=1, active=false, frame, last, progress=0, time=0, target=0
+  let episode=1, active=false, frame, rest, last, progress=0, time=0, target=0
   let model
   let print=makePrint(key)
 
+  function halt() {
+    cancelAnimationFrame(frame)
+    clearTimeout(rest)
+  }
   function redraw(now) {
     if(!model || !active || document.hidden)return
     // Idle motion only needs 30 Hz. Respond at full frame rate during interaction.
@@ -121,12 +129,12 @@ export function createProp(canvas,id,variant=0) {
       time+=dt*(1-smooth(progress/.32))
     }
     model.render(time,progress)
-    if(!reduced.matches && (!target || progress<1)){
-      frame=requestAnimationFrame(redraw)
-    }
+    if(reduced.matches || target && progress===1)return
+    if(!target && progress===0 && covered()) rest=setTimeout(refresh,200)
+    else frame=requestAnimationFrame(redraw)
   }
   function refresh() {
-    cancelAnimationFrame(frame)
+    halt()
     last=performance.now()
     redraw(last)
   }
@@ -142,7 +150,7 @@ export function createProp(canvas,id,variant=0) {
   function lost(e){
     e.preventDefault()
     model=null
-    cancelAnimationFrame(frame)
+    halt()
   }
 
   try {
@@ -190,7 +198,7 @@ export function createProp(canvas,id,variant=0) {
       repaint()
     },
     destroy(){
-      cancelAnimationFrame(frame)
+      halt()
       resize.disconnect()
       observer.disconnect()
       canvas.removeEventListener('webglcontextlost',lost)

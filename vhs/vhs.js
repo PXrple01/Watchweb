@@ -21,6 +21,18 @@
     custom: { volume: 'EX' }
   };
 
+  // The printed drawings of the folder "artwork", in the order of the names above.
+  const art = {
+    onepiece: ['straw-hat', 'flag', 'ship'], naruto: ['kunai', 'ramen', 'headband'], bleach: ['hollow', 'zangetsu', 'butterfly'],
+    ippo: ['glove', 'belt', 'boat'], monster: ['book', 'stethoscope', 'mansion'], fmab: ['watch', 'automail', 'flamel'],
+    custom: ['mixtape', 'fuji', 'neon'], member: ['mixtape']
+  };
+  const file = path => window.kassettoAssets?.[path] ?? path;
+  // A real image that is decoded at once. Safari unpacks backgrounds later on its own
+  // schedule and showed empty covers until then.
+  window.coverArt = (id, variant = 0) =>
+    `<img class="kt-art" src="${file(`vhs/${art[id][variant] ?? art[id][0]}.webp`)}" alt="" decoding="sync" draggable="false">`;
+
   // Fit long handwritten labels without depending on the tape's eventual size.
   // Split near word boundaries, then stretch each line to its print width.
   function printTitle(node, title) {
@@ -66,9 +78,8 @@
     const custom = id === 'custom';
     const title = custom ? (String(customName).trim().replace(/\s+/g, ' ') || labels('Meine Serie', 'My series'))
       : subtitle ? `${name} ${subtitle}` : name;
-    const kanaPath = `vhs/${id}-kana.svg`;
     const strip = custom ? '' :
-      `<img class="kt-kana" lang="ja" src="${window.kassettoAssets?.[kanaPath] ?? kanaPath}" alt="${kana}">`;
+      `<img class="kt-kana" lang="ja" src="${file(`vhs/${id}-kana.svg`)}" alt="${kana}">`;
     const tape = document.createElement('button');
     tape.type = 'button';
     tape.className = 'kt-tape kt-' + id;
@@ -85,6 +96,7 @@
             <span class="kt-rim kt-right"></span>
           </span>
           <span class="kt-front">
+            ${window.coverArt(id, variant)}
             ${label}
             <strong class="kt-title"></strong>
             ${strip}

@@ -57,7 +57,7 @@ const block = (x, y, text, length, rows, step) => wrapped(text,length,rows).map(
 function front(totals, number, since, collected) {
   const name = member || t('Dein Name','Your name')
   // Long names become narrower, never wider than the room next to the photo.
-  const size = Math.min(92,1120/name.length)
+  const size = Math.min(92,1120/name.length), {show} = totals.favourite ?? {}
   const figure = (x,value,label) => `<text class="figure" x="${x}" y="484">${value}</text><text class="label" x="${x}" y="514">${label}</text>`
   return `<svg viewBox="0 0 856 540">
     <path class="s1" d="${stripe(0)}"/><path class="s2" d="${stripe(24)}"/><path class="s3" d="${stripe(48)}"/>
@@ -70,7 +70,7 @@ function front(totals, number, since, collected) {
     ${figure(46,Math.floor(totals.seconds/3600).toLocaleString(locale()),t('Stunden','Hours'))}
     ${figure(290,totals.episodes.toLocaleString(locale()),t('Folgen','Episodes'))}
     ${figure(520,collected,'Sticker'+(t('','s')))}
-  </svg><i class="kt-photo"></i><i class="seal"></i>`
+  </svg><i class="kt-photo">${window.coverArt(show?.kind ?? 'member',show?.design[0])}</i><i class="seal"></i>`
 }
 
 function back(totals, album, number) {

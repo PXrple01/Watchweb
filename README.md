@@ -51,7 +51,9 @@ Mit den Pfeiltasten wählst du einen Treffer aus, Enter öffnet ihn.
 
 Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App installieren“ im Zahnrad oben rechts. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal im Zahnrad unter „Geräte abgleichen“ verbunden werden.
 
-`sw.js` hält eine Kopie der Seite für unterwegs bereit. Mit Verbindung gewinnt immer die aktuelle Fassung. Neue Dateien der Seite gehören in die Liste `shell`, ein Test prüft das. Folgenbilder und AniWorld brauchen Internet.
+`sw.js` hält eine Kopie der Seite auf dem Gerät. Kassetto öffnet sich dadurch sofort und auch ohne Internet. Eine neue Fassung wird im Hintergrund geladen, danach erscheint „Eine neue Version ist da“ mit dem Knopf „Neu laden“. Folgenbilder und AniWorld brauchen Internet.
+
+**Wichtig nach jeder Änderung:** `npm run build` ausführen und auch `sw.js` einchecken. Der Build trägt dort von jeder Datei einen Fingerabdruck ein. Nur so merken die Geräte, dass es etwas Neues gibt. `npm test` meldet sich, wenn das vergessen wurde.
 
 ## Regal und Animationen
 
@@ -147,7 +149,9 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |
 | `sync.js` | Geräte abgleichen |
-| `sw.js` | Kopie der Seite für unterwegs |
+| `sw.js` | Kopie der Seite auf dem Gerät |
+| `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
+| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/` |
 
 ## Prüfung
 

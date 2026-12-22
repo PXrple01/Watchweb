@@ -21,18 +21,18 @@ export const epLabel = n => t('Folge ','Episode ')+n
 export const titleOf = item => (english && item.en) || item.title || item.name
 
 let noticeTimer
-export function notify(message, undo) {
+export function notify(message, undo, label = t('Rückgängig','Undo'), time = undo ? 5000 : 2600) {
   const notice = $('#notice')
   notice.textContent = message
   if (undo) {
     const button = document.createElement('button')
-    button.textContent = t('Rückgängig','Undo')
+    button.textContent = label
     button.onclick = () => { notice.classList.remove('show'); undo() }
     notice.append(button)
   }
   notice.classList.add('show')
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => notice.classList.remove('show'), undo ? 5000 : 2600)
+  noticeTimer = setTimeout(() => notice.classList.remove('show'), time)
 }
 
 // A small card for rewards that leads to the member card. It waits for its turn:
