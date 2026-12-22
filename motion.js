@@ -25,10 +25,19 @@ const spine = turned(-90,0,90), leaning = turned(-90,0,74)
 const pressed = [{transform:'translateY(4px)'},{transform:'translateY(4px)'}]
 const shadow = [{opacity:0},{opacity:1,offset:.5},{opacity:0}]
 
-function rest(tape) {
+function pose(tape) {
   const style = getComputedStyle(tape.querySelector('.kt-case'))
   const [z,x,bank,turn] = ['rot','tilt','bank','turn'].map(name=>parseFloat(style.getPropertyValue('--kt-'+name)))
-  return turned(z,x,bank+turn)
+  return [z,x,bank+turn]
+}
+export const rest = tape => turned(...pose(tape))
+// The shadow is wide while the front shows and narrow while the edge shows.
+export const shade = quarters => Array.from({length:quarters+1},(_,i) => ({scale:i%2 ? '.4 1' : '1 1'}))
+// Sends a tape around its own axis and back to where it was.
+export function whirl(animate, tape, degrees, timing) {
+  const [z,x,y] = pose(tape)
+  animate(tape,shade(Math.abs(degrees)/90),{...timing,pseudoElement:'::before'})
+  animate(tape.querySelector('.kt-case'),[0,degrees].map(angle => ({transform:turned(z,x,y+angle)})),timing)
 }
 
 // Remember the tape before the shelf disappears.
@@ -50,25 +59,32 @@ export function lift(tape) {
 
 // All moving parts share one layer. A tap or the next ritual ends it at once.
 // Until "hold" the page below is not visible yet. That tap must not open anything.
-let finish = () => {}
+// A surprise that starts with quick taps ignores the last ones for a moment: "grace".
+let finish = () => {}, over = Promise.resolve()
+export const quiet = () => Promise.race([over,pause(4000)])
 const swallow = e => { e.preventDefault(); e.stopPropagation() }
-function stage(hold) {
+export function stage(hold = 0, grace = 0) {
   finish()
+  let settle
+  over = new Promise(resolve => { settle = resolve })
   const layer = document.createElement('div')
   layer.className = 'ritual'
   layer.setAttribute('aria-hidden','true')
-  document.body.append(layer)
+  // Next to the body, so the recorder keeps the design and not the colours of the tape.
+  document.documentElement.append(layer)
   const running = [], began = performance.now()
   const end = finish = () => { for (const animation of running) animation.finish() }
   const skip = e => {
-    if (performance.now()-began<hold && !e.target.closest?.('header')) {
+    const time = performance.now()-began
+    if (time<grace) return
+    if (time<hold && !e.target.closest?.('header')) {
       e.stopPropagation()
       addEventListener('click',swallow,{capture:true,once:true})
       setTimeout(()=>removeEventListener('click',swallow,true),700)
     }
     end()
   }
-  document.addEventListener('pointerdown',skip,{once:true,capture:true})
+  document.addEventListener('pointerdown',skip,true)
   return {
     layer,
     animate(element, frames, options) {
@@ -83,6 +99,7 @@ function stage(hold) {
         // Release the page from the last keyframe. It equals the resting state.
         for (const animation of running) animation.cancel()
         document.removeEventListener('pointerdown',skip,true)
+        settle()
         after?.()
       })
     }
@@ -91,20 +108,21 @@ function stage(hold) {
 
 // Position and size of the tape in front of the slot, relative to the shelf.
 // The slot sits left of the display, not in the middle of the machine.
-const slotFor = room => Math.min(room*.5,400)
+export const slotFor = room => Math.min(room*.5,400)
 function target(rect, middle, room) {
   const slot = slotFor(room)
   return {x:middle.x-(recorder ? slot*.3 : 0)-rect.left-rect.width/2, y:middle.y-rect.top-rect.height/2, slot, scale:slot*.95/(rect.width*1.712)}
 }
 
-export function insert({copy,rect,from}, scene, text) {
+// "kind" chooses the sound of the series. A "clock" blinks instead of the text.
+export function insert({copy,rect,from}, scene, text, kind, clock) {
   const view = scene.getBoundingClientRect()
   const middle = {x:view.left+view.width/2, y:view.top+view.height/2}
   const {x,y,slot,scale} = target(rect,middle,view.width)
   const picture = recorder ? 1040 : 780
   const {layer,animate,done} = stage(picture+300)
   const jacket = copy.querySelector('.kt-case')
-  play('insert',recorder)
+  play('insert',recorder,kind)
   if (recorder) {
     const {box,lid,flap,cast,show,key} = buildRecorder(layer,middle,slot)
     box.after(copy)
@@ -116,7 +134,8 @@ export function insert({copy,rect,from}, scene, text) {
     animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:790,easing:'ease-in',fill:'forwards'})
     animate(cast,shadow,{duration:470,delay:230})
     animate(key('play'),pressed,{duration:130,delay:810,fill:'none'})
-    setTimeout(()=>show(text,'play'),850)
+    if (clock) show(clock,'blink')
+    else setTimeout(()=>show(text,'play'),850)
     animate(copy,[
       {transform:move(0,0,1),filter:'brightness(1)',easing:'cubic-bezier(.45,0,.2,1)'},
       {transform:move(x,y+slot*.045,scale*1.2),filter:'brightness(1)',offset:.55,easing:'cubic-bezier(.5,0,.6,1)'},
@@ -152,10 +171,9 @@ export function insert({copy,rect,from}, scene, text) {
   done()
 }
 
-// Tape noise with one tracking band. It fades out and never flashes.
-let grain
-function snow(scene, animate, delay) {
-  if (!grain) {
+let noise
+export function grain() {
+  if (!noise) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 160
     const context = canvas.getContext('2d')
@@ -165,14 +183,19 @@ function snow(scene, animate, delay) {
       image.data[i+3] = 255
     }
     context.putImageData(image,0,0)
-    grain = canvas.toDataURL()
+    noise = `url(${canvas.toDataURL()})`
   }
-  const noise = document.createElement('div')
-  noise.className = 'snow'
-  noise.style.setProperty('--grain',`url(${grain})`)
-  scene.append(noise)
-  animate(noise,[{opacity:.85},{opacity:.6,offset:.5},{opacity:0}],{duration:820,delay})
-    .finished.catch(()=>{}).finally(()=>noise.remove())
+  return noise
+}
+
+// Tape noise with one tracking band. It fades out and never flashes.
+function snow(scene, animate, delay) {
+  const band = document.createElement('div')
+  band.className = 'snow'
+  band.style.setProperty('--grain',grain())
+  scene.append(band)
+  animate(band,[{opacity:.85},{opacity:.6,offset:.5},{opacity:0}],{duration:820,delay})
+    .finished.catch(()=>{}).finally(()=>band.remove())
 }
 
 // The last picture goes out like an old television: a line first, then a point.
@@ -207,7 +230,7 @@ function closeUp(tape, animate, delay) {
 
 // The way back in reverse: picture off, tape out, then the shelf. The recorder
 // has the page to itself and never stands in front of the other tapes.
-export function eject(tape, picture) {
+export function eject(tape, picture, farewell = 'EJECT') {
   if (!tape || !picture) return Promise.resolve()
   if (still()) { play('toggle'); return Promise.resolve() }
   play('eject',recorder)
@@ -223,7 +246,7 @@ export function eject(tape, picture) {
   const {x,y,slot,scale} = target(rect,middle,room)
   if (view.bottom>0 && view.top<innerHeight) switchOff(picture,layer,animate)
   if (recorder) {
-    const {box,lid,flap,cast,key} = buildRecorder(layer,middle,slot,'EJECT')
+    const {box,lid,flap,cast,key} = buildRecorder(layer,middle,slot,farewell)
     box.after(copy)
     for (const part of [box,lid]) {
       animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:170,delay:130,easing:glide})
@@ -280,6 +303,62 @@ export async function reward(tape, ids) {
   }
   await pause(1500)
   if (!touched && tape.isConnected) tape.spin(-1)
+}
+
+// Drag, swipe or use the arrow keys to turn something around. A tap opens it.
+export function turnable(object, body, open) {
+  let start, turn = 0, dragged = false, tapped = false
+  function rotate(degrees) {
+    if (degrees!==turn) {
+      play('flip')
+      object.dispatchEvent(new Event('turned',{bubbles:true}))
+    }
+    turn = degrees
+    const back = Math.abs(turn % 360) === 180
+    object.turn(back)
+    object.setAttribute('aria-pressed',back)
+    body.style.setProperty('--kt-turn',turn+'deg')
+  }
+  object.spin = turns => rotate(turn+turns*180)
+  object.onkeydown = e=>{
+    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return
+    e.preventDefault()
+    rotate(turn+(e.key==='ArrowRight'?180:-180))
+  }
+  object.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return
+    dragged = tapped = false
+    start = {x:e.clientX, y:e.clientY, time:e.timeStamp}
+    object.setPointerCapture(e.pointerId)
+  }
+  object.onpointermove = e => {
+    if (start == null || !e.isPrimary) return
+    const dx = e.clientX-start.x
+    if (Math.abs(dx)<9 && !dragged) return
+    dragged = true
+    object.classList.add('rotating')
+    body.style.setProperty('--kt-turn',turn + Math.max(-180,Math.min(180,dx/object.clientWidth*200))+'deg')
+  }
+  object.onpointerup = object.onpointercancel = e => {
+    if (start == null || !e.isPrimary) return
+    const dx = e.clientX-start.x
+    tapped = !dragged && e.type==='pointerup' && e.pointerType==='touch' &&
+      Math.hypot(dx,e.clientY-start.y)<9 && e.timeStamp-start.time<500
+    start = null
+    object.classList.remove('rotating')
+    if (dragged) rotate(turn + (e.type==='pointerup' && Math.abs(dx)>Math.min(object.clientWidth*.19,45) ? Math.sign(dx)*180 : 0))
+  }
+  // Some browsers drop the first click after a fast swipe. Handle the tap
+  // directly and suppress the synthetic click before changing screens.
+  object.addEventListener('touchend',e=>{
+    if (!tapped || e.touches.length || !e.cancelable) return
+    tapped = false
+    e.preventDefault()
+    open(e.changedTouches[0])
+  },{passive:false})
+  object.onclick = e => {
+    if (!dragged || !e.detail) open(e)
+  }
 }
 
 // Light falls on the foil where the pointer is, and the case leans towards it.

@@ -44,24 +44,43 @@ export function historyRows(series) {
   )).sort((a,b) => b.time - a.time || b.episode.n - a.episode.n)
 }
 
-// Watching days for the calendar. "Mark everything up to 80" gives many episodes
-// the same timestamp. That is bookkeeping, not eighty episodes in one evening.
-export function activity(series, now = Date.now(), weeks = 18) {
-  const day = value => { const d = new Date(value); d.setHours(12,0,0,0); return d }
-  const back = (date,n) => { const d = new Date(date); d.setDate(d.getDate()-n); return d }
-  const counts = new Map()
-  for (const show of series) {
+// Every moment in which one episode or movie was checked off. "Mark everything up
+// to 80" gives many episodes the same timestamp. That is bookkeeping, not eighty
+// episodes in one evening, and it does not count here.
+export function moments(series) {
+  return series.flatMap(show => {
     const times = [...Object.values(show.seen),...Object.values(show.filmSeen ?? {})]
     const same = new Map()
     for (const time of times) same.set(time,(same.get(time) ?? 0)+1)
-    for (const time of times) {
-      if (same.get(time)>1) continue
-      const key = day(time).getTime()
-      counts.set(key,(counts.get(key) ?? 0)+1)
-    }
+    return times.filter(time => same.get(time)===1).map(time => ({show,time}))
+  })
+}
+
+const noon = value => { const d = new Date(value); d.setHours(12,0,0,0); return d }
+const back = (date,n) => { const d = new Date(date); d.setDate(d.getDate()-n); return d }
+
+// The most days in a row on which something was watched.
+export function longestStreak(times) {
+  const days = new Set(times.map(time => noon(time).getTime()))
+  let best = 0
+  for (const day of days) {
+    if (days.has(back(day,1).getTime())) continue
+    let length = 1
+    while (days.has(back(day,-length).getTime())) length++
+    best = Math.max(best,length)
+  }
+  return best
+}
+
+// Watching days for the calendar.
+export function activity(series, now = Date.now(), weeks = 18) {
+  const counts = new Map()
+  for (const {time} of moments(series)) {
+    const key = noon(time).getTime()
+    counts.set(key,(counts.get(key) ?? 0)+1)
   }
   const at = date => counts.get(date.getTime()) ?? 0
-  const today = day(now)
+  const today = noon(now)
   let streak = 0
   // Today still has time. An empty today does not end the streak.
   for (let d = at(today) ? today : back(today,1); at(d); d = back(d,1)) streak++

@@ -1,9 +1,11 @@
-// One sticker for every finished arc, stuck to the back of the tape.
+// One sticker for every finished arc, stuck to the back of the tape. The special
+// stickers of the member card and the eggs come from the same printing press.
 // Nothing is stored. Stickers follow from the watched episodes, on every device.
 import { completed } from './ratings.js'
 
 let art = {glyphs:{},motifs:{}}
 export const loadStickers = data => { art = data }
+export const glyph = name => art.glyphs[name] ?? ''
 
 // Base, ink and light. Neighbouring arcs never share a colour.
 const colors = [
@@ -21,12 +23,12 @@ const shapes = [
 ]
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;')
 
-function draw(show, arc, name) {
-  const index = show.arcs.indexOf(arc)
+const draw = (show, arc, name) => print(show.arcs.indexOf(arc),art.motifs[show.source.slug]?.[arc.id],name)
+function print(index, motif, name = '') {
   const [base,ink,light] = colors[index*4%colors.length]
-  const glyph = art.glyphs[art.motifs[show.source.slug]?.[arc.id]] ?? art.glyphs.star ?? ''
+  const glyph = art.glyphs[motif] ?? art.glyphs.star ?? ''
   // Short names become printed labels, the others a picture.
-  const label = name.length<=9 && index%3===0
+  const label = name && name.length<=9 && index%3===0
   const shape = label ? 'M-13.500-6h27a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-27a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z' : shapes[index*5%shapes.length]
   const picture = (x,scale) => `<g transform="translate(${x} 0) scale(${scale}) translate(-12 -12)" fill="${light}" stroke="${ink}" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`
   return `<path d="${shape}" transform="translate(.5 .8)" fill="#0006" stroke="#0006" stroke-width="2.600"/>
@@ -39,6 +41,36 @@ export const earned = show => collectable(show).filter(arc=>completed(show,arc))
 
 export function sticker(show, arc, name) {
   return `<svg class="sticker" viewBox="-17 -12.500 34 25" aria-hidden="true">${draw(show,arc,name)}</svg>`
+}
+
+// A special sticker belongs to all series together. Until it is earned, only its
+// shape waits in the album.
+export const special = (index, motif) => `<svg class="sticker" viewBox="-12.500 -12.500 25 25" aria-hidden="true">${print(index,motif)}</svg>`
+export const vacant = index => `<svg class="sticker vacant" viewBox="-12.500 -12.500 25 25" aria-hidden="true"><path d="${shapes[index*5%shapes.length]}"/></svg>`
+
+// Loosely pasted into a field. Every sticker keeps its own place.
+export function pasted(items, {x, y, width, height, columns, rows, size}) {
+  const random = seed => { const n = Math.sin(seed*91.7)*43758.5453; return n-Math.floor(n)-.5 }
+  return items.map(({index,motif}) => {
+    const place = (index*7+3)%(columns*rows), column = place%columns, row = Math.floor(place/columns)
+    const at = [x+(column+.5+random(index+1)*.34)*width/columns,y+(row+.5+random(index+9)*.34)*height/rows]
+    return `<g transform="translate(${at.map(v=>v.toFixed(1)).join(' ')}) rotate(${(random(index+5)*44).toFixed(0)}) scale(${size})">${print(index,motif)}</g>`
+  }).join('')
+}
+
+// Painted eggs for the finds. Hidden ones only show a question mark.
+const shell = 'M0-11.600C4.900-11.600 9-3.300 9 2.300 9 7.700 5.200 11.200 0 11.200S-9 7.700-9 2.300C-9-3.300-4.900-11.600 0-11.600Z'
+export function egg(index, motif) {
+  const box = body => `<svg class="egg" viewBox="-12 -13 24 26" aria-hidden="true">${body}</svg>`
+  if (!motif) return box(`<path class="shell" d="${shell}"/><text y="4.200" text-anchor="middle">?</text>`)
+  const [base,ink,light] = colors[index*4%colors.length], [second] = colors[(index*4+3)%colors.length]
+  const zigzag = (y,half) => `M${-half} ${y}`+Array.from({length:8},(_,i)=>`L${(-half+half*(i+1)/4).toFixed(2)} ${y+(i%2 ? 0 : 2.4)}`).join('')
+  const band = index%3===0 ? `<path d="${zigzag(-7.6,5.6)}M-7 8.100h14" fill="none" stroke="${second}" stroke-width="1.900" stroke-linejoin="round"/>` :
+    index%3===1 ? `<path d="M-5.400-7.400h10.800M-7.400 7.200h14.800" stroke="${second}" stroke-width="2.200" stroke-dasharray="0 3.600" stroke-linecap="round" fill="none"/>` :
+    `<path d="M-6-6.900Q0-4.200 6-6.900M-7.700 6.700Q0 10 7.700 6.700" stroke="${second}" stroke-width="2" fill="none"/>`
+  return box(`<path d="${shell}" transform="translate(.5 .8)" fill="#0005"/><path d="${shell}" fill="${base}"/>${band}
+    <g transform="translate(0 .3) scale(.46) translate(-12 -12)" fill="${light}" stroke="${ink}" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round">${art.glyphs[motif] ?? ''}</g>
+    <path d="${shell}" fill="none" stroke="#fffdf6" stroke-width="1.500"/>`)
 }
 
 // Every arc has its own place, so a new sticker never moves the old ones.

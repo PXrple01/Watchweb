@@ -1,8 +1,11 @@
-.kt-tape {
+/* The colours of a cover. Any element can wear them, not only a tape. */
+.kt-tape, .kt-onepiece {
   --kt-ink:#061633;
   --kt-dye:#0665cd;
   --kt-glint:#7de5fc;
   --kt-art:url("straw-hat.svg");
+}
+.kt-tape {
   --kt-paper:#fff2cf;
   --kt-heading:"Barlow Condensed", Impact, sans-serif;
   --kt-mono:ui-monospace, Consolas, monospace;
@@ -360,3 +363,7 @@
 @media (prefers-reduced-motion:reduce) {
   .kt-tape *, .kt-tape::before { transition:none; }
 }
+.kt-member { --kt-ink:#1b1420; --kt-dye:#e93924; --kt-glint:#f7b833; --kt-art:url("mixtape.svg"); }
+/* Only the print, without a case. For search results and the member card. */
+.kt-print { display:block; background:var(--kt-ink) var(--kt-art) center/100% 100% no-repeat; }
+.kt-photo { background:var(--kt-ink) var(--kt-art) 50% 64%/108% auto no-repeat; }

@@ -15,8 +15,11 @@ function stable(value) {
     .map(key => JSON.stringify(key) + ':' + stable(value[key])).join() + '}'
 }
 export const sameShows = (a,b) => same(a?.shows,b?.shows)
+const sameState = (a,b) => sameShows(a,b) && same(object(a.finds),object(b.finds)) && (a.name ?? '')===(b.name ?? '')
+// Older files and older page versions know neither finds nor a name.
+const extras = (finds, name) => ({...(Object.keys(finds).length && {finds}), ...(name !== undefined && {name})})
 
-export function snapshot(shows, base) {
+export function snapshot(shows, base, {finds, name = base?.name} = {}) {
   // Keep entries that an older page version does not know yet.
   const result = {...object(base?.shows)}
   for (const show of shows) {
@@ -31,7 +34,7 @@ export function snapshot(shows, base) {
     }
     result[id] = item
   }
-  return structuredClone({version:1, shows:result})
+  return structuredClone({version:1, shows:result, ...extras({...object(base?.finds),...finds},name)})
 }
 
 function choose(base, local, remote, hasBase, newest) {
@@ -67,7 +70,13 @@ export function merge(base, local, remote) {
       else item[path[0]] = target
     }
   }
-  return structuredClone({version:1, shows})
+  // A find never gets lost, the first time counts.
+  const finds = {}
+  for (const doc of [local,remote]) for (const [id,time] of Object.entries(object(doc.finds))) {
+    if (time > 0) finds[id] = Math.min(time,finds[id] ?? time)
+  }
+  const name = remote.name === undefined ? local.name : choose(base?.name,local.name,remote.name,!!base)
+  return structuredClone({version:1, shows, ...extras(finds,name)})
 }
 
 export function readDocument(text) {
@@ -146,10 +155,10 @@ export function createSync({store, base = null, local, apply, status = () => {},
       let merged = mine
       if (remote) {
         merged = merge(base,mine,remote.doc)
-        const changed = !sameShows(merged,mine)
+        const changed = !sameState(merged,mine)
         base = remote.doc
         apply(merged,changed)
-        if (sameShows(merged,remote.doc)) return
+        if (sameState(merged,remote.doc)) return
       }
       const next = {...merged, rev:Math.max(rev,base?.rev || 0)+1}
       if (await store.write(next,remote?.sha)) {

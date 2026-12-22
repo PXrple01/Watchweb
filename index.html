@@ -14,7 +14,15 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="vhs/vhs.css">
   <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem('kassetto-theme') || 'light' } catch {}
+    // Paint the page in the right colours before anything is visible.
+    try {
+      const page = document.documentElement, design = localStorage.getItem('kassetto-theme') || 'light'
+      const mix = design==='own' && JSON.parse(localStorage.getItem('kassetto-mix'))
+      page.dataset.theme = design
+      page.dataset.tone = (mix ? mix.dark : design!=='light') ? 'dark' : 'light'
+      page.toggleAttribute('data-mixed',!['light','dark'].includes(design))
+      for (const name in mix.colors) page.style.setProperty('--'+name,mix.colors[name])
+    } catch {}
   </script>
   <script defer src="vhs/vhs.js"></script>
   <script type="module" src="app.js"></script>
@@ -26,13 +34,14 @@
       <nav aria-label="Bibliothek">
         <a href="#watchlist" aria-current="page"><i data-icon="bookmark"></i>Watchlist</a>
         <a href="#verlauf"><i data-icon="history"></i>Verlauf</a>
+        <a href="#ausweis"><i data-icon="id-card"></i>Ausweis</a>
       </nav>
       <div class="tools">
         <button id="search" aria-label="Serie suchen" title="Serie suchen"><i data-icon="search"></i></button>
         <div class="settings">
           <button id="gear" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="big"><path d="M-1.75 -7.29L-1.41 -9.90L1.41 -9.90L1.75 -7.29L3.92 -6.39L6.00 -8.00L8.00 -6.00L6.39 -3.92L7.29 -1.75L9.90 -1.41L9.90 1.41L7.29 1.75L6.39 3.92L8.00 6.00L6.00 8.00L3.92 6.39L1.75 7.29L1.41 9.90L-1.41 9.90L-1.75 7.29L-3.92 6.39L-6.00 8.00L-8.00 6.00L-6.39 3.92L-7.29 1.75L-9.90 1.41L-9.90 -1.41L-7.29 -1.75L-6.39 -3.92L-8.00 -6.00L-6.00 -8.00L-3.92 -6.39z"/><circle r="2.9"/></g><g class="small"><path fill-rule="evenodd" d="M-1.09 -3.95L-0.95 -5.52L0.95 -5.52L1.09 -3.95L2.41 -3.32L3.72 -4.18L4.91 -2.70L3.77 -1.61L4.10 -0.18L5.59 0.30L5.17 2.15L3.61 1.94L2.70 3.09L3.25 4.56L1.54 5.38L0.73 4.03L-0.73 4.03L-1.54 5.38L-3.25 4.56L-2.70 3.09L-3.61 1.94L-5.17 2.15L-5.59 0.30L-4.10 -0.18L-3.77 -1.61L-4.91 -2.70L-3.72 -4.18L-2.41 -3.32zM1.5 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0z"/></g></svg></button>
           <div id="settings" role="group" inert>
-            <div class="row designs"><i data-icon="palette"></i><span data-label="scheme"></span><small id="design"></small>
+            <div class="row designs"><i data-icon="palette"></i><span data-label="scheme"></span><small id="design"></small><button id="mix" hidden><i data-icon="pencil"></i></button>
               <div class="themes" role="group">
                 <button data-theme="light"></button>
                 <button data-theme="dark"></button>
@@ -40,8 +49,11 @@
                 <button data-theme="roehre"></button>
                 <button data-theme="mitternacht"></button>
                 <button data-theme="neon"></button>
+                <button data-theme="av1" hidden></button>
+                <button data-theme="own"></button>
               </div>
             </div>
+            <button id="tint" class="row" role="switch"><i data-icon="droplet"></i><span><span data-label="tint"></span><small></small></span><b class="switch"></b></button>
             <div class="row"><i data-icon="globe"></i><span data-label="language"></span>
               <div class="languages" role="group">
                 <button data-lang="de" lang="de" aria-label="Deutsch">DE</button>

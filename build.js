@@ -1,14 +1,18 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, dirname, posix } from 'node:path'
 
+// Follow the imports from app.js, so a new module needs no entry here.
+const read = path => readFileSync(path, 'utf8')
+const modules = new Set(['app.js'])
+for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.\/([^'/]+)'/g)) modules.add(name)
+
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'motion.js', 'recorder.js', 'sound.js', 'stickers.js', 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
+for (const path of ['index.html', 'style.css', ...modules, 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 
 // Also build a portable page. Embed the module graph with data URLs so file:
 // works without running a server or relaxing browser security.
-const read = path => readFileSync(path, 'utf8')
 const types = {
   '.ttf':'font/ttf', '.webp':'image/webp', '.png':'image/png',
   '.svg':'image/svg+xml', '.json':'application/json'

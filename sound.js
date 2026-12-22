@@ -72,8 +72,86 @@ function lid(out, t, level) {
   noise(out,t+.04,.05,900,500,level*.4,{q:1.5})
 }
 
+// A struck bell. Its partials do not fit together like those of a melody.
+function bell(out, t, pitch, length, level) {
+  for (const [ratio,strength,ring] of [[1,1,1],[2,.42,.72],[2.74,.34,.5],[4.1,.2,.3],[5.43,.12,.2]]) {
+    tone(out,t,length*ring,pitch*ratio,pitch*ratio*.997,level*strength)
+  }
+}
+
+function drum(out, t, level, pitch = 1) {
+  tone(out,t,.42,118*pitch,50*pitch,level)
+  noise(out,t,.05,700*pitch,300,level*.5,{type:'lowpass'})
+}
+
+// Rubber and springs: the pitch wobbles, less and less.
+function spring(out, t, length, pitch, level) {
+  const {context} = out, wave = context.createOscillator(), wobble = context.createOscillator(), depth = context.createGain()
+  wave.type = 'triangle'
+  wave.frequency.setValueAtTime(pitch,t)
+  wave.frequency.exponentialRampToValueAtTime(pitch*.7,t+length)
+  wobble.frequency.setValueAtTime(19,t)
+  depth.gain.setValueAtTime(pitch*.55,t)
+  depth.gain.exponentialRampToValueAtTime(1,t+length)
+  wobble.connect(depth).connect(wave.frequency)
+  wave.connect(envelope(out,t,length,level,.004))
+  for (const part of [wave,wobble]) { part.start(t); part.stop(t+length) }
+}
+
+// Every series has its own signal when its picture comes on. All of them are made
+// up here, nothing is taken from a series.
+const tunes = {
+  // A wave rolls in and the ship's bell strikes twice.
+  onepiece(out, t) {
+    noise(out,t,2.1,260,620,.1,{type:'lowpass',q:.5,attack:.9})
+    noise(out,t+.5,1.5,3200,1500,.022,{q:.5,attack:.55})
+    for (const at of [.16,.5]) { bell(out,t+at,806,1.6,.105); clack(out,t+at,.05,2) }
+  },
+  // A kunai flies past and sticks in the wood. Drums answer.
+  naruto(out, t) {
+    noise(out,t,.27,600,4200,.17,{q:1.3,attack:.2})
+    clack(out,t+.27,.4,.8)
+    for (const [pitch,level] of [[2960,.05],[4480,.034],[6130,.02]]) tone(out,t+.265,.6,pitch,pitch*.996,level)
+    for (const [at,level] of [[.7,.42],[.95,.26],[1.07,.42]]) drum(out,t+at,level)
+  },
+  // A sword leaves its scabbard, a small bell rings behind it.
+  bleach(out, t) {
+    noise(out,t,.46,1900,8200,.12,{q:4,attack:.36})
+    for (const [pitch,level,length] of [[2310,.036,1.5],[3874,.03,1.2],[5528,.018,.8]]) tone(out,t+.4,length,pitch*.985,pitch,level,{attack:.02})
+    bell(out,t+1.02,1870,1.1,.04)
+  },
+  // Ring free!
+  ippo(out, t) {
+    for (const at of [.05,.32,.59]) { bell(out,t+at,632,at>.5 ? 1.6 : .7,.12); clack(out,t+at,.09,1.8) }
+    noise(out,t+.3,1.8,520,760,.03,{q:.6,attack:.8})
+  },
+  // A music box that is running down.
+  monster(out, t) {
+    const notes = [[0,1318],[.2,1046],[.43,880],[.71,1244],[1.07,830],[1.55,880]]
+    for (const [at,pitch] of notes) {
+      tone(out,t+at,1.1,pitch,pitch*.999,.062)
+      tone(out,t+at,.3,pitch*4.02,pitch*4.01,.016)
+      noise(out,t+at-.03,.012,3600,2800,.035,{q:3})
+    }
+  },
+  // A pocket watch ticks, snaps shut, and alchemy sparks.
+  fmab(out, t) {
+    for (let i=0; i<6; i++) {
+      noise(out,t+i*.2,.022,i%2 ? 3300 : 4300,2600,.15,{q:4})
+      tone(out,t+i*.2,.04,i%2 ? 1900 : 2300,1500,.03)
+    }
+    clack(out,t+1.24,.3,1.25)
+    for (let i=0; i<9; i++) noise(out,t+1.34+i*.05+Math.random()*.03,.03,5200+Math.random()*2500,3800,.05*(1-i/11),{q:2})
+    tone(out,t+1.34,.55,420,1500,.018,{type:'sawtooth',attack:.2})
+  },
+  custom(out, t) {
+    bell(out,t+.05,587,1.1,.06)
+    bell(out,t+.27,880,1.4,.05)
+  }
+}
+
 export const sounds = {
-  insert(out, t, recorder) {
+  insert(out, t, recorder, kind) {
     noise(out,t,.42,500,1700,.12,{q:.8,attack:.26})
     if (recorder) {
       clack(out,t+.44,.22,1.2)
@@ -84,7 +162,9 @@ export const sounds = {
     const picture = t+(recorder ? 1.04 : .78)
     tone(out,picture,.4,190,2400,.035,{attack:.12})
     noise(out,picture,.45,5200,7600,recorder ? .08 : .05,{type:'highpass',q:.5,attack:.05})
+    tunes[kind]?.(out,picture+.25)
   },
+  tune(out, t, kind) { tunes[kind]?.(out,t+.15) },
   eject(out, t, recorder) {
     // The picture tube goes off.
     tone(out,t,.2,2400,170,.03,{attack:.01})
@@ -123,7 +203,104 @@ export const sounds = {
     for (let i=0; i<6; i++) noise(out,t+i*i*.006+i*.034,.022,(opening ? 1900+i*230 : 3100-i*230),2400,.15-i*.014,{q:3})
     clack(out,t+.4,.17,opening ? 1.3 : 1)
   },
-  toggle(out, t) { clack(out,t,.26,1.35) }
+  toggle(out, t) { clack(out,t,.26,1.35) },
+
+  // The rest belongs to stickers, finds and the surprises in secrets.js.
+  find(out, t) {
+    for (const [at,pitch] of [[0,784],[.09,988],[.18,1319],[.3,1568]]) bell(out,t+at,pitch,.9,.05)
+    noise(out,t+.3,.7,6500,9000,.018,{type:'highpass',attack:.1})
+  },
+  jam(out, t) {
+    motor(out,t,.5,.26)
+    tone(out,t+.45,.6,150,48,.12,{type:'triangle',attack:.03})
+    for (let i=0; i<14; i++) noise(out,t+.3+i*.075+Math.random()*.04,.05,1500+Math.random()*2200,1200,.09,{q:1.5})
+    // The pencil winds it back, tooth by tooth.
+    for (let i=0; i<24; i++) noise(out,t+2.3+i*.072,.018,i%3 ? 2500 : 3300,2100,.1,{q:3})
+    clack(out,t+4.05,.4,.8)
+  },
+  bounce(out, t, times) { times.forEach((at,i) => { spring(out,t+at,.32,230-i*14,.17/(1+i*.4)); clack(out,t+at,.22/(1+i*.6),.7) }) },
+  clang(out, t, times) { times.forEach((at,i) => { bell(out,t+at,1130-i*60,.4,.07/(1+i*.7)); clack(out,t+at,.3/(1+i*.7),1.1) }) },
+  stretch(out, t) {
+    tone(out,t,.55,130,420,.1,{type:'sawtooth',attack:.4})
+    noise(out,t+.5,.12,900,2600,.12,{attack:.05})
+    spring(out,t+.62,.85,170,.22)
+  },
+  beep(out, t) { tone(out,t,.13,1960,1960,.09,{type:'square'}) },
+  print(out, t) { for (let i=0; i<16; i++) noise(out,t+i*.07,.045,i%4 ? 1700 : 2300,1500,.34,{q:2}) },
+  poof(out, t, times = [0]) { for (const at of times) noise(out,t+at,.36,1700,240,.34,{type:'lowpass',q:.6,attack:.015}) },
+  slash(out, t) {
+    noise(out,t,.3,500,7800,.24,{q:.9,attack:.2})
+    for (const pitch of [1730,2890,4310]) tone(out,t+.27,1.1,pitch,pitch*.98,.03,{attack:.01})
+    tone(out,t+.27,.7,90,36,.34)
+    clack(out,t+1.46,.5,.6)
+  },
+  swing(out, t, times) { for (const at of times) noise(out,t+at,.2,380,1100,.36,{q:1.1,attack:.1}) },
+  gong(out, t) { for (const at of [0,.27,.54]) { bell(out,t+at,632,at ? 1.4 : .7,.12); clack(out,t+at,.09,1.8) } },
+  punch(out, t) { drum(out,t,.38,.8); clack(out,t,.24,.6) },
+  spark(out, t) {
+    tone(out,t,.9,70,190,.09,{type:'sawtooth',attack:.7})
+    for (let i=0; i<26; i++) noise(out,t+.7+i*.034+Math.random()*.03,.035,3600+Math.random()*4200,2600,.1,{q:1.6})
+    drum(out,t+1.5,.34,1.1)
+  },
+  dark(out, t) {
+    clack(out,t,.4,.7)
+    tone(out,t+.03,1.5,210,38,.13,{type:'triangle'})
+  },
+  light(out, t) { clack(out,t,.5,.8); tone(out,t+.03,.5,60,120,.05,{attack:.1}) },
+  refuse(out, t) {
+    motor(out,t+.5,.5,.26)
+    for (const at of [1.5,1.72]) tone(out,t+at,.16,155,146,.09,{type:'square'})
+    lid(out,t+2,.45)
+    noise(out,t+2.05,.4,500,2600,.2,{q:.8,attack:.05})
+  },
+  rewind(out, t) {
+    motor(out,t,1.5,.24)
+    tone(out,t,1.5,300,940,.035,{type:'sawtooth',attack:.5})
+    noise(out,t,1.5,1200,4200,.08,{q:1.2,attack:.7})
+    clack(out,t+1.52,.45,.8)
+    noise(out,t+1.86,.1,3800,1200,.12,{q:.7,attack:.07})
+    clack(out,t+1.96,.5,.6)
+  },
+  hum(out, t) { tone(out,t,1.4,1000,1000,.045,{attack:.02}) },
+  // Three little engines and a finish bell
+  race(out, t, length) {
+    for (const [pitch,at] of [[62,0],[74,.09],[55,.18]]) tone(out,t+at,length,pitch,pitch*3.1,.035,{type:'sawtooth',attack:.3})
+    noise(out,t,length,300,1500,.05,{q:.8,attack:length*.6})
+    for (const at of [0,.16]) bell(out,t+length+at,1180,.7,.05)
+  },
+  fire(out, t) {
+    noise(out,t,5.2,260,420,.16,{type:'lowpass',q:.4,attack:1})
+    for (let i=0; i<46; i++) noise(out,t+.2+Math.random()*4.5,.02+Math.random()*.03,1600+Math.random()*3800,1200,.05+Math.random()*.12,{q:2.5})
+  },
+  // Somewhere a door creaks, and someone hums.
+  haunt(out, t) {
+    for (let i=0; i<16; i++) tone(out,t+i*.052+(i%3)*.012,.05,190+i*9,150+i*9,.028,{type:'sawtooth'})
+    for (const [at,from,to] of [[1.4,392,466],[2.5,466,349]]) for (const spread of [1,1.006]) tone(out,t+at,1.7,from*spread,to*spread,.034,{attack:.5})
+    noise(out,t+1,3.4,500,900,.05,{q:2.4,attack:1.4})
+  },
+  // A heart that beats like a drum
+  drums(out, t) { for (let i=0; i<4; i++) for (const [at,level,pitch] of [[0,.5,1],[.19,.3,1.25],[.38,.46,.9]]) drum(out,t+i*.82+at,level,pitch) },
+  rain(out, t) {
+    noise(out,t,5.5,5200,4300,.05,{type:'highpass',q:.4,attack:1.4})
+    noise(out,t,5.5,900,700,.035,{q:.5,attack:1.6})
+  },
+  breeze(out, t) { for (const [at,level] of [[0,.2],[1.7,.14]]) noise(out,t+at,2.6,320,760,level,{q:1.3,attack:1.1}) },
+  sea(out, t) { tunes.onepiece(out,t) },
+  chimes(out, t) { [[0,1568],[.24,1319],[.5,1760],[.9,1175],[1.32,1568]].forEach(([at,pitch]) => bell(out,t+at,pitch,1.2,.026)) },
+  cheer(out, t) {
+    noise(out,t,2.6,700,1100,.1,{q:.7,attack:.35})
+    noise(out,t+.1,2.2,1500,2300,.05,{q:.9,attack:.5})
+    for (const at of [0,.27,.54]) bell(out,t+at,632,1.2,.08)
+  },
+  // Rockets rise, burst and crackle at the given times.
+  rockets(out, t, times) {
+    for (const at of times) {
+      tone(out,t+at,.62,520,1750,.012,{attack:.3})
+      drum(out,t+at+.66,.4,.7)
+      noise(out,t+at+.66,.5,1500,260,.13,{type:'lowpass'})
+      for (let i=0; i<9; i++) noise(out,t+at+.9+i*.06+Math.random()*.05,.02,5200,3600,.045*(1-i/12),{q:2})
+    }
+  }
 }
 
 function open() {

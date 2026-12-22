@@ -1,25 +1,21 @@
 import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
 import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
-import { lift, insert, eject, foil, shuffle, wipe, reward, usesRecorder, setRecorder } from './motion.js'
-import { loadStickers, earned, collectable, sticker, sheet } from './stickers.js'
+import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, usesRecorder, setRecorder } from './motion.js'
+import { localizeTheme, wear } from './theme.js'
+import { loadStickers, earned, collectable, sticker, special, sheet } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
+import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, epLabel, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
+import { createIndex, search } from './search.js'
+import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
+import { overview, badges } from './badges.js'
+import { renderCard, memberName, setMemberName } from './card.js'
+import { hide, reveal, prank, farewell, blinks } from './secrets.js'
+import { testcard, keepTime } from './osd.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
-const $ = (selector, root = document) => root.querySelector(selector)
-const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
-const asset = path => window.kassettoAssets?.[path] ?? path
-const icon = name => `<svg class="icon icon-${name}" aria-hidden="true"><use href="${asset('assets/icons.svg')}#icon-${name}"></use></svg>`
-const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-const modal = $('#modal')
 const library = $('#library')
 const filter = $('#filter select')
-let english = false
-try { english = localStorage.getItem('kassetto-language') === 'en' } catch {}
-const t = (de,en) => english ? en : de
-const locale = () => t('de-DE','en-US')
-const epLabel = n => t('Folge ','Episode ')+n
-const titleOf = item => (english && item.en) || item.title || item.name
 const propName = obj => english ? ({
   onepiece:'Treasure chest',naruto:'Scroll',compass:'Compass',hat:'Straw hat',ramen:'Ramen',headband:'Headband',
   zangetsu:'Zangetsu',phone:'Soul pager',badge:'Substitute badge',glove:'Boxing glove',bell:'Ring bell',timer:'Stopwatch',
@@ -27,7 +23,7 @@ const propName = obj => english ? ({
 })[obj.key] || obj.name : obj.name
 function localize() {
   document.documentElement.lang = t('de','en')
-  for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),recorder:t('Videorekorder','Video recorder'),
+  for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),tint:t('Farbe der Kassette','Colour of the tape'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),recorder:t('Videorekorder','Video recorder'),
     sync:t('Geräte abgleichen','Sync devices'),install:t('Als App installieren','Install as an app')})) $(`[data-label="${key}"]`).textContent = text
   for (const button of $$('.languages button')) button.setAttribute('aria-pressed',button.dataset.lang===t('de','en'))
   $('.languages').setAttribute('aria-label',t('Sprache','Language'))
@@ -39,17 +35,16 @@ function localize() {
   $('#draw').setAttribute('aria-label',$('#draw').title)
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
+  $('nav a[href="#ausweis"]').lastChild.textContent = t('Ausweis','Card')
   $('.themes').setAttribute('aria-label',t('Design','Appearance'))
-  for (const [button,text] of [[$('#search'),t('Serie suchen','Find a series')],...$$('.themes button').map(dot=>[dot,designs()[dot.dataset.theme]])]) {
-    button.title = text
-    button.setAttribute('aria-label',text)
-  }
-  theme(document.documentElement.dataset.theme)
+  $('#search').title = t('Suchen','Search')
+  $('#search').setAttribute('aria-label',$('#search').title)
+  localizeTheme()
   filter.setAttribute('aria-label',t('Nach Status filtern','Filter by status'))
   const labels = t(['Alle Serien','Geplant','Angefangen','Abgeschlossen'],['All series','Planned','Watching','Finished'])
   Array.from(filter.options).forEach((option,i)=>option.textContent=labels[i])
 }
-const pages = {get watchlist(){return t('Meine Watchlist','My watchlist')}, get verlauf(){return t('Verlauf','History')}}
+const pages = {get watchlist(){return t('Meine Watchlist','My watchlist')}, get verlauf(){return t('Verlauf','History')}, get ausweis(){return t('Mein Ausweis','My card')}}
 const pageName = () => Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'watchlist'
 const all = []
 let guides
@@ -59,29 +54,34 @@ const syncKey = 'kassetto-sync'
 const syncBaseKey = 'kassetto-sync-base'
 var sync, syncTimer, syncState, syncTime, syncConfig, renderLater
 
-let noticeTimer
-function notify(message, undo) {
-  const notice = $('#notice')
-  notice.textContent = message
-  if (undo) {
-    const button = document.createElement('button')
-    button.textContent = t('Rückgängig','Undo')
-    button.onclick = () => { notice.classList.remove('show'); undo() }
-    notice.append(button)
-  }
-  notice.classList.add('show')
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => notice.classList.remove('show'), undo ? 5000 : 2600)
-}
-
 function updateRecorder() {
   const button = $('#recorder')
   button.setAttribute('aria-checked',usesRecorder())
   $('small',button).textContent = usesRecorder() ? t('Mit Gerät einlegen','Insert into the machine') : t('Nur drehen','Only turn the tape')
 }
 
+// Finds and the name on the card travel together with the watched episodes.
+const personal = () => ({finds:finds(), name:memberName()})
+
+// Special stickers are not stored. Remember the ones you had, so that only a new
+// one is celebrated.
+const collected = new Set()
+let party
+const album = () => badges(overview(active(),Object.keys(finds()).length,secrets.length)).filter(badge=>badge.earned)
+const rememberAlbum = () => { for (const {id} of album()) collected.add(id) }
+function celebrate() {
+  const fresh = album().filter(({id})=>!collected.has(id))
+  rememberAlbum()
+  if (!fresh.length) return
+  play('stick')
+  if (fresh.length>2) toast(special(fresh[0].index,fresh[0].motif),t('Besondere Sticker','Special stickers'),fresh.length+t(' neue für dein Album',' new ones for your album'))
+  else for (const {index,motif,name} of fresh) toast(special(index,motif),t('Besonderer Sticker','Special sticker'),t(...name))
+}
+
 function save() {
   saveLocal()
+  clearTimeout(party)
+  party = setTimeout(celebrate,700)
   clearTimeout(syncTimer)
   if (sync) syncTimer = setTimeout(()=>sync?.run(),2500)
 }
@@ -97,27 +97,6 @@ function saveLocal() {
   catch { notify(t('Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.','Cannot save. Changes apply to this session only.')) }
 }
 
-// The colours are at the top of style.css.
-const designs = () => ({light:t('Hell','Light'),dark:t('Dunkel','Dark'),glut:t('Glut','Ember'),roehre:t('Röhre','Tube'),
-  mitternacht:t('Mitternacht','Midnight'),neon:'Neon'})
-
-function theme(value) {
-  if (!Object.hasOwn(designs(),value)) value = 'light'
-  const page = document.documentElement
-  page.dataset.theme = value
-  $('meta[name=theme-color]').content = getComputedStyle(page).getPropertyValue('--bg').trim()
-  for (const button of $$('.themes button')) button.setAttribute('aria-pressed', button.dataset.theme === value)
-  $('#design').textContent = designs()[value]
-}
-
-function dialog(title, html, type = '') {
-  modal.className = type
-  modal.innerHTML = `<div class="dialog-top"><h2 id="modal-heading">${escape(title)}</h2>
-    <button class="close" aria-label="${t('Schließen','Close')}">${icon('x')}</button></div>${html}`
-  $('.close', modal).onclick = () => modal.close()
-  if (!modal.open) modal.showModal()
-  modal.scrollTop = 0
-}
 const banners = {
   bleach:[['bleach','Ichigo'],['bleach2','Mondlicht','Moonlight'],['bleach3','Rukia']],
   ippo:[['ippo','Ippo'],['ippo2','Deckung','Guard'],['ippo3','Ring']],
@@ -135,19 +114,28 @@ const imageFor = banner => asset('assets/' + banner[0] + '.webp')
 const shelfLink = show => '#serie/' + show.id
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
 let destroyScene
-let refreshDetail
-let flight, installPrompt
+let refreshDetail, visit
+let flight, goal, installPrompt
 
 function openSeries(show, tape) {
   modal.close()
   flight = lift(tape)
-  if (tape && !flight) play('toggle')
+  if (tape && !flight) { play('toggle'); play('tune',show.kind) }
+  if (tape && blinks()) setTimeout(()=>quiet().then(()=>reveal('noon')),600)
   location.hash = shelfLink(show)
+}
+
+// Open a series at one place of its list: an episode number or a movie.
+function openAt(show, target) {
+  modal.close()
+  if (location.hash===shelfLink(show)) return visit(target)
+  goal = target
+  openSeries(show)
 }
 
 function render() {
   destroyScene?.()
-  destroyScene = refreshDetail = null
+  destroyScene = refreshDetail = visit = null
   const page = pageName()
   const show = active().find(s => shelfLink(s) === location.hash)
   for (const link of $$('nav a')) {
@@ -155,19 +143,22 @@ function render() {
     else link.removeAttribute('aria-current')
   }
   $('.page-title').hidden = !!show
-  $('.actions').hidden = page === 'verlauf'
+  $('.actions').hidden = page !== 'watchlist'
   $('h1').textContent = pages[page]
   document.title = (show?.name ?? pages[page]) + ' · Kassetto'
   $('#filter span').textContent = filter.selectedOptions[0].text
   library.replaceChildren()
   library.className = show ? 'series' : ''
+  wear(show,!!flight)
   if (show) {
     renderDetail(show)
-    if (flight) insert(flight,$('.scene'),epLabel(tracker(show).next))
-    flight = null
+    if (goal) visit(goal)
+    else if (flight) insert(flight,$('.scene'),epLabel(tracker(show).next),show.kind,blinks())
+    flight = goal = null
     return
   }
   if (page === 'verlauf') return renderHistory()
+  if (page === 'ausweis') return renderCard(library,active(),{open:openAt,replay:reveal,changed(){ save(); rerender() }})
   const items = active()
   const visible = items.filter(s => filter.value === 'all' || tracker(s).status === filter.value)
   if (!visible.length) {
@@ -180,6 +171,7 @@ function render() {
   shelf.className = 'shelf'
   for (const show of visible) shelf.append(shelfItem(show))
   library.append(shelf)
+  prank()
 }
 
 function markSeen(show, n, refresh) {
@@ -189,6 +181,8 @@ function markSeen(show, n, refresh) {
   play(previous ? 'unmark' : 'mark')
   save()
   refresh()
+  const moment = !previous && secrets.find(({episode})=>episode?.[0]===show.id && episode[1]===n)
+  if (moment) reveal(moment.id)
   notify(epLabel(n)+' · '+(previous ? t('Haken entfernt','Unchecked') : t('Gesehen','Watched')), () => {
     if (previous) show.seen[n] = previous
     else delete show.seen[n]
@@ -206,21 +200,6 @@ async function drawSeries() {
   if (!open.length) return notify(t('Hier ist schon alles gesehen.','Everything here is already watched.'))
   const {show,tape} = open[Math.floor(Math.random()*open.length)]
   if (await shuffle(shelf,open.map(entry=>entry.tape),tape)) openSeries(show,tape)
-}
-
-function scoreText(n) {
-  return n == null ? '–' : n.toLocaleString(locale(),{minimumFractionDigits:1, maximumFractionDigits:1})
-}
-
-function scoreColor(score) {
-  // Dark enough to keep the white numbers readable in every design.
-  const colors = ['#7d1527','#9c2025','#b33219','#ae4a06','#955f03','#797011','#54771e','#2f7735','#137147','#065438']
-  if (score == null) return '#606068'
-  const low = Math.floor(score)
-  const channels = hex => hex.slice(1).match(/../g).map(x=>parseInt(x,16))
-  const previous = channels(colors[low-1])
-  const next = channels(colors[Math.min(low,9)])
-  return 'rgb('+previous.map((v,i)=>Math.round(v+(score-low)*(next[i]-v))).join(',')+')'
 }
 
 // Remember which stickers were already on the tape. Only new ones get a show.
@@ -253,57 +232,8 @@ function shelfItem(show) {
   </div>`
   box.prepend(tape)
   $('.average',box).onclick = () => showStats(show)
-  const jacket = $('.kt-case',tape)
   foil(tape)
-  let start, turn = 0, dragged = false, tapped = false
-  function rotate(degrees) {
-    if (degrees!==turn) play('flip')
-    turn = degrees
-    const back = Math.abs(turn % 360) === 180
-    tape.turn(back)
-    tape.setAttribute('aria-pressed',back)
-    jacket.style.setProperty('--kt-turn',turn+'deg')
-  }
-  tape.spin = turns => rotate(turn+turns*180)
-  tape.onkeydown = e=>{
-    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return
-    e.preventDefault()
-    rotate(turn+(e.key==='ArrowRight'?180:-180))
-  }
-  tape.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0) return
-    dragged = tapped = false
-    start = {x:e.clientX, y:e.clientY, time:e.timeStamp}
-    tape.setPointerCapture(e.pointerId)
-  }
-  tape.onpointermove = e => {
-    if (start == null || !e.isPrimary) return
-    const dx = e.clientX-start.x
-    if (Math.abs(dx)<9 && !dragged) return
-    dragged = true
-    tape.classList.add('rotating')
-    jacket.style.setProperty('--kt-turn',turn + Math.max(-180,Math.min(180,dx/tape.clientWidth*200))+'deg')
-  }
-  tape.onpointerup = tape.onpointercancel = e => {
-    if (start == null || !e.isPrimary) return
-    const dx = e.clientX-start.x
-    tapped = !dragged && e.type==='pointerup' && e.pointerType==='touch' &&
-      Math.hypot(dx,e.clientY-start.y)<9 && e.timeStamp-start.time<500
-    start = null
-    tape.classList.remove('rotating')
-    if (dragged) rotate(turn + (e.type==='pointerup' && Math.abs(dx)>Math.min(tape.clientWidth*.19,45) ? Math.sign(dx)*180 : 0))
-  }
-  // Some browsers drop the first click after a fast swipe. Handle the tap
-  // directly and suppress the synthetic click before changing screens.
-  tape.addEventListener('touchend',e=>{
-    if (!tapped || e.touches.length || !e.cancelable) return
-    tapped = false
-    e.preventDefault()
-    openSeries(show,tape)
-  },{passive:false})
-  tape.onclick = e => {
-    if (!dragged || !e.detail) openSeries(show,tape)
-  }
+  turnable(tape,$('.kt-case',tape),()=>openSeries(show,tape))
   return box
 }
 
@@ -345,12 +275,6 @@ function chooseRating(show, item, onChange, justFinished=false) {
   $('form',modal).onsubmit = e => {e.preventDefault();commit(input.valueAsNumber)}
   if (current) $('.clear-rating',modal).onclick = () => commit(null)
   if (justFinished) $('.later',modal).onclick = () => modal.close()
-}
-
-function duration(seconds) {
-  const mins = Math.round(seconds/60)
-  return (mins >= 60 ? Math.floor(mins/60).toLocaleString(locale())+' '+t('Std.','h')+' ' : '') +
-    (mins%60 || !mins ? mins%60+' '+t('Min.','min') : '')
 }
 
 function showStats(show) {
@@ -481,8 +405,9 @@ function arcRows(show, container, update) {
 }
 
 function blank(text, label, action) {
-  library.innerHTML = `<div class="blank"><h2>${text}</h2><button class="btn muted">${label}</button></div>`
-  $('button', library).onclick = action
+  library.innerHTML = `<div class="blank"><button class="tv" aria-label="${t('Testbild','Test card')}">${testcard()}</button><h2>${text}</h2><button class="btn muted">${label}</button></div>`
+  $('.btn', library).onclick = action
+  keepTime(library)
 }
 
 function calendar() {
@@ -626,7 +551,7 @@ function renderDetail(show) {
       </section>
       <div class="grid"></div>
     </section>`
-  const updateProp = mountObject($('.prop'),show,jump)
+  const updateProp = mountObject($('.prop'),show,()=>jump())
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
@@ -752,23 +677,24 @@ function renderDetail(show) {
     update()
   }
 
-  function jumpTo(n,focus=false) {
-    const card = $(`[data-n="${n}"]`,rows)
+  function jumpTo(n,focus=false,film) {
+    const card = $(film ? `[data-film="${film}"]` : `[data-n="${n}"]`,rows)
     if (!card) return
     $('.jump-target',rows)?.classList.remove('jump-target')
     card.classList.add('jump-target')
     if (focus) $('a',card).focus({preventScroll:true})
     card.scrollIntoView({block:'center'})
   }
-  function jump() {
+  visit = ({n,film}) => {
     if (key!=='episodes') switchView('episodes')
     select.value = 'all'
     input.value = ''
     $('.no-match').hidden=true
     if (mode!=='all') draw()
     else for (const card of rows.children) card.hidden=false
-    jumpTo(tracker(show).next,true)
+    jumpTo(n,true,film)
   }
+  const jump = () => visit({n:tracker(show).next})
   refreshDetail = arc => {
     for (const card of $$('.ep',rows)) updateCard(card)
     update()
@@ -1065,31 +991,80 @@ function customize(show) {
   }
 }
 
+// Show where a title matches. The search ignores accents, the marker does not.
+function marked(title, words) {
+  const pattern = words.map(word=>word.replace(/[^\p{L}\p{N}]/gu,'')).filter(Boolean).join('|')
+  if (!pattern) return escape(title)
+  return title.split(new RegExp(`(${pattern})`,'giu')).map((part,i)=>i%2 ? `<mark>${escape(part)}</mark>` : escape(part)).join('')
+}
+
 function findShow() {
-  dialog(t('Serie suchen','Find a series'), `
-    <label class="field">${icon('search')}<input type="search" aria-label="${t('Serientitel','Series title')}" placeholder="${t('In deiner Watchlist suchen','Search your watchlist')}" autofocus></label>
-    <div class="results"></div>`)
+  dialog(t('Suchen','Search'), `
+    <label class="field">${icon('search')}<input type="search" aria-label="${t('Serie, Folge oder Arc','Series, episode or arc')}" placeholder="${t('Serie, Folge oder Arc','Series, episode or arc')}" autocomplete="off" spellcheck="false" autofocus></label>
+    <div class="results" role="group"></div>`,'finder')
   const input = $('input',modal)
   const results = $('.results',modal)
-  input.oninput = () => {
+  const index = createIndex(all)
+  let limit = 8
+  function row(show, small, title, end, action) {
+    const button = document.createElement('button')
+    button.innerHTML = `${show ? `<i class="kt-print kt-${show.kind}" data-print="${show.design[0]}"></i>` : icon('sparkles')}
+      <span>${small ? `<small>${small}</small>` : ''}${title}</span>${end}`
+    button.onclick = action
+    results.append(button)
+  }
+  const heading = (text,count) => results.insertAdjacentHTML('beforeend',`<h3>${text}${count ? ` <span>${count}</span>` : ''}</h3>`)
+  function update() {
     results.replaceChildren()
-    const matches = all.filter(show => show.name.toLowerCase().includes(input.value.toLowerCase().trim()))
-    for (const show of matches) {
-      const row = document.createElement('button')
-      row.innerHTML = escape(show.name) + (show.removed ? `<small>${t('Wiederherstellen','Restore')}</small>` : icon('chevron-right'))
-      row.onclick = () => {
+    const {series,arcs,films,episodes,words} = search(index,input.value)
+    const secret = secretFor(input.value)
+    if (secret) row(null,t('Geheimwort','Secret word'),t(...secret.name),icon('chevron-right'),()=>{ modal.close(); reveal(secret.id) })
+    for (const {show} of series) row(show,'',marked(show.name,words),
+      show.removed ? `<small>${t('Wiederherstellen','Restore')}</small>` : `<small>${tracker(show).count} / ${show.episodes.length}</small>`,()=>{
         if (show.removed) {
           show.removed = false
           save()
         }
         openSeries(show)
+      })
+    if (arcs.length) heading('Arcs')
+    for (const {show,item} of arcs.slice(0,4)) row(show,`${escape(show.name)} · ${t('Folgen','Episodes')} ${item.range}`,marked(titleOf(item),words),
+      completed(show,item) ? icon('check') : icon('chevron-right'),()=>openAt(show,{n:item.members.find(n=>!show.seen[n]) ?? item.id}))
+    if (films.length) heading(t('Filme','Movies'))
+    for (const {show,item} of films.slice(0,4)) row(show,`${escape(show.name)} · ${item.year}`,marked(titleOf(item),words),
+      icon(show.filmSeen[item.id] ? 'check' : 'chevron-right'),()=>openAt(show,{film:item.id}))
+    if (episodes.length) heading(t('Folgen','Episodes'),episodes.length)
+    for (const {show,item} of episodes.slice(0,limit)) row(show,`${escape(show.name)} · ${epLabel(item.n)}`,marked(titleOf(item),words),
+      icon(show.seen[item.n] ? 'check' : 'chevron-right'),()=>openAt(show,{n:item.n}))
+    if (episodes.length>limit) {
+      const more = document.createElement('button')
+      more.className = 'load'
+      more.textContent = t('Mehr anzeigen','Show more')
+      more.onclick = () => {
+        const place = results.querySelectorAll('button').length-1
+        limit += 40
+        update()
+        results.querySelectorAll('button')[place]?.focus()
       }
-      results.append(row)
+      results.append(more)
     }
-    if (!matches.length) results.innerHTML = `<p>${t('Keine Serie gefunden.','No series found.')}</p>`
+    if (!results.children.length) results.innerHTML = `<p>${t('Nichts gefunden.','Nothing found.')}</p>`
   }
-  input.onkeydown = e => { if (e.key === 'Enter') $('button',results)?.click() }
-  input.oninput()
+  input.oninput = () => {
+    limit = 8
+    update()
+    results.scrollTop = 0
+  }
+  // The arrow keys walk from the field through the results and back.
+  modal.onkeydown = e => {
+    const stops = [input,...$$('button',results)], at = stops.indexOf(document.activeElement)
+    if (!modal.classList.contains('finder') || at<0) return
+    if (e.key==='Enter' && !at) { e.preventDefault(); stops[1]?.click() }
+    if (e.key!=='ArrowDown' && e.key!=='ArrowUp') return
+    e.preventDefault()
+    stops[Math.max(0,Math.min(stops.length-1,at+(e.key==='ArrowDown' ? 1 : -1)))].focus()
+  }
+  update()
 }
 
 const syncMessages = () => ({
@@ -1143,7 +1118,12 @@ function applyDocument(doc) {
       prepareRatings(show,guides[show.source.slug],item.ratings)
     } catch (error) { console.error(error) }
   }
+  setFinds({...finds(),...doc.finds})
+  saveFinds()
+  if (typeof doc.name==='string') setMemberName(doc.name)
+  localizeTheme()
   all.forEach(rememberStickers)
+  rememberAlbum()
   if (modal.open) renderLater = true
   else rerender()
 }
@@ -1153,7 +1133,7 @@ function startSync(config, base = null) {
   syncConfig = config
   syncState = 'running'
   sync = createSync({
-    store:remoteStore(config), base, local:last=>snapshot(all,last),
+    store:remoteStore(config), base, local:last=>snapshot(all,last,personal()),
     apply(doc,changed) {
       if (changed) applyDocument(doc)
       saveLocal()
@@ -1219,7 +1199,7 @@ function syncDialog() {
   }
   $('.export',modal).onclick = () => {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(all,sync?.base))],{type:'application/json'}))
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(all,sync?.base,personal()))],{type:'application/json'}))
     link.download = 'kassetto-' + new Date().toISOString().slice(0,10) + '.json'
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),10000)
@@ -1229,7 +1209,7 @@ function syncDialog() {
   picker.onchange = async () => {
     try {
       const doc = readDocument(await picker.files[0].text())
-      applyDocument(merge(null,snapshot(all,sync?.base),doc))
+      applyDocument(merge(null,snapshot(all,sync?.base,personal()),doc))
       save()
       notify(t('Sicherung geladen','Backup loaded'))
     } catch { notify(t('Diese Datei ist keine Kassetto-Sicherung.','This file is not a Kassetto backup.')) }
@@ -1265,7 +1245,9 @@ async function start() {
     all.push(prepareRatings(show,guides[show.source.slug],item.ratings))
   }
   all.forEach(rememberStickers)
+  rememberAlbum()
   render()
+  hide(library)
   $('#sync').disabled = false
   try {
     const config = JSON.parse(localStorage.getItem(syncKey))
@@ -1312,9 +1294,8 @@ $('.settings').addEventListener('focusout', e => {
 })
 for (const button of $$('.languages button')) button.onclick = () => {
   if (english === (button.dataset.lang==='en')) return
-  english = !english
+  setEnglish(!english)
   play('toggle')
-  try { localStorage.setItem('kassetto-language',t('de','en')) } catch {}
   localize()
   rerender()
 }
@@ -1366,12 +1347,12 @@ document.addEventListener('visibilitychange', () => {
   sync?.run()
 })
 window.addEventListener('online', () => sync?.run())
-for (const button of $$('.themes button')) button.onclick = () => {
-  const value = button.dataset.theme
-  if (value===document.documentElement.dataset.theme) return
-  wipe(button,()=>theme(value))
-  try { localStorage.setItem('kassetto-theme',value) } catch {}
-}
+// A new find is saved like a check mark and appears on the card at once.
+document.addEventListener('kassetto:find', () => {
+  save()
+  localizeTheme()
+  if (pageName()==='ausweis') rerender()
+})
 $('#search').onclick = findShow
 filter.onchange = render
 $('#draw').onclick = drawSeries
@@ -1393,7 +1374,7 @@ window.onhashchange = () => {
   if (goal && goal.top+goal.height/2>innerHeight) tape.scrollIntoView({block:'center'})
   const fresh = earned(left).map(arc=>arc.id).filter(id=>!known.get(left.id)?.has(id))
   rememberStickers(left)
-  eject(tape,article && {article,view}).then(()=>{ if (tape?.isConnected) reward(tape,fresh) })
+  eject(tape,article && {article,view},farewell()).then(()=>{ if (tape?.isConnected) reward(tape,fresh) })
 }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault()

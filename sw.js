@@ -1,7 +1,8 @@
 // Kassetto offline. Fresh files win, the saved copy steps in without a connection.
 const name = 'kassetto-app-1'
 const shell = [
-  './','style.css','app.js','tracker.js','ratings.js','sync.js','motion.js','recorder.js','sound.js','stickers.js','manifest.webmanifest','icons/icon-192.png',
+  './','style.css','app.js','ui.js','tracker.js','ratings.js','sync.js','search.js','motion.js','recorder.js','sound.js','stickers.js','colors.js','theme.js',
+  'finds.js','secrets.js','particles.js','osd.js','badges.js','card.js','manifest.webmanifest','icons/icon-192.png',
   'assets/barlow.ttf','assets/bleach-logo.png','assets/fmab-logo.png','assets/icons.svg','assets/ippo-logo.png',
   'assets/manrope.ttf','assets/monster-logo.png','assets/naruto-logo.png','assets/onepiece-logo.webp',
   'assets/tape.svg','data/aniworld.json','data/bleach.json','data/fmab.json','data/guides.json','data/ippo.json',
