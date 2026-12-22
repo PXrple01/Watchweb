@@ -39,21 +39,21 @@ Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Numm
 
 ## Als App installieren
 
-Kassetto ist eine installierbare Web-App. In Chrome und Edge erscheint unter dem Regal „Als App installieren“. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal über die Wolke verbunden werden.
+Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App installieren“ im Zahnrad oben rechts. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal im Zahnrad unter „Geräte abgleichen“ verbunden werden.
 
 `sw.js` hält eine Kopie der Seite für unterwegs bereit. Mit Verbindung gewinnt immer die aktuelle Fassung. Neue Dateien der Seite gehören in die Liste `shell`, ein Test prüft das. Folgenbilder und AniWorld brauchen Internet.
 
 ## Regal und Animationen
 
-- **Weiterschauen** zeigt bis zu drei angefangene Serien mit der nächsten Folge.
 - **Zufall** zieht eine noch nicht abgeschlossene Serie aus dem Regal.
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
+- Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
 - `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Bei reduzierter Bewegung entfallen sie.
 
 ## Geräte abgleichen
 
-Das Wolkensymbol verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und helles oder dunkles Design bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und helles oder dunkles Design bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.

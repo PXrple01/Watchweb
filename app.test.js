@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { activity, unfinished } from './tracker.js'
+import { activity } from './tracker.js'
 
 const at = (y,m,d,h=20) => new Date(y,m-1,d,h).getTime()
 const show = seen => ({episodes:Array.from({length:9},(_,i)=>({n:i+1})),seen,filmSeen:{}})
@@ -18,11 +18,6 @@ test('the calendar counts days and keeps a streak open until tonight', () => {
 test('marking many episodes at once is not a watching day', () => {
   const now = at(2026,4,1)
   assert.equal(activity([show({1:now,2:now,3:now})],now).streak,0)
-})
-
-test('the last watched series comes first, finished and planned ones are left out', () => {
-  const [a,b,done] = [show({1:5}),show({1:9}),show(Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,99])))]
-  assert.deepEqual(unfinished([a,b,done,show({})]),[b,a])
 })
 
 test('the offline copy contains every file the app needs', () => {

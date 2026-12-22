@@ -73,12 +73,6 @@ export function activity(series, now = Date.now(), weeks = 18) {
   return {days, streak, week:days.slice(-weekday-1).reduce((sum,d)=>sum+d.count,0)}
 }
 
-// Series in progress, the most recently watched one first.
-export function unfinished(series) {
-  const last = show => Math.max(...Object.values(show.seen))
-  return series.filter(show=>tracker(show).status==='watching').sort((a,b)=>last(b)-last(a))
-}
-
 // AniWorld numbers episodes within each season. Watch history uses global numbers.
 export function setSource(show, {slug, seasons}) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||

@@ -1,3 +1,5 @@
+import { play } from './sound.js'
+
 // The cassette ritual: insert, eject, shuffle. Everything here is decoration.
 // Pages are already usable while an animation runs, and reduced motion skips it.
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
@@ -27,6 +29,7 @@ export function lift(tape) {
 export function insert({copy,rect}, scene) {
   const [x,y,scale] = route(rect,scene.getBoundingClientRect())
   document.body.append(copy)
+  play('insert')
   copy.animate([
     {transform:place(0,0,1,0,1), easing:'cubic-bezier(.5,0,.2,1)'},
     {transform:place(x,y,1,90,scale), offset:.62, easing:'cubic-bezier(.6,0,.9,.5)'},
@@ -44,7 +47,9 @@ export function insert({copy,rect}, scene) {
 }
 
 export function eject(tape, scene) {
-  if (still() || !tape || !scene) return
+  if (!tape || !scene) return
+  if (still()) return play('toggle')
+  play('eject')
   const [x,y,scale] = route(tape.getBoundingClientRect(),scene)
   tape.parentElement.style.zIndex = 5
   tape.animate([
@@ -52,17 +57,6 @@ export function eject(tape, scene) {
     {transform:place(x,y,1,90,scale), offset:.28, easing:'cubic-bezier(.5,0,.15,1)'},
     {transform:place(0,0,1,0,1)}
   ],{duration:760}).finished.catch(()=>{}).finally(()=>{ tape.parentElement.style.zIndex = '' })
-}
-
-// The tapes turn from their spines to the front, one after another.
-export function arrive(tapes) {
-  if (still()) return
-  tapes.forEach((tape,i) => {
-    const delay = Math.min(i,9)*65
-    tape.animate([{opacity:0,translate:'0 40px'},{opacity:1,translate:'0 0'}],{duration:520,delay,easing:glide,fill:'backwards'})
-    tape.querySelector('.kt-case').animate([{transform:'rotateZ(0deg) rotateX(4deg) rotateY(-88deg)'}],
-      {duration:900,delay,easing:glide,fill:'backwards'})
-  })
 }
 
 // Light falls on the foil where the pointer is, and the case leans towards it.
@@ -93,6 +87,7 @@ export async function shuffle(shelf, tapes, chosen) {
   for (let i=hops; i>=0; i--) {
     const tape = tapes[((end-i)%tapes.length+tapes.length)%tapes.length]
     for (const other of tapes) other.classList.toggle('drawn',other===tape)
+    play('hop',i ? 1 : .6)
     if (i) await pause(70+190*(1-i/hops)**2)
     if (!shelf.isConnected) return false
   }
@@ -104,6 +99,7 @@ export async function shuffle(shelf, tapes, chosen) {
 
 // The new colour scheme spreads from the pressed button.
 export function wipe(button, change) {
+  play('toggle')
   if (still() || !document.startViewTransition) return change()
   const box = button.getBoundingClientRect()
   const x = box.left+box.width/2, y = box.top+box.height/2

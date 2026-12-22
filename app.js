@@ -1,7 +1,8 @@
 import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
-import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, unfinished } from './tracker.js'
-import { lift, insert, eject, arrive, foil, shuffle, wipe } from './motion.js'
+import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
+import { lift, insert, eject, foil, shuffle, wipe } from './motion.js'
+import { play, soundOn, setSound } from './sound.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
@@ -25,10 +26,11 @@ const propName = obj => english ? ({
 })[obj.key] || obj.name : obj.name
 function localize() {
   document.documentElement.lang = t('de','en')
-  $('#language').textContent = t('EN','DE')
-  $('#language').lang = t('en','de')
-  $('#language').title = t('Switch to English','Auf Deutsch wechseln')
-  $('#language').setAttribute('aria-label',$('#language').title)
+  for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),
+    sync:t('Geräte abgleichen','Sync devices'),install:t('Als App installieren','Install as an app')})) $(`[data-label="${key}"]`).textContent = text
+  for (const button of $$('.languages button')) button.setAttribute('aria-pressed',button.dataset.lang===t('de','en'))
+  $('.languages').setAttribute('aria-label',t('Sprache','Language'))
+  $('#settings').setAttribute('aria-label',t('Einstellungen','Settings'))
   updateSyncButton()
   $('#draw span').textContent = t('Zufall','Surprise me')
   $('#draw').title = t('Kassetto wählt eine Serie für dich','Let Kassetto pick a series')
@@ -118,11 +120,12 @@ const shelfLink = show => '#serie/' + show.id
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
 let destroyScene
 let refreshDetail
-let flight, entering = true, installPrompt
+let flight, installPrompt
 
 function openSeries(show, tape) {
   modal.close()
   flight = lift(tape)
+  if (tape && !flight) play('toggle')
   location.hash = shelfLink(show)
 }
 
@@ -142,11 +145,9 @@ function render() {
   $('#filter span').textContent = filter.selectedOptions[0].text
   library.replaceChildren()
   library.className = show ? 'series' : ''
-  const entered = entering
-  entering = false
   if (show) {
     renderDetail(show)
-    if (entered && flight) insert(flight,$('.scene'))
+    if (flight) insert(flight,$('.scene'))
     flight = null
     return
   }
@@ -162,53 +163,23 @@ function render() {
   const shelf = document.createElement('div')
   shelf.className = 'shelf'
   for (const show of visible) shelf.append(shelfItem(show))
-  if (filter.value==='all') continueWatching(items)
   library.append(shelf)
-  installHint()
-  if (entered) arrive($$('.kt-tape',shelf))
 }
 
 function markSeen(show, n, refresh) {
   const previous = show.seen[n]
   if (previous) delete show.seen[n]
   else show.seen[n] = Date.now()
+  play(previous ? 'unmark' : 'mark')
   save()
   refresh()
   notify(epLabel(n)+' · '+(previous ? t('Haken entfernt','Unchecked') : t('Gesehen','Watched')), () => {
     if (previous) show.seen[n] = previous
     else delete show.seen[n]
+    play(previous ? 'mark' : 'unmark')
     save()
     refresh()
   })
-}
-
-function continueWatching(items) {
-  const shows = unfinished(items).slice(0,3)
-  if (!shows.length) return
-  const section = document.createElement('section')
-  section.className = 'resume'
-  section.setAttribute('aria-label',t('Weiterschauen','Continue watching'))
-  for (const show of shows) {
-    const {next,count,total,skipped:skipCount} = tracker(show)
-    const episode = show.episodes[next-1]
-    const card = document.createElement('div')
-    card.className = 'resume-card'
-    card.innerHTML = `<a href="${episode.url}" ${episodeTarget} title="${t('Bei AniWorld öffnen','Open on AniWorld')}">
-        <span class="resume-still"><span class="resume-play">${icon('play')}</span></span>
-        <span class="resume-text"><small>${escape(show.name)}</small><b>${epLabel(next)}</b><span>${escape(titleOf(episode))}</span></span></a>
-      <button title="${t('Als gesehen markieren','Mark as watched')}" aria-label="${escape(show.name)} · ${epLabel(next)} · ${t('Als gesehen markieren','Mark as watched')}">${icon('check')}</button>
-      <i style="width:${100*count/(total-skipCount)}%"></i>`
-    const still = $('.resume-still',card)
-    still.style.backgroundImage = `url("${imageFor(banners[show.kind][show.design[1]])}")`
-    loadStill(still,episode.stills)
-    $('button',card).onclick = () => {
-      markSeen(show,next,rerender)
-      const {arc} = episode
-      if (arc && completed(show,arc) && !show.ratings.arcs[arc.id]) chooseRating(show,arc,rerender,true)
-    }
-    section.append(card)
-  }
-  library.append(section)
 }
 
 async function drawSeries() {
@@ -219,31 +190,6 @@ async function drawSeries() {
   if (!open.length) return notify(t('Hier ist schon alles gesehen.','Everything here is already watched.'))
   const {show,tape} = open[Math.floor(Math.random()*open.length)]
   if (await shuffle(shelf,open.map(entry=>entry.tape),tape)) openSeries(show,tape)
-}
-
-// Browsers without an install prompt, such as Safari, need the manual way.
-function installHint() {
-  const apple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1
-  const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone
-  if (installed || window.kassettoAssets || !installPrompt && !apple || $('.install')) return
-  const button = document.createElement('button')
-  button.className = 'btn muted install'
-  button.innerHTML = icon('download')+t('Als App installieren','Install as an app')
-  button.onclick = async () => {
-    if (installPrompt) {
-      installPrompt.prompt()
-      const {outcome} = await installPrompt.userChoice
-      installPrompt = null
-      if (outcome==='accepted') button.remove()
-      return
-    }
-    dialog(t('Als App installieren','Install as an app'),`<ol class="steps">
-      <li>${t('Tippe im Browser auf das Teilen-Symbol.','Tap the share icon in your browser.')}</li>
-      <li>${t('Wähle „Zum Home-Bildschirm“.','Choose “Add to Home Screen”.')}</li>
-      <li>${t('Bestätige mit „Hinzufügen“.','Confirm with “Add”.')}</li></ol>
-      <p>${t('Die App hat einen eigenen Speicher. Verbinde sie danach über die Wolke, damit dein Stand erscheint.','The app has its own storage. Connect it with the cloud button afterwards to see your progress.')}</p>`)
-  }
-  library.append(button)
 }
 
 function scoreText(n) {
@@ -280,6 +226,7 @@ function shelfItem(show) {
   foil(tape)
   let start, turn = 0, dragged = false, tapped = false
   function rotate(degrees) {
+    if (degrees!==turn) play('flip')
     turn = degrees
     const back = Math.abs(turn % 360) === 180
     tape.turn(back)
@@ -541,7 +488,7 @@ function renderHistory() {
   more()
 }
 
-function mountObject(button, show) {
+function mountObject(button, show, jump) {
   const variant = show.design[2]
   const prop = propChoices[show.kind][variant]
   const canvas = $('canvas',button)
@@ -566,16 +513,15 @@ function mountObject(button, show) {
   button.onblur = () => { touch = false; reveal(false) }
   button.onkeydown = () => { touch = false }
   button.onclick = event => {
-    if (event.detail && touch && button.getAttribute('aria-expanded') !== 'true') {
-      event.preventDefault()
-      reveal(true)
-    }
+    // The first tap reveals the number, the next one goes to the episode.
+    if (event.detail && touch && button.getAttribute('aria-expanded') !== 'true') return reveal(true)
+    play('toggle')
+    jump()
   }
   destroyScene = () => model?.destroy()
   return episode => {
     model?.setEpisode(episode.n)
-    button.href = episode.url
-    button.setAttribute('aria-label', `${propName(prop)} · ${epLabel(episode.n)} · AniWorld`)
+    button.setAttribute('aria-label', `${propName(prop)} · ${epLabel(episode.n)} · ${t('In der Liste zeigen','Show in the list')}`)
     $('.flat-number',button).textContent = epLabel(episode.n)
   }
 }
@@ -609,9 +555,9 @@ function renderDetail(show) {
             <button class="episodes glass" title="${t('Zur nächsten offenen Folge springen','Jump to the next unwatched episode')}" aria-label="${t('Zur nächsten offenen Folge springen','Jump to the next unwatched episode')}">${icon('list-video')}</button>
           </div>
         </div>
-        <a class="prop" aria-expanded="false" ${episodeTarget}>
+        <button class="prop" aria-expanded="false">
           <canvas aria-hidden="true"></canvas><img alt="" hidden><span class="flat-number" hidden></span>
-        </a>
+        </button>
       </div>
       <div class="menu" hidden>
         <button data-act="progress">${icon('pencil')}${t('Fortschritt ändern','Edit progress')}</button>
@@ -646,7 +592,7 @@ function renderDetail(show) {
       </section>
       <div class="grid"></div>
     </section>`
-  const updateProp = mountObject($('.prop'),show)
+  const updateProp = mountObject($('.prop'),show,jump)
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
@@ -835,6 +781,7 @@ function renderDetail(show) {
       const id = film.dataset.film
       if (show.filmSeen[id]) delete show.filmSeen[id]
       else show.filmSeen[id]=Date.now()
+      play(show.filmSeen[id] ? 'mark' : 'unmark')
       save()
       for (const card of $$(`[data-film="${id}"]`)) {
         card.classList.toggle('seen',!!show.filmSeen[id])
@@ -960,6 +907,7 @@ function editProgress(show) {
     // A bulk update may finish many arcs. Only prompt at the chosen endpoint.
     const finishes = arc && arc.members.filter(id=>!skipped(show,show.episodes[id-1])).at(-1) === n && !completed(show,arc)
     markThrough(show,n)
+    play('wind')
     save()
     modal.close()
     refreshDetail(finishes ? arc : null)
@@ -1123,8 +1071,15 @@ const syncMessages = () => ({
 function updateSyncButton() {
   const button = $('#sync')
   button.dataset.state = !sync ? 'off' : ['ok','running'].includes(syncState) ? 'ok' : 'error'
-  button.title = t('Geräte abgleichen','Sync devices') + (sync && syncState ? ' · '+syncMessages()[syncState] : '')
-  button.setAttribute('aria-label',button.title)
+  button.title = sync && syncState ? syncMessages()[syncState] : ''
+  const failed = button.dataset.state==='error'
+  $('small',button).textContent = !sync ? t('Nicht verbunden','Not connected') : syncState==='running' ? t('Wird abgeglichen …','Syncing …') :
+    syncState==='offline' ? t('Offline, wird nachgeholt','Offline, will sync later') : failed ? t('Problem, bitte antippen','Problem, tap for details') : t('Alles aktuell','Up to date')
+  // A closed menu must not hide a broken connection.
+  const gear = $('#gear')
+  gear.dataset.alert = failed && syncState!=='offline'
+  gear.title = t('Einstellungen','Settings')
+  gear.setAttribute('aria-label',gear.title + (gear.dataset.alert==='true' ? ' · '+t('Abgleich gestört','Sync problem') : ''))
   const line = $('.sync-status',modal)
   if (line) line.textContent = (syncMessages()[syncState] || '') + (syncState==='ok' && syncTime ? ' · '+syncTime.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}) : '')
 }
@@ -1304,14 +1259,57 @@ function rerender() {
 
 for (const el of $$('i[data-icon]')) el.outerHTML = icon(el.dataset.icon)
 localize()
-$('#language').onclick = () => {
+function settings(open) {
+  const gear = $('#gear')
+  if (open === (gear.getAttribute('aria-expanded')==='true')) return
+  gear.setAttribute('aria-expanded',open)
+  $('#settings').inert = !open
+  play('gear',open)
+}
+$('#gear').onclick = () => settings($('#gear').getAttribute('aria-expanded')!=='true')
+$('.settings').addEventListener('focusout', e => {
+  if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) settings(false)
+})
+for (const button of $$('.languages button')) button.onclick = () => {
+  if (english === (button.dataset.lang==='en')) return
   english = !english
+  play('toggle')
   try { localStorage.setItem('kassetto-language',t('de','en')) } catch {}
   localize()
   rerender()
 }
+$('#sound').onclick = () => {
+  setSound(!soundOn())
+  $('#sound').setAttribute('aria-checked',soundOn())
+  play('mark')
+}
+$('#sound').setAttribute('aria-checked',soundOn())
 $('#sync').disabled = true
-$('#sync').onclick = syncDialog
+$('#sync').onclick = () => {
+  settings(false)
+  syncDialog()
+}
+// Browsers without an install prompt, such as Safari, need the manual way.
+const apple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1
+function updateInstall() {
+  const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone
+  $('#install').hidden = installed || !!window.kassettoAssets || !installPrompt && !apple
+}
+updateInstall()
+$('#install').onclick = async () => {
+  settings(false)
+  if (installPrompt) {
+    installPrompt.prompt()
+    await installPrompt.userChoice
+    installPrompt = null
+    return updateInstall()
+  }
+  dialog(t('Als App installieren','Install as an app'),`<ol class="steps">
+    <li>${t('Tippe im Browser auf das Teilen-Symbol.','Tap the share icon in your browser.')}</li>
+    <li>${t('Wähle „Zum Home-Bildschirm“.','Choose “Add to Home Screen”.')}</li>
+    <li>${t('Bestätige mit „Hinzufügen“.','Confirm with “Add”.')}</li></ol>
+    <p>${t('Die App hat einen eigenen Speicher. Verbinde sie danach im Zahnrad unter „Geräte abgleichen“, damit dein Stand erscheint.','The app has its own storage. Connect it in the settings under “Sync devices” afterwards to see your progress.')}</p>`)
+}
 modal.addEventListener('close', () => {
   if (!renderLater || modal.open) return
   renderLater = false
@@ -1336,9 +1334,8 @@ window.onhashchange = () => {
   const scene = $('.scene')?.getBoundingClientRect()
   const left = active().find(show=>shelfLink(show)===place)
   place = location.hash
-  // Coming back from a series ejects its tape instead of refilling the shelf.
-  entering = !left || !!flight
   window.scrollTo(0,0)
+  settings(false)
   modal.close()
   filter.value = 'all'
   render()
@@ -1347,22 +1344,25 @@ window.onhashchange = () => {
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault()
   installPrompt = e
-  if ($('.shelf')) installHint()
+  updateInstall()
 })
 window.addEventListener('appinstalled', () => {
   installPrompt = null
-  $('.install')?.remove()
+  updateInstall()
 })
 // The portable file has no server and therefore no offline copy to manage.
 if ('serviceWorker' in navigator && !window.kassettoAssets) navigator.serviceWorker.register('sw.js').catch(console.error)
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    if ($('#settings').contains(document.activeElement)) $('#gear').focus()
+    settings(false)
     closeMenus()
     for (const prop of $$('.prop[aria-expanded="true"]')) prop.dismiss()
   }
 })
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('.more,.menu')) closeMenus()
+  if (!e.target.closest('.settings')) settings(false)
   for (const prop of $$('.prop[aria-expanded="true"]')) {
     if (!prop.contains(e.target)) prop.dismiss()
   }

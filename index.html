@@ -29,11 +29,25 @@
       </nav>
       <div class="tools">
         <button id="search" aria-label="Serie suchen" title="Serie suchen"><i data-icon="search"></i></button>
-        <button id="sync" aria-label="Geräte abgleichen" title="Geräte abgleichen"><i data-icon="cloud"></i></button>
-        <button id="language" aria-label="Switch to English" lang="en">EN</button>
-        <div class="themes" role="group" aria-label="Farbschema">
-          <button data-theme="light" title="Helles Design" aria-label="Helles Design"><i data-icon="sun"></i></button>
-          <button data-theme="dark" title="Dunkles Design" aria-label="Dunkles Design"><i data-icon="moon"></i></button>
+        <div class="settings">
+          <button id="gear" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="big"><path d="M-1.75 -7.29L-1.41 -9.90L1.41 -9.90L1.75 -7.29L3.92 -6.39L6.00 -8.00L8.00 -6.00L6.39 -3.92L7.29 -1.75L9.90 -1.41L9.90 1.41L7.29 1.75L6.39 3.92L8.00 6.00L6.00 8.00L3.92 6.39L1.75 7.29L1.41 9.90L-1.41 9.90L-1.75 7.29L-3.92 6.39L-6.00 8.00L-8.00 6.00L-6.39 3.92L-7.29 1.75L-9.90 1.41L-9.90 -1.41L-7.29 -1.75L-6.39 -3.92L-8.00 -6.00L-6.00 -8.00L-3.92 -6.39z"/><circle r="2.9"/></g><g class="small"><path fill-rule="evenodd" d="M-1.09 -3.95L-0.95 -5.52L0.95 -5.52L1.09 -3.95L2.41 -3.32L3.72 -4.18L4.91 -2.70L3.77 -1.61L4.10 -0.18L5.59 0.30L5.17 2.15L3.61 1.94L2.70 3.09L3.25 4.56L1.54 5.38L0.73 4.03L-0.73 4.03L-1.54 5.38L-3.25 4.56L-2.70 3.09L-3.61 1.94L-5.17 2.15L-5.59 0.30L-4.10 -0.18L-3.77 -1.61L-4.91 -2.70L-3.72 -4.18L-2.41 -3.32zM1.5 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0z"/></g></svg></button>
+          <div id="settings" role="group" inert>
+            <div class="row"><i data-icon="sun"></i><span data-label="scheme"></span>
+              <div class="themes" role="group">
+                <button data-theme="light"><i data-icon="sun"></i></button>
+                <button data-theme="dark"><i data-icon="moon"></i></button>
+              </div>
+            </div>
+            <div class="row"><i data-icon="globe"></i><span data-label="language"></span>
+              <div class="languages" role="group">
+                <button data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+                <button data-lang="en" lang="en" aria-label="English">EN</button>
+              </div>
+            </div>
+            <button id="sound" class="row" role="switch"><i data-icon="sound"></i><span data-label="sound"></span><b class="switch"></b></button>
+            <button id="sync" class="row"><i data-icon="cloud"></i><span><span data-label="sync"></span><small></small></span><i data-icon="chevron-right"></i></button>
+            <button id="install" class="row" hidden><i data-icon="download"></i><span data-label="install"></span></button>
+          </div>
         </div>
       </div>
     </div>

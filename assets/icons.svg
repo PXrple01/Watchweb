@@ -135,4 +135,6 @@
   <symbol id="icon-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h2a6 6 0 0 0 5-2.700l4-6.600A6 6 0 0 1 18 6h4M2 6h2a6 6 0 0 1 5 2.700M22 18h-4a6 6 0 0 1-5-2.700"/></symbol>
   <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></symbol>
   <symbol id="icon-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.500t3 5.500a7 7 0 0 1-14 0 5 5 0 0 1 1-3 2.500 2.500 0 0 0 5 0c0-2.500-2-3.500-2-5.500q0-2 3-3.500"/></symbol>
+  <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.500 8.500a5 5 0 0 1 0 7M18.700 5.300a9.500 9.500 0 0 1 0 13.400"/></symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
 </svg>
