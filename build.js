@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, dirname, posix } from 'node:path'
 
 mkdirSync('dist', { recursive: true })
@@ -26,12 +26,10 @@ function inlineImports(path) {
 }
 
 const files = [
-  'assets/onepiece.webp', 'assets/onepiece-logo.webp', 'assets/naruto.webp', 'assets/naruto-logo.png',
-  'vhs/onepiece-kana.svg', 'vhs/naruto-kana.svg', 'props/onepiece.png', 'props/naruto.png',
-  'data/aniworld.json', 'data/guides.json',
+  'data/aniworld.json','data/guides.json',
   ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
-  'props/compass.png', 'props/hat.png', 'props/ramen.png', 'props/headband.png',
-  ...['train','city','mountain','sea','sword','night','leaf'].map(name=>'assets/'+name+'.webp')
+  ...['assets','props','vhs'].flatMap(dir=>readdirSync(dir)
+    .filter(name=>/\.(png|webp)$|-kana\.svg$/.test(name)).map(name=>dir+'/'+name))
 ]
 const assets = Object.fromEntries(files.map(path => [path, url(path)]))
 assets['assets/icons.svg'] = ''

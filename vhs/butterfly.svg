@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>A hell butterfly above Karakura</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#240b41"/><stop offset=".4" stop-color="#9844b7"/>
+      <stop offset=".64" stop-color="#ffc079"/><stop offset=".9" stop-color="#240b41"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#240b41"/>
+    </pattern>
+    <path id="glint" fill="#fff4d8" d="M0-32 4-5 23 0 4 5 0 32-4 5-23 0-4-5Z"/>
+
+    <g id="wing">
+      <path stroke="#240b41" stroke-width="10" fill="#170c36" d="M0 9C33-98 205-181 214-107Q219-49 164-12L166 8 114 28Q178 42 135 99L99 102Q72 100 90 164Q65 174 57 113Q15 101 0 9Z"/>
+      <path fill="#623494" d="M13-1Q56-82 168-111L146-69 42-4 139-52 110-16 51 9 95 7 28 21Q73 17 111 2L83 38 25 33Q46 56 54 94Q27 85 13-1Z"/>
+      <path d="M10 5Q51-81 168-119L126-89Q55-57 10 5Z" fill="#f3a5e0"/>
+      <path d="M39 21Q172-36 181-87L204-93Q183-14 39 21Z" fill="#ec478d"/>
+      <path d="M40 43Q71 46 87 90L68 88ZM105-59 163-92 147-69Z" fill="#ef8aae"/>
+      <path d="M64-72Q130-132 205-115L183-130Q105-121 64-72Z" fill="#e2aefb"/>
+      <g fill="#e42d5a" stroke="#fb859c" stroke-width="3">
+        <circle cx="111" cy="66" r="18"/><circle cx="140" cy="-6" r="8"/><circle cx="156" cy="-19" r="6"/>
+      </g>
+      <circle cx="111" cy="66" r="9" fill="#240b41"/>
+      <path d="M78-55Q125-112 211-113L147-64 23 9Z" fill="url(#dots)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path fill="url(#dots)" d="M0 174Q201 336 480 156V312L0 413Z"/>
+  <circle cx="230" cy="480" r="192" fill="#fd647c"/>
+  <circle cx="230" cy="480" r="166" fill="#ffc079"/>
+  <path fill="#fff4d8" d="M0 397 104 392 212 401H0ZM138 502 480 441V462ZM355 315 480 256V269Z"/>
+  <!-- The evening skyline of Karakura -->
+  <path fill="#9844b7" d="M0 552H45V498H86V537H124V598H161V524H212V576H287V547H329V582H361V513H409V573H467V540H480V840H0Z"/>
+  <path fill="#240b41" d="M0 578H69V631H112V608H159V679H215V601H251V636H289V591H349V646H384V568H431V517H480V840H0Z"/>
+  <path d="M0 594H54M0 609H54M121 629H157M301 604H343M301 622H336M394 595H427M394 612H427M394 629H427M441 531H480M441 548H480M441 565H480" stroke="#ffc079" stroke-width="8" stroke-dasharray="7 7"/>
+  <path fill="none" stroke="#240b41" stroke-width="6" d="M78 666V401M48 424H110M51 435H103M0 415Q215 540 480 387M0 409Q243 531 480 381"/>
+  <path d="M-13 660Q198 794 496 506L442 604Q185 758-13 689Z" fill="#ed5196"/>
+  <path d="M-13 669Q198 794 496 509M0 708Q221 800 480 577" fill="none" stroke="#ffc079" stroke-width="5"/>
+  <g transform="translate(220 451) rotate(-20)">
+    <use href="#wing"/>
+    <use href="#wing" transform="scale(-1 1)"/>
+    <path stroke="#240b41" stroke-width="9" d="M0-16Q14-102 59-95M0-16Q-14-102-59-95" fill="none" stroke-linecap="round"/>
+    <path fill="#dc5db6" stroke="#240b41" stroke-width="8" d="M0-36Q34-13 0 96Q-34-13 0-36Z"/>
+    <path stroke="#240b41" stroke-width="7" d="M-14 18H14M-12 33H12"/>
+  </g>
+  <use href="#glint" transform="translate(145 286) rotate(10) scale(0.8)"/>
+  <use href="#glint" transform="translate(36 434) rotate(10) scale(0.9)"/>
+  <use href="#glint" transform="translate(58 502) rotate(10) scale(0.6)"/>
+  <use href="#glint" transform="translate(374 327) rotate(10) scale(0.7)"/>
+  <use href="#glint" transform="translate(257 612) rotate(10) scale(0.9)"/>
+  <use href="#glint" transform="translate(302 575) rotate(10) scale(0.38)"/>
+  <use href="#glint" transform="translate(370 665) rotate(10) scale(0.76)"/>
+  <use href="#glint" transform="translate(93 694) rotate(10) scale(0.56)"/>
+</svg>

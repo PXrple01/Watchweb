@@ -49,7 +49,7 @@ export function decoration(key,ctx) {
       }
       ctx.restore()
     }
-    for(const [letter,x,y] of [['N',0,-301],['W',-345,39],['O',345,39],['S',0,388]]){
+    for(const [letter,x,y] of [['N',0,-301],['W',-345,39],[document.documentElement.lang==='en'?'E':'O',345,39],['S',0,388]]){
       ctx.save()
       ctx.translate(x,y)
       type(letter,0,136,104,cream)
@@ -89,13 +89,13 @@ export function decoration(key,ctx) {
     box(-512,-512,1024,1024,ground)
     if(key==='headband'){
       ctx.scale(1,2.7)
-      type('F O L G E',-82,104,345,accent)
+      type(document.documentElement.lang==='en'?'E P I S O D E':'F O L G E',-82,104,345,accent)
       type(String(value),152,315,750,text)
       for(const s of [-1,1])box(s*243,-122,s*182,9,accent)
     }else{
       line(433,accent,16)
       line(403,accent,6)
-      type('F O L G E',-140,122,389,accent)
+      type(document.documentElement.lang==='en'?'E P I S O D E':'F O L G E',-140,122,389,accent)
       type(String(value),172,404,655,text)
       for(const s of [-1,1])box(s*35,250,s*132,10,accent)
       ctx.rotate(Math.PI/4)

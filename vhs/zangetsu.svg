@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Zangetsu beneath the crescent moon</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#091437"/><stop offset=".4" stop-color="#195eca"/>
+      <stop offset=".64" stop-color="#67f6ff"/><stop offset=".9" stop-color="#091437"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#091437"/>
+    </pattern>
+    <path id="glint" fill="#fff4d8" d="M0-32 4-5 23 0 4 5 0 32-4 5-23 0-4-5Z"/>
+
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path d="M0 138 180 266 395 163 237 333 480 248V499L0 554Z" fill="url(#dots)" opacity=".74"/>
+  <circle cx="231" cy="460" r="190" fill="#fff4d8"/>
+  <circle cx="286" cy="418" r="168" fill="#091437"/>
+  <path d="M0 330Q100 287 234 306L123 315 167 327 0 355ZM480 472H247L443 495 378 503 480 520Z" fill="#67f6ff"/>
+  <path d="M0 492 58 537 58 503 121 555 124 503 157 568 235 523 307 627 380 528 411 547 480 426V741H0Z" fill="#195eca"/>
+  <path fill="#091437" d="M0 587 98 656 0 552ZM0 618 113 675 239 666 423 576 480 520V840H0Z"/>
+  <path fill="url(#dots)" d="M0 470 208 673 480 479V714H0Z"/>
+  <path fill="#67f6ff" d="M17 491 115 544 268 689 461 566 342 683 226 714ZM0 614 121 716 0 648Z"/>
+  <!-- White fabric spiralling behind the blade -->
+  <path d="M109 605C-26 419 401 523 528 366L484 448C364 565 80 490 109 605Z" stroke="#091437" stroke-width="8" fill="#b5ecff"/>
+  <path d="M116 581Q85 504 348 486L209 527Z" fill="#3378bc"/>
+  <g transform="translate(85 625) rotate(-41)">
+    <path d="M-128-17 73-16 95 21-127 19Z" fill="#fff4d8" stroke="#091437" stroke-width="11"/>
+    <path d="M-105-18-91 18M-79-17-65 17M-53-16-40 16M-29-17-14 16M-4-17 9 15M21-16 36 16M45-17 59 16" stroke="#091437" stroke-width="7"/>
+    <path d="M66 2Q47-24 94-31L113-86 400-86Q441-86 542-31Q383 36 108 25Z" stroke="#091437" stroke-width="17" fill="#0c1838" stroke-linejoin="round"/>
+    <path d="M82 5Q310 14 542-31Q395 41 106 26Z" fill="#fff4d8"/>
+    <path d="M91 10 238 20 171 27 100 27ZM246 3 499-19 358 13Z" fill="#67f6ff"/>
+    <path d="M100-34 119-80 400-81 478-57 246-68 150-62 125-36Z" fill="#244889"/>
+    <path d="M118-91H423L536-42 408-76 122-79Z" fill="#67f6ff"/>
+    <path d="M132-67 205-62 105-9 183-17 242-64 337-61 248-8 349-20 439-52 419-74Z" fill="url(#dots)"/>
+    <path d="M199-72H327L289-66H188ZM262 14 444-13 373 6Z" fill="#fff"/>
+  </g>
+  <path fill="#fff4d8" stroke="#091437" stroke-width="9" d="M-55 412C67 405 77 540 216 562C324 578 338 475 379 477Q362 506 473 568L498 651C342 614 347 570 337 591C212 726 29 470-22 523Z"/>
+  <path d="M0 447Q57 446 127 570Q32 470 0 488ZM174 571Q296 611 365 489Q312 655 174 571ZM373 504Q421 571 480 584L480 620Q403 594 373 504Z" fill="#439be1"/>
+  <path d="M0 518 131 527 80 514 43 466ZM254 650 289 644 459 485 352 625 274 670ZM315 698 480 662 417 693 220 729Z" fill="#67f6ff"/>
+  <use href="#glint" transform="translate(93 288) rotate(10) scale(0.78)"/>
+  <use href="#glint" transform="translate(142 476) rotate(10) scale(1.3)"/>
+  <use href="#glint" transform="translate(382 418) rotate(10) scale(0.82)"/>
+  <use href="#glint" transform="translate(274 648) rotate(10) scale(0.5)"/>
+  <use href="#glint" transform="translate(405 598) rotate(10) scale(0.9)"/>
+  <use href="#glint" transform="translate(61 357) rotate(10) scale(0.5)"/>
+</svg>

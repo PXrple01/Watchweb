@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Makunouchi fishing boat at dawn</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#112539"/><stop offset=".4" stop-color="#cc4820"/>
+      <stop offset=".64" stop-color="#ffcf69"/><stop offset=".9" stop-color="#112539"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#112539"/>
+    </pattern>
+    <path id="glint" fill="#fff4d8" d="M0-32 4-5 23 0 4 5 0 32-4 5-23 0-4-5Z"/>
+    <path id="gull" fill="#112539" d="M-46-11Q-19-20 0-2Q25-21 45-10Q15-9 0 12Q-14-9-46-11Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path d="M0 284 370 153 285 243 480 199V434L0 375Z" fill="url(#dots)" opacity=".6"/>
+  <circle cx="181" cy="447" r="152" fill="#ffcb5c"/>
+  <circle cx="181" cy="447" r="132" fill="#fff4d8"/>
+  <path fill="#ff8947" d="M0 370 310 382H0ZM480 412 138 425 444 436Z"/>
+  <path d="M0 496 64 476 94 477 237 376 292 424 361 433 442 398 480 424V579H0Z" fill="#814254"/>
+  <path d="M172 425 237 376 292 424 255 408 264 423 233 408 219 421 215 407Z" fill="#fff4d8"/>
+  <path d="M0 463Q85 504 202 492L421 437 480 459V840H0Z" fill="#112539"/>
+  <path d="M0 503 186 530 0 563ZM480 485 178 534 480 519ZM0 626 297 635 124 666 0 647ZM480 564 241 636 375 631 480 602Z" fill="#328597"/>
+  <path d="M0 518 96 543 0 539ZM0 642 227 658 125 660ZM480 501 309 517 480 514ZM480 564 407 580 480 574Z" fill="#ffcf69"/>
+  <use href="#gull" transform="translate(109 352) rotate(-8)"/>
+  <use href="#gull" transform="translate(75 308) rotate(16) scale(.6)"/>
+  <use href="#gull" transform="translate(251 354) rotate(7) scale(.57)"/>
+  <g transform="translate(201 543) rotate(-8)">
+    <path fill="none" stroke="#112539" stroke-width="5" d="M-177 6V-151L99-70 214 4M-65-5V-181M-10-3V-104M134-24V-77L196-89 201-30M-137-156-13-152M-110-142-20-140"/>
+    <path d="M-62-180Q-152-196-203-148L-158-155-177-137Q-88-157-62-160Z" fill="#fb342c" stroke="#112539" stroke-width="5"/>
+    <path fill="#fff4d8" stroke="#112539" stroke-width="7" d="M-161-10-152-60-103-69-97-128H3L30-60H76L100-4Z"/>
+    <path fill="#112539" d="M-87-113H-49V-74H-89ZM-40-113H-5L11-74H-40ZM-127-42H65V-24H-127Z"/>
+    <path d="M-128-131H22" stroke="#112539" stroke-width="13"/>
+    <path d="M-190-17Q-5-9 244-58L178 41Q143 86-177 55Z" stroke="#112539" stroke-width="9" fill="#f2bc64"/>
+    <path fill="#e42d21" d="M-185 20Q-13 31 215-26L182 25Q23 58-181 40Z"/>
+    <path d="M-172 35Q95 40 249-60L176 49Q87 83-153 61Z" fill="#112539"/>
+    <path d="M-107-15-136 42M-85-16-114 42M-63-17-92 41" stroke="#fff4d8" stroke-width="10"/>
+    <g fill="#20354b" stroke="#112539" stroke-width="8">
+      <circle cx="-130" cy="5" r="19"/><circle cx="-33" cy="3" r="20"/><circle cx="82" cy="-13" r="21"/>
+    </g>
+    <g fill="#fff4d8"><circle cx="-130" cy="5" r="8"/><circle cx="-33" cy="3" r="8"/><circle cx="82" cy="-13" r="8"/></g>
+  </g>
+  <path d="M0 599Q217 686 480 533V621Q235 708 0 613Z" fill="#28718d"/>
+  <path fill="#fff4d8" d="M0 571 76 603 60 581 119 618Q297 641 381 563L368 589 413 563 411 575 480 532V560Q257 701 0 602Z"/>
+  <path d="M33 659 208 686 153 697 439 619 218 699 367 693 147 741Z" fill="#e84f26"/>
+  <path d="M0 643 418 684 275 736 0 699Z" fill="url(#dots)"/>
+  <use href="#glint" transform="translate(346 612) rotate(10) scale(0.68)"/>
+  <use href="#glint" transform="translate(89 650) rotate(10) scale(0.62)"/>
+  <use href="#glint" transform="translate(404 554) rotate(10) scale(0.72)"/>
+</svg>

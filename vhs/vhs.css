@@ -38,6 +38,42 @@
 .kt-naruto[data-print="2"] {
   --kt-ink:#141946; --kt-dye:#1768d7; --kt-glint:#77e7ff; --kt-art:url("headband.svg");
 }
+.kt-bleach {
+  --kt-ink:#100f20; --kt-dye:#f85717; --kt-glint:#ffbe38; --kt-art:url("hollow.svg");
+}
+.kt-bleach[data-print="1"] {
+  --kt-ink:#091437; --kt-dye:#195eca; --kt-glint:#67f6ff; --kt-art:url("zangetsu.svg");
+}
+.kt-bleach[data-print="2"] {
+  --kt-ink:#240b41; --kt-dye:#9844b7; --kt-glint:#ffc079; --kt-art:url("butterfly.svg");
+}
+.kt-ippo {
+  --kt-ink:#071535; --kt-dye:#1456b3; --kt-glint:#ffc94c; --kt-art:url("glove.svg");
+}
+.kt-ippo[data-print="1"] {
+  --kt-ink:#082b32; --kt-dye:#11a373; --kt-glint:#ffd06a; --kt-art:url("belt.svg");
+}
+.kt-ippo[data-print="2"] {
+  --kt-ink:#112539; --kt-dye:#cc4820; --kt-glint:#ffcf69; --kt-art:url("boat.svg");
+}
+.kt-monster {
+  --kt-ink:#200c1a; --kt-dye:#b52125; --kt-glint:#ffce7e; --kt-art:url("book.svg");
+}
+.kt-monster[data-print="1"] {
+  --kt-ink:#07222d; --kt-dye:#128497; --kt-glint:#81ffe3; --kt-art:url("stethoscope.svg");
+}
+.kt-monster[data-print="2"] {
+  --kt-ink:#170f27; --kt-dye:#884273; --kt-glint:#ffb278; --kt-art:url("mansion.svg");
+}
+.kt-fmab {
+  --kt-ink:#221428; --kt-dye:#b31c2f; --kt-glint:#ffca54; --kt-art:url("watch.svg");
+}
+.kt-fmab[data-print="1"] {
+  --kt-ink:#122030; --kt-dye:#126492; --kt-glint:#77e5ff; --kt-art:url("automail.svg");
+}
+.kt-fmab[data-print="2"] {
+  --kt-ink:#071b29; --kt-dye:#127a84; --kt-glint:#ffd05a; --kt-art:url("flamel.svg");
+}
 .kt-custom {
   --kt-ink:#24114e; --kt-dye:#8754ea; --kt-glint:#ffaacf; --kt-art:url("mixtape.svg");
 }
@@ -213,6 +249,30 @@
 }
 .kt-naruto .kt-back > strong { font-size:12cqw; line-height:1.6; }
 .kt-naruto .kt-spine strong { font-size:11cqw; }
+.kt-bleach .kt-title { font-size:33cqw; top:9%; }
+.kt-ippo .kt-title { font-size:15cqw; letter-spacing:.12em; padding-left:.12em; top:9.1%; }
+.kt-ippo .kt-title small {
+  color:var(--kt-paper);
+  font-size:30cqw;
+  line-height:.82;
+  letter-spacing:.04em;
+  padding-left:.04em;
+  background:none;
+  text-shadow:1.2cqw 1cqw #d2212b,2.1cqw 2cqw var(--kt-ink);
+  box-shadow:none;
+}
+.kt-ippo .kt-back > strong { font-size:14.5cqw; }
+.kt-monster .kt-title { top:10.7%; font-size:27.5cqw; letter-spacing:.004em; transform:rotate(-4deg); }
+.kt-fmab .kt-title {
+  top:8.6%;
+  font-size:19.2cqw;
+  line-height:.86;
+  white-space:normal;
+  letter-spacing:.036em;
+}
+.kt-fmab .kt-title small { width:79%; font-size:8cqw; letter-spacing:.14em; }
+.kt-fmab .kt-spine strong { font-size:7.1cqw; white-space:nowrap; }
+.kt-fmab .kt-back > strong { font-size:10cqw; line-height:1; }
 .kt-kana {
   position:absolute;
   top:31%;

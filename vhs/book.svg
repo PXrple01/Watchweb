@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>No name in the storybook</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#200c1a"/><stop offset=".4" stop-color="#b52125"/>
+      <stop offset=".64" stop-color="#ffce7e"/><stop offset=".9" stop-color="#200c1a"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#200c1a"/>
+    </pattern>
+
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path d="M0 148 480 262 480 510 0 432Z" fill="url(#dots)"/>
+  <circle cx="180" cy="413" r="151" fill="#ffce7e"/>
+  <circle cx="180" cy="413" r="139" fill="#fff4d8"/>
+  <path d="M0 359 124 337 252 348 0 364ZM480 279 216 301 480 304Z" fill="#ea4d35"/>
+  <g fill="#200c1a">
+    <path d="M0 398 42 356 59 364 74 298 89 371 141 393 125 398V430H0Z"/>
+    <path d="M280 498V345L298 324 309 236 321 325 344 356V389L396 324 480 402V573Z"/>
+    <path d="M0 369 35 384 62 428 67 411 92 430 183 503 277 363 328 386 420 309 440 321 480 255V840H0Z"/>
+  </g>
+  <g fill="#ffce7e">
+    <path d="M70 364H77V382H70Z M300 339H309V359H300Z M318 339H327V359H318Z M363 398H380V425H363Z"/>
+  </g>
+  <path fill="#f43127" d="M0 501 480 659 480 558 0 650Z"/>
+  <path fill="url(#dots)" d="M0 565 480 613V701L0 730Z"/>
+  <!-- The last pages of a tattered storybook -->
+  <g transform="translate(220 500) rotate(-12)">
+    <path d="M-199-84-5-51 191-113 214 121 32 156 7 172-26 159-210 122Z" fill="#b52125" stroke="#200c1a" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M-191-78-7-80 194-106 197 109 18 143-8 153-34 138-203 110Z" fill="#c47d43" stroke="#200c1a" stroke-width="6"/>
+    <path d="M-181-108Q-58-128-7-63Q45-145 181-136L194 92Q93 69-5 138Q-61 95-196 91Z" fill="#ffce7e" stroke="#200c1a" stroke-width="7"/>
+    <path d="M-182-106Q-78-129-9-67L-7 121Q-133 51-196 82Z" fill="#fff4d8"/>
+    <path d="M-193 73-64 71-9-52-10 88Q-51 59-192 79ZM-167-94Q-71-95-26-61L-88-72Z" fill="#edb475"/>
+    <path d="M-7-65Q32-127 174-133L168 60Q59 43-7 130Z" fill="#f8dfa2"/>
+    <path d="M-4-62-8 128M-186 99Q-22 115-10 140Q90 98 181 102" fill="none" stroke="#925239" stroke-width="5"/>
+    <path d="M-178-75-146-22-108-60-144 5-109 13-65-21-99 17-64 43-29 31-63 56-23 91Q-137 53-189 64L-168 36-163 5-181-27-155-7Z" fill="#200c1a"/>
+    <path d="M-153 36-122 17-94 33-119 26Z" fill="#fff4d8"/>
+    <path d="M-118-60Q-82-87-53-48Q-87-59-75-22Q-108-20-118-60Z" fill="#bd191c"/>
+    <path d="M-121-38-101-17-129-16ZM-78-82-57-85-39-55ZM-54-12-47 9-67 1Z" fill="#b52125"/>
+    <!-- An ink illustration breaks through the gutter -->
+    <path d="M9 96Q-42 34-86 54Q-61 10 5 38Q-66-36 1-119L9-65 19-105 34-47 43-94 53-60Q81-132 148-114L100-77Q110-30 139-22L183-42Q154 1 124-1L150 12Q169 67 151 68L138 35 109 21 93 47 128 67 121 75 78 71 59 49Z" fill="#200c1a"/>
+    <path d="M25-25 46-19 38-9Q29-8 25-25ZM66-14 90-36Q83-6 66-14Z" fill="#ffce7e"/>
+    <path d="M24 7Q63 30 88-4L78 22 42 39Z" fill="#e43121"/>
+    <path d="M39 14 46 27 52 16 59 24 65 13 77 17 81 4Z" fill="#fff4d8"/>
+    <path d="M-8 132Q47 165-24 224L-11 195-52 214Q-7 150-38 117Z" fill="#e1251e" stroke="#200c1a" stroke-width="6"/>
+    <path fill="#fff4d8" d="M-51-142-110-210-61-222-26-158ZM123-83 164-118 160-52Z"/>
+    <path fill="#ffce7e" d="M-87-207-61-222-26-158ZM-154 146-89 127-129 148-121 194Z"/>
+  </g>
+  <path fill="#b52125" d="M0 650Q167 746 242 675L180 716Q383 670 480 617L286 724 148 731Z"/>
+  <path d="M36 697Q161 746 281 696" stroke="#ffce7e" fill="none" stroke-width="5"/>
+
+</svg>

@@ -1,10 +1,30 @@
+export function skipped(show, ep) {
+  return !!show.skipFiller && ep.tag === 'filler' && !show.seen[ep.n]
+}
+
+export function watchTime(show) {
+  let watched = 0, remaining = 0, films = 0
+  for (const ep of show.episodes) {
+    const duration = ep.seconds || (show.minutes || 24)*60
+    if (show.seen[ep.n]) watched += duration
+    else if (!skipped(show,ep)) remaining += duration
+  }
+  for (const film of show.films ?? []) {
+    if (show.filmSeen[film.id]) {
+      watched += film.minutes*60
+      films++
+    } else remaining += film.minutes*60
+  }
+  return {watched,remaining,films}
+}
+
 export function tracker(series) {
   const count = Object.keys(series.seen).length
-  const next = series.episodes.find(ep => !series.seen[ep.n])?.n
+  const queue = series.skipFiller ? series.episodes.filter(ep=>!skipped(series,ep)) : series.episodes
+  const next = queue.find(ep=>!series.seen[ep.n])?.n
   return {
-    count,
-    total: series.episodes.length,
-    next: next ?? series.episodes.length,
+    count, total:series.episodes.length, skipped:series.episodes.length-queue.length,
+    next:next ?? queue.at(-1)?.n ?? series.episodes.length,
     status: !next ? 'done' : count ? 'watching' : 'planned'
   }
 }
@@ -13,7 +33,9 @@ export function markThrough(series, n) {
   const previous = series.seen
   series.seen = {}
   const now = Date.now()
-  for (let i = 1; i <= n; i++) series.seen[i] = previous[i] || now
+  for (let i = 1; i <= n; i++) {
+    if (previous[i] || !skipped(series,series.episodes[i-1])) series.seen[i] = previous[i] || now
+  }
 }
 
 export function historyRows(series) {

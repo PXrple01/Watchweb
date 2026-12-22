@@ -1,14 +1,23 @@
+import { faces, motion } from './motion.js'
 import { geometry } from './geometry.js'
 import { vertex, fragment, makePrint } from './materials.js'
 
 const names = {
   onepiece: 'Schatztruhe', naruto: 'Schriftrolle',
-  compass: 'Kompass', hat: 'Strohhut', ramen: 'Ramen', headband: 'Stirnband'
+  compass: 'Kompass', hat: 'Strohhut', ramen: 'Ramen', headband: 'Stirnband',
+  zangetsu: 'Zangetsu', phone: 'Seelenruf-Handy', badge: 'Ersatzabzeichen',
+  glove: 'Boxhandschuh', bell: 'Ringglocke', timer: 'Stoppuhr',
+  casebag: 'Arztkoffer', book: 'Bilderbuch', tape: 'Audiokassette',
+  watch: 'Taschenuhr', journal: 'Notizbuch', circle: 'Transmutationskreis'
 }
 const choices = (...keys) => keys.map(key => ({name:names[key], image:`props/${key}.png`, key}))
 export const propChoices = {
   onepiece: choices('onepiece','compass','hat'),
   naruto: choices('naruto','ramen','headband'),
+  bleach: choices('zangetsu','phone','badge'),
+  ippo: choices('glove','bell','timer'),
+  monster: choices('casebag','book','tape'),
+  fmab: choices('watch','journal','circle'),
   custom: choices('compass','ramen','onepiece')
 }
 
@@ -36,7 +45,7 @@ function build(gl,key) {
   }
 
   try {
-    compile(gl.VERTEX_SHADER,vertex)
+    compile(gl.VERTEX_SHADER,vertex(motion[key]))
     compile(gl.FRAGMENT_SHADER,fragment)
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
@@ -51,6 +60,10 @@ function build(gl,key) {
   const count=mesh.length/8
   gl.useProgram(program)
   gl.uniform1i(gl.getUniformLocation(program,'item'),Object.keys(names).indexOf(key))
+  if(faces[key]){
+    gl.uniform4fv(gl.getUniformLocation(program,'faceA'),faces[key][0])
+    gl.uniform4fv(gl.getUniformLocation(program,'faceB'),faces[key][1])
+  }
   const phase=gl.getUniformLocation(program,'phase')
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)

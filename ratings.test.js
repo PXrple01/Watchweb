@@ -8,7 +8,7 @@ const data = id => JSON.parse(readFileSync('data/'+id+'.json','utf8'))
 const catalog = data('aniworld')
 const guides = data('guides')
 function load(id, ratings) {
-  return prepareRatings({episodes:data(id),seen:{}}, guides[catalog[id].slug], ratings)
+  return prepareRatings({source:catalog[id],minutes:catalog[id].minutes,episodes:data(id),seen:{}}, guides[catalog[id].slug], ratings)
 }
 
 for (const [id, source] of Object.entries(catalog)) {
@@ -65,9 +65,9 @@ test('only active scores contribute, even after undoing and restoring progress',
 })
 
 test('saves and edits accept only valid ratings from 1 to 10',()=>{
-  const show = load('onepiece',{episodes:{1:8,2:0,3:7.1,9000:9}, arcs:{1:4,2:9}})
+  const show = load('onepiece',{episodes:{1:8,2:0,3:7.11,9000:9}, arcs:{1:4,2:9}})
   assert.deepEqual(show.ratings,{episodes:{1:8},arcs:{1:4}})
-  for (const score of [0,11,-1,1.3,NaN,'8',undefined]) assert.equal(rate(show,'episodes',1,score),false)
+  for (const score of [0,11,-1,1.33,NaN,'8',undefined]) assert.equal(rate(show,'episodes',1,score),false)
   assert.equal(rate(show,'episodes',12345,7),false)
   assert.equal(stats(show).all.average,8)
 })

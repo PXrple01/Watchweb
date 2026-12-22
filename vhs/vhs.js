@@ -1,13 +1,23 @@
 (() => {
+  const english = () => document.documentElement.lang === 'en';
+  const labels = (de, en) => english() ? en : de;
   window.coverChoices = {
-    onepiece: ['Strohhut', 'Piratenflagge', 'Flying Lamb'],
-    naruto: ['Kunai', 'Ramen', 'Stirnband'],
-    custom: ['Mixtape', 'Fuji', 'Neonstadt']
+    get onepiece() { return labels(['Strohhut', 'Piratenflagge', 'Flying Lamb'], ['Straw hat', 'Pirate flag', 'Going Merry']); },
+    get naruto() { return labels(['Kunai', 'Ramen', 'Stirnband'], ['Kunai', 'Ramen', 'Headband']); },
+    get bleach() { return labels(['Hollow-Maske', 'Zangetsu', 'Höllenschmetterling'], ['Hollow mask', 'Zangetsu', 'Hell butterfly']); },
+    get ippo() { return labels(['Boxhandschuh', 'Meistergürtel', 'Fischerboot'], ['Boxing glove', 'Title belt', 'Fishing boat']); },
+    get monster() { return labels(['Bilderbuch', 'Stethoskop', 'Villa der roten Rosen'], ['Picture book', 'Stethoscope', 'Red Rose Mansion']); },
+    get fmab() { return labels(['Taschenuhr', 'Automail', 'Flamels Kreuz'], ['Pocket watch', 'Automail', 'Flamel’s cross']); },
+    get custom() { return labels(['Mixtape', 'Fuji', 'Neonstadt'], ['Mixtape', 'Fuji', 'Neon city']); }
   };
 
   const covers = {
     onepiece: { name: 'One Piece', year: 1999, volume: '01', kana: 'ワンピース' },
     naruto: { name: 'Naruto', subtitle: 'Shippuden', year: 2007, volume: '02', kana: 'ナルト 疾風伝' },
+    bleach: { name: 'Bleach', year: 2004, volume: '03', kana: 'ブリーチ' },
+    ippo: { name: 'Hajime no', subtitle: 'Ippo', year: 2000, volume: '04', kana: 'はじめの一歩' },
+    monster: { name: 'Monster', year: 2004, volume: '05', kana: 'モンスター' },
+    fmab: { name: 'Fullmetal Alchemist', subtitle: 'Brotherhood', year: 2009, volume: '06', kana: '鋼の錬金術師' },
     custom: { volume: 'EX' }
   };
 
@@ -54,7 +64,7 @@
   window.createTape = function createTape(id, seen, total, variant = 0, customName = '') {
     const { name, subtitle, volume, year, kana } = covers[id];
     const custom = id === 'custom';
-    const title = custom ? (String(customName).trim().replace(/\s+/g, ' ') || 'Meine Serie')
+    const title = custom ? (String(customName).trim().replace(/\s+/g, ' ') || labels('Meine Serie', 'My series'))
       : subtitle ? `${name} ${subtitle}` : name;
     const kanaPath = `vhs/${id}-kana.svg`;
     const strip = custom ? '' :
@@ -84,7 +94,7 @@
             ${label}
             <strong></strong>
             <span class="kt-windows">${reel}${reel}</span>
-            GESEHENE FOLGEN
+            ${labels('GESEHENE FOLGEN', 'EPISODES WATCHED')}
             <b></b>
             <span class="kt-progress"></span>
             <span class="kt-meta">${custom ? 'STUDIO' : 'JP · ' + year} · HI-FI</span>
@@ -115,7 +125,7 @@
       const ratio = count ? watched / count : 0;
       const stats = `${watched} / ${count}`;
       tape.querySelector('.kt-back > b').textContent = stats;
-      tape.setAttribute('aria-description', `${watched} von ${count} Folgen gesehen`);
+      tape.setAttribute('aria-description', labels(`${watched} von ${count} Folgen gesehen`, `${watched} of ${count} episodes watched`));
       tape.style.setProperty('--kt-watched', ratio * 100 + '%');
       // The cross-sectional area of each coil tracks playback.
       tape.querySelectorAll('.kt-reel').forEach((reel, index) => {

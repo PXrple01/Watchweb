@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>A punch in the spotlight</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#071535"/><stop offset=".4" stop-color="#1456b3"/>
+      <stop offset=".64" stop-color="#ffc94c"/><stop offset=".9" stop-color="#071535"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#071535"/>
+    </pattern>
+    <path id="glint" fill="#fff4d8" d="M0-32 4-5 23 0 4 5 0 32-4 5-23 0-4-5Z"/>
+
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path d="M0 166 480 297 450 648 0 625Z" fill="url(#dots)" opacity=".8"/>
+  <path d="M0 293 234 379 480 238V691L0 611Z" fill="#278fe8"/>
+  <path fill="#1456b3" d="M298 472 518 439 520 472ZM310 503 513 538 502 575ZM308 542 475 630 450 665ZM290 582 410 705 383 725ZM238 550 324 755 287 766ZM210 569 226 774 183 772ZM172 576 128 760 97 749ZM129 568 39 715 10 691ZM148 510 -30 644 -52 607ZM122 488 -73 554 -80 522ZM106 453 -84 455 -79 417ZM103 410 -62 358 -43 319ZM164 413 -10 274 13 250ZM179 383 67 210 101 193ZM209 358 160 176 203 170ZM250 345 260 173 292 179ZM262 405 354 203 387 222ZM295 412 435 261 462 295ZM326 435 491 343 504 374Z"/>
+  <path d="M-20 447 124 442 39 333 176 391 141 300 225 372 270 261 305 371 460 284 389 427 537 425 365 487 462 572 330 550 358 671 216 550 102 643 130 552 0 599 88 488Z" fill="#ffc94c"/>
+  <path d="M0 419 162 457 120 381 207 408 201 276 275 395 397 311 332 461 480 480 322 513 442 627 242 548 237 646 164 511 0 527Z" fill="#fff4d8"/>
+  <path d="M0 730 480 515V840H0Z" fill="#071535"/>
+  <path d="M0 711 480 526M0 681 480 505M0 620 480 450" fill="none" stroke="#071535" stroke-width="26"/>
+  <path d="M0 707 480 522M0 677 480 501M0 616 480 446" fill="none" stroke="#fff4d8" stroke-width="10"/>
+  <path d="M0 705 480 520" fill="none" stroke="#f03a31" stroke-width="13"/>
+  <g transform="translate(194 474) rotate(34)">
+    <!-- Taped cuff and laces -->
+    <path d="M-101 111-95 221Q-8 255 93 227L100 101Z" fill="#e52528" stroke="#071535" stroke-width="12"/>
+    <path d="M-93 129Q-70 146 12 141L51 231Q-48 233-93 215Z" fill="#860d26"/>
+    <path d="M-91 206Q-30 226 91 214M-91 137Q-20 155 94 140" stroke="#071535" stroke-width="5" stroke-dasharray="11 4" fill="none"/>
+    <path d="M-53 152H51V210H-53Z" fill="#fff4d8" stroke="#071535" stroke-width="6"/>
+    <path d="M-41 179H41M-41 188H41" stroke="#071535" stroke-width="4"/>
+    <path fill="#ec2025" stroke="#071535" stroke-width="2" d="M0 154 6 172 26 172 10 184 18 204 0 191-18 204-10 184-26 172-6 172Z"/>
+    <!-- Knuckles -->
+    <path d="M-100 124C-130 73-211-17-173-107Q-147-180-33-182C97-187 144-115 137-28Q184 53 99 125Q-8 154-100 124Z" fill="#db1928" stroke="#071535" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M-156-126Q-180 22-81 17L-122 5Q-78 3-29-39Q79-84 123-53Q109-111 74-139Q131-105 133-30L65 51 9 101 43 90 14 122Q-51 136-98 116Q-194-27-156-126Z" fill="#91132c"/>
+    <path d="M-165-67Q-110-166-16-167Q65-164 96-112Q33-150-54-110L-36-129Q-134-76-156-28Z" fill="#ff4930"/>
+    <path d="M-150-102Q-108-173-1-164L-34-155-22-152-100-128-85-145ZM-130-94-52-121-84-101ZM79-136Q119-102 116-62L103-91Z" fill="#fff4d8"/>
+    <path d="M-76 9Q-14-63 66-54Q3-44-31-13L-8-16ZM-120 36-49 57-89 55-54 74ZM-100 79-19 99-87 96ZM-31 94 10 80-4 93 37 83 21 106Z" fill="#071535"/>
+    <path d="M-123-34Q-78 39 54-57L39 83-70 128-152 31Z" fill="url(#dots)" opacity=".59"/>
+    <path d="M43 32C32-18 78-74 128-44C187-6 144 77 103 107Q76 123 31 105Z" fill="#e71e27" stroke="#071535" stroke-width="10"/>
+    <path d="M54 31Q76 74 119 42Q106 88 51 104Z" fill="#8d1027"/>
+    <path d="M56-10Q81-58 121-29L137-9Q88-35 77-10L96-16Z" fill="#ff9a57"/>
+    <path d="M-35-10Q69-75 64 37Q64 94-45 104" stroke="#071535" stroke-width="9" stroke-dasharray="13 4" fill="none"/>
+    <path d="M-84-165Q-108-164-141-137M5-151 29-148M127-24 139-9" stroke="#fff" stroke-width="6" fill="none"/>
+  </g>
+  <path fill="#fff4d8" d="M0 337 112 391 43 367ZM480 346 411 413 436 374ZM296 637 435 539 348 610Z"/>
+  <path fill="#ffc94c" d="M19 285 101 358 53 332ZM397 605 480 565 350 653ZM379 485 480 435V462Z"/>
+  <path d="M0 673 77 646 394 701 244 713 0 650ZM0 742 480 591V658L0 761Z" fill="#1456b3"/>
+  <path d="M0 679 456 620 480 683 0 762Z" fill="url(#dots)"/>
+  <use href="#glint" transform="translate(389 362) rotate(10) scale(0.8)"/>
+  <use href="#glint" transform="translate(117 389) rotate(10) scale(1.3)"/>
+  <use href="#glint" transform="translate(322 617) rotate(10) scale(1.1)"/>
+  <use href="#glint" transform="translate(43 519) rotate(10) scale(0.67)"/>
+  <use href="#glint" transform="translate(372 474) rotate(10) scale(0.42)"/>
+</svg>

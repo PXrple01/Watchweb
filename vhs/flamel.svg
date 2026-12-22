@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>The Flamel crest on red cloth</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#071b29"/><stop offset=".4" stop-color="#127a84"/>
+      <stop offset=".64" stop-color="#ffd05a"/><stop offset=".9" stop-color="#071b29"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#071b29"/>
+    </pattern>
+    <path id="glint" fill="#fff4d8" d="M0-32 4-5 23 0 4 5 0 32-4 5-23 0-4-5Z"/>
+<linearGradient id="steel" x2="0.84" y2="0.37"><stop stop-color="#55708a"/><stop offset=".22" stop-color="#d0e7f2"/><stop offset=".46" stop-color="#ffffff"/><stop offset=".54" stop-color="#97b1c6"/><stop offset=".8" stop-color="#415775"/><stop offset="1" stop-color="#d1eeff"/></linearGradient>
+<rect id="tooth" x="-9" y="85" width="18" height="22" fill="#071b29" rx="3"/>
+<path id="tick" d="M0 -128V-116" stroke="#071b29" stroke-width="3"/>
+<path id="dial" d="M0 -124V-91M-5-124H5M-6-91H6" stroke="#071b29" stroke-width="6"/>
+<g id="link" fill="none"><rect x="-18" y="-8" width="36" height="16" rx="8" stroke="#071b29" stroke-width="12"/><rect x="-18" y="-8" width="36" height="16" rx="8" stroke="#bfd3eb" stroke-width="6"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+<path fill="#127a84" d="M305 481 702 428 705 481ZM319 504 701 544 689 604ZM326 534 672 656 642 718ZM323 568 617 758 584 799ZM270 547 539 844 491 881ZM259 572 443 908 380 935ZM239 594 335 948 283 958ZM209 611 220 961 159 956ZM197 556 105 946 40 924ZM170 561 -3 904 -48 876ZM140 557 -97 837 -140 793ZM109 542 -173 749 -207 689ZM147 500 -226 646 -241 596ZM128 481 -252 534 -255 473ZM114 454 -251 418 -237 350ZM109 420 -222 306 -200 258ZM165 428 -167 204 -129 157ZM170 401 -89 118 -34 77ZM185 374 7 54 55 32ZM209 351 115 14 175 4ZM235 402 230 1 299 7ZM259 390 345 16 395 32ZM290 387 453 58 504 91ZM323 394 547 125 595 175ZM296 444 623 213 650 258ZM319 458 676 316 693 374Z"/><path fill="url(#dots)" d="M0 223 478 568V776L0 622Z"/>
+<g transform="translate(234 486)" fill="none" stroke="#fff4d8" stroke-width="3">
+<circle r="190"/><circle r="178"/><circle r="167"/>
+<path d="M0-175 153 89H-153ZM0 175 153-89H-153Z"/></g>
+<path d="M-11 300Q165 416 380 301L525 225 517 652Q327 608 190 692T-30 676Z" fill="#ad1f34" stroke="#071b29" stroke-width="14"/>
+<path d="M0 316Q187 465 516 239L475 329Q200 464 0 368ZM0 570 337 484 92 586Z" fill="#f34132"/>
+<path d="M0 674Q230 583 493 570L362 599 490 641Q201 637 0 755Z" fill="#6e1430"/>
+<g transform="translate(231 493) rotate(-12)" stroke="#ffd05a" stroke-width="4" stroke-linejoin="round" fill="#071b29">
+<path d="M-20-101-20-66H-99L-119-54-99-43H-20L-12 139 0 171 13 139 20-43H99L119-54 99-66H20V-101Z"/>
+<path d="M-37-131-20-114H20L37-131 26-99H-26Z"/>
+<path d="M-21-83Q-72-111-85-108L-169-145Q-156-110-121-92L-154-106Q-124-60-39-69ZM21-83Q72-111 85-108L169-145Q156-110 121-92L154-106Q124-60 39-69Z"/>
+<path d="M-45-39C-27-14 40-45 54-5S-31 34-28 55 49 69 36 97Q32 109-30 137C-13 114 25 103 20 94S-52 87-52 51 41 11 31-4Q20-17-47-9L-71-17Z"/>
+<circle r="3" cx="-49" cy="-24" fill="#ffd05a"/>
+</g>  <use href="#glint" transform="translate(76 515) rotate(10) scale(1)"/>
+  <use href="#glint" transform="translate(400 415) rotate(10) scale(0.9)"/>
+  <use href="#glint" transform="translate(313 665) rotate(10) scale(1.2)"/>
+  <use href="#glint" transform="translate(117 316) rotate(10) scale(0.8)"/>
+</svg>

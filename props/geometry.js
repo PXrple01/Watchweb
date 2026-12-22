@@ -1,3 +1,4 @@
+import { studies, fittings } from './studies.js'
 import * as models from './models.js'
 
 // Axis convention: Y points up and Z comes out of the picture.
@@ -53,7 +54,9 @@ export function geometry(key) {
     for (const row of [base,top]) for(let i=2;i<8;i++)tri(row[0], row[i-1],row[i],f)
   }
 
-  if (models[key]) {
+  if (studies[key]) {
+    studies[key](fittings({turn,box,loft,quad,tri,move:id=>{part=id}}))
+  } else if (models[key]) {
     models[key]({turn,box,loft,quad,tri,move:id=>{part=id}})
   } else if (key==='onepiece') {
     box(0,-.29,0,1.34,.59,.79,gap)

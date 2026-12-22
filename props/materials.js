@@ -1,6 +1,7 @@
+import { studyPrint } from './prints.js'
 import { decoration } from './decoration.js'
 
-export const vertex = `#version 300 es
+export const vertex = action => `#version 300 es
 layout(location=0) in vec3 point;
 layout(location=1) in vec3 normal;
 layout(location=2) in float kind;
@@ -15,13 +16,25 @@ uniform vec3 phase;
 out vec3 pos,N,v;
 flat out float finish;
 mat2 rotate(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
+void spin(inout vec2 p,inout vec2 n,float angle){
+  mat2 m=rotate(angle);
+  p=m*p;
+  n=m*n;
+}
+void hinge(inout vec2 p,inout vec2 n,vec2 pivot,float angle){
+  p-=pivot;
+  spin(p,n,angle);
+  p+=pivot;
+}
 void main(){
   float t=phase.x, a=phase.y, b=phase.z;
   float sway=sin(1.57*t);
   float idle=1.-a;
   finish=kind;
   pos=v=point; N=normal;
-  if(compass){
+  if(item>=6){
+    ${action || ''}
+  }else if(compass){
     if(part==1.){
       mat2 wind=rotate(-.47+.32*sin(t*2.26)+b*5.96);
       pos.xy=wind*pos.xy;
@@ -156,6 +169,7 @@ uniform highp int item;
 #define headband (item==5)
 uniform vec3 phase;
 uniform sampler2D ink;
+uniform vec4 faceA,faceB;
 in vec3 pos,N,v;
 flat in float finish;
 out vec4 color;
@@ -213,9 +227,24 @@ void main(){
     c=vec3(.944,.337,.016)+vec3(.14,.37,.09)*light;
   }else if(finish==17.){
     c=vec3(.75,.151,.277)+.32*light;
+  }else if(finish==18.){
+    // Dyed leather, with a bright edge and a long soft highlight.
+    c=mix(vec3(.26,.008,.051),vec3(.959,.038,.071),light);
+    c+=vec3(.38,.17,.13)*pow(shine,2.)*light+.6*spec+vec3(.39,.15,.11)*rim*rim;
+  }else if(finish==19.){
+    c=mix(vec3(.11,.031,.048),vec3(.492,.179,.078),light)+.121*spec+.066*rim+.044*shine;
+  }else if(finish==20.){
+    c=mix(vec3(.16,.244,.391),vec3(.798,.931,1.),smoothstep(.19,.62,key));
+    c+=.42*shine+.5*spec+.09*rim;
+  }else if(finish==21.){
+    c=vec3(.095,.68,.94)+vec3(.87,.41,.13)*(.53+.47*sin(4.*phase.x+v.x*6.));
   }else if((finish==8.||finish==9.) && item>=2){
     bool printFace=finish==9.;
     vec2 uv=vec2(0.);
+    if(item>=6){
+      vec4 mapping=printFace?faceB:faceA;
+      uv=(v.xy-mapping.xy)/mapping.zw;
+    }
     if(compass)uv=vec2(v.x,printFace?-v.y:v.y)/1.22;
     if(hat)uv=v.xz/.802;
     if(ramen){
@@ -225,6 +254,7 @@ void main(){
     if(headband)uv=vec2((printFace?-v.x:v.x)/1.235,v.y/.453);
     uv=clamp(vec2(.5+uv.x,.5-uv.y),.002,.998);
     c=texture(ink,vec2(uv.x,.5*uv.y+(printFace?.5:0.))).rgb;
+    if(item>=6 && !printFace)c*=.827+.218*light+.071*spec;
     if(headband)c*=.74+.28*light+.31*wave;
     if(ramen && length(v.xz)>.5){
       vec2 m=uv-.5;
@@ -259,6 +289,8 @@ export function makePrint(key) {
   const page=document.createElement('canvas')
   page.width=page.height=1024
   const ctx=page.getContext('2d')
+  const study=studyPrint(key,ctx)
+  if(study)return study
   if(!chest && key!=='naruto')return decoration(key,ctx)
   const dark='#15152b', cream='#fff2ca'
   function fill(color,x,y,w,h){
@@ -337,7 +369,7 @@ export function makePrint(key) {
   ctx.textAlign='center'
   ctx.font='700 91px "Barlow Condensed", sans-serif'
   ctx.fillStyle=border
-  ctx.fillText('F O L G E',0,108,width*.455)
+  ctx.fillText(document.documentElement.lang==='en'?'E P I S O D E':'F O L G E',0,108,width*.455)
   return function(value) {
     fill(chest?'#242039':cream,-width*.406,128,width*.812,338)
     ctx.fillStyle=chest?'#fff5ce':dark

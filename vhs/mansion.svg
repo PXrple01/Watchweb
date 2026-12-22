@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Red Rose Mansion</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset=".08" stop-color="#170f27"/><stop offset=".4" stop-color="#884273"/>
+      <stop offset=".64" stop-color="#ffb278"/><stop offset=".9" stop-color="#170f27"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.55" fill="#170f27"/>
+    </pattern>
+
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+
+  <path d="M0 175 480 264V565L0 493Z" fill="url(#dots)" opacity=".5"/>
+  <circle cx="238" cy="425" r="186" fill="#ffb278"/>
+  <circle cx="238" cy="425" r="156" fill="#fff4d8"/>
+  <path d="M0 381 166 368 64 386 250 402 0 395ZM480 326 236 346 480 359Z" fill="#d55c65"/>
+  <g transform="translate(104 269)">
+    <!-- A house behind barred gates -->
+    <path fill="#170f27" d="M-122 243-94 225-77 141-66 223-24 212V164H-35L-17 104 0 138 7 31 16 4 26 88 42 151 76 129 98 90 107 130 150 88 173 117 197 16 213 98 222 80 239 168 290 172 310 224 347 236 360 204 388 204V412H-138Z"/>
+    <path d="M6 156 95 161 145 105 205 156 265 155 284 286 12 321Z" fill="#734264"/>
+    <path fill="#170f27" d="M21 164 112 157 144 129 179 158 250 153 261 172 190 185 144 142 122 163 102 176 21 189Z"/>
+    <path d="M-55 220 157 195 263 216V291H-55Z" fill="url(#dots)"/>
+    <path d="M30 214V179H54V212ZM77 209V174H96V209ZM189 210V181H213V210ZM231 210V174H248V210ZM122 205V163Q140 140 159 163V205Z" fill="#ffb278" stroke="#170f27" stroke-width="8"/>
+    <path fill="#db1137" d="M129 202V168L140 158 155 168V202Z"/>
+    <path d="M134 166H150V202H134Z"/>
+    <path d="M48 193H36M128 183H154M138 153V205M151 153V205M4 227H293" stroke="#170f27" stroke-width="5"/>
+    <path d="M168 56Q185 35 192 51Q215 35 225 47L194 59ZM20 94Q36 83 46 96L69 82 48 105ZM80 28Q106 13 127 39L145 27 132 48Z" fill="#170f27"/>
+  </g>
+  <path d="M0 447 241 566 480 432V840H0Z" fill="#170f27"/>
+  <path d="M0 515 174 614 480 505 345 664 122 691Z" fill="#884273"/>
+  <path d="M0 499 480 628V666L0 710ZM325 604 480 470V640Z" fill="url(#dots)"/>
+  <path d="M-10 554Q186 736 500 536M-10 546Q186 722 500 528" stroke="#ffb278" stroke-width="6" fill="none"/>
+  <path d="M-20 478Q125 651 232 626L391 572 486 459M-20 637Q82 702 244 654L460 562" fill="none" stroke="#170f27" stroke-width="14"/>
+  <g transform="translate(190 588) rotate(-14)">
+    <path d="M-3 39Q154 2 225 105L169 75 165 101 105 60 136 101 20 60Q-138 73-198-127Q-88-51-52 5L-97-128 24-66Z" fill="#170f27" stroke="#170f27" stroke-width="9"/>
+    <path d="M-102-11-166-84-79 2ZM39 43 198 65 122 42ZM64 5 190-71 140-16Z" fill="#be7870"/>
+    <path d="M-100-34Q-130-94-80-104Q-42-125-20-103Q43-155 94-89Q147-70 106-19Q143 45 45 77Q2 115-49 57Q-127 62-100-34Z" fill="#ed1735" stroke="#170f27" stroke-width="10"/>
+    <path d="M-99-31Q-45-10 27 54Q94 4 102-88Q141-68 88 7L120-17Q83 53 24 53Q-24 104-77 50Q17 74-24 36Z" fill="#8d1034"/>
+    <path d="M-101-37Q-46-10-19 24L-28-19-4 15Q52 32 80-50Q59-14 32-13C-42-37-11-91 61-61Q20-46 6-54Q19-19 45-36Q37-22 69-54Q29-112-40-62L-34-96Q-88-66-60-22ZM-49 64Q37 109 102-12Q96 17 76 44Q46 83-49 64Z" fill="#170f27"/>
+    <path d="M-88-87Q-33-122-24-89Q-42-103-88-87ZM23-111Q79-129 90-60Q54-100 23-111ZM-89-22Q-34 11-27 53Q-55 0-89-22Z" fill="#ff9d73"/>
+  </g>
+  <path d="M345 687Q334 651 417 613Q408 662 345 687ZM351 438Q388 417 381 382Q356 386 351 438ZM61 444Q87 374 54 363Q21 367 61 444Z" fill="#e12635"/>
+
+</svg>
