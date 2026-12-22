@@ -89,11 +89,12 @@ export const sounds = {
     // The picture tube goes off.
     tone(out,t,.2,2400,170,.03,{attack:.01})
     if (recorder) {
-      lid(out,t+.24,.4)
-      motor(out,t+.27,.26,.28)
+      clack(out,t+.2,.18,1.5)
+      lid(out,t+.27,.4)
+      motor(out,t+.3,.26,.28)
     }
-    noise(out,t+(recorder ? .53 : .15),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
-    clack(out,t+(recorder ? 1.14 : .98),.42,.72)
+    noise(out,t+(recorder ? .56 : .15),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
+    clack(out,t+(recorder ? 1.17 : .98),.42,.72)
   },
   stick(out, t) {
     noise(out,t,.12,3800,1200,.12,{q:.7,attack:.08})

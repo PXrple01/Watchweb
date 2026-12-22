@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { activity } from './tracker.js'
 import { prepareRatings } from './ratings.js'
 import { earned, loadStickers, sheet } from './stickers.js'
+import { signs } from './recorder.js'
 
 const at = (y,m,d,h=20) => new Date(y,m-1,d,h).getTime()
 const show = seen => ({episodes:Array.from({length:9},(_,i)=>({n:i+1})),seen,filmSeen:{}})
@@ -27,7 +28,11 @@ test('the offline copy contains every file the app needs', () => {
   for (const file of files) assert.ok(existsSync(file),file)
   const needed = ['assets','data','props','vhs'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(js|json|css|svg|ttf)$|-logo\./.test(name)).map(name=>dir+'/'+name))
-  for (const [,file] of readFileSync('app.js','utf8').matchAll(/from '\.\/([^']+)'/g)) needed.push(file)
+  const modules = new Set(['app.js'])
+  for (const file of modules) if (!file.includes('/')) {
+    for (const [,name] of readFileSync(file,'utf8').matchAll(/from '\.\/([^']+)'/g)) modules.add(name)
+  }
+  needed.push(...modules)
   assert.deepEqual(needed.filter(file=>!files.includes(file)),[])
   for (const {src} of JSON.parse(readFileSync('manifest.webmanifest')).icons) assert.ok(existsSync(src),src)
 })
@@ -49,6 +54,10 @@ test('every design has a name and colours that are easy to read', () => {
       assert.ok(contrast(text,ground)>=6,`${id} ${pair} ${contrast(text,ground).toFixed(2)}`)
     }
   }
+})
+
+test('the recorder display knows every sign it has to show', () => {
+  for (const sign of 'FOLGE EPISODE EJECT 0123456789 --:--'.replaceAll(' ','')) assert.ok(signs[sign],sign)
 })
 
 const guides = JSON.parse(readFileSync('data/guides.json'))

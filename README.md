@@ -52,11 +52,12 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 - Im Zahnrad legt „Videorekorder“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet.
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
 - Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
+- `recorder.js` zeichnet den Videorekorder. Seine Anzeige nennt beim Einlegen die nächste Folge.
 - `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Ein Tipper überspringt die Animation. Bei reduzierter Bewegung entfällt sie.
 
 ## Designs
 
-Hell, Dunkel, Glut, Röhre, Mitternacht und Neon. Jedes Design ist ein kurzer Block mit seinen Farben ganz oben in `style.css`, alles Weitere mischt die Seite daraus. Auch der Videorekorder leuchtet in der passenden Farbe.
+Hell, Dunkel, Glut, Röhre, Mitternacht und Neon. Jedes Design ist ein kurzer Block mit seinen Farben ganz oben in `style.css`, alles Weitere mischt die Seite daraus. Auch Gehäuse, Tasten und Anzeige des Videorekorders passen sich an.
 
 Ein weiteres Design braucht drei Einträge:
 

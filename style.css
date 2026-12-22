@@ -731,7 +731,7 @@ dialog .sync-error { color:var(--danger) }
 @keyframes sweep { from { transform:translateX(-100%) } to { transform:translateX(100%) } }
 @keyframes develop { from { opacity:0;transform:scale(.3) } }
 
-#notice { width:max-content;max-width:calc(100% - 28px) }
+#notice { width:max-content;max-width:calc(100% - 28px);z-index:12 }
 #notice button { margin-left:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;min-height:32px }
 #notice.show:has(button) { pointer-events:auto }
 .steps { margin:0 0 16px;padding-left:22px;display:grid;gap:9px }
@@ -817,34 +817,61 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .themes button[aria-pressed=true]::before { box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink) }
 #settings .row:nth-child(6) { --i:5 }
 
-/* Video recorder. One em is a fiftieth of the slot, so it scales as a whole. */
-.vcr { --lamp:#6dffc9;--lamp-off:#39866b;--lamp-glow:#35f3ab99;--lamp-ground:#07130f;--eject-key:linear-gradient(#ff6a4d,#cf2b18) }
-:root[data-theme]:not([data-theme=light],[data-theme=dark]) .vcr {
-  --lamp:color-mix(in srgb,var(--accent) 84%,white);--lamp-off:color-mix(in srgb,var(--accent) 52%,#0b0b0c);
-  --lamp-glow:color-mix(in srgb,var(--accent) 60%,transparent);--lamp-ground:color-mix(in srgb,var(--accent) 7%,#070708);
-  --eject-key:linear-gradient(color-mix(in srgb,var(--accent) 88%,white),color-mix(in srgb,var(--accent) 78%,black));
+/* Video recorder, drawn in recorder.js. One em is a fiftieth of the slot. */
+.vcr {
+  --top-1:#aaa498;--top-2:#ebe6da;--case-1:#f8f4eb;--case-2:#e4dfd3;--case-3:#cfc9bc;--case-4:#a8a295;
+  --edge:#fff;--rim:#3d372c59;--slit:#6a6458;--print:#2b292d;--ground:#33291c;
+  --key-1:#57545e;--key-2:#2c2a31;--sign:#f1ece2;
+  --lamp:#6dffc9;--lamp-ground:#07130f;--eject-1:#ff6a4d;--eject-2:#cf2b18;--eject-sign:#fff;
+  position:absolute;width:92em;height:30em;margin:-15.5em 0 0 -46em;
 }
-.vcr { position:absolute;width:92em;height:30em;margin:-15.5em 0 0 -46em;font-family:"Barlow Condensed",sans-serif;color:#2a282c }
-.vcr-body { position:absolute;inset:0;border-radius:1.2em;background:linear-gradient(#f3efe6,#cfcac0 8%,#bdb8ae 82%,#8f8b84);box-shadow:inset 0 .25em 0 #fff,inset 0 -.3em .3em #0005,0 1.8em 4em #0009,0 0 0 1px #0004 }
-.vcr-body::before { content:"";position:absolute;left:1.5em;right:1.5em;bottom:100%;height:1.8em;background:linear-gradient(#8d8981,#d9d4ca);clip-path:polygon(2.5% 0,97.5% 0,100% 100%,0 100%) }
-.vcr-body::after { content:"";position:absolute;left:7em;right:7em;top:100%;height:1em;background:linear-gradient(90deg,#17161a 9em,transparent 9em calc(100% - 9em),#17161a calc(100% - 9em)) }
-.vcr-brand { position:absolute;left:2em;top:.75em;font-size:1.5em;font-weight:900;line-height:1;text-transform:uppercase;transform:skewX(-9deg);letter-spacing:-.02em }
-.vcr-type { position:absolute;right:3em;top:1.5em;font-size:1.25em;font-weight:700;letter-spacing:.1em }
-.vcr-glass { position:absolute;inset:5em 2em 7em;border-radius:.7em;background:linear-gradient(165deg,#35333c,#131217 45%,#1d1b22);box-shadow:inset 0 .2em .5em #000,0 .12em 0 #fff9 }
-.vcr-hole { position:absolute;left:3em;top:4.300em;width:52em;height:9.200em;border-radius:.4em;background:#050506;box-shadow:inset 0 .6em 1.2em #000,0 0 0 .3em #3d3b45 }
-.vcr-display { position:absolute;right:2.5em;top:4.300em;width:26em;height:9.200em;display:grid;place-items:center;border-radius:.4em;background:var(--lamp-ground);box-shadow:inset 0 0 1em #000 }
-.vcr-display i { font:700 4.500em/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--lamp-off);white-space:nowrap }
-.vcr-display.on i { color:var(--lamp);text-shadow:0 0 .35em var(--lamp-glow) }
-/* Drawn play and eject signs. Phones would show an emoji instead. */
-.vcr-display.on i::before { content:"";display:inline-block;width:.6em;height:.7em;margin-right:.32em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%) }
-.vcr-display.out i::before { width:.74em;height:.68em;clip-path:polygon(50% 0,100% 60%,0 60%,0 76%,100% 76%,100% 100%,0 100%,0 60%) }
-.vcr-keys { position:absolute;right:4em;bottom:2em;display:flex;gap:1em }
-.vcr-keys i { width:5.500em;height:2.800em;border-radius:.4em;background:linear-gradient(#54515a,#2a282e);box-shadow:0 .25em 0 #0007,inset 0 .15em 0 #fff4 }
-.vcr-keys i:last-child { background:var(--eject-key) }
-.vcr-stripes { position:absolute;left:3em;bottom:2.200em;width:34em;height:2.400em;transform:skewX(-20deg);background:linear-gradient(var(--stripe-1) 33%,var(--stripe-2) 33% 66%,var(--stripe-3) 66%) }
+:root[data-theme]:not([data-theme=light]) .vcr {
+  --top-1:color-mix(in srgb,var(--ink) 7%,var(--bg));--top-2:color-mix(in srgb,var(--ink) 21%,var(--paper));
+  --case-1:color-mix(in srgb,var(--ink) 28%,var(--paper));--case-2:color-mix(in srgb,var(--ink) 15%,var(--paper));
+  --case-3:color-mix(in srgb,var(--ink) 9%,var(--paper));--case-4:color-mix(in srgb,var(--ink) 3%,var(--bg));
+  --edge:color-mix(in srgb,var(--ink) 50%,transparent);--rim:#000a;--slit:var(--bg);--print:color-mix(in srgb,var(--ink) 80%,var(--paper));--ground:#000;
+  --key-1:color-mix(in srgb,var(--ink) 36%,var(--paper));--key-2:color-mix(in srgb,var(--ink) 19%,var(--paper));--sign:var(--ink);
+}
+:root[data-theme]:not([data-theme=light],[data-theme=dark]) .vcr {
+  --lamp:color-mix(in srgb,var(--accent) 84%,white);--lamp-ground:color-mix(in srgb,var(--accent) 7%,#070708);
+  --eject-1:color-mix(in srgb,var(--accent) 88%,white);--eject-2:color-mix(in srgb,var(--accent) 78%,black);--eject-sign:var(--on-accent);
+}
+.vcr>svg { position:absolute;left:-7em;top:-6em;width:106em;height:42em;overflow:visible;font-family:"Barlow Condensed",sans-serif }
+.vcr .t1 { stop-color:var(--top-1) } .vcr .t2 { stop-color:var(--top-2) }
+.vcr .c1 { stop-color:var(--case-1) } .vcr .c2 { stop-color:var(--case-2) } .vcr .c3 { stop-color:var(--case-3) } .vcr .c4 { stop-color:var(--case-4) }
+.vcr .g1 { stop-color:#34323b } .vcr .g2 { stop-color:#121116 } .vcr .g3 { stop-color:#1c1a21 }
+.vcr .k1 { stop-color:var(--key-1) } .vcr .k2 { stop-color:var(--key-2) }
+.vcr .e1 { stop-color:var(--eject-1) } .vcr .e2 { stop-color:var(--eject-2) }
+.vcr .s1 { stop-color:var(--ground);stop-opacity:.5 } .vcr .s2 { stop-color:var(--ground);stop-opacity:.3 } .vcr .s3 { stop-color:var(--ground);stop-opacity:0 }
+.vcr .slits { fill:none;stroke:var(--slit);stroke-width:4;stroke-linecap:round }
+.vcr .band.one { fill:var(--stripe-1) } .vcr .band.two { fill:var(--stripe-2) } .vcr .band.three { fill:var(--stripe-3) }
+.vcr .rim { fill:none;stroke:var(--rim);stroke-width:1.500 }
+.vcr .edge { fill:none;stroke:var(--edge);stroke-width:2 }
+.vcr .edge.low { stroke-width:1.500;opacity:.8 }
+.vcr .print { fill:var(--print);font-size:15px;font-weight:700;letter-spacing:.09em }
+.vcr .name { font-size:24px;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;transform:skewX(-9deg);transform-box:fill-box;transform-origin:0 100% }
+.vcr .pane { stroke:#0008;stroke-width:2 }
+.vcr .shine { fill:#fff;opacity:.045 }
+.vcr .slot { fill:#08080a;stroke:#45434d;stroke-width:2 }
+.vcr .hole { fill:#050506 }
+.vcr .small,.vcr .signs text { font-size:12px;font-weight:700;letter-spacing:.16em }
+.vcr .small { fill:#8d8994 }
+.vcr .window { fill:var(--lamp-ground);stroke:#000;stroke-width:2 }
+.vcr .signs * { fill:var(--lamp);opacity:.28 }
+.vcr[data-mode=play] :is(.on-play,.signs text),.vcr[data-mode=eject] .on-eject { opacity:1 }
+.vcr .text path { fill:none;stroke:var(--lamp);stroke-width:5.500 }
+.vcr .ghost { opacity:.09 }
+.vcr .halo path { stroke-width:15;opacity:.16 }
+.vcr[data-mode=""] .lit { opacity:.5 } .vcr[data-mode=""] .halo { opacity:0 }
+.vcr .key rect { stroke:#0009;stroke-width:1.500 }
+.vcr .key path { fill:none;stroke:#fff6;stroke-width:1.500 }
+.vcr .key .sign { fill:var(--sign);stroke:none }
+.vcr [data-key=eject] .sign { fill:var(--eject-sign) }
+/* Shadow of the tape while it sticks out of the slot */
+.vcr-cast { position:absolute;left:0;top:22em;width:62em;height:8em;background:radial-gradient(closest-side,#000c,#0005 55%,#0000);opacity:0 }
 .vcr-front { z-index:2;perspective:60em }
 .vcr-lid { position:absolute;left:5em;top:9.300em;width:52em;height:9.200em;display:grid;place-items:center;transform-origin:top;border-radius:.4em;background:linear-gradient(#4b4854,#2b2931 12%,#1c1a21);box-shadow:inset 0 .15em 0 #fff5,0 .3em .6em #000a }
-.vcr-lid b { font-size:4em;line-height:1.150;padding:0 .25em;border:.12em solid;color:#b9b4a9 }
+.vcr-lid b { font:700 3.400em/1.150 "Barlow Condensed",sans-serif;padding:0 .25em;border:.1em solid;color:#b9b4a9 }
 
 /* The last picture. The measures inside belong to the library's width. */
 .screen { position:absolute;container-type:inline-size }

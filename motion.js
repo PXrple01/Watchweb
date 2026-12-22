@@ -1,3 +1,4 @@
+import { buildRecorder } from './recorder.js'
 import { play } from './sound.js'
 
 // The cassette ritual: insert, eject, shuffle. Everything here is decoration.
@@ -21,6 +22,8 @@ const move = (x,y,scale) => `translate(${x}px,${y}px) scale(${scale})`
 const turned = (z,x,y) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
 // Lying on its back with the spine to the viewer, so the title reads normally.
 const spine = turned(-90,0,90), leaning = turned(-90,0,74)
+const pressed = [{transform:'translateY(4px)'},{transform:'translateY(4px)'}]
+const shadow = [{opacity:0},{opacity:1,offset:.5},{opacity:0}]
 
 function rest(tape) {
   const style = getComputedStyle(tape.querySelector('.kt-case'))
@@ -60,7 +63,7 @@ function stage(hold) {
   const skip = e => {
     if (performance.now()-began<hold && !e.target.closest?.('header')) {
       e.stopPropagation()
-      addEventListener('click',swallow,true)
+      addEventListener('click',swallow,{capture:true,once:true})
       setTimeout(()=>removeEventListener('click',swallow,true),700)
     }
     end()
@@ -94,21 +97,6 @@ function target(rect, middle, room) {
   return {x:middle.x-(recorder ? slot*.3 : 0)-rect.left-rect.width/2, y:middle.y-rect.top-rect.height/2, slot, scale:slot*.95/(rect.width*1.712)}
 }
 
-function buildRecorder(layer, middle, slot, text) {
-  const box = document.createElement('div')
-  box.className = 'vcr'
-  Object.assign(box.style,{left:middle.x+'px',top:middle.y+'px',fontSize:slot/50+'px'})
-  box.innerHTML = `<div class="vcr-body"><span class="vcr-brand">Kassetto</span><span class="vcr-type">HQ · HI-FI STEREO</span>
-    <span class="vcr-glass"><b class="vcr-display${text ? ' on out' : ''}"><i>${text || '– –:– –'}</i></b><span class="vcr-hole"></span></span>
-    <span class="vcr-keys"><i></i><i></i><i></i><i></i></span><span class="vcr-stripes"></span></div>`
-  const lid = document.createElement('div')
-  lid.className = 'vcr vcr-front'
-  lid.style.cssText = box.style.cssText
-  lid.innerHTML = '<span class="vcr-lid"><b>VHS</b></span>'
-  layer.append(box,lid)
-  return {box,lid,flap:lid.firstChild,display:box.querySelector('.vcr-display i')}
-}
-
 export function insert({copy,rect,from}, scene, text) {
   const view = scene.getBoundingClientRect()
   const middle = {x:view.left+view.width/2, y:view.top+view.height/2}
@@ -118,7 +106,7 @@ export function insert({copy,rect,from}, scene, text) {
   const jacket = copy.querySelector('.kt-case')
   play('insert',recorder)
   if (recorder) {
-    const {box,lid,flap,display} = buildRecorder(layer,middle,slot)
+    const {box,lid,flap,cast,show,key} = buildRecorder(layer,middle,slot)
     box.after(copy)
     for (const part of [box,lid]) animate(part,[
       {opacity:0,translate:'0 60px',easing:glide},{opacity:1,translate:'0 0',offset:.24},
@@ -126,7 +114,9 @@ export function insert({copy,rect,from}, scene, text) {
     ],{duration:1330})
     animate(flap,[{transform:'rotateX(0deg)'},{transform:'rotateX(-88deg)'}],{duration:110,delay:420,easing:'ease-out'})
     animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:790,easing:'ease-in',fill:'forwards'})
-    setTimeout(()=>{ display.textContent = text; display.parentElement.classList.add('on') },850)
+    animate(cast,shadow,{duration:470,delay:230})
+    animate(key('play'),pressed,{duration:130,delay:810,fill:'none'})
+    setTimeout(()=>show(text,'play'),850)
     animate(copy,[
       {transform:move(0,0,1),filter:'brightness(1)',easing:'cubic-bezier(.45,0,.2,1)'},
       {transform:move(x,y+slot*.045,scale*1.2),filter:'brightness(1)',offset:.55,easing:'cubic-bezier(.5,0,.6,1)'},
@@ -223,7 +213,7 @@ export function eject(tape, picture) {
   play('eject',recorder)
   const {copy,rect,from} = lift(tape)
   const {view} = picture
-  const [start,out,end] = recorder ? [280,510,1180] : [150,410,1020]
+  const [start,out,end] = recorder ? [310,540,1210] : [150,410,1020]
   const shelf = out+(recorder ? 230 : 170)
   const {layer,animate,done} = stage(shelf+100)
   // The list may have been scrolled far down. Keep the recorder in view.
@@ -233,12 +223,14 @@ export function eject(tape, picture) {
   const {x,y,slot,scale} = target(rect,middle,room)
   if (view.bottom>0 && view.top<innerHeight) switchOff(picture,layer,animate)
   if (recorder) {
-    const {box,lid,flap} = buildRecorder(layer,middle,slot,'EJECT')
+    const {box,lid,flap,cast,key} = buildRecorder(layer,middle,slot,'EJECT')
     box.after(copy)
     for (const part of [box,lid]) {
-      animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:160,delay:90,easing:glide})
+      animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:170,delay:130,easing:glide})
       animate(part,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 80px'}],{duration:210,delay:out+20,easing:'ease-in',fill:'forwards'})
     }
+    animate(cast,shadow,{duration:330,delay:start+40})
+    animate(key('eject'),pressed,{duration:130,delay:start-110,fill:'none'})
     animate(flap,[{transform:'rotateX(0deg)'},{transform:'rotateX(-88deg)'}],{duration:90,delay:start-50})
     animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:out+20,fill:'forwards'})
   } else layer.append(copy)
