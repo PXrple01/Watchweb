@@ -23,6 +23,17 @@ test('every surprise can be found, seen and named', () => {
   }
 })
 
+test('the solutions list every surprise with its number', () => {
+  const rows = [...readFileSync('docs/easter-eggs.md','utf8').matchAll(/^\| (\d+) \| ([^|]+) \| ([^|]+) \|$/gm)]
+  assert.deepEqual(rows.map(([,number,name])=>[Number(number),name]),secrets.map(({name},i)=>[i+1,name[0]]))
+  // Every secret word in the table really works, every episode is the right one.
+  rows.forEach(([,,,text],i)=>{
+    const {id,episode} = secrets[i], words = text.match(/Geheimwort: ([^.]+)/)?.[1].split(/, | oder /) ?? []
+    for (const word of words) assert.equal(secretFor(word)?.id,id,word)
+    if (episode) assert.match(text,new RegExp(`Folge ${episode[1]} abhaken`),id)
+  })
+})
+
 test('a secret word belongs to one surprise only', () => {
   const words = secrets.flatMap(({id,words = []})=>words.map(word=>[fold(word),id]))
   assert.equal(new Set(words.map(([word])=>word)).size,words.length)

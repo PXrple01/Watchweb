@@ -2,7 +2,7 @@
 
 [Kassetto auf GitHub Pages öffnen](https://pxrple01.github.io/Watchweb/)
 
-Die Watchlist umfasst 2.360 TV-Folgen. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln und wählst eines von sechs Designs.
+Die Watchlist umfasst 2.360 TV-Folgen. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln, wählst eines von sechs Designs oder mischst dein eigenes.
 
 | Serie | TV-Folgen | AniWorld-Staffeln |
 | --- | ---: | ---: |
@@ -37,6 +37,16 @@ Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Numm
 
 Über die Fortschrittsanzeige lassen sich alle Folgen bis zu einer Nummer gemeinsam markieren. Spätere Haken werden dabei entfernt. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
 
+## Suche
+
+Die Lupe oben findet Serien, Arcs, Filme und alle Folgen. Deutsche und englische Titel gelten beide. Groß- und Kleinschreibung, Akzente und Satzzeichen sind egal.
+
+- `die heimkehr` findet die Folge mit diesem Titel, ein Klick springt genau dorthin.
+- `312` zeigt Folge 312 jeder Serie, `one piece 312` oder `op 312` nur die von One Piece.
+- `naruto kakashi` sucht „Kakashi“ nur bei Naruto.
+
+Mit den Pfeiltasten wählst du einen Treffer aus, Enter öffnet ihn.
+
 ## Als App installieren
 
 Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App installieren“ im Zahnrad oben rechts. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal im Zahnrad unter „Geräte abgleichen“ verbunden werden.
@@ -49,6 +59,7 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
+- Jede Serie hat beim Einlegen ihren eigenen kurzen Klang. Alle sind neu erfunden, keine Melodie stammt aus einem Anime.
 - Im Zahnrad legt „Videorekorder“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet.
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
 - Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
@@ -59,17 +70,27 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 
 Hell, Dunkel, Glut, Röhre, Mitternacht und Neon. Jedes Design ist ein kurzer Block mit seinen Farben ganz oben in `style.css`, alles Weitere mischt die Seite daraus. Auch Gehäuse, Tasten und Anzeige des Videorekorders passen sich an.
 
+- **Eigenes Design:** Der bunte Punkt mit dem Plus im Zahnrad öffnet den Mischer für zwei Farben. Er zeigt sofort, wie gut alles lesbar ist, und warnt unter 6,0. „Lesbar machen“ schiebt die Farben so weit auseinander, dass es wieder passt.
+- **Farbe der Kassette:** Eine Serienseite nimmt die Farben ihrer Hülle an. Das lässt sich im Zahnrad ausschalten. `colors.js` rechnet die Farben so um, dass sie lesbar bleiben.
+
 Ein weiteres Design braucht drei Einträge:
 
 1. In `style.css` einen Block `[data-theme=name]` mit den Farben.
 2. In `index.html` einen Punkt `<button data-theme="name"></button>` neben den anderen.
-3. In `app.js` den angezeigten Namen unter `designs`.
+3. In `theme.js` den angezeigten Namen unter `designs`.
 
 `npm test` prüft, ob nichts davon fehlt und ob sich die Schrift vom Hintergrund gut abhebt (Kontrast mindestens 6).
 
+## Ausweis, Sticker und Easter Eggs
+
+Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskarte. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
+
+- **Besondere Sticker:** 24 Stück, zum Beispiel für 100 Folgen, für einen Marathon oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
+- **Easter Eggs:** 32 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
+
 ## Geräte abgleichen
 
-„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und Design bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
@@ -111,9 +132,26 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist ein manueller Stand bis Folge 1180. Naruto Shippuden umfasst 500 Episoden.
 - [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt).
 
+## Welche Datei macht was?
+
+| Datei | Aufgabe |
+| --- | --- |
+| `app.js` | Verbindet alles: Regal, Serienseite, Verlauf und Einstellungen |
+| `ui.js` | Kleine Helfer für Texte, Dialoge und Meldungen |
+| `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
+| `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
+| `sound.js` | Alle Geräusche |
+| `search.js` | Die Suche |
+| `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
+| `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
+| `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
+| `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |
+| `sync.js` | Geräte abgleichen |
+| `sw.js` | Kopie der Seite für unterwegs |
+
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen und die Bewertungslogik.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs und den Abgleich.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 
