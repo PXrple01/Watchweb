@@ -1,6 +1,7 @@
 import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
-import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills } from './tracker.js'
+import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, unfinished } from './tracker.js'
+import { lift, insert, eject, arrive, foil, shuffle, wipe } from './motion.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const $ = (selector, root = document) => root.querySelector(selector)
@@ -29,6 +30,9 @@ function localize() {
   $('#language').title = t('Switch to English','Auf Deutsch wechseln')
   $('#language').setAttribute('aria-label',$('#language').title)
   updateSyncButton()
+  $('#draw span').textContent = t('Zufall','Surprise me')
+  $('#draw').title = t('Kassetto wählt eine Serie für dich','Let Kassetto pick a series')
+  $('#draw').setAttribute('aria-label',$('#draw').title)
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
   $('.themes').setAttribute('aria-label',t('Farbschema','Color scheme'))
@@ -51,12 +55,18 @@ const syncBaseKey = 'kassetto-sync-base'
 var sync, syncTimer, syncState, syncTime, syncConfig, renderLater
 
 let noticeTimer
-function notify(message) {
+function notify(message, undo) {
   const notice = $('#notice')
   notice.textContent = message
+  if (undo) {
+    const button = document.createElement('button')
+    button.textContent = t('Rückgängig','Undo')
+    button.onclick = () => { notice.classList.remove('show'); undo() }
+    notice.append(button)
+  }
   notice.classList.add('show')
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => notice.classList.remove('show'), 2600)
+  noticeTimer = setTimeout(() => notice.classList.remove('show'), undo ? 5000 : 2600)
 }
 
 function save() {
@@ -78,6 +88,7 @@ function saveLocal() {
 
 function theme(value) {
   document.documentElement.dataset.theme = value
+  $('meta[name=theme-color]').content = value==='dark' ? '#16171b' : '#f6f3eb'
   for (const button of $$('.themes button')) button.setAttribute('aria-pressed', button.dataset.theme === value)
 }
 
@@ -107,9 +118,11 @@ const shelfLink = show => '#serie/' + show.id
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
 let destroyScene
 let refreshDetail
+let flight, entering = true, installPrompt
 
-function openSeries(show) {
+function openSeries(show, tape) {
   modal.close()
+  flight = lift(tape)
   location.hash = shelfLink(show)
 }
 
@@ -129,7 +142,14 @@ function render() {
   $('#filter span').textContent = filter.selectedOptions[0].text
   library.replaceChildren()
   library.className = show ? 'series' : ''
-  if (show) return renderDetail(show)
+  const entered = entering
+  entering = false
+  if (show) {
+    renderDetail(show)
+    if (entered && flight) insert(flight,$('.scene'))
+    flight = null
+    return
+  }
   if (page === 'verlauf') return renderHistory()
   const items = active()
   const visible = items.filter(s => filter.value === 'all' || tracker(s).status === filter.value)
@@ -142,7 +162,88 @@ function render() {
   const shelf = document.createElement('div')
   shelf.className = 'shelf'
   for (const show of visible) shelf.append(shelfItem(show))
+  if (filter.value==='all') continueWatching(items)
   library.append(shelf)
+  installHint()
+  if (entered) arrive($$('.kt-tape',shelf))
+}
+
+function markSeen(show, n, refresh) {
+  const previous = show.seen[n]
+  if (previous) delete show.seen[n]
+  else show.seen[n] = Date.now()
+  save()
+  refresh()
+  notify(epLabel(n)+' · '+(previous ? t('Haken entfernt','Unchecked') : t('Gesehen','Watched')), () => {
+    if (previous) show.seen[n] = previous
+    else delete show.seen[n]
+    save()
+    refresh()
+  })
+}
+
+function continueWatching(items) {
+  const shows = unfinished(items).slice(0,3)
+  if (!shows.length) return
+  const section = document.createElement('section')
+  section.className = 'resume'
+  section.setAttribute('aria-label',t('Weiterschauen','Continue watching'))
+  for (const show of shows) {
+    const {next,count,total,skipped:skipCount} = tracker(show)
+    const episode = show.episodes[next-1]
+    const card = document.createElement('div')
+    card.className = 'resume-card'
+    card.innerHTML = `<a href="${episode.url}" ${episodeTarget} title="${t('Bei AniWorld öffnen','Open on AniWorld')}">
+        <span class="resume-still"><span class="resume-play">${icon('play')}</span></span>
+        <span class="resume-text"><small>${escape(show.name)}</small><b>${epLabel(next)}</b><span>${escape(titleOf(episode))}</span></span></a>
+      <button title="${t('Als gesehen markieren','Mark as watched')}" aria-label="${escape(show.name)} · ${epLabel(next)} · ${t('Als gesehen markieren','Mark as watched')}">${icon('check')}</button>
+      <i style="width:${100*count/(total-skipCount)}%"></i>`
+    const still = $('.resume-still',card)
+    still.style.backgroundImage = `url("${imageFor(banners[show.kind][show.design[1]])}")`
+    loadStill(still,episode.stills)
+    $('button',card).onclick = () => {
+      markSeen(show,next,rerender)
+      const {arc} = episode
+      if (arc && completed(show,arc) && !show.ratings.arcs[arc.id]) chooseRating(show,arc,rerender,true)
+    }
+    section.append(card)
+  }
+  library.append(section)
+}
+
+async function drawSeries() {
+  const shelf = $('.shelf')
+  if (!shelf || shelf.classList.contains('drawing')) return
+  const open = active().map(show=>({show,tape:$(`[data-show="${show.id}"] .kt-tape`,shelf)}))
+    .filter(({show,tape})=>tape && tracker(show).status!=='done')
+  if (!open.length) return notify(t('Hier ist schon alles gesehen.','Everything here is already watched.'))
+  const {show,tape} = open[Math.floor(Math.random()*open.length)]
+  if (await shuffle(shelf,open.map(entry=>entry.tape),tape)) openSeries(show,tape)
+}
+
+// Browsers without an install prompt, such as Safari, need the manual way.
+function installHint() {
+  const apple = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1
+  const installed = matchMedia('(display-mode:standalone)').matches || navigator.standalone
+  if (installed || window.kassettoAssets || !installPrompt && !apple || $('.install')) return
+  const button = document.createElement('button')
+  button.className = 'btn muted install'
+  button.innerHTML = icon('download')+t('Als App installieren','Install as an app')
+  button.onclick = async () => {
+    if (installPrompt) {
+      installPrompt.prompt()
+      const {outcome} = await installPrompt.userChoice
+      installPrompt = null
+      if (outcome==='accepted') button.remove()
+      return
+    }
+    dialog(t('Als App installieren','Install as an app'),`<ol class="steps">
+      <li>${t('Tippe im Browser auf das Teilen-Symbol.','Tap the share icon in your browser.')}</li>
+      <li>${t('Wähle „Zum Home-Bildschirm“.','Choose “Add to Home Screen”.')}</li>
+      <li>${t('Bestätige mit „Hinzufügen“.','Confirm with “Add”.')}</li></ol>
+      <p>${t('Die App hat einen eigenen Speicher. Verbinde sie danach über die Wolke, damit dein Stand erscheint.','The app has its own storage. Connect it with the cloud button afterwards to see your progress.')}</p>`)
+  }
+  library.append(button)
 }
 
 function scoreText(n) {
@@ -163,6 +264,7 @@ function scoreColor(score) {
 function shelfItem(show) {
   const box = document.createElement('div')
   box.className = 'shelf-item'
+  box.dataset.show = show.id
   const tape = window.createTape(show.kind, tracker(show).count, show.episodes.length, show.design[0], show.name)
   tape.title = show.name+t(' · Alle Folgen · Zum Drehen ziehen',' · All episodes · Drag to rotate')
   const score = stats(show).all.average
@@ -175,6 +277,7 @@ function shelfItem(show) {
   box.prepend(tape)
   $('.average',box).onclick = () => showStats(show)
   const jacket = $('.kt-case',tape)
+  foil(tape)
   let start, turn = 0, dragged = false, tapped = false
   function rotate(degrees) {
     turn = degrees
@@ -217,10 +320,10 @@ function shelfItem(show) {
     if (!tapped || e.touches.length || !e.cancelable) return
     tapped = false
     e.preventDefault()
-    openSeries(show)
+    openSeries(show,tape)
   },{passive:false})
   tape.onclick = e => {
-    if (!dragged || !e.detail) openSeries(show)
+    if (!dragged || !e.detail) openSeries(show,tape)
   }
   return box
 }
@@ -401,10 +504,25 @@ function blank(text, label, action) {
   $('button', library).onclick = action
 }
 
+function calendar() {
+  const {days,streak,week} = activity(active())
+  const level = n => n>=6 ? 4 : n>=4 ? 3 : n>=2 ? 2 : n ? 1 : 0
+  const label = n => n+' '+(n===1 ? t('Folge','episode') : t('Folgen','episodes'))
+  return `<section class="activity">
+    <div class="activity-numbers">
+      <div><b>${icon('flame')}${streak}</b><small>${streak===1?t('Tag in Folge','day in a row'):t('Tage in Folge','days in a row')}</small></div>
+      <div><b>${week}</b><small>${t('Folgen diese Woche','episodes this week')}</small></div>
+    </div>
+    <div class="days" role="img" aria-label="${t('Kalender der letzten 18 Wochen','Calendar of the last 18 weeks')} · ${label(days.reduce((sum,d)=>sum+d.count,0))}">
+      ${days.map(({date,count},i)=>`<i data-level="${level(count)}" style="--week:${Math.floor(i/7)}" title="${date.toLocaleDateString(locale())} · ${label(count)}"></i>`).join('')}
+    </div>
+  </section>`
+}
+
 function renderHistory() {
   const rows = historyRows(active())
   if (!rows.length) return blank(t('Noch keine Folge gesehen','No episodes watched yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
-  library.innerHTML = '<div class="history-list"></div>'
+  library.innerHTML = calendar()+'<div class="history-list"></div>'
   const list = $('.history-list')
   let index = 0
   function more() {
@@ -484,7 +602,7 @@ function renderDetail(show) {
             `<img class="logo" src="${asset('assets/' + kind + '-logo.' + (kind === 'onepiece' ? 'webp' : 'png'))}" alt="${escape(show.name)}">`}</h1>
           <button class="progress" title="${t('Fortschritt bearbeiten','Edit progress')}">
             <span class="meter-text"><span class="numbers"></span><span class="percent"></span></span>
-            <span class="rail"><span></span></span>
+            <span class="rail"><span></span><i></i></span>
           </button>
           <div class="episode-actions">
             <a class="next" ${episodeTarget}></a>
@@ -608,6 +726,9 @@ function renderDetail(show) {
     $('.numbers').textContent = `${count} / ${included} ${included===1?t('Folge','Episode'):t('Folgen','Episodes')}`
     $('.percent').textContent = percent.toLocaleString(locale())+' %'
     $('.rail span').style.width = (100*ratio)+'%'
+    // The reel rolls along the tape. One turn covers its own circumference.
+    $('.rail i').style.left = (100*ratio)+'%'
+    $('.rail i').style.rotate = ratio*1440+'deg'
     $('.progress').setAttribute('aria-label',t(`${count} von ${included} Folgen gesehen. Fortschritt bearbeiten`,`${count} of ${included} episodes watched. Edit progress`))
     $('.next').innerHTML = icon('play')+epLabel(next)
     $('.next').href = episodes[next-1].url
@@ -727,11 +848,12 @@ function renderDetail(show) {
     const ep = episodes[n-1]
     if (e.target.closest('.rate-ep')) return chooseRating(show,ep,()=>updateCard(card))
     if (!e.target.closest('.mark')) return
-    if (show.seen[n]) delete show.seen[n]
-    else show.seen[n] = Date.now()
-    save()
-    updateCard(card)
-    update()
+    markSeen(show,n,()=>{
+      if (!card.isConnected) return rerender()
+      updateCard(card)
+      update()
+    })
+    card.classList.toggle('stamped',!!show.seen[n])
     if (show.seen[n] && ep.arc && completed(show,ep.arc) && !show.ratings.arcs[ep.arc.id]) {
       chooseRating(show,ep.arc,update,true)
     }
@@ -1203,17 +1325,36 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => sync?.run())
 theme(document.documentElement.dataset.theme || 'light')
 for (const button of $$('.themes button')) button.onclick = () => {
-  theme(button.dataset.theme)
+  wipe(button,()=>theme(button.dataset.theme))
   try { localStorage.setItem('kassetto-theme', button.dataset.theme) } catch {}
 }
 $('#search').onclick = findShow
 filter.onchange = render
+$('#draw').onclick = drawSeries
+let place = location.hash
 window.onhashchange = () => {
+  const scene = $('.scene')?.getBoundingClientRect()
+  const left = active().find(show=>shelfLink(show)===place)
+  place = location.hash
+  // Coming back from a series ejects its tape instead of refilling the shelf.
+  entering = !left || !!flight
   window.scrollTo(0,0)
   modal.close()
   filter.value = 'all'
   render()
+  if (left) eject($(`.shelf [data-show="${left.id}"] .kt-tape`),scene)
 }
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault()
+  installPrompt = e
+  if ($('.shelf')) installHint()
+})
+window.addEventListener('appinstalled', () => {
+  installPrompt = null
+  $('.install')?.remove()
+})
+// The portable file has no server and therefore no offline copy to manage.
+if ('serviceWorker' in navigator && !window.kassettoAssets) navigator.serviceWorker.register('sw.js').catch(console.error)
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeMenus()

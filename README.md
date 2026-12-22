@@ -37,6 +37,20 @@ Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Numm
 
 Über die Fortschrittsanzeige lassen sich alle Folgen bis zu einer Nummer gemeinsam markieren. Spätere Haken werden dabei entfernt. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
 
+## Als App installieren
+
+Kassetto ist eine installierbare Web-App. In Chrome und Edge erscheint unter dem Regal „Als App installieren“. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal über die Wolke verbunden werden.
+
+`sw.js` hält eine Kopie der Seite für unterwegs bereit. Mit Verbindung gewinnt immer die aktuelle Fassung. Neue Dateien der Seite gehören in die Liste `shell`, ein Test prüft das. Folgenbilder und AniWorld brauchen Internet.
+
+## Regal und Animationen
+
+- **Weiterschauen** zeigt bis zu drei angefangene Serien mit der nächsten Folge.
+- **Zufall** zieht eine noch nicht abgeschlossene Serie aus dem Regal.
+- Haken lassen sich fünf Sekunden lang rückgängig machen.
+- Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
+- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Bei reduzierter Bewegung entfallen sie.
+
 ## Geräte abgleichen
 
 Das Wolkensymbol verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und helles oder dunkles Design bleiben pro Gerät.

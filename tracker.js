@@ -44,6 +44,41 @@ export function historyRows(series) {
   )).sort((a,b) => b.time - a.time || b.episode.n - a.episode.n)
 }
 
+// Watching days for the calendar. "Mark everything up to 80" gives many episodes
+// the same timestamp. That is bookkeeping, not eighty episodes in one evening.
+export function activity(series, now = Date.now(), weeks = 18) {
+  const day = value => { const d = new Date(value); d.setHours(12,0,0,0); return d }
+  const back = (date,n) => { const d = new Date(date); d.setDate(d.getDate()-n); return d }
+  const counts = new Map()
+  for (const show of series) {
+    const times = [...Object.values(show.seen),...Object.values(show.filmSeen ?? {})]
+    const same = new Map()
+    for (const time of times) same.set(time,(same.get(time) ?? 0)+1)
+    for (const time of times) {
+      if (same.get(time)>1) continue
+      const key = day(time).getTime()
+      counts.set(key,(counts.get(key) ?? 0)+1)
+    }
+  }
+  const at = date => counts.get(date.getTime()) ?? 0
+  const today = day(now)
+  let streak = 0
+  // Today still has time. An empty today does not end the streak.
+  for (let d = at(today) ? today : back(today,1); at(d); d = back(d,1)) streak++
+  const weekday = (today.getDay()+6)%7
+  const days = Array.from({length:(weeks-1)*7+weekday+1},(_,i,all) => {
+    const date = back(today,(weeks-1)*7+weekday-i)
+    return {date,count:at(date)}
+  })
+  return {days, streak, week:days.slice(-weekday-1).reduce((sum,d)=>sum+d.count,0)}
+}
+
+// Series in progress, the most recently watched one first.
+export function unfinished(series) {
+  const last = show => Math.max(...Object.values(show.seen))
+  return series.filter(show=>tracker(show).status==='watching').sort((a,b)=>last(b)-last(a))
+}
+
 // AniWorld numbers episodes within each season. Watch history uses global numbers.
 export function setSource(show, {slug, seasons}) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||

@@ -2,9 +2,13 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kassetto · Meine Watchlist</title>
+  <meta name="theme-color" content="#f6f3eb">
+  <meta name="apple-mobile-web-app-title" content="Kassetto">
   <link rel="icon" href="assets/tape.svg">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="assets/manrope.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="assets/barlow.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -38,6 +42,7 @@
     <div class="page-title">
       <h1>Meine Watchlist</h1>
       <div class="actions">
+        <button id="draw" class="btn muted"><i data-icon="shuffle"></i><span></span></button>
         <label id="filter" class="btn muted"><i data-icon="sliders-horizontal"></i><span>Alle Serien</span><i data-icon="chevron-down"></i>
           <select aria-label="Nach Status filtern">
             <option value="all">Alle Serien</option>

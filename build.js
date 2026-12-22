@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'nod
 import { extname, dirname, posix } from 'node:path'
 
 mkdirSync('dist', { recursive: true })
-for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'assets', 'props', 'vhs', 'data']) {
+for (const path of ['index.html', 'style.css', 'app.js', 'tracker.js', 'ratings.js', 'sync.js', 'motion.js', 'sw.js', 'manifest.webmanifest', 'icons', 'assets', 'props', 'vhs', 'data']) {
   cpSync(path, 'dist/' + path, { recursive: true })
 }
 
@@ -38,7 +38,7 @@ const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.tx
   .map(read).join('\n')
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))
-  .replace(/<link rel="preload".*>/g, '')
+  .replace(/<link rel="(preload|manifest|apple-touch-icon)".*>/g, '')
   .replace(/<link rel="stylesheet" href="(.+?)">/g, (_, path) => '<style>' + styles(path) + '</style>')
   .replace('<body>', '<body>' + sprite)
   .replace('<script defer src="vhs/vhs.js"></script>', () =>
