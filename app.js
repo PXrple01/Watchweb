@@ -73,9 +73,8 @@ function celebrate() {
   const fresh = album().filter(({id})=>!collected.has(id))
   rememberAlbum()
   if (!fresh.length) return
-  play('stick')
-  if (fresh.length>2) toast(special(fresh[0].index,fresh[0].motif),t('Besondere Sticker','Special stickers'),fresh.length+t(' neue für dein Album',' new ones for your album'))
-  else for (const {index,motif,name} of fresh) toast(special(index,motif),t('Besonderer Sticker','Special sticker'),t(...name))
+  if (fresh.length>2) toast(special(fresh[0].index,fresh[0].motif),t('Besondere Sticker','Special stickers'),fresh.length+t(' neue für dein Album',' new ones for your album'),'stick')
+  else for (const {index,motif,name} of fresh) toast(special(index,motif),t('Besonderer Sticker','Special sticker'),t(...name),'stick')
 }
 
 function save() {

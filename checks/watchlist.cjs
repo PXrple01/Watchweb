@@ -38,6 +38,8 @@ async function open(browser, touch, fallback) {
   return page
 }
 
+const accent = page => page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--accent').trim())
+
 async function checkWidths(page) {
   for (const width of [320,375,390,405,406,540,680,681,760,761,820,980,981,1280,1440]) {
     await page.setViewportSize({width,height:900})
@@ -234,7 +236,8 @@ async function test(browser) {
   assert.equal(await p.locator('.kt-naruto .kt-stickers>g').count(),1)
   await p.click('#gear')
   await p.click('#recorder')
-  assert.equal(await p.locator('.themes button').count(),6)
+  assert.equal(await p.locator('.themes button').count(),8)
+  assert.equal(await p.locator('.themes button:visible').count(),7)
   await p.click('.themes [data-theme="neon"]')
   await p.reload()
   await p.waitForSelector('.shelf .kt-tape')
@@ -270,8 +273,101 @@ async function test(browser) {
     await t.tap('.close')
     await t.close()
   }
+  await finder(browser)
+  await colours(browser)
+  await memberCard(browser)
   await syncDevices(browser)
   assert.deepEqual(errors,[])
+}
+
+// The search knows series, arcs, movies and all episodes.
+async function finder(browser) {
+  const p = await open(browser,false,true)
+  const query = async text => { await p.click('#search'); await p.fill('.finder input',text) }
+  await query('die heimkehr')
+  assert.match(await p.locator('.finder .results button').first().innerText(),/Naruto Shippuden · Folge 1\s+Die Heimkehr/)
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('.scene')
+  assert.match(p.url(),/#serie\/naruto$/)
+  assert.equal(await p.getAttribute('.jump-target','data-n'),'1')
+  await query('one piece 312')
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('.jump-target[data-n="312"]')
+  assert.ok(await p.locator('.jump-target').evaluate(el=>el.getBoundingClientRect().top>0 && el.getBoundingClientRect().bottom<innerHeight))
+  await query('romance dawn')
+  assert.equal(await p.locator('.finder h3').first().innerText(),'Arcs')
+  await p.fill('.finder input','xyzxyz')
+  assert.equal(await p.innerText('.finder .results'),'Nichts gefunden.')
+  await p.close()
+}
+
+// A series page wears the colours of its tape. Your own design warns before it gets unreadable.
+async function colours(browser) {
+  const p = await open(browser,false,true)
+  const plain = await accent(p)
+  await p.click('.kt-onepiece')
+  await p.waitForSelector('.scene')
+  assert.notEqual(await accent(p),plain)
+  await p.click('#gear')
+  await p.click('#tint')
+  assert.equal(await accent(p),plain)
+  await p.click('.themes [data-theme="own"]')
+  const pick = (i,color) => p.locator('.mixer input[type=color]').nth(i).evaluate((el,color)=>{ el.value = color; el.oninput() },color)
+  await pick(0,'#ffffff')
+  await pick(1,'#ffee00')
+  assert.ok(await p.locator('.readability.low').count())
+  const value = async () => Number((await p.innerText('.readability strong')).replace(',','.'))
+  assert.ok(await value()<6)
+  await p.click('.fix')
+  assert.ok(await value()>=6)
+  await p.click('.mixer .save')
+  const own = await accent(p)
+  await p.reload()
+  await p.waitForSelector('.scene')
+  assert.equal(await p.getAttribute('html','data-theme'),'own')
+  assert.equal(await p.textContent('#design'),'Eigenes')
+  assert.equal(await accent(p),own)
+  await p.close()
+}
+
+// The member card, its stickers and one of the hidden surprises
+async function memberCard(browser) {
+  const p = await open(browser,true,true)
+  await p.tap('nav a[href="#verlauf"]')
+  await p.tap('.blank .tv')
+  await p.waitForSelector('.night')
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('.night',{state:'detached'})
+  await p.tap('nav a[href="#ausweis"]')
+  await p.waitForSelector('.card')
+  await checkWidths(p)
+  await p.setViewportSize({width:390,height:844})
+  const [stickers,eggs] = ['.album h2 span','.eggs h2 span']
+  assert.match(await p.innerText(stickers),/^0 /)
+  assert.match(await p.innerText(eggs),/^1 /)
+  await p.tap('.rename')
+  await p.fill('[name=member]','Kim Beispiel')
+  await p.tap('#modal .primary')
+  assert.equal(await p.textContent('.card .name'),'KIM BEISPIEL')
+  await p.tap('.turn-card')
+  assert.equal(await p.getAttribute('.card','data-flipped'),'true')
+  await p.tap('[data-egg="betamax"]')
+  assert.match(await p.innerText('.egg-note'),/Rivalen/)
+  await p.tap('#search')
+  await p.fill('.finder input','Beta-Max')
+  await p.keyboard.press('Enter')
+  await p.waitForFunction(()=>/^2 /.test(document.querySelector('.eggs h2 span').textContent))
+  await p.tap('nav a[href="#watchlist"]')
+  await p.tap('.kt-monster')
+  await p.tap('.ep[data-n="1"] .mark')
+  await p.tap('nav a[href="#ausweis"]')
+  assert.ok(Number.parseInt(await p.innerText(stickers))>0)
+  await p.reload()
+  await p.waitForSelector('.card')
+  assert.equal(await p.textContent('.card .name'),'KIM BEISPIEL')
+  assert.match(await p.innerText(eggs),/^2 /)
+  await p.close()
 }
 
 async function syncDevices(browser) {

@@ -1,4 +1,6 @@
 // Small helpers that every part of the page shares.
+import { play } from './sound.js'
+
 export const $ = (selector, root = document) => root.querySelector(selector)
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
 export const asset = path => window.kassettoAssets?.[path] ?? path
@@ -33,15 +35,18 @@ export function notify(message, undo) {
   noticeTimer = setTimeout(() => notice.classList.remove('show'), undo ? 5000 : 2600)
 }
 
-// A small card for rewards. It lies above everything, also above an open dialog,
-// and leads to the member card. The next one waits until this one has left.
+// A small card for rewards that leads to the member card. It waits for its turn:
+// until an open dialog is closed and until the card before it has left.
 const waiting = []
 let shown = false
-export function toast(picture, label, title) {
-  waiting.push({picture,label,title})
-  if (!shown) nextToast()
+export function toast(picture, label, title, sound) {
+  waiting.push({picture,label,title,sound})
+  if (shown) return
+  shown = true
+  setTimeout(nextToast)
 }
 function nextToast() {
+  if (modal.open) return modal.addEventListener('close',()=>setTimeout(nextToast,350),{once:true})
   const item = waiting.shift()
   shown = !!item
   if (!item) return
@@ -53,6 +58,7 @@ function nextToast() {
   document.body.append(card)
   card.popover = 'manual'
   card.showPopover?.()
+  play(item.sound)
   let timer = setTimeout(leave,waiting.length ? 2800 : 4600)
   function leave() {
     clearTimeout(timer)

@@ -5,6 +5,7 @@ import { activity } from './tracker.js'
 import { prepareRatings } from './ratings.js'
 import { earned, loadStickers, sheet } from './stickers.js'
 import { signs } from './recorder.js'
+import { contrast, pairs } from './colors.js'
 
 const at = (y,m,d,h=20) => new Date(y,m-1,d,h).getTime()
 const show = seen => ({episodes:Array.from({length:9},(_,i)=>({n:i+1})),seen,filmSeen:{}})
@@ -38,18 +39,17 @@ test('the offline copy contains every file the app needs', () => {
 })
 
 test('every design has a name and colours that are easy to read', () => {
-  const [css,app,html] = ['style.css','app.js','index.html'].map(file=>readFileSync(file,'utf8'))
+  const [css,theme,html] = ['style.css','theme.js','index.html'].map(file=>readFileSync(file,'utf8'))
   const ids = [...html.matchAll(/<button data-theme="(\w+)"/g)].map(m=>m[1])
-  assert.deepEqual(ids,['light','dark','glut','roehre','mitternacht','neon'])
-  const luminance = hex => hex.slice(1).match(/../g).map(part=>parseInt(part,16)/255)
-    .map(v=>v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0)
-  const contrast = (a,b) => { const [x,y] = [luminance(a),luminance(b)].sort((p,q)=>q-p); return (x+.05)/(y+.05) }
+  assert.deepEqual(ids,['light','dark','glut','roehre','mitternacht','neon','av1','own'])
   for (const id of ids) {
+    assert.match(theme,new RegExp(`\\b${id}:(t\\(|')`),id)
+    // The colours of your own mix are calculated, see colors.test.js.
+    if (id==='own') continue
     const rule = css.match(new RegExp(`\\[data-theme=${id}\\] \\{([^}]+)`))[1]
     const color = Object.fromEntries([...rule.matchAll(/--([\w-]+):(#\w{6})\b/g)].map(m=>[m[1],m[2]]))
-    assert.match(app,new RegExp(`\\b${id}:(t\\(|')`),id)
     if (id==='light' || id==='dark') continue
-    for (const pair of ['ink bg','ink paper','sub bg','sub paper','accent bg','accent-text bg','accent-text paper','on-accent accent']) {
+    for (const pair of pairs) {
       const [text,ground] = pair.split(' ').map(name=>color[name])
       assert.ok(contrast(text,ground)>=6,`${id} ${pair} ${contrast(text,ground).toFixed(2)}`)
     }
@@ -57,7 +57,10 @@ test('every design has a name and colours that are easy to read', () => {
 })
 
 test('the recorder display knows every sign it has to show', () => {
-  for (const sign of 'FOLGE EPISODE EJECT 0123456789 --:--'.replaceAll(' ','')) assert.ok(signs[sign],sign)
+  const secrets = readFileSync('secrets.js','utf8'), [farewell] = secrets.match(/export function farewell[^]+?\n}/)
+  const texts = [...farewell.matchAll(/'([A-Z ]+)'/g)].map(m=>m[1])
+  assert.ok(texts.length>8)
+  for (const text of [...texts,'FOLGE EPISODE 0123456789 --:--','BETA NEIN NOPE VHS']) for (const sign of text.replaceAll(' ','')) assert.ok(signs[sign],sign)
 })
 
 const guides = JSON.parse(readFileSync('data/guides.json'))

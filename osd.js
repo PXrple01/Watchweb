@@ -24,7 +24,7 @@ export function pixels(text) {
 
 export function osd(text) {
   const {d,width} = pixels(text)
-  return `<svg class="osd" viewBox="0 0 ${width+1} 8" aria-hidden="true"><path class="shade" transform="translate(.7 .7)" d="${d}"/><path d="${d}"/></svg>`
+  return `<svg class="osd" viewBox="0 0 ${width+1} 8" aria-hidden="true"><path class="shade" transform="translate(.25 .25)" d="${d}"/><path d="${d}"/></svg>`
 }
 
 const block = (x, y, width, height, color) => `<path fill="${color}" d="M${x} ${y}h${width}v${height}h-${width}z"/>`

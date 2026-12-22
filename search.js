@@ -3,7 +3,8 @@
 export const fold = text => text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’‘`´]/g,'')
   .replace(/ß/g,'ss').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 
-const line = (...titles) => ' '+titles.filter(Boolean).map(fold).join(' ')+' '
+// All names of one thing in a line. The bars mark where a name begins and ends.
+const line = (...titles) => ' | '+titles.filter(Boolean).map(fold).join(' | ')+' | '
 const initials = name => fold(name).split(' ').map(word=>word[0]).join('')
 
 export const createIndex = shows => shows.map(show => ({
@@ -14,7 +15,8 @@ export const createIndex = shows => shows.map(show => ({
 }))
 
 // Every word has to appear in the title. The name of the series may stand next to
-// it, as in "naruto kakashi". The start of a word counts more than its middle.
+// it, as in "naruto kakashi". The start of a word counts more than its middle, and
+// a title that says exactly this comes first.
 function score(text, words, series) {
   let points = 0, hits = 0
   for (const word of words) {
@@ -25,7 +27,8 @@ function score(text, words, series) {
     else return 0
     hits++
   }
-  return hits && points+(text.startsWith(' '+words.join(' ')) ? 4 : 0)
+  const phrase = '| '+words.join(' ')
+  return hits && points+(text.includes(phrase+' |') ? 8 : text.includes(phrase) ? 4 : 0)
 }
 
 export function search(index, query) {

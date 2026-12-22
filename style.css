@@ -882,7 +882,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .vcr .s1 { stop-color:var(--ground);stop-opacity:.5 } .vcr .s2 { stop-color:var(--ground);stop-opacity:.3 } .vcr .s3 { stop-color:var(--ground);stop-opacity:0 }
 .vcr .slits { fill:none;stroke:var(--slit);stroke-width:4;stroke-linecap:round }
 .vcr .band.one { fill:var(--stripe-1) } .vcr .band.two { fill:var(--stripe-2) } .vcr .band.three { fill:var(--stripe-3) }
-.vcr .rim { fill:none;stroke:var(--rim);stroke-width:1.500 }
+.vcr .rim { fill:none;stroke:var(--rim);stroke-width:1.5 }
 .vcr .edge { fill:none;stroke:var(--edge);stroke-width:2 }
 .vcr .edge.low { stroke-width:1.500;opacity:.8 }
 .vcr .print { fill:var(--print);font-size:15px;font-weight:700;letter-spacing:.09em }
@@ -900,8 +900,8 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .vcr .ghost { opacity:.09 }
 .vcr .halo path { stroke-width:15;opacity:.16 }
 .vcr[data-mode=""] .lit { opacity:.5 } .vcr[data-mode=""] .halo { opacity:0 }
-.vcr .key rect { stroke:#0009;stroke-width:1.500 }
-.vcr .key path { fill:none;stroke:#fff6;stroke-width:1.500 }
+.vcr .key rect { stroke:#0009;stroke-width:1.5 }
+.vcr .key path { fill:none;stroke:#fff6;stroke-width:1.5 }
 .vcr .key .sign { fill:var(--sign);stroke:none }
 .vcr [data-key=eject] .sign { fill:var(--eject-sign) }
 /* Shadow of the tape while it sticks out of the slot */
@@ -1030,7 +1030,7 @@ dialog.mixer { width:min(460px,94vw) }
 .egg { width:44px;height:48px;transition:transform .2s cubic-bezier(.3,1.5,.5,1) }
 .egg .shell { fill:var(--paper);stroke:var(--sub);stroke-width:.9;stroke-dasharray:2 1.600 }
 .egg text { font:800 11px Manrope,sans-serif;fill:var(--sub) }
-.egg-note { display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
+.egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
 nav a[aria-current] .icon-id-card { fill:none }
 @media(max-width:900px) {
@@ -1077,7 +1077,7 @@ nav a[aria-current] .icon-id-card { fill:none }
 
 /* What a recorder writes into the picture */
 .osd { display:block;height:clamp(25px,4.200vw,42px);overflow:visible;fill:#fff }
-.osd .shade { fill:#000b }
+.osd .shade { fill:#17151c;stroke:#17151c;stroke-width:1.5 }
 .vhs { position:absolute;inset:0;pointer-events:none;overflow:hidden }
 .vhs::before,.vhs::after { content:"";position:absolute;inset:auto 0 19%;height:9%;background:var(--grain);mix-blend-mode:hard-light;opacity:.75;animation:grain .3s steps(4) infinite;-webkit-mask:linear-gradient(transparent,#000 35% 60%,transparent);mask:linear-gradient(transparent,#000 35% 60%,transparent) }
 .vhs::before { inset:0;height:auto;opacity:.12;-webkit-mask:none;mask:none }
@@ -1085,7 +1085,7 @@ nav a[aria-current] .icon-id-card { fill:none }
 .shuttle { position:fixed;inset:0;z-index:24;pointer-events:none }
 .shuttle .vhs::after { inset:auto 0 24%;height:16% }
 .corner { position:fixed;inset:0;z-index:24;pointer-events:none }
-.corner .osd { bottom:max(86px,9vw) }
+.corner .osd { bottom:112px }
 .scene .corner { position:absolute;z-index:4 }
 .scene .corner .osd { left:50%;top:6%;bottom:auto;translate:-50% }
 .blinking { animation:blinking 1.100s steps(1) infinite }

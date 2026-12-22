@@ -27,8 +27,7 @@ export async function reveal(id, source) {
   busy = false
   if (!fresh) return
   const {motif,name} = secrets[index]
-  play('find')
-  toast(egg(index,motif),t('Easter Egg gefunden','Easter egg found'),t(...name))
+  toast(egg(index,motif),t('Easter Egg gefunden','Easter egg found'),t(...name),'find')
   document.dispatchEvent(new Event('kassetto:find'))
 }
 
@@ -230,7 +229,7 @@ const effects = {
   async logo() {
     const mark = $('.brand svg'), box = mark.getBoundingClientRect(), {layer,animate,done} = stage(0,900)
     const twin = mark.cloneNode(true), size = 2.6, floor = innerHeight-box.bottom-8-box.height*(size-1)/2, far = innerWidth-box.right-70
-    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;fill:${getComputedStyle(mark).fill};transform:none`
+    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;fill:${getComputedStyle(mark).fill};transform:none;filter:drop-shadow(0 0 1px var(--bg)) drop-shadow(0 5px 7px #0006)`
     layer.append(twin)
     const [frames,timing] = hop([[far*.28,floor,640,60,1,size],[far*.62,floor,620,innerHeight*.34,1],[far*.86,floor,480,innerHeight*.17,1],[0,0,900,innerHeight*.24,-3,1]],true)
     play('bounce',[.64,1.26,1.74])
@@ -245,7 +244,7 @@ const effects = {
     const twin = wheel.cloneNode(true), size = 2.6, floor = innerHeight-box.bottom-box.height*(size-1)/2, reach = box.left+90, roll = (reach-150)/(Math.PI*20*size)
     $('.small',twin).remove()
     $('.big',twin).setAttribute('transform','translate(12 12)')
-    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;overflow:visible;fill:none;stroke:${getComputedStyle(wheel).stroke};stroke-width:2;stroke-linejoin:round`
+    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;overflow:visible;fill:var(--bg);stroke:${getComputedStyle(wheel).stroke};stroke-width:2;stroke-linejoin:round`
     layer.append(twin)
     const [frames,timing] = hop([[0,-3,260,0,.12],[-50,floor,620,floor/4,-.4,size],[-105,floor,430,innerHeight*.13,-.35],[-150,floor,240,innerHeight*.035,-.2],[-reach,floor,1500,0,-roll]])
     play('clang',[.88,1.31,1.55])
@@ -298,8 +297,8 @@ const effects = {
   // A red line runs over the barcode, and the till prints a receipt.
   async barcode({code, lines = []} = {}) {
     if (code && !still()) {
-      const box = code.getBoundingClientRect(), {layer,animate,done} = stage()
-      layer.append(element('laser','',{left:box.left-14+'px',top:box.top-14+'px',width:box.width+28+'px',height:box.height+28+'px'}))
+      const {layer,animate,done} = stage()
+      layer.append(element('laser','',{left:code.left-14+'px',top:code.top-14+'px',width:code.width+28+'px',height:code.height+28+'px'}))
       animate(layer.lastChild,[{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.9},{opacity:0}],{duration:900})
       setTimeout(()=>play('beep'),560)
       await new Promise(done)
@@ -652,8 +651,8 @@ const effects = {
     weather(4.8,dusk('#6fb6ff66','#6fb6ff33'),sky.steam)
     play('drums')
     // The page is very long. Let it wobble around the part you see.
-    $('main').style.transformOrigin = `50% ${innerHeight/2-$('main').getBoundingClientRect().top}px`
-    $('main').animate([{scale:'1 1'},{scale:'1.012 .984',offset:.12},{scale:'.992 1.014',offset:.4},{scale:'1 1'}],{duration:820,iterations:4,easing:'ease-in-out'})
+    const transformOrigin = `50% ${innerHeight/2-$('main').getBoundingClientRect().top}px`
+    $('main').animate([{scale:'1 1'},{scale:'1.012 .984',offset:.12},{scale:'.992 1.014',offset:.4},{scale:'1 1'}].map(frame => ({...frame,transformOrigin})),{duration:820,iterations:4,easing:'ease-in-out'})
     await pause(3400)
   },
   async merry() {
@@ -787,14 +786,14 @@ export function hide(library) {
     if (typed.join()===code.join()) reveal('konami')
   },true)
 
-  // Faster than anyone can read. Jumps do not count, only a long run.
-  let last = {y:0,time:0}, run = 0, heading = 0
+  // Faster than anyone can read. Single jumps do not count, only a long run.
+  let last = {y:0,time:0}, run = {length:0,steps:0}, heading = 0
   addEventListener('scroll', () => {
-    const time = performance.now(), speed = (scrollY-last.y)/Math.max(1,time-last.time), way = Math.sign(speed)
-    run = time-last.time<90 && Math.abs(speed)>3.4 && way===heading ? run+time-last.time : 0
+    const time = performance.now(), gap = time-last.time, speed = (scrollY-last.y)/Math.max(1,gap), way = Math.sign(speed)
+    run = gap<160 && Math.abs(speed)>3.4 && way===heading ? {length:run.length+gap,steps:run.steps+1} : {length:0,steps:0}
     heading = way
     last = {y:scrollY,time}
-    if (run<280 || still() || !$('.series')) return
+    if (run.length<280 || run.steps<6 || still() || !$('.series')) return
     shuttle(way)
     if (!busy) reveal('forward',way)
   },{passive:true})

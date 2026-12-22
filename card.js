@@ -4,7 +4,7 @@ import { $, $$, escape, icon, modal, t, locale, titleOf, dialog, notify, duratio
 import { overview, badges } from './badges.js'
 import { special, vacant, egg, pasted } from './stickers.js'
 import { secrets, finds } from './finds.js'
-import { turnable, foil } from './motion.js'
+import { turnable, foil, still } from './motion.js'
 
 // The name stays in your browser and, if you connected one, in your private repository.
 const key = 'kassetto-name'
@@ -154,6 +154,7 @@ export function renderCard(library, shows, {open, replay, changed}) {
     note.innerHTML = time ? `<span><b>${t(...secret.name)}</b>${t('Gefunden am','Found on')} ${new Date(time).toLocaleDateString(locale())}</span>
       <button class="btn muted">${icon('play')}${t('Noch mal','Again')}</button>` : `<span><b>${t('Hinweis','Hint')} ${secrets.indexOf(secret)+1}</b>${t(...secret.hint)}</span>`
     if (time) $('button',note).onclick = () => replay(secret.id,secret.id==='barcode' ? {lines} : undefined)
+    note.scrollIntoView({block:'nearest',behavior:still() ? 'auto' : 'smooth'})
   }
 }
 

@@ -93,3 +93,30 @@ test('public repositories and damaged files are refused', async () => {
   const a = device(api,{1:11}); await a.sync.run()
   assert.equal(a.states.at(-1),'format'); assert.equal(api.puts,0); assert.deepEqual(a.show.seen,{1:11})
 })
+
+test('finds are united and keep their first time', () => {
+  const [a,b] = [{logo:20,gear:5},{logo:10,rain:7}].map(finds=>snapshot([show()],null,{finds}))
+  assert.deepEqual(merge(null,a,b).finds,{logo:10,gear:5,rain:7})
+  // A file from an older page version has none. Nothing gets lost.
+  assert.deepEqual(merge(null,a,doc({})).finds,{logo:20,gear:5})
+  assert.deepEqual(merge(null,doc({}),a).finds,{logo:20,gear:5})
+  assert.ok(!('finds' in doc({})) && !('name' in doc({})))
+})
+
+test('the name on the card travels, changes and can be removed', () => {
+  const named = name => snapshot([show()],null,{name})
+  assert.equal(merge(null,doc({}),named('Kim')).name,'Kim')
+  assert.equal(merge(null,named('Kim'),doc({})).name,'Kim')
+  assert.equal(merge(named('Kim'),named('Kim'),named('Alex')).name,'Alex')
+  assert.equal(merge(named('Kim'),named(''),named('Kim')).name,'')
+})
+
+test('a find alone is reason enough to sync', async () => {
+  const api = server(), a = device(api,{1:11}), b = device(api,{1:11})
+  let finds = {logo:3}
+  const store = remoteStore({repo:'a/b',token:'secret'},api.request)
+  await a.sync.run()
+  await createSync({store, wait:async()=>{}, local:base=>snapshot([b.show],base,{finds}), apply(next) { finds = next.finds }}).run()
+  assert.equal(api.puts,2)
+  assert.deepEqual((await store.read()).doc.finds,{logo:3})
+})

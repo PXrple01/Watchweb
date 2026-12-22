@@ -100,7 +100,7 @@ function spring(out, t, length, pitch, level) {
 
 // Every series has its own signal when its picture comes on. All of them are made
 // up here, nothing is taken from a series.
-const tunes = {
+export const tunes = {
   // A wave rolls in and the ship's bell strikes twice.
   onepiece(out, t) {
     noise(out,t,2.1,260,620,.1,{type:'lowpass',q:.5,attack:.9})
