@@ -86,12 +86,14 @@ export const sounds = {
     noise(out,picture,.45,5200,7600,recorder ? .08 : .05,{type:'highpass',q:.5,attack:.05})
   },
   eject(out, t, recorder) {
+    // The picture tube goes off.
+    tone(out,t,.2,2400,170,.03,{attack:.01})
     if (recorder) {
-      lid(out,t+.05,.4)
-      motor(out,t+.08,.3,.28)
+      lid(out,t+.24,.4)
+      motor(out,t+.27,.26,.28)
     }
-    noise(out,t+(recorder ? .4 : .02),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
-    clack(out,t+(recorder ? .92 : .68),.42,.72)
+    noise(out,t+(recorder ? .53 : .15),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
+    clack(out,t+(recorder ? 1.14 : .98),.42,.72)
   },
   stick(out, t) {
     noise(out,t,.12,3800,1200,.12,{q:.7,attack:.08})

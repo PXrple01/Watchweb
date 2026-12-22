@@ -39,11 +39,12 @@ function localize() {
   $('#draw').setAttribute('aria-label',$('#draw').title)
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
-  $('.themes').setAttribute('aria-label',t('Farbschema','Color scheme'))
-  for (const [css,text] of [['#search',t('Serie suchen','Find a series')],['button[data-theme="light"]',t('Helles Design','Light mode')],['button[data-theme="dark"]',t('Dunkles Design','Dark mode')]]) {
-    $(css).title = text
-    $(css).setAttribute('aria-label',text)
+  $('.themes').setAttribute('aria-label',t('Design','Appearance'))
+  for (const [button,text] of [[$('#search'),t('Serie suchen','Find a series')],...$$('.themes button').map(dot=>[dot,designs()[dot.dataset.theme]])]) {
+    button.title = text
+    button.setAttribute('aria-label',text)
   }
+  theme(document.documentElement.dataset.theme)
   filter.setAttribute('aria-label',t('Nach Status filtern','Filter by status'))
   const labels = t(['Alle Serien','Geplant','Angefangen','Abgeschlossen'],['All series','Planned','Watching','Finished'])
   Array.from(filter.options).forEach((option,i)=>option.textContent=labels[i])
@@ -96,10 +97,17 @@ function saveLocal() {
   catch { notify(t('Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.','Cannot save. Changes apply to this session only.')) }
 }
 
+// The colours are at the top of style.css.
+const designs = () => ({light:t('Hell','Light'),dark:t('Dunkel','Dark'),glut:t('Glut','Ember'),roehre:t('Röhre','Tube'),
+  mitternacht:t('Mitternacht','Midnight'),neon:'Neon'})
+
 function theme(value) {
-  document.documentElement.dataset.theme = value
-  $('meta[name=theme-color]').content = value==='dark' ? '#16171b' : '#f6f3eb'
+  if (!Object.hasOwn(designs(),value)) value = 'light'
+  const page = document.documentElement
+  page.dataset.theme = value
+  $('meta[name=theme-color]').content = getComputedStyle(page).getPropertyValue('--bg').trim()
   for (const button of $$('.themes button')) button.setAttribute('aria-pressed', button.dataset.theme === value)
+  $('#design').textContent = designs()[value]
 }
 
 function dialog(title, html, type = '') {
@@ -155,7 +163,7 @@ function render() {
   library.className = show ? 'series' : ''
   if (show) {
     renderDetail(show)
-    if (flight) insert(flight,$('.scene'),'▶ '+epLabel(tracker(show).next))
+    if (flight) insert(flight,$('.scene'),epLabel(tracker(show).next))
     flight = null
     return
   }
@@ -205,7 +213,7 @@ function scoreText(n) {
 }
 
 function scoreColor(score) {
-  // Dark enough to keep the white numbers readable in both themes.
+  // Dark enough to keep the white numbers readable in every design.
   const colors = ['#7d1527','#9c2025','#b33219','#ae4a06','#955f03','#797011','#54771e','#2f7735','#137147','#065438']
   if (score == null) return '#606068'
   const low = Math.floor(score)
@@ -1358,17 +1366,19 @@ document.addEventListener('visibilitychange', () => {
   sync?.run()
 })
 window.addEventListener('online', () => sync?.run())
-theme(document.documentElement.dataset.theme || 'light')
 for (const button of $$('.themes button')) button.onclick = () => {
-  wipe(button,()=>theme(button.dataset.theme))
-  try { localStorage.setItem('kassetto-theme', button.dataset.theme) } catch {}
+  const value = button.dataset.theme
+  if (value===document.documentElement.dataset.theme) return
+  wipe(button,()=>theme(value))
+  try { localStorage.setItem('kassetto-theme',value) } catch {}
 }
 $('#search').onclick = findShow
 filter.onchange = render
 $('#draw').onclick = drawSeries
 let place = location.hash
 window.onhashchange = () => {
-  const scene = $('.scene')?.getBoundingClientRect()
+  const article = $('.series article')
+  const view = $('.scene')?.getBoundingClientRect()
   const left = active().find(show=>shelfLink(show)===place)
   place = location.hash
   window.scrollTo(0,0)
@@ -1378,9 +1388,12 @@ window.onhashchange = () => {
   render()
   if (!left) return
   const tape = $(`.shelf [data-show="${left.id}"] .kt-tape`)
+  // A tape from a lower row returns to a place that is in view.
+  const goal = tape?.getBoundingClientRect()
+  if (goal && goal.top+goal.height/2>innerHeight) tape.scrollIntoView({block:'center'})
   const fresh = earned(left).map(arc=>arc.id).filter(id=>!known.get(left.id)?.has(id))
   rememberStickers(left)
-  eject(tape,scene).then(()=>{ if (tape?.isConnected) reward(tape,fresh) })
+  eject(tape,article && {article,view}).then(()=>{ if (tape?.isConnected) reward(tape,fresh) })
 }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault()

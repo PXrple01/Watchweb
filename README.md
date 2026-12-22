@@ -2,7 +2,7 @@
 
 [Kassetto auf GitHub Pages öffnen](https://pxrple01.github.io/Watchweb/)
 
-Die Watchlist umfasst 2.360 TV-Folgen. Über EN oder DE wechselst du zwischen deutscher und englischer Oberfläche samt Folgentiteln. Die Kopfzeile bietet auch eine helle und eine dunkle Darstellung.
+Die Watchlist umfasst 2.360 TV-Folgen. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln und wählst eines von sechs Designs.
 
 | Serie | TV-Folgen | AniWorld-Staffeln |
 | --- | ---: | ---: |
@@ -51,11 +51,24 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
 - Im Zahnrad legt „Videorekorder“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet.
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
-- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Bei reduzierter Bewegung entfallen sie.
+- Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
+- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Ein Tipper überspringt die Animation. Bei reduzierter Bewegung entfällt sie.
+
+## Designs
+
+Hell, Dunkel, Glut, Röhre, Mitternacht und Neon. Jedes Design ist ein kurzer Block mit seinen Farben ganz oben in `style.css`, alles Weitere mischt die Seite daraus. Auch der Videorekorder leuchtet in der passenden Farbe.
+
+Ein weiteres Design braucht drei Einträge:
+
+1. In `style.css` einen Block `[data-theme=name]` mit den Farben.
+2. In `index.html` einen Punkt `<button data-theme="name"></button>` neben den anderen.
+3. In `app.js` den angezeigten Namen unter `designs`.
+
+`npm test` prüft, ob nichts davon fehlt und ob sich die Schrift vom Hintergrund gut abhebt (Kontrast mindestens 6).
 
 ## Geräte abgleichen
 
-„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und helles oder dunkles Design bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights und Gestaltung. Sprache und Design bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
