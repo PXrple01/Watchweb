@@ -36,11 +36,12 @@ function paper(id, bon, shows, {limit = Infinity, sample} = {}) {
   }).join('')
   const scores = bon.shows.flatMap(part => [...Object.values(part.ratings),...Object.values(part.arcs)]).filter(Boolean)
   const average = scores.reduce((sum,score) => sum+Math.round(score*10),0)/scores.length/10
-  // The black part of the bar was there before, the striped one is new.
+  // The black part of the bar was there before, the striped one is new. A few episodes of a
+  // very long series would be too thin to see.
   const progress = bon.shows.map(({name,episodes,count,total}) => {
     const share = n => Math.max(0,Math.min(100,n/total*100)), now = Math.floor(share(count)*10)/10
     return `<div class="bon-progress">${pair(bon.shows.length>1 ? escape(name) : t('Fortschritt','Progress'),`${whole(count)} / ${whole(total)}`)}
-      <div class="bon-bar"><i style="width:${share(count)}%"></i><i style="width:${share(count-episodes.length)}%"></i></div>
+      <div class="bon-bar"><i style="width:${share(count)}%"></i><i style="width:min(${share(count-episodes.length)}%,${share(count)}% - 7px)"></i></div>
       ${pair('+'+episodes.length,now.toLocaleString(locale())+' %')}</div>`
   }).join('')
   // Made of the time, like the number on the card. A scanner can read it.

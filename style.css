@@ -1192,7 +1192,7 @@ dialog.till { width:min(360px,92vw) }
 .bon-progress+.bon-progress { margin-top:8px }
 .bon-bar { position:relative;height:12px;margin:3px 0;border:1.500px solid;border-radius:2px;overflow:hidden }
 .bon-bar i { position:absolute;inset:0 auto 0 0;background:#29272a }
-.bon-bar i:first-child { min-width:6px;background:repeating-linear-gradient(115deg,#29272a 0 1.500px,transparent 1.500px 4px) }
+.bon-bar i:first-child { min-width:7px;background:repeating-linear-gradient(115deg,#29272a 0 1.500px,transparent 1.500px 4px) }
 .bon-code { display:block;width:100%;height:32px;margin:16px 0 5px }
 .bon-end { text-align:center;font-size:12px }
 .bon-sample { position:absolute;left:50%;bottom:34px;padding:0 .3em;border:3px solid;border-radius:6px;background:#fffdf4cc;color:#c22c17;font:900 46px/1.15 "Barlow Condensed",sans-serif;text-transform:uppercase;transform:translate(-50%) rotate(-11deg) }
