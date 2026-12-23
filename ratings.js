@@ -38,6 +38,9 @@ export function prepareRatings(show, guide, saved = {}) {
       ongoing:!!entry.ongoing, members,
       range:entry.episodes.replaceAll('-', '–').replaceAll(',', ', ')
     }
+    // Side stories that only the anime tells. They need no rating. A few of them share
+    // an episode with the main story, so the guide has to name those.
+    arc.extra = arc.filler || !!entry.extra
     show.arcs.push(arc)
     for (const n of members) episodes[n-1].arc = arc
   }
@@ -52,6 +55,8 @@ export function prepareRatings(show, guide, saved = {}) {
   return show
 }
 
+export const storyArcs = show => show.arcs.filter(arc => !arc.extra)
+
 export function completed(show, arc) {
   if (arc.ongoing) return false
   return arc.members.every(n=>show.seen[n] || (!arc.filler && skipped(show,show.episodes[n-1])))
@@ -64,7 +69,7 @@ export function skippedArc(show, arc) {
 export function rate(show, group, id, score) {
   if (group === 'arcs') {
     const arc = show.arcs.find(a => a.id === id)
-    if (!arc || !completed(show,arc)) return false
+    if (!arc || arc.extra || !completed(show,arc)) return false
   } else if (group !== 'episodes' || !show.episodes[id-1] || skipped(show,show.episodes[id-1])) return false
   if (score === null) delete show.ratings[group][id]
   else if (validScore(score)) show.ratings[group][id] = score
@@ -76,7 +81,7 @@ export function stats(show) {
   const episodes = Object.entries(show.ratings.episodes).filter(([id])=>!skipped(show,show.episodes[id-1])).map(([id,score]) =>
     ({score, id:Number(id), name:show.episodes[id-1].title, group:'episodes'}))
   // Keep the rating if progress is undone, but omit it until this arc is complete again.
-  const arcs = show.arcs.filter(a => show.ratings.arcs[a.id] && completed(show,a))
+  const arcs = storyArcs(show).filter(a => show.ratings.arcs[a.id] && completed(show,a))
     .map(a => ({score:show.ratings.arcs[a.id], id:a.id, name:a.name, group:'arcs'}))
   function summarize(items) {
     const counts = Array(10).fill(0)

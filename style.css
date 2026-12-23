@@ -350,7 +350,7 @@ dialog.finder { width:min(560px,94vw) }
 .episode-header .field .icon { pointer-events:none }
 .episode-header select { font-weight:750 }
 .grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px }
-.grid p { grid-column:1/-1;color:var(--sub);padding-block:3rem;text-align:center }
+.grid>p { grid-column:1/-1;color:var(--sub);padding-block:3rem;text-align:center }
 .ep { position:relative;min-width:0 }
 .ep a { display:block;border-radius:12px }
 .ep-info { display:block;line-height:1.35;font-size:15px;overflow-wrap:anywhere }
@@ -602,6 +602,7 @@ dialog.statistics { width:min(530px,94vw) }
   .arc-index { display:none }
   .arc-rate,.arc-row .arc-rate:disabled { font-size:12px;min-width:98px;padding-inline:8px }
   .arc-rate .icon { width:15px }
+  .arc-state { min-width:98px;font-size:12px }
   .histogram { gap:4px }
   .ranking li { font-size:13px;gap:7px }
   .stats-progress { font-size:11px }
@@ -620,26 +621,59 @@ dialog.statistics { width:min(530px,94vw) }
 .bleach .logo,.ippo .logo,.monster .logo,.fmab .logo { filter:drop-shadow(0 1px 3px #000b) }
 .ep.jump-target .thumb { outline:3px solid var(--accent);outline-offset:3px }
 .ep.jump-target small { color:var(--accent-text) }
-.film-card.jump-target .ticket { outline:3px solid var(--accent);outline-offset:3px }
+.film-card.jump-target { outline:3px solid var(--accent);outline-offset:3px }
 .ep,.film-card { scroll-margin-block:100px 20px }
 .no-match,.films p { color:var(--sub);font-size:14px;margin:8px 0 18px }
-.skip { font-size:13px;font-weight:700;min-height:40px;gap:7px;white-space:nowrap }
-.skip i { display:block;width:31px;padding:3px;border-radius:20px;background:var(--line) }
-.skip i::after { display:block;content:"";width:13px;height:13px;background:var(--paper);border-radius:50%;box-shadow:0 1px 3px #0003;transition:transform .18s }
-.skip[aria-checked=true] i { background:var(--accent) }
-.skip[aria-checked=true] i::after { transform:translateX(12px) }
+/* A select of its own size lies on top. Below 16 pixels an iPhone would zoom in. */
+.filler-mode { position:relative;display:flex;align-items:center;gap:7px;height:43px;padding-inline:12px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:750;white-space:nowrap }
+.filler-mode .icon { width:15px;height:15px }
+.episode-header .filler-mode select { position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;font-size:16px;cursor:pointer }
+.filler-mode:hover { border-color:var(--accent) }
+.filler-mode:has(select:focus-visible) { outline:3px solid var(--accent-text);outline-offset:2px }
 .ep.skipped .ep-info { color:var(--sub) }
 .ep.skipped .still { opacity:.36 }
-.filler-badge { display:inline-block;border-radius:5px;padding:3px 7px;background:#ffda8b;color:#332009;font-weight:800;font-size:11px;vertical-align:middle;margin-left:10px }
+/* Side stories stand below the main story and have a status instead of a rating. */
+.extras { border-top:1px solid var(--line);padding:38px 0 6px }
+.extras h3 { font-size:20px;letter-spacing:-.03em }
+.extras p { margin:4px 0 8px }
+.extras+.arc-row { border-top:0 }
+.arc-state { display:flex;align-items:center;justify-content:center;gap:6px;min-width:124px;color:var(--sub);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums }
+.arc-state .icon { width:16px;height:16px;color:var(--accent-text) }
 
 /* Film inserts never take a TV episode number. */
-.film-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px }
-.film-card { position:relative;display:flex;min-width:0 }
-.ticket { display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:11px;min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--paper) }
-.ticket:hover { border-color:var(--accent) }
+.film-list { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:15px }
+.film-card { position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--paper) }
+.ticket { flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:11px;min-width:0;width:100%;border-radius:11px;padding:16px }
+.film-card:has(.ticket:hover) { border-color:var(--accent) }
+/* The compass: a short answer on the card, the details below. */
+.film-info { width:100%;min-height:44px;gap:8px;padding:7px 16px;border-top:1px solid var(--line);border-radius:0 0 11px 11px;text-align:left;font-size:13px;line-height:1.3;font-weight:700 }
+.film-info>.icon { flex:none;width:17px;height:17px;color:var(--accent-text) }
+.film-info span { flex:1;min-width:0;overflow-wrap:anywhere }
+.film-info b { padding:3px 6px 2px;border:1.500px solid;border-radius:5px;font:800 13px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.05em }
+.film-info[aria-expanded=false]:hover,.film-jump:hover { background:var(--wash) }
+.film-info[aria-expanded=true] { border-radius:0 }
+.film-info[aria-expanded=true] b { background:var(--ink);border-color:var(--ink);color:var(--paper) }
+.film-details { display:grid;gap:14px;padding:0 16px 16px;font-size:13px;line-height:1.45 }
+.film-details small { display:block;margin-bottom:3px;color:var(--sub);font-size:12px;font-weight:700 }
+.film-details strong { display:block;margin-bottom:3px;font-weight:800 }
+.film-card .film-details p { margin:0 }
+.film-jump { justify-content:space-between;width:calc(100% + 16px);min-height:38px;margin:0 -8px 3px;padding:4px 8px;border-radius:8px;text-align:left;font-size:13px;font-weight:600 }
+.film-jump b { display:block;font-size:15px;font-weight:800 }
+.film-jump .icon { flex:none;width:16px;height:16px;color:var(--accent-text) }
+.info-head { position:relative;display:flex;align-items:center;gap:7px;height:32px;margin:0 -16px;padding:0 16px;background:var(--wash);font-size:12px;font-weight:800 }
+.info-head>.icon { width:15px;height:15px }
+/* A strip of old television with a shaky sign. It covers the headline and nothing else. */
+.info-sign { position:absolute;inset:0;overflow:hidden;pointer-events:none;background:#15131c;animation:info-screen .8s both }
+.info-sign::before { content:"";position:absolute;inset:0;opacity:.34;background:var(--grain);animation:grain .3s steps(4) infinite }
+.info-sign svg { position:absolute;left:16px;top:8px;height:16px;overflow:visible;fill:#fff;animation:info-text .8s steps(1) both }
+.info-sign .red { fill:#ff4766;transform:translateX(.7px) }
+.info-sign .blue { fill:#28d2ff;transform:translateX(-.7px) }
+@keyframes info-screen { 0% { transform:scaleY(.07) } 11%,80% { transform:none } 90% { transform:scaleY(.07) } to { transform:scale(0,.07) } }
+@keyframes info-text { 0% { opacity:0;transform:translateX(-14px) skewX(28deg) } 9% { opacity:1;transform:translateX(9px) skewX(-16deg) } 17% { transform:translateX(-4px) skewX(6deg) } 25% { transform:none } 52% { transform:translateX(3px) skewX(-8deg) } 58%,to { transform:none } }
 .ticket small { font-size:12px;min-height:23px;display:flex;align-items:center;gap:7px;color:var(--accent-text);margin-right:26px }
 .ticket small svg { width:17px }
 .ticket b { font-size:clamp(16px,1.55vw,21px);line-height:1.24;letter-spacing:-.03em;overflow-wrap:anywhere }
+.film-list .ticket b { min-height:2.480em }
 .ticket span,.ticket em { font-size:12px;color:var(--sub) }
 .ticket span { border-top:1px dashed var(--line);padding-top:12px }
 .ticket em { display:flex;align-items:center;gap:4px;font-style:normal;color:var(--accent-text) }
@@ -683,8 +717,13 @@ dialog.statistics { width:min(530px,94vw) }
   .episode-header { margin:14px 0 4px;padding-block:9px }
   .episode-header .view-switch { gap:16px;margin:0 }
   .episode-header .view-switch button { font-size:20px;min-height:36px;gap:5px }
-  .episode-header .skip { min-height:32px;font-size:12px }
+  .episode-header .filler-mode { height:36px;font-size:12px }
   .ticket { padding:12px;gap:10px }
+  .film-info { padding:7px 12px;gap:7px }
+  .film-details { padding:0 12px 14px }
+  .grid :is(.film-info,.film-details) { font-size:12px }
+  .info-head { margin-inline:-12px;padding-inline:12px }
+  .info-sign svg { left:12px }
   .ticket small,.ticket span,.ticket em { font-size:11px }
   .ticket b { font-size:15px }
   .ticket small svg { width:14px }
@@ -692,11 +731,9 @@ dialog.statistics { width:min(530px,94vw) }
   .ep,.film-card { scroll-margin-top:155px }
 }
 @media(max-width:570px) {
-  .episode-header .skip { position:absolute;right:0;top:11px;font-size:11px;gap:5px }
-  .episode-header .skip i { flex-shrink:0 }
-  .episode-header .skip i { width:35px }
-  .episode-header .skip i::after { width:15px;height:15px }
-  .episode-header .skip[aria-checked=true] i::after { transform:translateX(14px) }
+  .episode-header .filler-mode { position:absolute;right:0;top:9px;height:36px;gap:4px;padding-inline:9px 7px;font-size:11px }
+  .episode-header .filler-mode .icon { flex:none;width:13px;height:13px }
+  .film-list .ticket b { min-height:0 }
   .episode-header .view-switch { gap:14px }
   .episode-header .view-switch button { font-size:18px }
   .film-list { grid-template-columns:1fr }
@@ -706,10 +743,12 @@ dialog.statistics { width:min(530px,94vw) }
   .tools { gap:6px }
   .episode-header .view-switch { gap:11px }
   .episode-header .view-switch button { font-size:17px }
-  .episode-header .skip { white-space:normal;max-width:107px;line-height:1.2;font-size:10px;text-align:left }
+  .episode-header .filler-mode { white-space:normal;max-width:107px;line-height:1.2;font-size:10.500px }
   .show-arcs span { font-size:10px;min-width:16px;padding:2px 4px }
 }
 @media(max-width:360px) {
+  .grid .film-info>.icon { display:none }
+  .grid .ticket b { hyphens:auto }
   .tools { gap:2px }
   #search { width:32px }
   .brand { font-size:24px }

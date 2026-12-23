@@ -2,7 +2,7 @@
 // Each merge compares three states: the last common one, this device and GitHub.
 const file = 'kassetto.json'
 const maps = [['seen'],['filmSeen'],['picks'],['ratings','episodes'],['ratings','arcs']]
-const leaves = ['meta','design','skipFiller','removed']
+const leaves = ['meta','design','skipFiller','hideFiller','removed']
 const custom = id => /^s\d+$/.test(id)
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 const same = (a,b) => stable(a) === stable(b)
@@ -23,8 +23,8 @@ export function snapshot(shows, base, {finds, name = base?.name} = {}) {
   // Keep entries that an older page version does not know yet.
   const result = {...object(base?.shows)}
   for (const show of shows) {
-    const {id, name, episodes, source, design, skipFiller, removed, seen, filmSeen, picks, ratings} = show
-    const item = {design, skipFiller:!!skipFiller, removed:!!removed, seen:{...seen}, filmSeen:{...filmSeen},
+    const {id, name, episodes, source, design, skipFiller, hideFiller, removed, seen, filmSeen, picks, ratings} = show
+    const item = {design, skipFiller:!!skipFiller, ...(hideFiller && {hideFiller}), removed:!!removed, seen:{...seen}, filmSeen:{...filmSeen},
       picks:{...picks}, ratings:{episodes:{...ratings.episodes}, arcs:{...ratings.arcs}}}
     if (custom(id)) item.meta = {name, total:episodes.length, source}
     for (const path of [['seen'],['ratings','episodes']]) {

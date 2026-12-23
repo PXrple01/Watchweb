@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { prepareRatings, completed, skippedArc, rate, stats, highlight } from './ratings.js'
-import { tracker, markThrough, setSource, watchTime } from './tracker.js'
+import { tracker, markThrough, setSource, watchTime, veiled } from './tracker.js'
 
 const data = id => JSON.parse(readFileSync('data/'+id+'.json','utf8'))
 const catalog = data('aniworld')
@@ -37,17 +37,31 @@ test('skipping the G-8 arc advances to 207 without adding a vote, time, or watch
 test('skipping omits pure fillers and keeps mixed episodes required',()=>{
   const show = load('onepiece')
   show.skipFiller = true
-  markThrough(show,60)
-  const arc = show.episodes[60].arc
-  assert.equal(arc.filler,false)
-  assert.equal(tracker(show).next,61)
+  markThrough(show,99)
+  const arc = show.episodes[100].arc
+  assert.equal(arc.extra,false)
+  assert.equal(tracker(show).next,100)
+  markThrough(show,130)
+  delete show.seen[101]
+  assert.equal(tracker(show).next,101)
   assert.equal(completed(show,arc),false)
-  show.seen[61] = 123
+  show.seen[101] = 123
   assert.ok(completed(show,arc))
   assert.ok(rate(show,'arcs',arc.id,8.7))
   assert.equal(stats(show).arcs.average,8.7)
   show.skipFiller = false
   assert.equal(stats(show).arcs.average,null)
+})
+
+test('hidden fillers leave the list for as long as fillers are skipped',()=>{
+  const show = load('onepiece'), list = () => show.episodes.filter(ep=>!veiled(show,ep)).length
+  show.hideFiller = true
+  assert.equal(list(),1180)
+  show.skipFiller = true
+  // Watching one does not bring it back. Episodes with canon parts always stay.
+  show.seen[54] = 123
+  assert.equal(list(),1180-94)
+  assert.equal(veiled(show,show.episodes[60]),false)
 })
 
 test('highlights start with the top score and retain a confirmed choice',()=>{

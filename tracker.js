@@ -2,10 +2,16 @@ export function skipped(show, ep) {
   return !!show.skipFiller && ep.tag === 'filler' && !show.seen[ep.n]
 }
 
+// Filler episodes can also leave the list, watched or not.
+export const veiled = (show, ep) => !!show.skipFiller && !!show.hideFiller && ep.tag === 'filler'
+
+// Seconds. Services that name no exact length get an average.
+export const runtime = (show, ep) => ep.seconds || (show.minutes || 24)*60
+
 export function watchTime(show) {
   let watched = 0, remaining = 0, films = 0
   for (const ep of show.episodes) {
-    const duration = ep.seconds || (show.minutes || 24)*60
+    const duration = runtime(show,ep)
     if (show.seen[ep.n]) watched += duration
     else if (!skipped(show,ep)) remaining += duration
   }

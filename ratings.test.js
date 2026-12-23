@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { prepareRatings, completed, rate, stats } from './ratings.js'
+import { prepareRatings, completed, rate, stats, highlight } from './ratings.js'
+import { earned } from './stickers.js'
 import { markThrough } from './tracker.js'
 
 const data = id => JSON.parse(readFileSync('data/'+id+'.json','utf8'))
@@ -80,4 +81,39 @@ test('a new series uses the same markings, rating scale and completion rules',()
   show.seen[2] = 123
   assert.equal(rate(show,'arcs',1,3),true)
   assert.equal(stats(show).all.average,3)
+})
+
+test('side stories of the anime are extras: no rating, but still a sticker',()=>{
+  const count = Object.fromEntries(Object.keys(catalog).map(id => [id,load(id).arcs.filter(a=>a.extra).length]))
+  assert.deepEqual(count,{onepiece:23,naruto:10,bleach:5,ippo:0,monster:0,fmab:0})
+  // An old rating of an extra stays in the save and counts nowhere.
+  const show = load('onepiece',{arcs:{1:8,131:2,54:3}})
+  markThrough(show,143)
+  const [pure,shared] = [131,54].map(id=>show.arcs.find(a=>a.id===id))
+  for (const arc of [pure,shared]) {
+    assert.ok(arc.extra && completed(show,arc),arc.name)
+    assert.equal(rate(show,'arcs',arc.id,9),false)
+  }
+  assert.equal(shared.filler,false)
+  assert.deepEqual(show.ratings.arcs,{1:8,54:3,131:2})
+  assert.deepEqual(stats(show).arcs.items.map(row=>row.id),[1])
+  assert.equal(stats(show).all.average,8)
+  assert.equal(highlight(show,'arcs',stats(show)).row.id,1)
+  assert.ok(earned(show).includes(pure))
+})
+
+test('every movie says what it tells and points to episodes that exist',()=>{
+  const kinds = {original:0,retelling:0,variant:0,canon:0,sequel:0,prequel:0}
+  for (const id of Object.keys(catalog)) {
+    const {films,arcs,episodes} = load(id)
+    for (const {name,story,arc,lead,note,noteEn} of films) {
+      assert.ok(story in kinds,name)
+      kinds[story]++
+      assert.equal(!!arc,['retelling','variant'].includes(story),name)
+      if (arc) assert.ok(arcs.some(a=>a.id===arc),name)
+      if (lead) for (const n of lead.split('-')) assert.ok(episodes[n-1],name)
+      assert.equal(!!note,!!noteEn,name)
+    }
+  }
+  assert.deepEqual(kinds,{original:24,retelling:1,variant:1,canon:1,sequel:2,prequel:1})
 })

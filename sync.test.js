@@ -46,6 +46,14 @@ test('two devices exchange additions and removals', async () => {
   assert.equal(api.puts,puts,'an unchanged state must not create a commit')
 })
 
+test('hiding fillers travels to the other device and back', () => {
+  const hide = seen => doc(seen,{skipFiller:true,hideFiller:true}), skip = doc({1:11},{skipFiller:true})
+  assert.equal(merge(skip,hide({1:11}),skip).shows.bleach.hideFiller,true)
+  assert.equal(merge(hide({1:11}),hide({1:11}),skip).shows.bleach.hideFiller,undefined)
+  // Who never used it keeps the file from before.
+  assert.ok(!('hideFiller' in skip.shows.bleach))
+})
+
 test('a stale answer from GitHub does not undo a new checkmark', async () => {
   const api = server(), a = device(api,{1:11})
   await a.sync.run(); a.show.seen[2] = 22; await a.sync.run()

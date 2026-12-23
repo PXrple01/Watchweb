@@ -10,7 +10,7 @@
       {"name": "Arlong Park", "episodes": "31-44"},
       {"name": "Loguetown", "episodes": "45,48-53"},
       {"name": "Buggys Abenteuer", "episodes": "46-47", "en": "Buggy's Adventures"},
-      {"name": "Warship Island", "episodes": "54-61"},
+      {"name": "Warship Island", "episodes": "54-61", "extra": true},
       {"name": "Reverse Mountain", "episodes": "62-63"},
       {"name": "Whisky Peak", "episodes": "64-67"},
       {"name": "Corby und Helmeppo", "episodes": "68-69", "en": "Koby and Helmeppo"},
@@ -25,7 +25,7 @@
       {"name": "G-8", "episodes": "196-206"},
       {"name": "Long Ring Long Land", "episodes": "207-219"},
       {"name": "Ocean’s Dream", "episodes": "220-224", "en": "Ocean's Dream"},
-      {"name": "Foxys Rückkehr", "episodes": "225-226", "en": "Foxy's Return"},
+      {"name": "Foxys Rückkehr", "episodes": "225-226", "en": "Foxy's Return", "extra": true},
       {"name": "Water Seven", "episodes": "227-263"},
       {"name": "Enies Lobby", "episodes": "264-290,293-302,304-312"},
       {"name": "Boss Ruffy", "episodes": "291-292,303", "en": "Boss Luffy"},
@@ -49,7 +49,7 @@
       {"name": "Zs Ambitionen", "episodes": "575-578", "en": "Z's Ambition"},
       {"name": "Punk Hazard", "episodes": "579-589,591-625"},
       {"name": "Toriko × One Piece × Dragon Ball", "episodes": "590"},
-      {"name": "Caesars Rückholung", "episodes": "626-628", "en": "Caesar Retrieval"},
+      {"name": "Caesars Rückholung", "episodes": "626-628", "en": "Caesar Retrieval", "extra": true},
       {"name": "Dress Rosa", "episodes": "629-746", "en": "Dressrosa"},
       {"name": "Silver Mine", "episodes": "747-750"},
       {"name": "Zou", "episodes": "751-779"},
@@ -64,21 +64,21 @@
       {"name": "Elbaph", "episodes": "1156-1180", "ongoing": true}
     ],
     "films": [
-      {"id": 1, "after": 18, "minutes": 51, "year": 2000, "name": "One Piece – Der Film", "en": "One Piece: The Movie"},
-      {"id": 2, "after": 53, "minutes": 55, "year": 2001, "name": "Abenteuer auf der Spiralinsel!", "en": "Clockwork Island Adventure"},
-      {"id": 3, "after": 102, "minutes": 56, "year": 2002, "name": "Chopper auf der Insel der seltsamen Tiere", "en": "Chopper's Kingdom on the Island of Strange Animals"},
-      {"id": 4, "after": 138, "minutes": 95, "year": 2003, "name": "Das Dead End Rennen", "en": "Dead End Adventure"},
-      {"id": 5, "after": 143, "minutes": 95, "year": 2004, "name": "Der Fluch des heiligen Schwerts", "en": "The Cursed Holy Sword"},
-      {"id": 6, "after": 224, "minutes": 91, "year": 2005, "name": "Baron Omatsuri und die geheimnisvolle Insel", "en": "Baron Omatsuri and the Secret Island"},
-      {"id": 7, "after": 228, "minutes": 94, "year": 2006, "name": "Schloss Karakuris Metall-Soldaten", "en": "The Giant Mechanical Soldier of Karakuri Castle"},
-      {"id": 8, "after": 312, "minutes": 90, "year": 2007, "name": "Abenteuer in Alabasta – Die Wüstenprinzessin", "en": "The Desert Princess and the Pirates"},
-      {"id": 9, "after": 325, "minutes": 113, "year": 2008, "name": "Chopper und das Wunder der Winterkirschblüte", "en": "Episode of Chopper Plus"},
-      {"id": 11, "after": 381, "minutes": 30, "year": 2011, "name": "One Piece 3D: Straw Hat Chase"},
-      {"id": 10, "after": 429, "minutes": 113, "year": 2009, "name": "Strong World"},
-      {"id": 12, "after": 578, "minutes": 108, "year": 2012, "name": "One Piece Film: Z"},
-      {"id": 13, "after": 750, "minutes": 120, "year": 2016, "name": "One Piece Film: Gold"},
-      {"id": 14, "after": 896, "minutes": 101, "year": 2019, "name": "One Piece: Stampede"},
-      {"id": 34, "after": 1085, "minutes": 115, "year": 2022, "name": "One Piece Film: Red"}
+      {"id": 1, "after": 18, "minutes": 51, "year": 2000, "name": "One Piece – Der Film", "en": "One Piece: The Movie", "story": "original"},
+      {"id": 2, "after": 53, "minutes": 55, "year": 2001, "name": "Abenteuer auf der Spiralinsel!", "en": "Clockwork Island Adventure", "story": "original"},
+      {"id": 3, "after": 102, "minutes": 56, "year": 2002, "name": "Chopper auf der Insel der seltsamen Tiere", "en": "Chopper's Kingdom on the Island of Strange Animals", "story": "original"},
+      {"id": 4, "after": 138, "minutes": 95, "year": 2003, "name": "Das Dead End Rennen", "en": "Dead End Adventure", "story": "original"},
+      {"id": 5, "after": 143, "minutes": 95, "year": 2004, "name": "Der Fluch des heiligen Schwerts", "en": "The Cursed Holy Sword", "story": "original"},
+      {"id": 6, "after": 224, "minutes": 91, "year": 2005, "name": "Baron Omatsuri und die geheimnisvolle Insel", "en": "Baron Omatsuri and the Secret Island", "story": "original"},
+      {"id": 7, "after": 228, "minutes": 94, "year": 2006, "name": "Schloss Karakuris Metall-Soldaten", "en": "The Giant Mechanical Soldier of Karakuri Castle", "story": "original"},
+      {"id": 8, "after": 312, "minutes": 90, "year": 2007, "name": "Abenteuer in Alabasta – Die Wüstenprinzessin", "en": "The Desert Princess and the Pirates", "story": "retelling", "arc": 92, "note": "Einige Figuren und Schauplätze fehlen, alle Kämpfe sind kürzer.", "noteEn": "Some characters and places are missing, and every fight is shorter."},
+      {"id": 9, "after": 325, "minutes": 113, "year": 2008, "name": "Chopper und das Wunder der Winterkirschblüte", "en": "Episode of Chopper Plus", "story": "variant", "arc": 78, "note": "Was wäre, wenn: Die Crew ist anders besetzt als in den Folgen, und es gibt einen neuen Gegner.", "noteEn": "What if: the crew is not the same as in the episodes, and there is a new villain."},
+      {"id": 11, "after": 381, "minutes": 30, "year": 2011, "name": "One Piece 3D: Straw Hat Chase", "story": "original"},
+      {"id": 10, "after": 429, "minutes": 113, "year": 2009, "name": "Strong World", "story": "original", "lead": "426-429"},
+      {"id": 12, "after": 578, "minutes": 108, "year": 2012, "name": "One Piece Film: Z", "story": "original", "lead": "575-578"},
+      {"id": 13, "after": 750, "minutes": 120, "year": 2016, "name": "One Piece Film: Gold", "story": "original", "lead": "747-750"},
+      {"id": 14, "after": 896, "minutes": 101, "year": 2019, "name": "One Piece: Stampede", "story": "original", "lead": "895-896"},
+      {"id": 34, "after": 1085, "minutes": 115, "year": 2022, "name": "One Piece Film: Red", "story": "original", "lead": "1029-1030"}
     ]
   },
   "naruto-shippuden": {
@@ -87,15 +87,15 @@
     "arcs": [
       {"name": "Rettung des Kazekage Gaara", "episodes": "1-32", "en": "Kazekage Rescue Mission"},
       {"name": "Die Suche nach Sasuke", "episodes": "33-53", "en": "The Search for Sasuke"},
-      {"name": "Die zwölf Ninjawächter", "episodes": "54-71", "en": "Twelve Guardian Ninja"},
+      {"name": "Die zwölf Ninjawächter", "episodes": "54-71", "en": "Twelve Guardian Ninja", "extra": true},
       {"name": "Die zwei unsterblichen Akatsuki", "episodes": "72-88", "en": "The Immortal Akatsuki Duo"},
-      {"name": "Die Jagd auf den Sanbi", "episodes": "89-112", "en": "Three-Tails' Appearance"},
+      {"name": "Die Jagd auf den Sanbi", "episodes": "89-112", "en": "Three-Tails' Appearance", "extra": true},
       {"name": "Die Prophezeiung und Rache des Meisters", "episodes": "113-143", "en": "The Master's Prophecy and Vengeance"},
       {"name": "Der Rokubi taucht auf", "episodes": "144-151", "en": "Six-Tails Unleashed"},
       {"name": "Angriff auf Konoha", "episodes": "152-175", "en": "Pain's Assault"},
       {"name": "Geschichten aus Konoha", "episodes": "176-196", "en": "Tales of the Hidden Leaf"},
       {"name": "Das Treffen der fünf Kage", "episodes": "197-221", "en": "Five Kage Summit"},
-      {"name": "Paradiesisches Bordleben", "episodes": "222-242", "en": "Paradise Life on a Boat"},
+      {"name": "Paradiesisches Bordleben", "episodes": "222-242", "en": "Paradise Life on a Boat", "extra": true},
       {"name": "Bemächtigung des Kyubi und schicksalhafte Begegnungen", "episodes": "243-275", "en": "Nine-Tails Taming and Karmic Encounters"},
       {"name": "Die Sieben Shinobi-Schwertkämpfer", "episodes": "276-289", "en": "The Seven Ninja Swordsmen"},
       {"name": "Chikara-Special", "episodes": "290-295", "en": "Power"},
@@ -116,13 +116,13 @@
       {"name": "Konoha Hiden: Der perfekte Tag für eine Hochzeit", "episodes": "494-500", "en": "Konoha's Story – The Perfect Day for a Wedding"}
     ],
     "films": [
-      {"id": 1, "after": 32, "minutes": 94, "year": 2007, "name": "Naruto Shippuden – The Movie", "en": "Naruto Shippuden the Movie"},
-      {"id": 2, "after": 71, "minutes": 93, "year": 2008, "name": "Bonds"},
-      {"id": 3, "after": 120, "minutes": 95, "year": 2009, "name": "Die Erben des Willens des Feuers", "en": "The Will of Fire"},
-      {"id": 4, "after": 156, "minutes": 85, "year": 2010, "name": "The Lost Tower"},
-      {"id": 5, "after": 196, "minutes": 108, "year": 2011, "name": "Blood Prison"},
-      {"id": 6, "after": 249, "minutes": 109, "year": 2012, "name": "Road to Ninja"},
-      {"id": 7, "after": 493, "minutes": 112, "year": 2014, "name": "The Last: Naruto the Movie"}
+      {"id": 1, "after": 32, "minutes": 94, "year": 2007, "name": "Naruto Shippuden – The Movie", "en": "Naruto Shippuden the Movie", "story": "original"},
+      {"id": 2, "after": 71, "minutes": 93, "year": 2008, "name": "Bonds", "story": "original"},
+      {"id": 3, "after": 120, "minutes": 95, "year": 2009, "name": "Die Erben des Willens des Feuers", "en": "The Will of Fire", "story": "original"},
+      {"id": 4, "after": 156, "minutes": 85, "year": 2010, "name": "The Lost Tower", "story": "original"},
+      {"id": 5, "after": 196, "minutes": 108, "year": 2011, "name": "Blood Prison", "story": "original"},
+      {"id": 6, "after": 249, "minutes": 109, "year": 2012, "name": "Road to Ninja", "story": "original"},
+      {"id": 7, "after": 493, "minutes": 112, "year": 2014, "name": "The Last: Naruto the Movie", "story": "canon", "note": "Spielt zwischen den Manga-Kapiteln 699 und 700.", "noteEn": "Set between manga chapters 699 and 700."}
     ]
   },
   "bleach": {
@@ -133,7 +133,7 @@
       {"name": "Soul Society – Die Infiltration", "episodes": "21-41", "en": "Soul Society – The Sneak Entry"},
       {"name": "Soul Society – Die Rettung", "episodes": "42-63", "en": "Soul Society – The Rescue"},
       {"name": "Die Bount", "episodes": "64-91", "en": "The Bount"},
-      {"name": "Bount – Angriff auf die Soul Society", "episodes": "92-109", "en": "Bount – Assault on Soul Society"},
+      {"name": "Bount – Angriff auf die Soul Society", "episodes": "92-109", "en": "Bount – Assault on Soul Society", "extra": true},
       {"name": "Arrancar – Die Ankunft", "episodes": "110-131", "en": "Arrancar – The Arrival"},
       {"name": "Arrancar – Hueco Mundo", "episodes": "132-151", "en": "Arrancar – Hueco Mundo Sneak Entry"},
       {"name": "Arrancar – Der Kampf", "episodes": "152-167", "en": "Arrancar – The Fierce Fight"},
@@ -143,7 +143,7 @@
       {"name": "Entscheidungsschlacht um Karakura", "episodes": "213-229", "en": "Decisive Battle of Karakura"},
       {"name": "Zanpakutō – Die Rebellion", "episodes": "230-265", "en": "Zanpakutō Rebellion"},
       {"name": "Arrancar – Untergang", "episodes": "266-316", "en": "Arrancar – Downfall"},
-      {"name": "Die Invasionsarmee der Gotei 13", "episodes": "317-342", "en": "Gotei 13 Invading Army"},
+      {"name": "Die Invasionsarmee der Gotei 13", "episodes": "317-342", "en": "Gotei 13 Invading Army", "extra": true},
       {"name": "Der verlorene Ersatz-Shinigami", "episodes": "343-366", "en": "The Lost Substitute Shinigami"},
       {"name": "Thousand-Year Blood War", "episodes": "367-379"},
       {"name": "Thousand-Year Blood War – The Separation", "episodes": "380-392"},
@@ -151,17 +151,17 @@
       {"name": "Thousand-Year Blood War – The Calamity", "episodes": "407-416"}
     ],
     "films": [
-      {"id": 3, "after": 109, "minutes": 93, "year": 2006, "name": "Memories of Nobody"},
-      {"id": 4, "after": 153, "minutes": 92, "year": 2007, "name": "The DiamondDust Rebellion"},
-      {"id": 5, "after": 198, "minutes": 94, "year": 2008, "name": "Fade to Black"},
-      {"id": 6, "after": 316, "minutes": 94, "year": 2010, "name": "Hell Verse"}
+      {"id": 3, "after": 109, "minutes": 93, "year": 2006, "name": "Memories of Nobody", "story": "original"},
+      {"id": 4, "after": 153, "minutes": 92, "year": 2007, "name": "The DiamondDust Rebellion", "story": "original"},
+      {"id": 5, "after": 198, "minutes": 94, "year": 2008, "name": "Fade to Black", "story": "original"},
+      {"id": 6, "after": 316, "minutes": 94, "year": 2010, "name": "Hell Verse", "story": "original", "lead": "299"}
     ]
   },
   "fighting-spirit": {
     "films": [
-      {"id": 3, "after": 75, "minutes": 23, "year": 2003, "name": "Boxer's Fist", "type": "OVA"},
-      {"id": 1, "after": 75, "minutes": 90, "year": 2003, "name": "Champion Road"},
-      {"id": 2, "after": 75, "minutes": 61, "year": 2003, "name": "Mashiba vs. Kimura", "type": "OVA"}
+      {"id": 3, "after": 75, "minutes": 23, "year": 2003, "name": "Boxer's Fist", "type": "OVA", "story": "prequel", "note": "Wie Takamura zum Boxen kam.", "noteEn": "How Takamura started boxing."},
+      {"id": 1, "after": 75, "minutes": 90, "year": 2003, "name": "Champion Road", "story": "sequel", "note": "Spielt zwischen Staffel 1 und 2.", "noteEn": "Set between seasons 1 and 2."},
+      {"id": 2, "after": 75, "minutes": 61, "year": 2003, "name": "Mashiba vs. Kimura", "type": "OVA", "story": "sequel", "note": "Spielt zwischen Staffel 1 und 2.", "noteEn": "Set between seasons 1 and 2."}
     ],
     "filler": "31,52",
     "mixed": "",
@@ -207,7 +207,7 @@
     "filler": "27",
     "mixed": "4,9,13,14",
     "films": [
-      {"id": 1, "after": 21, "name": "Der heilige Stern von Milos", "en": "The Sacred Star of Milos", "year": 2011, "minutes": 111, "link": "https://www.primevideo.com/region/eu/detail/0FJY5N1623WHV0FG9HJ9XLFCJ0", "provider": "Prime Video"}
+      {"id": 1, "after": 21, "name": "Der heilige Stern von Milos", "en": "The Sacred Star of Milos", "year": 2011, "minutes": 111, "link": "https://www.primevideo.com/region/eu/detail/0FJY5N1623WHV0FG9HJ9XLFCJ0", "provider": "Prime Video", "story": "original"}
     ],
     "arcs": [
       {"episodes": "1-5", "name": "Die Elric-Brüder", "en": "The Elric Brothers"},

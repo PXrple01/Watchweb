@@ -1,6 +1,6 @@
-import { prepareRatings, completed, rate, stats, skippedArc, highlight } from './ratings.js'
+import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
-import { tracker, watchTime, skipped, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
+import { tracker, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity } from './tracker.js'
 import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, usesRecorder, setRecorder } from './motion.js'
 import { localizeTheme, wear } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
@@ -12,6 +12,7 @@ import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime } from './osd.js'
+import { compass, filmDetails, flashInfo } from './films.js'
 import { append, following, requestEpisodes } from './episodes.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
@@ -126,8 +127,8 @@ async function checkEpisodes() {
 document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkEpisodes() })
 
 function saveLocal() {
-  const data = all.map(({id, name, episodes, seen, filmSeen, picks, skipFiller, removed, design, source, ratings}) =>
-    ({id, name, total:episodes.length, seen, filmSeen, picks, skipFiller, removed, design, source, ratings}))
+  const data = all.map(({id, name, episodes, seen, filmSeen, picks, skipFiller, hideFiller, removed, design, source, ratings}) =>
+    ({id, name, total:episodes.length, seen, filmSeen, picks, skipFiller, hideFiller, removed, design, source, ratings}))
   try {
     localStorage.setItem(storageKey, JSON.stringify(data))
     // The state and its last common version belong together, also with several tabs.
@@ -328,7 +329,7 @@ function chooseRating(show, item, onChange, justFinished=false) {
 function showStats(show) {
   const summary = stats(show)
   const {count,total,skipped:skipCount} = tracker(show)
-  const done = show.arcs.filter(a=>completed(show,a)).length
+  const arcs = storyArcs(show), done = arcs.filter(a=>completed(show,a)).length
   const time = watchTime(show)
   const categories = {all:t('Gesamt','Overall'), episodes:t('Folgen','Episodes'), arcs:'Arcs'}
   const name = row => titleOf(row.group==='episodes' ? show.episodes[row.id-1] : show.arcs.find(a=>a.id===row.id))
@@ -341,7 +342,7 @@ function showStats(show) {
     </section>
     <div class="stats-progress">
       <span>${icon('eye')}${count}/${total} ${categories.episodes}</span>
-      ${show.arcs.length ? `<span>${done}/${show.arcs.length} Arcs</span>` : ''}
+      ${arcs.length ? `<span>${done}/${arcs.length} Arcs</span>` : ''}
       ${show.films.length ? `<span>${time.films}/${show.films.length} ${t('Filme','Movies')}</span>` : ''}
     </div>
     <p class="runtime-note">${t('Geschätzte Laufzeit','Estimated runtime')}${show.films.length ? t(' inkl. Filme',' incl. movies'):''}${skipCount ? ' · '+skipCount+t(' Filler übersprungen',' fillers skipped'):''}</p>
@@ -421,27 +422,35 @@ function showStats(show) {
   select('all')
 }
 
+// Extras need no rating. Everything else asks for one as soon as it is complete.
+const wantsRating = (show, arc) => !!arc && !arc.extra && completed(show,arc) && !show.ratings.arcs[arc.id]
+
 function arcRows(show, container, update) {
-  container.innerHTML = show.arcs.map((arc,i) => {
+  function row(arc, place) {
     const omit = skippedArc(show,arc)
     const total = arc.members.filter(n=>!skipped(show,show.episodes[n-1])).length
     const count = arc.members.filter(n=>show.seen[n]).length
     const ready = completed(show,arc)
-    const score = ready && show.ratings.arcs[arc.id]
+    const score = ready && !arc.extra && show.ratings.arcs[arc.id]
     const label = omit ? t('Übersprungen','Skipped') : score ? scoreText(score)+' / 10' :
-      ready ? t('Bewerten','Rate') : arc.ongoing ? t('Läuft','Ongoing') : count+' / '+total
+      ready ? (arc.extra ? t('Gesehen','Watched') : t('Bewerten','Rate')) : arc.ongoing ? t('Läuft','Ongoing') : count+' / '+total
     return `<div class="arc-row">
-      <span class="arc-index">${ready ? sticker(show,arc,titleOf(arc)) : String(i+1).padStart(2,'0')}</span>
-      <div class="arc-info"><strong>${escape(titleOf(arc))}${arc.filler?'<span class="filler-badge">Filler</span>':''}</strong>
+      <span class="arc-index">${ready ? sticker(show,arc,titleOf(arc)) : place}</span>
+      <div class="arc-info"><strong>${escape(titleOf(arc))}</strong>
         <small>${arc.members.length===1?t('Folge','Episode'):t('Folgen','Episodes')} ${arc.range}</small>
         <span class="arc-meter"><i style="width:${total?100*count/total:0}%"></i></span>
       </div>
-      <button class="arc-rate${score ? ' rated' : ''}" data-arc="${i}" aria-label="${escape(titleOf(arc))} · ${label}" ${ready?'':'disabled'}
+      ${arc.extra ? `<span class="arc-state">${ready ? icon('check') : ''}${label}</span>` :
+        `<button class="arc-rate${score ? ' rated' : ''}" data-arc="${show.arcs.indexOf(arc)}" aria-label="${escape(titleOf(arc))} · ${label}" ${ready?'':'disabled'}
         ${score ? `style="--score:${scoreColor(score)}"` : ''}>
         ${omit?'':icon(ready ? 'star' : 'lock')}${label}
-      </button>
+      </button>`}
     </div>`
-  }).join('')
+  }
+  const extras = show.arcs.filter(arc=>arc.extra)
+  container.innerHTML = storyArcs(show).map((arc,i)=>row(arc,String(i+1).padStart(2,'0'))).join('')+(!extras.length ? '' :
+    `<div class="extras"><h3>${t('Extra (Filler-Arcs)','Extra (filler arcs)')}</h3><p>${t('Geschichten, die es nur im Anime gibt. Sie brauchen keine Bewertung.','Stories that only exist in the anime. They need no rating.')}</p></div>`+
+    extras.map((arc,i)=>row(arc,'E'+(i+1))).join(''))
   container.onclick = event => {
     const button = event.target.closest('button[data-arc]')
     if (!button || button.disabled) return
@@ -533,6 +542,9 @@ function mountObject(button, show, jump) {
   }
 }
 
+// Movies whose details are open. They stay open when the page is drawn again.
+const unfolded = new Set()
+
 // "brief" starts with a short list, because a tape is about to slide in.
 function renderDetail(show, brief) {
   const banner = banners[show.kind][show.design[1]]
@@ -586,12 +598,15 @@ function renderDetail(show, brief) {
           <option value="all">${t('Alle Staffeln','All seasons')}</option>
           ${source.seasons.map((length,i)=>`<option value="${i+1}">${t('Staffel','Season')} ${i+1} · ${length}</option>`).join('')}
         </select>
-        <button class="skip" role="switch" aria-checked="${!!show.skipFiller}" ${episodes.some(ep=>ep.tag==='filler')?'':'hidden'}>
-          <i></i>${t('Filler überspringen','Skip filler')}
-        </button>
+        <label class="filler-mode" ${episodes.some(ep=>ep.tag==='filler')?'':'hidden'}><span></span>${icon('chevron-down')}
+          <select aria-label="${t('Filler-Folgen','Filler episodes')}">
+            <option value="show">${t('Filler zeigen','Show fillers')}</option>
+            <option value="skip">${t('Filler überspringen','Skip fillers')}</option>
+            <option value="hide">${t('Filler ausblenden','Hide fillers')}</option>
+          </select></label>
       </div>
       <section class="arcs" hidden>
-        <p>${t('Schließe einen Arc ab, um ihn zu bewerten. Übersprungene Filler zählen nicht mit.','Complete an arc to rate it. Skipped fillers do not count.')}</p>
+        <p>${t('Schließe einen Arc ab, um ihn zu bewerten.','Complete an arc to rate it.')}${show.arcs.some(arc=>arc.extra) ? ' '+t('Filler-Arcs stehen ganz unten.','Filler arcs are at the bottom.') : ''}</p>
         <div class="arc-list"></div>
       </section>
       <section class="films" hidden>
@@ -604,7 +619,7 @@ function renderDetail(show, brief) {
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
-  const skip = $('.skip')
+  const fillers = $('.filler-mode')
   const arcSection = $('.arcs')
   const arcButton = $('.show-arcs')
   const filmSection = $('.films')
@@ -623,7 +638,7 @@ function renderDetail(show, brief) {
     arcSection.hidden = view!=='arcs'
     filmSection.hidden = view!=='films'
     $('.no-match').hidden=true
-    skip.hidden = view==='films' || !episodes.some(ep=>ep.tag==='filler')
+    fillers.hidden = view==='films' || !episodes.some(ep=>ep.tag==='filler')
     update()
     if (header.getBoundingClientRect().top<=1) $('.chapters').scrollIntoView()
     nearby()
@@ -633,7 +648,7 @@ function renderDetail(show, brief) {
 
   const filmName = film => film.type || t('Film','Movie')
   function filmCard(film) {
-    const seen = !!show.filmSeen[film.id]
+    const seen = !!show.filmSeen[film.id], open = unfolded.has(show.id+film.id)
     const after = t('Nach Folge ','After episode ')+film.after
     return `<div class="film-card ${seen?'seen':''}" data-film="${film.id}">
       <a class="ticket" href="${escape(film.url)}" ${episodeTarget}>
@@ -642,8 +657,24 @@ function renderDetail(show, brief) {
         <span>${after} · ${film.minutes} min</span>
         ${film.provider?`<em>${escape(film.provider)} ${icon('external')}</em>`:''}
       </a>
+      ${film.story ? `<button class="film-info" aria-expanded="${open}">${icon('compass')}<span>${compass(show,film)}</span><b>INFO</b></button>
+      <div class="film-details" ${open?'':'hidden'}>${open ? filmDetails(show,film) : ''}</div>` : ''}
       <button class="mark" aria-label="${escape(titleOf(film))} · ${t('Gesehen','Watched')}" aria-pressed="${seen}">${icon('check')}</button>
     </div>`
+  }
+
+  // The same movie is in the list of episodes and in the list of movies.
+  function unfold(card) {
+    const film = show.films.find(({id})=>id===Number(card.dataset.film)), id = show.id+film.id, open = !unfolded.delete(id)
+    if (open) unfolded.add(id)
+    for (const twin of $$(`[data-film="${film.id}"]`)) {
+      const details = $('.film-details',twin)
+      $('.film-info',twin).setAttribute('aria-expanded',open)
+      details.innerHTML = open ? filmDetails(show,film) : ''
+      details.hidden = !open
+    }
+    play('toggle')
+    if (open) flashInfo($('.info-head',card))
   }
 
   function updateCard(card) {
@@ -685,7 +716,7 @@ function renderDetail(show, brief) {
     $('.next').href = episodes[next-1].url
     $('.next').title = t('Bei AniWorld öffnen','Open on AniWorld')
     updateProp(episodes[next-1])
-    const pending = show.arcs.filter(a=>completed(show,a) && !show.ratings.arcs[a.id]).length
+    const pending = show.arcs.filter(arc=>wantsRating(show,arc)).length
     badge.textContent = pending
     badge.hidden = !pending
     arcButton.title = pending ? pending+t(' abgeschlossene Arcs ohne Bewertung',' completed arcs without a rating') : t('Arc-Übersicht','Arc overview')
@@ -703,7 +734,7 @@ function renderDetail(show, brief) {
   // With more than a thousand episodes, buttons and icons for all of them would be too
   // much for a phone. They move in together with the image when the card comes close.
   function episodeCard(ep) {
-    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}"><a href="${ep.url}" ${episodeTarget} title="AniWorld · ${t('Staffel','Season')} ${ep.season}, ${epLabel(ep.number)}"><span class="thumb"></span><span class="ep-info"><small>${epLabel(ep.n)}</small>${escape(titleOf(ep))}</span></a></div>`
+    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}" ${veiled(show,ep) ? 'hidden' : ''}><a href="${ep.url}" ${episodeTarget} title="AniWorld · ${t('Staffel','Season')} ${ep.season}, ${epLabel(ep.number)}"><span class="thumb"></span><span class="ep-info"><small>${epLabel(ep.n)}</small>${escape(titleOf(ep))}</span></a></div>`
   }
   function furnish(card) {
     if (!card.dataset.n || $('.mark',card)) return
@@ -737,14 +768,28 @@ function renderDetail(show, brief) {
     rows.replaceChildren()
     more(count)
     mode = select.value
+    hint(onlyFillers())
     update()
   }
   function more(count = waiting.length) {
     if (!waiting.length) return
     rows.insertAdjacentHTML('beforeend',waiting.splice(0,count).map(ep=>episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join(''))
-    shown = [...rows.children]
+    shown = [...rows.children].filter(card=>!card.hidden)
     nearby()
   }
+  // Which cards are in the list: all of them, all but the fillers, or the matches of a search.
+  function sift(match = item => !veiled(show,item)) {
+    for (const card of rows.children) {
+      card.hidden = !match(card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film)))
+    }
+    shown = [...rows.children].filter(card=>!card.hidden)
+  }
+  function hint(text) {
+    $('.no-match').textContent = text || ''
+    $('.no-match').hidden = !text
+  }
+  const onlyFillers = () => !waiting.length && !shown.some(card=>card.dataset.n) &&
+    t('Diese Staffel besteht nur aus Fillern. Sie sind gerade ausgeblendet.','This season is all filler, which is hidden at the moment.')
   // The rest of the list follows in portions, so that the page never stops for long.
   unroll = () => {
     if (!rows.isConnected || !waiting.length) return
@@ -756,6 +801,11 @@ function renderDetail(show, brief) {
   function jumpTo(n,focus=false,film) {
     const card = $(film ? `[data-film="${film}"]` : `[data-n="${n}"]`,rows)
     if (!card) return
+    // Whoever asks for a hidden filler gets to see it, together with the rest of its arc.
+    if (card.hidden) {
+      for (const member of episodes[n-1].arc?.members ?? [n]) $(`[data-n="${member}"]`,rows).hidden = false
+      shown = [...rows.children].filter(card=>!card.hidden)
+    }
     if (!film) furnish(card)
     $('.jump-target',rows)?.classList.remove('jump-target')
     card.classList.add('jump-target')
@@ -766,11 +816,10 @@ function renderDetail(show, brief) {
     if (key!=='episodes') switchView('episodes')
     select.value = 'all'
     input.value = ''
-    $('.no-match').hidden=true
     if (mode!=='all') draw()
     more()
-    for (const card of rows.children) card.hidden=false
-    shown = [...rows.children]
+    sift()
+    hint()
     jumpTo(n,true,film)
   }
   const jump = () => visit({n:tracker(show).next})
@@ -778,7 +827,7 @@ function renderDetail(show, brief) {
     for (const card of $$('.ep',rows)) updateCard(card)
     update()
     jump()
-    if (arc && completed(show,arc) && !show.ratings.arcs[arc.id]) chooseRating(show,arc,update,true)
+    if (wantsRating(show,arc)) chooseRating(show,arc,update,true)
   }
   input.oninput = () => {
     select.value='all'
@@ -788,15 +837,9 @@ function renderDetail(show, brief) {
     const numeric=/^\d+$/.test(q)
     const n=numeric ? Number(q) : null
     $('.jump-target',rows)?.classList.remove('jump-target')
-    let any=false
-    for (const card of rows.children) {
-      const item = card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film))
-      const visible = !q || numeric || [item.name,item.title,item.en].some(title=>title?.toLowerCase().includes(q))
-      card.hidden = !visible
-      any ||= visible
-    }
-    shown = [...rows.children].filter(card=>!card.hidden)
-    $('.no-match').hidden = !q || (numeric ? !!episodes[n-1] : any)
+    if (!q || numeric) sift()
+    else sift(item => [item.name,item.title,item.en].some(title=>title?.toLowerCase().includes(q)))
+    hint((numeric ? !episodes[n-1] : !shown.length) && t('Keine passende Folge gefunden.','No matching episode.'))
     if (numeric && episodes[n-1]) jumpTo(n)
     else $('.chapters').scrollIntoView({block:'start'})
     nearby()
@@ -806,19 +849,37 @@ function renderDetail(show, brief) {
   }
   select.onchange = () => {
     input.value=''
-    $('.no-match').hidden=true
     draw()
     $('.chapters').scrollIntoView({block:'start'})
   }
-  skip.onclick = () => {
-    show.skipFiller = !show.skipFiller
-    skip.setAttribute('aria-checked',show.skipFiller)
+  const choice = $('select',fillers)
+  choice.value = !show.skipFiller ? 'show' : show.hideFiller ? 'hide' : 'skip'
+  const labelFillers = () => { $('span',fillers).textContent = choice.selectedOptions[0].text }
+  labelFillers()
+  choice.onchange = () => {
+    // Keep the place in the list when cards above it come or go.
+    const {top,bottom} = header.getBoundingClientRect()
+    const stay = top<=1 && shown.find(card=>card.getBoundingClientRect().bottom>bottom && episodes[card.dataset.n-1]?.tag!=='filler')
+    const before = stay && stay.getBoundingClientRect().top
+    show.skipFiller = choice.value!=='show'
+    show.hideFiller = choice.value==='hide'
+    labelFillers()
+    play('toggle')
     save()
     for (const card of $$('.ep',rows)) updateCard(card)
+    input.value = ''
+    sift()
+    hint(onlyFillers())
+    if (stay) window.scrollBy(0,stay.getBoundingClientRect().top-before)
+    nearby()
     update()
+    notify({show:t('Filler zählen wieder mit.','Fillers count again.'),skip:t('Filler werden übersprungen und zählen nicht mit.','Fillers are skipped and do not count.'),
+      hide:t('Filler sind ausgeblendet und zählen nicht mit.','Fillers are hidden and do not count.')}[choice.value])
   }
   $('.chapters').onclick = e=>{
-    const film = e.target.closest('[data-film]')
+    const film = e.target.closest('[data-film]'), goal = e.target.closest('[data-jump]')
+    if (goal) return visit({n:Number(goal.dataset.jump)})
+    if (film && e.target.closest('.film-info')) return unfold(film)
     if (film && e.target.closest('.mark')) {
       const id = film.dataset.film
       if (show.filmSeen[id]) delete show.filmSeen[id]
@@ -843,15 +904,13 @@ function renderDetail(show, brief) {
       update()
     })
     card.classList.toggle('stamped',!!show.seen[n])
-    if (show.seen[n] && ep.arc && completed(show,ep.arc) && !show.ratings.arcs[ep.arc.id]) {
-      chooseRating(show,ep.arc,update,true)
-    }
+    if (show.seen[n] && wantsRating(show,ep.arc)) chooseRating(show,ep.arc,update,true)
   }
   $('.episodes').onclick = jump
   $('.progress').onclick = () => editProgress(show)
   $('.change').onclick = () => customize(show)
   setupMenu(show, banner)
-  rows.insertAdjacentHTML('beforebegin',`<p class="no-match" hidden>${t('Keine passende Folge gefunden.','No matching episode.')}</p>`)
+  rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
   if (show.userAdded) findStills(show).then(() => {
     for (const still of $$('.still',rows)) loadStill(still,episodes[Number(still.closest('.ep').dataset.n)-1].stills)
@@ -1004,7 +1063,7 @@ function editSource(existing) {
     else if ([...Object.keys(existing.seen),...Object.keys(existing.ratings.episodes)].some(n=>Number(n)>total)) counts.setCustomValidity(t('Gespeicherte Folgen liegen außerhalb der neuen Gesamtzahl.','Saved episodes exceed the new total.'))
     if (!form.reportValidity()) return
     const updated = customShow({id:existing.id, name, total, source:mapping, seen:existing.seen,
-      filmSeen:existing.filmSeen, picks:existing.picks, skipFiller:existing.skipFiller})
+      filmSeen:existing.filmSeen, picks:existing.picks, skipFiller:existing.skipFiller, hideFiller:existing.hideFiller})
     prepareRatings(updated,guides[mapping.slug],existing.ratings)
     Object.assign(existing,updated,{design:existing.design, stillRequest:null})
     save()
@@ -1195,6 +1254,7 @@ function applyDocument(doc) {
       show.filmSeen = stamps(item.filmSeen)
       show.picks = {...item.picks}
       show.skipFiller = !!item.skipFiller
+      show.hideFiller = !!item.hideFiller
       show.removed = !!item.removed
       if (Array.isArray(item.design) && item.design.length===3 && item.design.every(n=>[0,1,2].includes(n))) show.design = [...item.design]
       prepareRatings(show,guides[show.source.slug],item.ratings)
@@ -1319,7 +1379,7 @@ async function start() {
     const saved = state.find(s => s.id === id)
     const show = setSource({id, kind:source.kind || 'custom', name:source.name, episodes:await load(id),
       design:saved?.design || [0,0,0], minutes:source.minutes, filmSeen:saved?.filmSeen,
-      picks:saved?.picks, skipFiller:!!saved?.skipFiller, removed:!!saved?.removed, seen:saved?.seen ?? {}},source)
+      picks:saved?.picks, skipFiller:!!saved?.skipFiller, hideFiller:!!saved?.hideFiller, removed:!!saved?.removed, seen:saved?.seen ?? {}},source)
     if (source.adn) {
       running[id] = source.adn
       catalogLength[id] = show.episodes.length

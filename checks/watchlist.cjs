@@ -274,6 +274,7 @@ async function test(browser) {
     await t.close()
   }
   await finder(browser)
+  await sideStories(browser)
   await colours(browser)
   await memberCard(browser)
   await syncDevices(browser)
@@ -299,6 +300,53 @@ async function finder(browser) {
   assert.equal(await p.locator('.finder h3').first().innerText(),'Arcs')
   await p.fill('.finder input','xyzxyz')
   assert.equal(await p.innerText('.finder .results'),'Nichts gefunden.')
+  await p.close()
+}
+
+// Movies say which arc they retell. Side stories need no rating, and their episodes can leave the list.
+async function sideStories(browser) {
+  const p = await open(browser,true,true), search = '.episode-header input', film = '.grid [data-film="8"]'
+  await p.tap('.kt-onepiece')
+  await p.waitForSelector('.scene')
+  await p.tap('.progress')
+  await p.fill('#modal input','143')
+  await p.tap('#modal .primary')
+  // The last arc of these is a side story, so nobody asks for a rating.
+  assert.equal(await p.locator('#modal').evaluate(el=>el.open),false)
+  await p.tap('.show-arcs')
+  assert.equal(await p.innerText('.extras h3'),'Extra (Filler-Arcs)')
+  assert.equal(await p.locator('.arc-row').count(),59)
+  assert.equal(await p.locator('.extras~.arc-row').count(),23)
+  assert.equal(await p.locator('.extras~.arc-row button').count(),0)
+  assert.match(await p.locator('.extras~.arc-row').first().innerText(),/Warship Island[\s\S]*Gesehen/)
+  const pending = await p.locator('.arc-rate:enabled').count()
+  assert.equal(await p.innerText('.show-arcs span'),String(pending))
+  await p.tap('.show-episodes')
+  await p.fill(search,'312')
+  const visited = targets.length
+  assert.match(await p.innerText(film+' .film-info'),/Erzählt nach: Alabasta/)
+  await p.tap(film+' .film-info')
+  assert.match(await p.innerText(film+' .film-details'),/Folgen 92–130[\s\S]*Gekürzte Nacherzählung · kein vollständiger Folgenersatz/)
+  await p.tap('[data-view="films"]')
+  assert.equal(await p.getAttribute('.film-list [data-film="8"] .film-info','aria-expanded'),'true')
+  await p.tap('.film-list [data-film="8"] .film-jump')
+  assert.equal(await p.getAttribute('.jump-target','data-n'),'92')
+  assert.equal(targets.length,visited)
+  const cards = () => p.locator('.ep:not([hidden])').count(), all = await cards()
+  await p.selectOption('.filler-mode select','hide')
+  assert.ok(await cards()<all)
+  assert.ok(await p.isHidden('.ep[data-n="54"]') && await p.isVisible('.ep[data-n="61"]'))
+  await checkWidths(p)
+  await p.selectOption('.episode-header select','5')
+  assert.match(await p.innerText('.no-match'),/nur aus Fillern/)
+  await p.reload()
+  await p.waitForSelector('.scene')
+  assert.equal(await p.inputValue('.filler-mode select'),'hide')
+  // A hidden episode is still there for whoever looks for it.
+  await p.fill(search,'133')
+  assert.ok(await p.isVisible('.jump-target[data-n="133"]'))
+  await p.selectOption('.filler-mode select','show')
+  assert.ok(await p.isVisible('.ep[data-n="54"]'))
   await p.close()
 }
 
