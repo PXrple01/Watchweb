@@ -92,6 +92,17 @@ Die Motive sind getrennt von Episodenbildern gespeichert. Quellen sind Netflix, 
 - monster · [Logo](https://occ-0-4249-2774.1.nflxso.net/dnm/api/v6/S4oi7EPZbv2UEPaukW54OORa0S8/AAAABZOfPZ0ncXWneghdsheRGR-Tg9K8zRi9mHv-Yco-caaX2S2QIyNYsC_CpDlbOemEsRIDWfgaUqanAT3kUpYVAKQYB-6yaGx7Q8M.png?r=42a) · [Banner 1](https://artworks.thetvdb.com/banners/fanart/original/74599-3.jpg) · [Banner 2](https://image.tmdb.org/t/p/original/rpcxkpawHOWo8390zurKjOcqaGM.jpg) · [Banner 3](https://artworks.thetvdb.com/banners/v4/series/74599/backgrounds/67e9b90406ab1.jpg)
 - fmab · [Logo](https://occ-0-4249-2774.1.nflxso.net/dnm/api/v6/S4oi7EPZbv2UEPaukW54OORa0S8/AAAABbjJN4sNEYXoPbhoDbnxLIfR8LVL11Fn7DuWzS0h6zHHYy6mVV_fUGUtkzqqW2bFkwIG4rz9pKYg2yaw-QuO2dDR26k20jxGT0Q.png?r=72e) · [Banner 1](https://artworks.thetvdb.com/banners/fanart/original/85249-11.jpg) · [Banner 2](https://occ-0-4249-2774.1.nflxso.net/dnm/api/v6/MgXQGyNr1xbI8tJSYiMWv5kXg5g/AAAABd_xxaznuKdE_cRkPeoxg7ATAN3rmaub2Au7y9alI4dWWk7AItv9KRDdivfeJ10aSogLmZZ7qJ_xheIBQ8_2ew74wvr9O2N-scWEBTh3AtkR6ncclaLs73JF_A.jpg?r=603) · [Banner 3](https://artworks.thetvdb.com/banners/fanart/original/85249-15.jpg)
 
+## Manga
+
+`manga.json` enthält je Manga den Pfadnamen bei MangaKatana, das Land, das Erscheinungsjahr, die Kapitelnummern und die Titel der Kapitel, die dort einen haben. Der Link zu einem Kapitel lautet `/manga/{slug}/c{nummer}`. Es werden keine Seiten, Cover oder Vorschaubilder von dort übernommen.
+
+- Die Kapitelnummern und Titel stammen aus den Verzeichnissen von [Blue Lock](https://mangakatana.com/manga/blue-lock.22750), [Pick Me Up](https://mangakatana.com/manga/pick-me-up.26669) und [Overgeared](https://mangakatana.com/manga/overgeared-team-argo.24404), Stand 23. Dezember 2026. Zwischenkapitel wie 58.5 stehen an ihrer Stelle. Blue Lock 288 gibt es nur geteilt als 288.1 und 288.2.
+- Spätere Kapitel trägst du in Kassetto selbst nach. Eine Schnittstelle, die neue Kapitel meldet, wurde nicht gefunden.
+- Die sieben Arcs von **Blue Lock** folgen dem [Reading Guide von Chapterbrief](https://www.chapterbrief.net/blog/blue-lock-reading-guide) und der [Arc-Liste von Beebom](https://beebom.com/blue-lock-arcs-list/amp/). Die deutschen Namen sind eigene Übersetzungen. Die U-20-Weltmeisterschaft ab Kapitel 303 ist noch offen.
+- Für **Pick Me Up** und **Overgeared** nennt keine der gefundenen Quellen verlässliche Kapitelgrenzen. Deshalb stehen dort neutrale Etappen mit je 40 Kapiteln.
+- Land und Erscheinungsjahr stammen von [AniList](https://anilist.co). Die Lesezeit von fünf Minuten pro Kapitel ist eine Schätzung.
+- Cover, Banner, Schriftzüge, Kapitelseiten und 3D-Objekte sind eigene Entwürfe, siehe [Bildrezept](../artwork/manga-bilder.md).
+
 ## Lizenzhinweis zu Anime-Kalender DE
 
     MIT License

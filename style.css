@@ -5,7 +5,7 @@
    carry the same data-theme, so they always show the true colours. */
 :root,[data-theme=light] {
   --bg:#f6f3eb;--paper:#fffcf6;--ink:#1c1b19;--sub:#615f59;
-  --accent:#e93924;--accent-text:#d6321d;--on-accent:#fff;
+  --accent:#e93924;--accent-text:#b02210;--on-accent:#fff;
 }
 [data-theme=dark] {
   --bg:#16171b;--paper:#24252c;--ink:#f7f3e9;--sub:#bcbac1;
@@ -827,7 +827,7 @@ dialog .sync-error { color:var(--danger) }
   .days { width:100%;margin:auto;gap:3px }
 }
 nav a[aria-current] .icon-history { fill:none }
-@media(max-width:405px) { .page-title h1 { font-size:clamp(17px,5.6vw,23px);gap:7px } .actions { gap:6px } #draw { width:38px } #filter { padding-inline:9px } #filter .icon-chevron-down { width:14px;margin-left:2px } }
+@media(max-width:405px) { .activity-numbers { gap:16px } .activity-numbers small { white-space:normal;line-height:1.3 } .page-title h1 { font-size:clamp(17px,5.6vw,23px);gap:7px } .actions { gap:6px } #draw { width:38px } #filter { padding-inline:9px } #filter .icon-chevron-down { width:14px;margin-left:2px } }
 /* Installed on a phone, navigation moves to the thumb. */
 body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 @media(display-mode:standalone) {
@@ -1345,7 +1345,7 @@ dialog.till { width:min(360px,92vw) }
 }
 @media(max-width:680px) { .shelves { width:100%;margin-bottom:6px } }
 /* On a small phone the short name has to do. */
-@media(max-width:480px) { .page-title h1 small { display:none } }
+@media(max-width:480px) { .page-title h1 small { display:none } .page-title h1 span::first-letter { text-transform:uppercase } }
 
 .bluelock .scene { --shade:#0a1539 }
 .pickmeup .scene { --shade:#1c0b3d }

@@ -35,6 +35,7 @@
 }
 .kt-band small { font:700 5cqw/1 var(--kt-heading); letter-spacing:.09em; color:var(--kt-dye); }
 .kt-band strong { font:700 14.5cqw/.9 var(--kt-heading); letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kt-band .long { font-size:12.8cqw; line-height:1.02; }
 /* The three stripes of the library */
 .kt-band i { position:absolute; right:5%; bottom:20%; width:13cqw; height:11cqw; transform:skew(-16deg); background:linear-gradient(90deg,var(--kt-dye) 25%,transparent 25% 37.5%,var(--kt-ink) 37.5% 62.5%,transparent 62.5% 75%,var(--kt-glint) 75%); }
 

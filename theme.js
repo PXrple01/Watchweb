@@ -17,7 +17,7 @@ if (!hex(mix?.ground) || !hex(mix?.accent)) mix = null
 export const designs = () => ({light:t('Hell','Light'),dark:t('Dunkel','Dark'),glut:t('Glut','Ember'),roehre:t('Röhre','Tube'),
   mitternacht:t('Mitternacht','Midnight'),neon:'Neon',own:t('Eigenes','My own'),...(isFound('konami') && {av1:'AV 1'})})
 
-// A cover brings its own ink and dye. They are written in vhs/vhs.css.
+// A cover brings its own ink and dye. They are written in vhs/vhs.css and books/books.css.
 const covers = new Map()
 function coverColors({kind, design:[print]}) {
   const key = kind+print

@@ -55,7 +55,9 @@
     book.turn = flipped => { book.dataset.flipped = String(Boolean(flipped)); };
     book.update = ({ count, total, line, headline, stamps }) => {
       book.querySelector('.kt-front small').textContent = line;
-      book.querySelector('.kt-front strong').textContent = headline;
+      const title = book.querySelector('.kt-front strong');
+      title.textContent = headline;
+      title.classList.toggle('long', headline.length > 11);
       book.querySelector('.kt-flap b').textContent = `${count} / ${total}`;
       book.querySelector('.kt-card').outerHTML = window.lendingCard(stamps);
       book.style.setProperty('--kt-watched', (total ? count / total : 0) * 100 + '%');

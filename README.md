@@ -2,7 +2,7 @@
 
 [Kassetto auf GitHub Pages öffnen](https://pxrple01.github.io/Watchweb/)
 
-Die Watchlist umfasst 2.360 TV-Folgen. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln, wählst eines von sechs Designs oder mischst dein eigenes.
+Zwei Regale in einer Seite: 2.360 TV-Folgen als VHS-Kassetten und 964 Manga-Kapitel als Bücher. Mit „Anime“ und „Manga“ wechselst du oben zwischen beiden. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln, wählst eines von sechs Designs oder mischst dein eigenes.
 
 | Serie | TV-Folgen | AniWorld-Staffeln |
 | --- | ---: | ---: |
@@ -13,7 +13,13 @@ Die Watchlist umfasst 2.360 TV-Folgen. Im Zahnrad oben rechts stellst du alles e
 | [Monster](https://pxrple01.github.io/Watchweb/#serie/monster) | 74 | 1 |
 | [Fullmetal Alchemist: Brotherhood](https://pxrple01.github.io/Watchweb/#serie/fmab) | 64 | 1 |
 
-Klicke auf eine Kassette, um die Serie zu öffnen. Durch Ziehen, Wischen oder die Pfeiltasten lässt sich die Kassette drehen. Der Wert unter der Kassette öffnet deine Statistik.
+| Manga | Kapitel | Quelle |
+| --- | ---: | --- |
+| [Blue Lock](https://pxrple01.github.io/Watchweb/#serie/bluelock) | 379 (1 bis 371 mit Zwischenkapiteln) | [MangaKatana](https://mangakatana.com/manga/blue-lock.22750) |
+| [Pick Me Up, Infinite Gacha](https://pxrple01.github.io/Watchweb/#serie/pickmeup) | 232 (1 bis 232) | [MangaKatana](https://mangakatana.com/manga/pick-me-up.26669) |
+| [Overgeared](https://pxrple01.github.io/Watchweb/#serie/overgeared) | 353 (0 bis 352) | [MangaKatana](https://mangakatana.com/manga/overgeared-team-argo.24404) |
+
+Klicke auf eine Kassette oder ein Buch, um die Seite dazu zu öffnen. Durch Ziehen, Wischen oder die Pfeiltasten lassen sich beide drehen. Der Wert darunter öffnet deine Statistik.
 
 ## GitHub Pages
 
@@ -33,17 +39,30 @@ Ein Klick auf Bild oder Titel öffnet die passende AniWorld-Folge in einem neuen
 
 Der Haken pro Folge ändert den Sehstand. Gesehene Folgen haben ein scharfes Vorschaubild, ungesehene bleiben unscharf. Die Titel sind immer lesbar. Wenn keine Bildquelle lädt, erscheint ein Filmsymbol. Für die Folgenvorschauen werden keine selbst erstellten Illustrationen verwendet.
 
-Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Nummer bei Mausberührung oder Tastaturfokus. Klick oder Enter öffnet die Folge. Auf Touchscreens zeigt das erste Tippen die Nummer, das zweite öffnet die Folge. Escape schließt das Objekt. Ohne WebGL 2 gibt es eine statische Ansicht mit derselben Funktion.
+Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Nummer bei Mausberührung oder Tastaturfokus. Klick oder Enter springt zu dieser Folge in der Liste. Auf Touchscreens zeigt das erste Tippen die Nummer, das zweite springt zur Folge. Escape schließt das Objekt. Ohne WebGL 2 gibt es eine statische Ansicht mit derselben Funktion.
 
-Über die Fortschrittsanzeige lassen sich alle Folgen bis zu einer Nummer gemeinsam markieren. Spätere Haken werden dabei entfernt. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
+Bist du schon weiter? Der Knopf **Stand eintragen** hakt alles bis zu einer Nummer ab. Du musst dafür nichts bewerten. Spätere Haken werden dabei entfernt, mit „Rückgängig“ kommt der alte Stand zurück. Das gilt für Anime und Manga. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
+
+## Manga-Regal
+
+Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Der Deckel klappt auf, ein Stempel drückt das nächste Kapitel und das heutige Datum auf die Leihkarte, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
+
+- Auf der Rückseite des Buchs steckt die **Leihkarte** mit deinen letzten Einträgen. Sie füllt sich von selbst, wenn du Kapitel abhakst.
+- Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
+- Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
+- **Neues Kapitel:** Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
+- Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
+- Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
+- Bewertungen, Sticker, Suche, Verlauf, Statistik, Gestaltung und Abgleich funktionieren wie bei den Serien. Den Marathon gibt es nur für Folgen.
 
 ## Suche
 
-Die Lupe oben findet Serien, Arcs, Filme und alle Folgen. Deutsche und englische Titel gelten beide. Groß- und Kleinschreibung, Akzente und Satzzeichen sind egal.
+Die Lupe oben findet Serien, Manga, Arcs, Filme und alle Folgen und Kapitel. Deutsche und englische Titel gelten beide. Groß- und Kleinschreibung, Akzente und Satzzeichen sind egal.
 
 - `die heimkehr` findet die Folge mit diesem Titel, ein Klick springt genau dorthin.
 - `312` zeigt Folge 312 jeder Serie, `one piece 312` oder `op 312` nur die von One Piece.
 - `naruto kakashi` sucht „Kakashi“ nur bei Naruto.
+- `blue lock 58.5` findet das Zwischenkapitel.
 
 Mit den Pfeiltasten wählst du einen Treffer aus, Enter öffnet ihn.
 
@@ -76,11 +95,11 @@ Beim Öffnen fragt Kassetto höchstens alle sechs Stunden bei Animation Digital 
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
 - Jede Serie hat beim Einlegen ihren eigenen kurzen Klang. Alle sind neu erfunden, keine Melodie stammt aus einem Anime.
-- Im Zahnrad legt „Videorekorder“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet.
+- Im Zahnrad legt „Rekorder & Stempel“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet. Bei den Büchern schaltet derselbe Schalter den Stempel.
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
 - Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
 - `recorder.js` zeichnet den Videorekorder. Seine Anzeige nennt beim Einlegen die nächste Folge.
-- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten. Ein Tipper überspringt die Animation. Bei reduzierter Bewegung entfällt sie.
+- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten, `reading.js` das Öffnen und Zurückgeben der Bücher. Ein Tipper überspringt die Animation. Bei reduzierter Bewegung entfällt sie.
 
 ## Designs
 
@@ -136,7 +155,7 @@ Gesehene und verbleibende Zeit werden aus den Laufzeiten der Episoden und Filme 
 
 ## Gestaltung und Katalog
 
-Unter „Gestaltung“ stehen pro Serie drei VHS-Cover, drei Banner und drei 3D-Objekte zur freien Kombination. Der Fortschritt gilt für alle 27 Kombinationen einer Serie. Über die Suche lassen sich entfernte Serien samt Fortschritt und Bewertungen wiederherstellen.
+Unter „Gestaltung“ stehen pro Serie und Manga drei Cover, drei Banner und drei 3D-Objekte zur freien Kombination. Der Fortschritt gilt für alle 27 Kombinationen. Über die Suche lassen sich entfernte Serien samt Fortschritt und Bewertungen wiederherstellen.
 
 Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbeiten“ lassen sich Link und Aufteilung dieser Serien korrigieren. Für ihre Vorschaubilder fragt der Browser den eingegebenen Titel bei AniList ab. Das funktioniert, wenn ein Titel exakt übereinstimmt und der Anbieter nummerierte Bilder liefert. Sehstand und Bewertungen werden dabei nicht übertragen.
 
@@ -147,21 +166,35 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. In `story` steht die Art des Films: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Quellen in `data/SOURCES.md` dokumentieren.
 4. Mit `npm test` und `npm run build` prüfen. Beide Ausgaben laden die Katalogeinträge, Markierungen, Bewertungen und Statistiken über denselben Code.
 
+### Weitere Manga im Projekt ergänzen
+
+1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben.
+2. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
+3. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
+4. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `app.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
+5. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/index.js`. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
+6. Die ID und die Zahl der Kapitel in `manga.test.js` ergänzen, dann mit `npm run build` und `npm test` prüfen.
+
+**Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber.
+
 ## Gestaltung und Quellen
 
-- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 18 3D-Objekte sind frei entworfen.
+- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 27 3D-Objekte sind frei entworfen.
+- Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
-- [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt).
+- [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt). Die Schriftzüge der Manga sind aus Anton, Lilita One, Kanit, Grenze Gotisch, Dela Gothic One und Black Han Sans gezeichnet, alle unter der SIL Open Font License 1.1.
 
 ## Welche Datei macht was?
 
 | Datei | Aufgabe |
 | --- | --- |
-| `app.js` | Verbindet alles: Regal, Serienseite, Verlauf und Einstellungen |
+| `app.js` | Verbindet alles: Regale, Serienseite, Verlauf und Einstellungen |
+| `manga.js` | Was bei Manga anders ist: Wörter, Kapitel und die Leihkarte |
 | `ui.js` | Kleine Helfer für Texte, Dialoge und Meldungen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
+| `reading.js`, `stamp.js` | Öffnen und Zurückgeben der Bücher und der Stempel |
 | `sound.js` | Alle Geräusche |
 | `search.js` | Die Suche |
 | `films.js` | Film-Kompass und Einzelheiten der Filme |
@@ -174,11 +207,13 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `episodes.js` | Neue Folgen laufender Serien |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
-| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/` |
+| `books/` | Aussehen der Bücher und ihre Cover |
+| `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben |
+| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu das Skript für die Manga-Schriftzüge und das Bildrezept |
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln und den Abgleich.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel und den Abgleich.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

@@ -131,9 +131,10 @@
   /* Soft edges without a filter, which a turning tape would repeat for every picture. */
   box-shadow:0 0 9cqw 9cqw #190e07c2,3cqw 4cqw 13cqw 9cqw #37261538;
   transform:rotate(-5deg) rotateY(18deg);
-  transition:opacity .4s, transform .65s cubic-bezier(.22,.74,.24,1);
+  transition:opacity .4s, transform .65s cubic-bezier(.22,.74,.24,1), scale .65s cubic-bezier(.22,.74,.24,1);
 }
 .kt-tape[data-flipped=true]::before { transform:rotate(3deg) rotateY(193deg); }
+.kt-tape.rotating::before { scale:var(--kt-shade) 1; transition-duration:.4s,.65s,.1s; }
 .kt-case {
   --kt-turn:0deg;
   --kt-bank:18deg;

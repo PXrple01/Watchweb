@@ -373,7 +373,10 @@ export function turnable(object, body, open) {
     if (Math.abs(dx)<9 && !dragged) return
     dragged = true
     object.classList.add('rotating')
-    body.style.setProperty('--kt-turn',turn + Math.max(-180,Math.min(180,dx/object.clientWidth*200))+'deg')
+    const now = turn + Math.max(-180,Math.min(180,dx/object.clientWidth*200))
+    body.style.setProperty('--kt-turn',now+'deg')
+    // The shadow gets narrow with it, but never as thin as a line.
+    object.style.setProperty('--kt-shade',Math.max(.24,Math.abs(Math.cos(now*Math.PI/180))))
   }
   object.onpointerup = object.onpointercancel = e => {
     if (start == null || !e.isPrimary) return
