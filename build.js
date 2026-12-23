@@ -10,7 +10,7 @@ for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.
 // The service worker compares the fingerprints and only loads what changed. GitHub Pages
 // publishes the files as they are, so the list belongs into the source as well.
 const pages = ['index.html', 'style.css', ...modules, 'manifest.webmanifest']
-const folders = ['icons', 'assets', 'props', 'vhs', 'data']
+const folders = ['icons', 'assets', 'props', 'vhs', 'books', 'data']
 const shipped = [...pages, ...folders.flatMap(dir => readdirSync(dir).filter(name => !/\.(txt|md)$/.test(name)).map(name => dir + '/' + name))].sort()
 const print = path => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 10)
 writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
@@ -40,10 +40,10 @@ function inlineImports(path) {
 }
 
 const files = [
-  'data/aniworld.json','data/guides.json','data/stickers.json',
+  'data/aniworld.json','data/manga.json','data/guides.json','data/stickers.json',
   ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
-  ...['assets','props','vhs'].flatMap(dir=>readdirSync(dir)
-    .filter(name=>/\.(png|webp)$|-kana\.svg$/.test(name)).map(name=>dir+'/'+name))
+  ...['assets','props','vhs','books'].flatMap(dir=>readdirSync(dir)
+    .filter(name=>/\.(png|webp)$|-(kana|logo)\.svg$/.test(name)).map(name=>dir+'/'+name))
 ]
 const assets = Object.fromEntries(files.map(path => [path, url(path)]))
 assets['assets/icons.svg'] = ''
@@ -57,6 +57,7 @@ const portable = read('index.html')
   .replace('<body>', '<body>' + sprite)
   .replace('<script defer src="vhs/vhs.js"></script>', () =>
     '<script>window.kassettoAssets=' + JSON.stringify(assets) + ';\n' + read('vhs/vhs.js') + '</script>')
+  .replace('<script defer src="books/books.js"></script>', () => '<script>' + read('books/books.js') + '</script>')
   .replace('<script type="module" src="app.js"></script>', () =>
     '<script type="module">' + inlineImports('app.js') + '</script>')
   .replace('</body>', () => '<script type="text/plain" id="licenses">' + notices + '</script></body>')

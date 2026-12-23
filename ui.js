@@ -1,5 +1,6 @@
 // Small helpers that every part of the page shares.
 import { play } from './sound.js'
+import { isManga, numberOf } from './tracker.js'
 
 export const $ = (selector, root = document) => root.querySelector(selector)
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
@@ -18,6 +19,8 @@ export function setEnglish(on) {
 
 // Names in the chosen language
 export const epLabel = n => t('Folge ','Episode ')+n
+// The same for both kinds. A chapter can have a number such as 58.5.
+export const label = (show,n) => isManga(show) ? t('Kapitel ','Chapter ')+numberOf(show,n) : epLabel(n)
 export const titleOf = item => (english && item.en) || item.title || item.name
 
 let noticeTimer

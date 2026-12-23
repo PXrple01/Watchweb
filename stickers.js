@@ -23,7 +23,9 @@ const shapes = [
 ]
 const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;')
 
-const draw = (show, arc, name) => print(show.arcs.indexOf(arc),art.motifs[show.source.slug]?.[arc.id],name)
+const motifName = (show, arc) => art.motifs[show.source.slug]?.[arc?.first]
+export const motifOf = (show, arc) => glyph(motifName(show,arc))
+const draw = (show, arc, name) => print(show.arcs.indexOf(arc),motifName(show,arc),name)
 function print(index, motif, name = '') {
   const [base,ink,light] = colors[index*4%colors.length]
   const glyph = art.glyphs[motif] ?? art.glyphs.star ?? ''

@@ -17,6 +17,19 @@ function numbers(ranges) {
   })
 }
 
+// The chapters of a manga count by their own numbers, "39-86" includes 58.5. An open range
+// such as "303-" goes to the newest chapter.
+function chapters(episodes, range) {
+  const [start,end] = range.split('-').map(Number), last = range.endsWith('-') ? Infinity : (end ?? start)+1
+  return episodes.filter(({n,no = n}) => no>=start && no<last).map(ep => ep.n)
+}
+// Without a known list of arcs, a manga is divided into stages of the same length.
+function stages(episodes, size) {
+  const stage = ({n,no = n}) => Math.max(0,Math.ceil(no/size)-1), last = episodes.at(-1)
+  return Array.from({length:stage(last)+1},(_,i) => ({name:'Etappe '+(i+1), en:'Stage '+(i+1),
+    chapters:`${i ? i*size+1 : episodes[0].no ?? 1}-${(i+1)*size}`, ongoing:i===stage(last) && (last.no ?? last.n)<(i+1)*size}))
+}
+
 export function prepareRatings(show, guide, saved = {}) {
   const {episodes} = show
   for (const tag of ['filler','mixed']) {
@@ -30,13 +43,15 @@ export function prepareRatings(show, guide, saved = {}) {
     ...film, url:film.link || 'https://aniworld.to/anime/'+show.source.slug+'/staffel-0/episode-'+film.id
   }))
   show.arcs = []
-  for (const entry of guide?.arcs ?? []) {
-    const members = numbers(entry.episodes)
-    if (members.some(n => !episodes[n-1])) continue
+  show.staged = !!guide?.stages
+  for (const entry of guide?.stages ? stages(episodes,guide.stages) : guide?.arcs ?? []) {
+    const members = entry.chapters ? chapters(episodes,entry.chapters) : numbers(entry.episodes)
+    if (!members.length || members.some(n => !episodes[n-1])) continue
+    const number = n => episodes[n-1].no ?? n
     const arc = {
       id:members[0], name:entry.name, en:entry.en, filler:members.every(n=>episodes[n-1].tag==='filler'),
-      ongoing:!!entry.ongoing, members,
-      range:entry.episodes.replaceAll('-', '–').replaceAll(',', ', ')
+      ongoing:!!entry.ongoing, members, first:number(members[0]),
+      range:entry.chapters ? number(members[0])+'–'+number(members.at(-1)) : entry.episodes.replaceAll('-', '–').replaceAll(',', ', ')
     }
     // Side stories that only the anime tells. They need no rating. A few of them share
     // an episode with the main story, so the guide has to name those.

@@ -52,8 +52,9 @@ async function visit(hash) {
   await pause(120)
 }
 // Many surprises need the tapes. Go to the shelf and wait until it stands still.
-async function shelf() {
-  await visit($('.shelf') ? location.hash : '#watchlist')
+// Only a few of them also work with books.
+async function shelf(books) {
+  await visit($('.shelf') && (books || location.hash!=='#manga') ? location.hash : '#watchlist')
   return $$('.shelf .kt-tape')
 }
 const tapeOf = (tapes, kind) => tapes.find(tape => tape.classList.contains('kt-'+kind)) ?? tapes[0]
@@ -634,7 +635,7 @@ const effects = {
   },
 
   async ghost(source) {
-    const tapes = await shelf(), tape = source ?? tapes[Math.floor(Math.random()*tapes.length)]
+    const tapes = await shelf(true), tape = source ?? tapes[Math.floor(Math.random()*tapes.length)]
     if (!tape) return
     const box = look(tape), {layer,animate,done} = stage()
     layer.append(element('dusk'))
@@ -746,7 +747,7 @@ function often(times, span) {
 export function hide(library) {
   const turns = new WeakMap()
   document.addEventListener('turned', ({target}) => {
-    if (!target.closest('.shelf')) return
+    if (!target.closest('.shelf') || target.matches('.kt-book')) return
     if (!turns.has(target)) turns.set(target,often(6,7000))
     if (turns.get(target)()) reveal('tangle',target)
   })

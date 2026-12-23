@@ -136,6 +136,7 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
 #search:hover, .close:hover { background:var(--wash) }
 .divider { width:1px;height:24px;background:var(--line) }
 .page-title { justify-content:space-between;gap:20px;margin-block:clamp(34px,3.3vw,54px) clamp(27px,2.4vw,36px) }
+.page-title h1 small { font:inherit;letter-spacing:inherit;white-space:pre }
 .page-title h1 { display:flex;align-items:center;gap:18px;font-size:clamp(34px,3.1vw,48px);font-weight:800;letter-spacing:-.055em;line-height:1.13 }
 .page-title h1::before {
   content:"";
@@ -1291,3 +1292,63 @@ dialog.till { width:min(360px,92vw) }
 .boat svg { display:block;width:100% }
 .waves { position:absolute;z-index:1;inset:auto 0 0;height:62px;background:radial-gradient(circle at 50% 46px,#0f3a63 31px,#7fb4d8 32px 34px,transparent 35px) 0 0/58px 62px,linear-gradient(transparent 38px,#0f3a63 38px);animation:swell 2.400s linear infinite }
 @keyframes swell { to { background-position:58px 0,0 0 } }
+
+/* The manga shelf. The switch between both shelves carries a thumb that slides. */
+.shelves { position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:15px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--line) }
+.shelves::before { content:"";position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:11px;background:var(--raised);box-shadow:0 1px 5px #0003 }
+.shelves.moving::before { transition:transform .42s cubic-bezier(.3,1.3,.45,1) }
+.shelves[data-shelf=manga]::before { transform:translateX(100%) }
+.shelves a { position:relative;min-height:38px;padding:0 22px;gap:8px;border-radius:11px;font-weight:800;color:var(--sub) }
+.shelves a[aria-current],.shelves a:hover { color:var(--ink) }
+.shelves a[aria-current] .icon { color:var(--accent-text) }
+.shelves .icon { width:18px;height:18px }
+@media(min-width:1101px) {
+  .page-title:has(.shelves:not([hidden])) { display:grid;grid-template-columns:1fr auto 1fr }
+  .page-title .actions { justify-self:end }
+}
+@media(max-width:1100px) {
+  .page-title:has(.shelves:not([hidden])) { display:grid;grid-template-columns:1fr auto }
+  .shelves { order:-1;grid-column:1/-1;width:min(420px,100%);justify-self:center }
+}
+@media(max-width:680px) { .shelves { width:100%;margin-bottom:6px } }
+/* On a small phone the short name has to do. */
+@media(max-width:480px) { .page-title h1 small { display:none } }
+
+.bluelock .scene { --shade:#0a1539 }
+.pickmeup .scene { --shade:#1c0b3d }
+.overgeared .scene { --shade:#2d0d08 }
+:is(.bluelock,.pickmeup,.overgeared) .scene::before { background:linear-gradient(90deg,var(--shade),transparent 44%),linear-gradient(-90deg,#0b081838,transparent 24%) }
+:is(.bluelock,.pickmeup,.overgeared) .logo { filter:drop-shadow(0 1px 3px #000a) }
+.position .icon { fill:color-mix(in srgb,currentColor 18%,transparent) }
+
+/* A chapter is a page of its own: black and white while it waits, printed in colour once it is read. */
+.pages { --tile:23.5cqw }
+.pages .thumb { --page:#fbf6e9;--print:#1a1620;background:var(--page);color:var(--print);box-shadow:inset 0 0 0 1px #0000001f }
+:root[data-tone=dark] .pages .thumb { --page:#ded6c4 }
+.panel { position:absolute;inset:0;display:grid }
+.panel:first-child { place-items:end start;padding:0 0 calc(var(--tile)*.022) calc(var(--tile)*.045);clip-path:polygon(0 0,66.5% 0,56.5% 100%,0 100%) }
+.panel:first-child::before { content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--print) 27%,transparent 31%) 0 0/calc(var(--tile)*.022) calc(var(--tile)*.022);opacity:.2;-webkit-mask:linear-gradient(20deg,transparent 42%,#000);mask:linear-gradient(20deg,transparent 42%,#000) }
+.panel b { position:relative;z-index:1;font:800 italic calc(var(--tile)*.32)/.82 "Barlow Condensed",sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap }
+.panel+.panel { place-items:center end;padding-right:9.5%;clip-path:polygon(68% 0,100% 0,100% 100%,58% 100%);background:repeating-conic-gradient(from 3deg at 81% 50%,var(--print) 0 1.3deg,transparent 0 9deg),var(--page) }
+.panel+.panel::before { content:"";position:absolute;inset:0;background:radial-gradient(circle at 81% 50%,var(--page) calc(var(--tile)*.09),transparent calc(var(--tile)*.2)) }
+.panel svg { position:relative;width:19.5%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round }
+.seen .panel:first-child { background:var(--kt-dye);color:#fff }
+.seen .panel:first-child::before { background-image:radial-gradient(circle,var(--kt-ink) 27%,transparent 31%);opacity:.55 }
+.seen .panel+.panel { --print:var(--kt-ink);--page:var(--kt-glint);color:var(--kt-ink) }
+.date-stamp { position:absolute;right:4%;bottom:9%;display:none;padding:.22em .5em .16em;border:.13em solid;border-radius:.3em;background:#fffaf0e8;color:#b3202c;font:800 calc(var(--tile)*.052)/1.05 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-align:center;text-transform:uppercase;rotate:-8deg }
+.date-stamp i { display:block;font-style:normal }
+.date-stamp b { display:block;letter-spacing:0;font-variant-numeric:tabular-nums }
+.seen .date-stamp { display:block }
+.pages .play { position:absolute;inset:0;margin:auto;background:#10131acc }
+.pages .play .icon { width:18px;height:18px;margin:0;fill:none }
+@media(prefers-reduced-motion:no-preference) { .stamped .date-stamp { animation:ink .34s .06s cubic-bezier(.5,0,.7,.4) both } }
+@keyframes ink { from { transform:scale(2.4) rotate(12deg);opacity:0 } 60% { transform:scale(.9) rotate(-2deg);opacity:1 } }
+.add-chapter { width:100%;min-height:58px;margin-top:26px;padding:10px 16px;border:2px dashed var(--line);border-radius:14px;color:var(--sub);font-weight:800;line-height:1.3 }
+.add-chapter:hover { border-color:var(--accent);color:var(--accent-text);background:var(--wash) }
+.set-progress>p:first-child { margin:-6px 0 14px;color:var(--sub) }
+@media(max-width:980px) { .pages { --tile:31cqw } }
+@media(max-width:760px) { .pages { --tile:47cqw } }
+@media(max-width:680px) { .change span { display:none } .crumbs .change { width:41px;padding:0 } .detail-tools { gap:7px } }
+@media(max-width:405px) { .crumbs .position .icon { display:none } .crumbs .position { white-space:nowrap } }
+/* Only the arrow, but its name can still be read aloud. */
+@media(max-width:360px) { .crumbs>a span { font-size:0 } }

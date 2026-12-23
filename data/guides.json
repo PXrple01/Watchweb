@@ -220,5 +220,18 @@
       {"episodes": "45-49", "name": "Vor dem Tag der Verheißung", "en": "Eve of the Promised Day"},
       {"episodes": "50-64", "name": "Der Tag der Verheißung", "en": "The Promised Day"}
     ]
-  }
+  },
+  "blue-lock.22750": {
+    "arcs": [
+      {"chapters": "1-4", "name": "Einführung", "en": "Introduction"},
+      {"chapters": "5-38", "name": "Erste Auswahl", "en": "First Selection"},
+      {"chapters": "39-86", "name": "Zweite Auswahl", "en": "Second Selection"},
+      {"chapters": "87-108", "name": "Dritte Auswahl", "en": "Third Selection"},
+      {"chapters": "109-151", "name": "U-20 Japan", "en": "Japan U-20"},
+      {"chapters": "152-302", "name": "Neo-Egoist-Liga", "en": "Neo Egoist League"},
+      {"chapters": "303-", "name": "U-20-Weltmeisterschaft", "en": "U-20 World Cup", "ongoing": true}
+    ]
+  },
+  "pick-me-up.26669": {"stages": 40},
+  "overgeared-team-argo.24404": {"stages": 40}
 }

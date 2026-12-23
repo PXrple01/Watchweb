@@ -58,7 +58,7 @@ const block = (x, y, text, length, rows, step) => wrapped(text,length,rows).map(
 function front(totals, number, since, collected) {
   const name = member || t('Dein Name','Your name')
   // Long names become narrower, never wider than the room next to the photo.
-  const size = Math.min(92,1120/name.length), {show} = totals.favourite ?? {}
+  const size = Math.min(92,1120/name.length), {show} = totals.favourite ?? totals.manga ?? {}
   const figure = (x,value,label) => `<text class="figure" x="${x}" y="484">${value}</text><text class="label" x="${x}" y="514">${label}</text>`
   return `<svg viewBox="0 0 856 540">
     <path class="s1" d="${stripe(0)}"/><path class="s2" d="${stripe(24)}"/><path class="s3" d="${stripe(48)}"/>
@@ -87,7 +87,7 @@ function back(totals, album, number) {
     <g class="code" transform="translate(44 412)"><rect width="372" height="88" rx="6" fill="#fffdf6"/><g transform="translate(22 12)">${barcode('KONAMI',328,46)}</g>
       <text x="186" y="78" text-anchor="middle">${number}</text></g>
     <text class="label" x="812" y="506" text-anchor="end">${t('Bitte zurückspulen','Please rewind')}</text>
-    ${pasted(album.filter(badge=>badge.earned),{x:462,y:152,width:362,height:318,columns:5,rows:5,size:3.6})}
+    ${pasted(album.filter(badge=>badge.earned),{x:462,y:152,width:362,height:318,columns:6,rows:5,size:3.6})}
   </svg>`
 }
 
@@ -96,7 +96,7 @@ export function renderCard(library, shows, {open, replay, changed}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
   const collected = album.filter(badge=>badge.earned).length, all = totals.arcs+collected
-  const {favourite,best} = totals, started = Number.isFinite(totals.first)
+  const {favourite,manga,best} = totals, face = (favourite ?? manga)?.show, started = Number.isFinite(totals.first)
   // The first check mark gives you your number. It is the same on every device.
   const number = started ? String(Math.floor(totals.first/1000)).slice(-8).replace(/(\d{4})(\d{4})/,'$1 $2') : '0000 0000'
   const since = started ? new Date(totals.first).toLocaleDateString(locale(),{month:'2-digit',year:'numeric'}) : '–'
@@ -104,15 +104,17 @@ export function renderCard(library, shows, {open, replay, changed}) {
     ['eye',t('Gesehene Zeit','Time watched'),duration(totals.seconds)],
     ['list-video',t('Folgen','Episodes'),`${totals.episodes.toLocaleString(locale())} / ${totals.allEpisodes.toLocaleString(locale())}`],
     ['film',t('Filme','Movies'),`${totals.films} / ${totals.allFilms}`],
+    ...(totals.allChapters ? [['book-open',t('Kapitel','Chapters'),`${totals.chapters.toLocaleString(locale())} / ${totals.allChapters.toLocaleString(locale())}`]] : []),
     ['circle-check',t('Arcs abgeschlossen','Arcs completed'),`${totals.arcs} / ${totals.allArcs}`],
     ['star',t('Bewertungen','Ratings'),totals.ratings ? `${totals.ratings} · Ø ${scoreText(totals.average)}` : '0'],
     ['flame',t('Meiste Tage in Folge','Longest streak'),totals.streak+' '+(totals.streak===1 ? t('Tag','day') : t('Tage','days'))],
     ['play',t('Meiste Folgen an einem Tag','Most episodes in a day'),totals.busiest],
-    ['bookmark',t('Lieblingsserie','Favourite series'),favourite ? escape(favourite.show.name) : '–']
+    ['bookmark',t('Lieblingsserie','Favourite series'),favourite ? escape(favourite.show.name) : '–'],
+    ...(manga ? [['bookmark',t('Lieblingsmanga','Favourite manga'),escape(manga.show.name)]] : [])
   ]
   library.innerHTML = `<section class="member">
       <div class="card-stand">
-        <button class="card kt-${favourite?.show.kind ?? 'member'}" data-print="${favourite?.show.design[0] ?? 0}" aria-pressed="false"
+        <button class="card kt-${face?.kind ?? 'member'}" data-print="${face?.design[0] ?? 0}" aria-pressed="false"
           aria-label="${t('Mitgliedsausweis','Member card')} · ${t('Umdrehen','Turn over')}">
           <span class="card-model"><span class="card-body">
             <span class="card-face card-front">${front(totals,number,since,all)}</span>
@@ -144,7 +146,7 @@ export function renderCard(library, shows, {open, replay, changed}) {
   })
   foil(card)
   $('.turn-card',library).onclick = () => card.spin(1)
-  const lines = [[totals.episodes,t('Folgen','episodes')],[totals.films,t('Filme','movies')],[all,'Sticker'+t('','s')],[1,t('Popcorn, süß','popcorn, sweet')]].filter(([count]) => count)
+  const lines = [[totals.episodes,t('Folgen','episodes')],[totals.films,t('Filme','movies')],[totals.chapters,t('Kapitel','chapters')],[all,'Sticker'+t('','s')],[1,t('Popcorn, süß','popcorn, sweet')]].filter(([count]) => count)
   $('.rename',library).onclick = () => rename(changed)
   if (best) $('.best',library).onclick = () => open(best.show,{n:best.episode.n})
   const note = $('.egg-note',library)

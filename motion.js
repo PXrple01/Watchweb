@@ -434,6 +434,13 @@ export async function shuffle(shelf, tapes, chosen) {
   return shelf.isConnected
 }
 
+// The other shelf comes in from the side of its tab, the nearest place first.
+export function arrive(items, direction) {
+  if (still()) return
+  items.forEach((item,i) => item.animate([{opacity:0,translate:direction*52+'px 0'},{opacity:1,translate:'0 0'}],
+    {duration:360,delay:(direction>0 ? i : items.length-1-i)*34,easing:glide,fill:'backwards'}))
+}
+
 // The new colour scheme spreads from the pressed button.
 export function wipe(button, change) {
   play('toggle')

@@ -18,6 +18,9 @@ export const propChoices = {
   ippo: choices('glove','bell','timer'),
   monster: choices('casebag','book','tape'),
   fmab: choices('watch','journal','circle'),
+  bluelock: choices('timer','badge','circle'),
+  pickmeup: choices('casebag','journal','compass'),
+  overgeared: choices('bell','headband','phone'),
   custom: choices('compass','ramen','onepiece')
 }
 

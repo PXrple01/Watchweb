@@ -118,6 +118,35 @@ export function setSource(show, {slug, seasons}) {
   return show
 }
 
+// Manga chapters have a number of their own, because extras such as 58.5 stand between them.
+// Check marks belong to the place in this order. That is why new chapters only ever follow
+// at the end. "length" says how many chapters there are if the catalog is older than that.
+export const isManga = show => show.media==='manga'
+export const numberOf = (show, n) => show.episodes[n-1]?.no ?? n
+export function setChapters(show, {slug, chapters, titles = {}}, length = 0) {
+  const numbers = chapters.split(',').flatMap(range => {
+    const [start,end = start] = range.split('-').map(Number)
+    if (!(start>=0) || !(end>=start)) throw new Error('Ungültiger Kapitelbereich '+range)
+    return Array.from({length:Math.floor(end-start)+1},(_,i) => start+i)
+  })
+  while (numbers.length<length) numbers.push(Math.floor(numbers.at(-1))+1)
+  // Every hundred chapters are a part of the list, like the seasons of a series.
+  const parts = []
+  show.episodes = numbers.map((no,i) => {
+    const season = Math.max(1,Math.ceil(no/100))
+    parts[season-1] = (parts[season-1] ?? 0)+1
+    return {n:i+1, no, season, url:`https://mangakatana.com/manga/${slug}/c${no}`,
+      ...(titles[no] ? {title:titles[no]} : {title:'Kapitel '+no, en:'Chapter '+no, untitled:true})}
+  })
+  show.source = {slug, seasons:parts}
+  return show
+}
+// Which place has the chapter or episode with this number?
+export function placeOf(show, number) {
+  if (!isManga(show)) return Number.isInteger(number) && show.episodes[number-1] ? number : 0
+  return show.episodes.find(({no}) => no===number)?.n ?? 0
+}
+
 export function slugFor(title) {
   return title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
     .replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'serie'

@@ -4,13 +4,14 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const url = 'http://127.0.0.1:5173/' + (process.argv[2] || '')
 const errors = []
-const targets = []
 const expected = 'https://aniworld.to/anime/one-piece/staffel-7/episode-5'
 const blankPixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 
 async function open(browser, touch, fallback, time) {
+  const targets = []
   const page = await browser.newPage({ reducedMotion:'reduce', hasTouch:touch, isMobile:touch,
     viewport: touch ? {width:390,height:844} : {width:1440,height:940} })
+  page.targets = targets
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(6000)
   if (time) await page.clock.install({time:new Date(time)})
@@ -74,8 +75,8 @@ async function score(p, n) {
   await p.click('.submit-score')
 }
 
-async function test(browser) {
-  const p = await open(browser,false,false)
+async function desktop(browser) {
+  const p = await open(browser,false,false), {targets} = p
   await checkWidths(p)
   assert.equal(await p.locator('#add').count(),0)
   const tape = p.locator('.kt-onepiece')
@@ -223,8 +224,10 @@ async function test(browser) {
   assert.match(await firstStill.getAttribute('src'), /^https:\/\/artworks\.thetvdb\.com\//)
   assert.match(await firstStill.evaluate(el=>getComputedStyle(el).filter), /blur/)
   await p.click('.progress')
-  await p.fill('#modal input','32')
+  await p.fill('#modal input','31')
   await p.click('#modal .primary')
+  await p.fill(search,'32')
+  await p.click('.jump-target .mark')
   assert.equal(await p.innerText('.rating-title'),'Rettung des Kazekage Gaara')
   assert.ok(await p.isVisible('.new-sticker .sticker'))
   await score(p,4)
@@ -251,7 +254,9 @@ async function test(browser) {
   await p.fill(search,'500')
   assert.match(await p.getAttribute('.jump-target a','href'),/naruto-shippuden\/staffel-20\/episode-87$/)
   await p.close()
+}
 
+async function touch(browser) {
   for (const fallback of [true,false]) {
     const t = await open(browser,true,fallback)
     await swipe(t,'.kt-naruto')
@@ -274,13 +279,6 @@ async function test(browser) {
     await t.tap('.close')
     await t.close()
   }
-  await finder(browser)
-  await sideStories(browser)
-  await marathon(browser)
-  await colours(browser)
-  await memberCard(browser)
-  await syncDevices(browser)
-  assert.deepEqual(errors,[])
 }
 
 // The search knows series, arcs, movies and all episodes.
@@ -307,22 +305,22 @@ async function finder(browser) {
 
 // Movies say which arc they retell. Side stories need no rating, and their episodes can leave the list.
 async function sideStories(browser) {
-  const p = await open(browser,true,true), search = '.episode-header input', film = '.grid [data-film="8"]'
+  const p = await open(browser,true,true), {targets} = p, search = '.episode-header input', film = '.grid [data-film="8"]'
   await p.tap('.kt-onepiece')
   await p.waitForSelector('.scene')
   await p.tap('.progress')
   await p.fill('#modal input','143')
   await p.tap('#modal .primary')
-  // The last arc of these is a side story, so nobody asks for a rating.
+  // Whoever enters where they are is never asked for a rating. The arcs only offer it.
   assert.equal(await p.locator('#modal').evaluate(el=>el.open),false)
+  assert.ok(await p.isHidden('.show-arcs span'))
   await p.tap('.show-arcs')
   assert.equal(await p.innerText('.extras h3'),'Extra (Filler-Arcs)')
   assert.equal(await p.locator('.arc-row').count(),59)
   assert.equal(await p.locator('.extras~.arc-row').count(),23)
   assert.equal(await p.locator('.extras~.arc-row button').count(),0)
   assert.match(await p.locator('.extras~.arc-row').first().innerText(),/Warship Island[\s\S]*Gesehen/)
-  const pending = await p.locator('.arc-rate:enabled').count()
-  assert.equal(await p.innerText('.show-arcs span'),String(pending))
+  assert.ok(await p.locator('.arc-rate:enabled').count()>5)
   await p.tap('.show-episodes')
   await p.fill(search,'312')
   const visited = targets.length
@@ -349,6 +347,74 @@ async function sideStories(browser) {
   assert.ok(await p.isVisible('.jump-target[data-n="133"]'))
   await p.selectOption('.filler-mode select','show')
   assert.ok(await p.isVisible('.ep[data-n="54"]'))
+  await p.close()
+}
+
+// The second shelf has books instead of tapes and chapters instead of episodes.
+async function mangaShelf(browser) {
+  const p = await open(browser,true,true), search = '.episode-header input', page = 'https://mangakatana.com/manga/blue-lock.22750/c'
+  const stand = async number => { await p.tap('.position'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
+  assert.equal(await p.locator('.shelf .kt-book').count(),0)
+  await p.tap('.shelves a[href="#manga"]')
+  await p.waitForSelector('.shelf .kt-book')
+  assert.equal(await p.locator('.shelf .kt-tape').count(),3)
+  assert.equal(await p.locator('.shelf .kt-tape:not(.kt-book)').count(),0)
+  assert.equal(await p.getAttribute('.shelves [aria-current]','href'),'#manga')
+  assert.equal(await p.locator('nav [aria-current]').innerText(),'Watchlist')
+  await checkWidths(p)
+  await p.setViewportSize({width:390,height:844})
+  await swipe(p,'.kt-bluelock')
+  assert.equal(await p.getAttribute('.kt-bluelock','data-flipped'),'true')
+  await p.tap('.kt-bluelock')
+  await p.waitForSelector('.pages .ep')
+  assert.match(await p.innerText('.next'),/Kapitel 1$/)
+  // Far into the story already: enter it once, and nobody asks for a rating.
+  await stand(212)
+  assert.equal(await p.locator('#modal').evaluate(el=>el.open),false)
+  assert.ok(await p.isHidden('.show-arcs span'))
+  assert.match(await p.innerText('.next'),/Kapitel 213$/)
+  assert.equal(await p.getAttribute('.next','href'),page+'213')
+  assert.equal(await p.innerText('.numbers'),'215 / 379 Kapitel')
+  assert.match(await p.innerText('#notice'),/^Dein Stand: Kapitel 212/)
+  await checkWidths(p)
+  await p.setViewportSize({width:390,height:844})
+  // Some chapters lie between two numbers.
+  await p.fill(search,'58,5')
+  assert.equal(await p.getAttribute('.jump-target','data-n'),'59')
+  assert.equal(await p.getAttribute('.jump-target a','href'),page+'58.5')
+  await p.fill(search,'dream')
+  assert.match(await p.locator('.ep:not([hidden])').first().innerText(),/Kapitel 1\s+Dream/)
+  await p.fill(search,'')
+  await p.tap('.episodes')
+  await p.tap('.ep[data-n="216"] .mark')
+  assert.match(await p.innerText('.ep[data-n="216"] .date-stamp'),/GELESEN\s+\d\d\.\d\d\.\d\d/i)
+  assert.match(await p.innerText('.next'),/Kapitel 214$/)
+  // A new chapter is out. It joins the list, and you can take it back.
+  await p.selectOption('.episode-header select','4')
+  await p.tap('.add-chapter')
+  await p.waitForSelector('.jump-target[data-n="380"]')
+  assert.equal(await p.getAttribute('.jump-target a','href'),page+'372')
+  assert.equal(await p.innerText('.numbers'),'216 / 380 Kapitel')
+  await p.tap('#notice button')
+  await p.waitForFunction(()=>/379/.test(document.querySelector('.numbers').textContent))
+  // Further than the list knows. It is still there after a reload.
+  await stand(374)
+  assert.equal(await p.innerText('.numbers'),'382 / 382 Kapitel')
+  await p.reload()
+  await p.waitForSelector('.pages .ep')
+  assert.equal(await p.innerText('.numbers'),'382 / 382 Kapitel')
+  await p.tap('.crumbs a')
+  await p.waitForSelector('.shelf .kt-book')
+  assert.match(await p.innerText('.kt-bluelock .kt-front'),/Alles gelesen\s+Kapitel 374/i)
+  // The anime shelf did not move.
+  await p.tap('.shelves a[href="#watchlist"]')
+  await p.waitForSelector('.shelf .kt-onepiece')
+  assert.equal(await p.locator('.shelf .kt-tape').count(),6)
+  await p.tap('#search')
+  await p.fill('.finder input','overgeared 100')
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('.jump-target')
+  assert.equal(await p.getAttribute('.jump-target a','href'),'https://mangakatana.com/manga/overgeared-team-argo.24404/c100')
   await p.close()
 }
 
@@ -563,6 +629,12 @@ async function syncDevices(browser) {
 ;(async()=>{
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
     args:['--enable-unsafe-swiftshader']})
-  try { await test(browser); console.log('Browser checks passed for',url) }
-  finally { await browser.close() }
+  // Every part has pages of its own, so three of them can run at the same time.
+  const parts = [desktop,mangaShelf,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
+  try {
+    await Promise.all([worker(),worker(),worker()])
+    assert.deepEqual(errors,[])
+    console.log('Browser checks passed for',url)
+  } finally { await browser.close() }
 })().catch(error=>{console.error(error);process.exitCode=1})

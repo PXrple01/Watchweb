@@ -32,7 +32,7 @@ test('the offline copy contains every file the app needs', () => {
     const print = createHash('sha256').update(readFileSync(file)).digest('hex')
     assert.ok(print.startsWith(list[file]),file+' has changed. Run "npm run build" first.')
   }
-  const needed = ['assets','data','props','vhs'].flatMap(dir=>readdirSync(dir)
+  const needed = ['assets','books','data','props','vhs'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(js|json|css|svg|woff2|webp|png)$/.test(name)).map(name=>dir+'/'+name))
   const modules = new Set(['app.js'])
   for (const file of modules) if (!file.includes('/')) {
@@ -77,7 +77,7 @@ const stickers = JSON.parse(readFileSync('data/stickers.json'))
 
 test('every arc has a sticker motif', () => {
   for (const [slug,{arcs}] of Object.entries(guides)) for (const arc of arcs ?? []) {
-    assert.ok(stickers.glyphs[stickers.motifs[slug]?.[parseInt(arc.episodes)]],slug+' '+arc.name)
+    assert.ok(stickers.glyphs[stickers.motifs[slug]?.[parseInt(arc.episodes ?? arc.chapters)]],slug+' '+arc.name)
   }
 })
 
