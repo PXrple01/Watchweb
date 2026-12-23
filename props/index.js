@@ -112,7 +112,7 @@ export function createProp(canvas,id,variant=0) {
   const options=Object.hasOwn(propChoices,id)?propChoices[id]:propChoices.custom
   const key=(options[variant] || options[0]).key
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let episode=1, active=false, frame, rest, last, progress=0, time=0, target=0
+  let episode, active=false, frame, rest, last, progress=0, time=0, target=0
   let model
   let print=makePrint(key)
 
@@ -145,7 +145,8 @@ export function createProp(canvas,id,variant=0) {
     redraw(last)
   }
   function repaint() {
-    if(!model)return
+    // The first number comes right after the model.
+    if(!model || episode===undefined)return
     model.print(print(episode))
     refresh()
   }

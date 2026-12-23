@@ -321,7 +321,9 @@ export function makePrint(key) {
   const chest=key==='onepiece'
   const page=document.createElement('canvas')
   page.width=page.height=1024
-  const ctx=page.getContext('2d')
+  // Drawn in ordinary memory. From the memory of the graphics card, Safari's engine
+  // sometimes loses it on the way to the model, and the model keeps an old number.
+  const ctx=page.getContext('2d',{willReadFrequently:true})
   const study=studyPrint(key,ctx) ?? libraryPrint(key,ctx)
   if(study)return study
   if(!chest && key!=='naruto')return decoration(key,ctx)

@@ -76,8 +76,10 @@ function gatefold(layer, source, view, {page,height}, side) {
   const half = view.width/2, wide = page<half-1
   const [a,b,c] = wide ? [half-page,half,half+page].map(snap) : [0,snap(half),view.width]
   const piece = (from, to) => {
-    const scene = source.cloneNode(false)
-    scene.append($('.art',source).cloneNode())
+    const scene = source.cloneNode(false), art = $('.art',source).cloneNode()
+    // Otherwise Safari shows an empty page until the picture is ready.
+    art.decoding = 'sync'
+    scene.append(art)
     const screen = element('screen',{left:-from,width:view.width},element(source.parentElement.className,{},scene))
     return element('fold',{left:from,width:to-from,height:view.height},screen,element('dim'))
   }
