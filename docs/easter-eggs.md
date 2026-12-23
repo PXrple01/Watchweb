@@ -15,32 +15,31 @@
 | 4 | Streifenrennen | Auf einen der drei Streifen links neben der großen Überschrift tippen. Das ist dann dein Tipp für das Rennen |
 | 5 | Feuer und Flamme | Im Verlauf dreimal auf die Zahl mit der Flamme tippen |
 | 6 | An der Kasse | Den Ausweis umdrehen und auf den Strichcode tippen |
-| 7 | Schneller Vorlauf | In einer langen Serie sehr schnell nach oben oder unten scrollen |
-| 8 | Bildschirmschoner | Die Watchlist vier Minuten lang nicht berühren. Oder Geheimwort: Bildschirmschoner, DVD |
-| 9 | Bankai | Geheimwort: Bankai, Getsuga Tensho oder Tensa Zangetsu |
-| 10 | Schattendoppelgänger | Geheimwort: Schattendoppelgänger, Kage Bunshin oder Shadow Clone Jutsu |
-| 11 | Gum-Gum | Geheimwort: Gum Gum, Gummi Gummi oder Gomu Gomu |
-| 12 | Dempsey Roll | Geheimwort: Dempsey Roll |
-| 13 | Äquivalenter Tausch | Geheimwort: Äquivalenter Tausch oder Alchemie |
-| 14 | Das Monster ohne Namen | Geheimwort: Johan. Danach mit der Taschenlampe den Lichtschalter suchen |
-| 15 | Falsches Format | Geheimwort: Betamax oder Video 2000 |
-| 16 | Bitte zurückspulen | Geheimwort: Zurückspulen oder Rewind |
-| 17 | Standbild | Geheimwort: Pause oder Standbild |
-| 18 | Sendeschluss | Auf einer leeren Seite auf das kleine Testbild tippen. Oder Geheimwort: Sendeschluss, Testbild |
-| 19 | Kanal AV 1 | Am Computer die Tasten ↑ ↑ ↓ ↓ ← → ← → B A drücken. Oder Geheimwort: Konami. Zur Belohnung liegt das Design „AV 1“ im Zahnrad |
-| 20 | Aprilscherz | Am 1. April eine Kassette im Regal antippen. Oder Geheimwort: Aprilscherz |
-| 21 | Weiße Weihnacht | Vom 24. bis 26. Dezember auf der Watchlist auf das Logo tippen. Oder Geheimwort: Weihnachten, Schnee |
-| 22 | Prosit Neujahr | Am 31. Dezember oder 1. Januar auf der Watchlist auf das Logo tippen. Oder Geheimwort: Silvester, Neujahr, Feuerwerk |
-| 23 | 12:00 | Mittags oder nachts zwischen 12:00 und 12:04 Uhr eine Kassette einlegen, also eine Serie im Regal öffnen |
-| 24 | Geisterstunde | Zwischen 0 und 1 Uhr nachts die Watchlist etwa eine halbe Minute lang nicht berühren |
-| 25 | Gear 5 | One Piece, Folge 1071 abhaken |
-| 26 | Danke, Flying Lamb | One Piece, Folge 312 abhaken |
-| 27 | Die Heimkehr | Naruto Shippuden, Folge 1 abhaken |
-| 28 | Tausend Kirschblüten | Bleach, Folge 57 abhaken |
-| 29 | Der Sieger | Hajime no Ippo, Folge 126 abhaken |
-| 30 | Es fängt an zu regnen | Fullmetal Alchemist: Brotherhood, Folge 10 abhaken |
-| 31 | Licht aus | Monster, Folge 74 abhaken |
-| 32 | Hinter den Kulissen | Am Computer F12 drücken, oben „Konsole“ wählen, `kassetto.hallo()` eintippen und Enter drücken |
+| 7 | Bildschirmschoner | Die Watchlist vier Minuten lang nicht berühren. Oder Geheimwort: Bildschirmschoner, DVD |
+| 8 | Bankai | Geheimwort: Bankai, Getsuga Tensho oder Tensa Zangetsu |
+| 9 | Schattendoppelgänger | Geheimwort: Schattendoppelgänger, Kage Bunshin oder Shadow Clone Jutsu |
+| 10 | Gum-Gum | Geheimwort: Gum Gum, Gummi Gummi oder Gomu Gomu |
+| 11 | Dempsey Roll | Geheimwort: Dempsey Roll |
+| 12 | Äquivalenter Tausch | Geheimwort: Äquivalenter Tausch oder Alchemie |
+| 13 | Das Monster ohne Namen | Geheimwort: Johan. Danach mit der Taschenlampe den Lichtschalter suchen |
+| 14 | Falsches Format | Geheimwort: Betamax oder Video 2000 |
+| 15 | Bitte zurückspulen | Geheimwort: Zurückspulen oder Rewind |
+| 16 | Standbild | Geheimwort: Pause oder Standbild |
+| 17 | Sendeschluss | Auf einer leeren Seite auf das kleine Testbild tippen. Oder Geheimwort: Sendeschluss, Testbild |
+| 18 | Kanal AV 1 | Am Computer die Tasten ↑ ↑ ↓ ↓ ← → ← → B A drücken. Oder Geheimwort: Konami. Zur Belohnung liegt das Design „AV 1“ im Zahnrad |
+| 19 | Aprilscherz | Am 1. April eine Kassette im Regal antippen. Oder Geheimwort: Aprilscherz |
+| 20 | Weiße Weihnacht | Vom 24. bis 26. Dezember auf der Watchlist auf das Logo tippen. Oder Geheimwort: Weihnachten, Schnee |
+| 21 | Prosit Neujahr | Am 31. Dezember oder 1. Januar auf der Watchlist auf das Logo tippen. Oder Geheimwort: Silvester, Neujahr, Feuerwerk |
+| 22 | 12:00 | Mittags oder nachts zwischen 12:00 und 12:04 Uhr eine Kassette einlegen, also eine Serie im Regal öffnen |
+| 23 | Geisterstunde | Zwischen 0 und 1 Uhr nachts die Watchlist etwa eine halbe Minute lang nicht berühren |
+| 24 | Gear 5 | One Piece, Folge 1071 abhaken |
+| 25 | Danke, Flying Lamb | One Piece, Folge 312 abhaken |
+| 26 | Die Heimkehr | Naruto Shippuden, Folge 1 abhaken |
+| 27 | Tausend Kirschblüten | Bleach, Folge 57 abhaken |
+| 28 | Der Sieger | Hajime no Ippo, Folge 126 abhaken |
+| 29 | Es fängt an zu regnen | Fullmetal Alchemist: Brotherhood, Folge 10 abhaken |
+| 30 | Licht aus | Monster, Folge 74 abhaken |
+| 31 | Hinter den Kulissen | Am Computer F12 drücken, oben „Konsole“ wählen, `kassetto.hallo()` eintippen und Enter drücken |
 
 ## Kleinigkeiten ohne Ei
 

@@ -313,8 +313,6 @@ const effects = {
     play('print')
   },
 
-  async forward(way = 1) { shuttle(way,1500); await pause(1500) },
-
   // The logo wanders over the dark screen and changes colour at every edge.
   async saver() {
     const colors = ['#ff5a3c','#ffc53d','#54d6a0','#5fb4ff','#ff7bb8','#b490ff'], {cover,ended} = curtain('saver',`<b>VHS</b><p></p>`)
@@ -715,21 +713,6 @@ export function prank() {
   for (const type of ['pointerdown','keydown']) place.addEventListener(type,caught,true)
 }
 
-// --- Fast forward ----------------------------------------------------------------
-
-let reel, reelTimer
-function shuttle(direction, length = 420) {
-  const text = direction>0 ? '▶▶' : '◀◀'
-  if (reel?.dataset.text!==text) {
-    reel?.remove()
-    reel = element('shuttle',recorderSign(text))
-    reel.dataset.text = text
-    page.append(reel)
-  }
-  clearTimeout(reelTimer)
-  reelTimer = setTimeout(() => { reel.remove(); reel = null },length)
-}
-
 // --- Where they hide -------------------------------------------------------------
 
 // True as soon as something happened often enough within a short time.
@@ -786,18 +769,6 @@ export function hide(library) {
     typed = [...typed,key.length===1 ? key.toLowerCase() : key].slice(-code.length)
     if (typed.join()===code.join()) reveal('konami')
   },true)
-
-  // Faster than anyone can read. Single jumps do not count, only a long run.
-  let last = {y:0,time:0}, run = {length:0,steps:0}, heading = 0
-  addEventListener('scroll', () => {
-    const time = performance.now(), gap = time-last.time, speed = (scrollY-last.y)/Math.max(1,gap), way = Math.sign(speed)
-    run = gap<160 && Math.abs(speed)>3.4 && way===heading ? {length:run.length+gap,steps:run.steps+1} : {length:0,steps:0}
-    heading = way
-    last = {y:scrollY,time}
-    if (run.length<280 || run.steps<6 || still() || !$('.series')) return
-    shuttle(way)
-    if (!busy) reveal('forward',way)
-  },{passive:true})
 
   // Leave the shelf alone for a while, and something happens.
   let active = performance.now(), haunted = false

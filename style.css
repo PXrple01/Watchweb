@@ -1201,8 +1201,6 @@ nav a[aria-current] .icon-id-card { fill:none }
 .vhs::before,.vhs::after { content:"";position:absolute;inset:auto 0 19%;height:9%;background:var(--grain);mix-blend-mode:hard-light;opacity:.75;animation:grain .3s steps(4) infinite;-webkit-mask:linear-gradient(transparent,#000 35% 60%,transparent);mask:linear-gradient(transparent,#000 35% 60%,transparent) }
 .vhs::before { inset:0;height:auto;opacity:.12;-webkit-mask:none;mask:none }
 .vhs .osd,.corner .osd { position:absolute;left:clamp(18px,5vw,64px);bottom:clamp(22px,5vw,56px) }
-.shuttle { position:fixed;inset:0;z-index:24;pointer-events:none }
-.shuttle .vhs::after { inset:auto 0 24%;height:16% }
 .corner { position:fixed;inset:0;z-index:24;pointer-events:none }
 .corner .osd { bottom:112px }
 .scene .corner { position:absolute;z-index:4 }
