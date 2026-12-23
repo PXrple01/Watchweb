@@ -1,4 +1,5 @@
 import { studyPrint } from './prints.js'
+import { libraryPrint } from './pages.js'
 import { decoration } from './decoration.js'
 
 export const vertex = action => `#version 300 es
@@ -176,7 +177,10 @@ out vec4 color;
 void main(){
   vec3 n=normalize(N);
   vec3 view=normalize(vec3(0.,0.,8.26)-pos);
-  if(dot(n,view)<0.)n=-n;
+  // Both sides of a surface are lit. The triangle itself knows which one is seen.
+  vec3 facing=cross(dFdx(pos),dFdy(pos));
+  float outside=dot(n,view);
+  if(dot(n,facing)<0.)n=-n;
   vec3 r=reflect(-view,n);
   float sun=dot(n,normalize(vec3(-.72,.92,.6)));
   float light=smoothstep(-.44,.75,sun);
@@ -238,6 +242,35 @@ void main(){
     c+=.42*shine+.5*spec+.09*rim;
   }else if(finish==21.){
     c=vec3(.095,.68,.94)+vec3(.87,.41,.13)*(.53+.47*sin(4.*phase.x+v.x*6.));
+  }else if(finish>=22.&&finish<=24.){
+    // Enamel in cobalt, violet and magenta
+    vec3 deep=finish==22.?vec3(.016,.045,.29):finish==23.?vec3(.13,.024,.3):vec3(.44,.008,.235);
+    vec3 full=finish==22.?vec3(.095,.315,.985):finish==23.?vec3(.47,.17,.9):vec3(1.,.16,.56);
+    c=mix(deep,full,light)+(.24*shine*light+.62*spec)*vec3(.7,.85,1.)+.3*full*rim*rim;
+  }else if(finish==25.){
+    // Hot iron. It glows by itself.
+    float heat=.5+.5*sin(2.6*phase.x+6.*v.x+4.*v.y);
+    c=mix(vec3(.96,.2,.02),vec3(1.,.79,.2),.55*light+.3*heat+.2*wave)+.35*spec;
+  }else if(finish==26.){
+    // Courses of cut stone around a tower
+    float course=v.y*9.6, row=floor(course);
+    float block=atan(v.x,v.z)*3.183+.5*mod(row,2.);
+    float joint=max(smoothstep(.86,.93,fract(course)),smoothstep(.93,.965,fract(block)));
+    float tone=fract(sin(row*12.9+floor(block)*78.2)*43.7);
+    c=mix(vec3(.3,.21,.42),vec3(.97,.9,.93),light)*(.88+.15*tone)*(1.-.42*joint)+.05*spec;
+  }else if(finish==27.){
+    // Dark glass with the reflection of a window
+    float s=pos.x*.8+pos.y*1.25+1.1*r.x;
+    float band=smoothstep(.1,.12,s)*smoothstep(.36,.34,s)+smoothstep(.42,.44,s)*smoothstep(.5,.48,s);
+    c=vec3(.028,.034,.085)+vec3(.05,.09,.17)*light+vec3(.2,.44,.62)*band+.5*spec;
+  }else if(finish==28.){
+    // A glass globe. From the front only its edge and two reflections are seen.
+    if(outside>0.){
+      float a=atan(n.y,n.x), d=length(n.xy);
+      bool glint=d>.66&&d<.8&&a>1.95&&a<2.75 || d>.66&&d<.8&&a>1.7&&a<1.82 || d>.7&&d<.79&&a>-1.15&&a<-.62;
+      if(d<.95&&!glint)discard;
+      c=glint?vec3(1.):vec3(.72,.82,1.);
+    }else c=mix(vec3(.07,.03,.17),vec3(.33,.16,.6),light)+.25*rim*rim;
   }else if((finish==8.||finish==9.) && item>=2){
     bool printFace=finish==9.;
     vec2 uv=vec2(0.);
@@ -289,7 +322,7 @@ export function makePrint(key) {
   const page=document.createElement('canvas')
   page.width=page.height=1024
   const ctx=page.getContext('2d')
-  const study=studyPrint(key,ctx)
+  const study=studyPrint(key,ctx) ?? libraryPrint(key,ctx)
   if(study)return study
   if(!chest && key!=='naruto')return decoration(key,ctx)
   const dark='#15152b', cream='#fff2ca'

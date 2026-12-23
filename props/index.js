@@ -8,7 +8,10 @@ const names = {
   zangetsu: 'Zangetsu', phone: 'Seelenruf-Handy', badge: 'Ersatzabzeichen',
   glove: 'Boxhandschuh', bell: 'Ringglocke', timer: 'Stoppuhr',
   casebag: 'Arztkoffer', book: 'Bilderbuch', tape: 'Audiokassette',
-  watch: 'Taschenuhr', journal: 'Notizbuch', circle: 'Transmutationskreis'
+  watch: 'Taschenuhr', journal: 'Notizbuch', circle: 'Transmutationskreis',
+  football: 'Fußball', board: 'Auswechseltafel', padlock: 'Zahlenschloss',
+  capsule: 'Kapselautomat', herocard: 'Heldenkarte', tower: 'Turm',
+  anvil: 'Amboss', helmet: 'Ritterhelm', headset: 'VR-Brille'
 }
 const choices = (...keys) => keys.map(key => ({name:names[key], image:`props/${key}.png`, key}))
 export const propChoices = {
@@ -18,9 +21,9 @@ export const propChoices = {
   ippo: choices('glove','bell','timer'),
   monster: choices('casebag','book','tape'),
   fmab: choices('watch','journal','circle'),
-  bluelock: choices('timer','badge','circle'),
-  pickmeup: choices('casebag','journal','compass'),
-  overgeared: choices('bell','headband','phone'),
+  bluelock: choices('football','board','padlock'),
+  pickmeup: choices('capsule','herocard','tower'),
+  overgeared: choices('anvil','helmet','headset'),
   custom: choices('compass','ramen','onepiece')
 }
 

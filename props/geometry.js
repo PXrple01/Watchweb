@@ -1,5 +1,6 @@
 import { studies, fittings } from './studies.js'
 import * as models from './models.js'
+import { library, kit } from './library.js'
 
 // Axis convention: Y points up and Z comes out of the picture.
 const { PI, cos, sin } = Math
@@ -9,12 +10,18 @@ const [gap, gold, wood, red, black, paper, jade, ruby, seal, label] = [0,1,2,3,4
 
 export function geometry(key) {
   const vertices = []
-  let part = 0
+  let part = 0, place = null
 
-  function tri(a,b,c,finish) {
-    const n = cross(sub(b,a), sub(c,a))
+  // Without its own normals a triangle is flat.
+  function tri(a,b,c,finish,normals) {
+    const spots = place ? [a,b,c].map(place) : [a,b,c]
+    const n = cross(sub(spots[1],spots[0]), sub(spots[2],spots[0]))
     if (Math.hypot(...n) < 1e-8) return
-    for (const point of [a,b,c]) vertices.push(...point,...n,finish,part)
+    spots.forEach((spot,i) => {
+      let own = normals?.[i]
+      if (own && place) own = sub(place([a,b,c][i].map((v,k) => v+own[k])),spot)
+      vertices.push(...spot,...(own ?? n),finish,part)
+    })
   }
 
   function quad(a,b,c,d,finish) {
@@ -54,7 +61,11 @@ export function geometry(key) {
     for (const row of [base,top]) for(let i=2;i<8;i++)tri(row[0], row[i-1],row[i],f)
   }
 
-  if (studies[key]) {
+  if (library[key]) {
+    library[key](kit(fittings({turn,box,loft,quad,tri,move:id=>{part=id},place:(...steps)=>{
+      place = steps.length ? p => steps.reduce((spot,step) => step(spot),p) : null
+    }})))
+  } else if (studies[key]) {
     studies[key](fittings({turn,box,loft,quad,tri,move:id=>{part=id}}))
   } else if (models[key]) {
     models[key]({turn,box,loft,quad,tri,move:id=>{part=id}})

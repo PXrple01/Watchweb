@@ -12,7 +12,16 @@ export const faces={
   tape: [[0,.08,1.39,.712],[0,.084,1.318,-.682]],
   watch: [[0,0,.914,.914],[0,0,1.086,1.086]],
   journal: [[.033,.035,.899,1.072],[.02,.296,.811,.642]],
-  circle: [[0,0,.988,.988],[0,0,-1.076,1.076]]
+  circle: [[0,0,.988,.988],[0,0,-1.076,1.076]],
+  football: [[0,0,1,1],[0,0,1,1]],
+  board: [[0,.16,1.53,.99],[0,.16,-1.53,.99]],
+  padlock: [[0,-.28,1.1,.84],[0,-.38,1.048,-.6]],
+  capsule: [[0,-.35,.5,.09],[0,0,1.17,.8]],
+  herocard: [[0,0,.986,1.36],[0,0,-.986,1.36]],
+  tower: [[0,0,1,1],[0,0,-1.145,1.08]],
+  anvil: [[0,0,1.13,.77],[0,0,1.13,-.77]],
+  helmet: [[0,0,1,1],[0,-.12,.8,.84]],
+  headset: [[0,0,1,1],[0,0,1.3,.76]]
 }
 
 // Only the selected choreography is inserted in the vertex program. Part 0
@@ -134,5 +143,177 @@ export const motion={
     spin(pos.xz,N.xz,(.309+.084*sway)*idle);
     spin(pos.yz,N.yz,(.417+.088*sway)*idle);
     pos.y+=.029*sway*idle;
+  `,
+  football:`
+    if(part>=1.&&part<=5.){
+      // The petals open one after the other.
+      float q=clamp(b*1.5-.1*(part-1.),0.,1.), f=2.19911+1.256637*(part-1.);
+      q=q*q*(3.-2.*q);
+      spin(pos.xy,N.xy,-f);
+      hinge(pos.xz,N.xz,vec2(.7,.43),-3.36*q);
+      spin(pos.xy,N.xy,f);
+    }
+    if(part==6.){
+      float q=smoothstep(.12,.85,b);
+      pos.xy*=1.+.34*q;
+      pos.z+=.56*q;
+    }
+    spin(pos.xz,N.xz,6.283185*fract(.055*t+.04)*idle);
+    spin(pos.yz,N.yz,.42*idle);
+    spin(pos.xy,N.xy,(-.32+.06*sway)*idle);
+    pos.y+=.03*sway*idle+.06*b;
+    pos*=1.-.24*a-.18*sin(3.141593*b);
+  `,
+  board:`
+    spin(pos.xz,N.xz,(.47+.15*sway)*idle+3.141593*b);
+    spin(pos.yz,N.yz,.17*idle);
+    spin(pos.xy,N.xy,(-.2+.055*cos(1.9*t))*idle);
+    pos.y+=.03+.025*sway*idle-.05*b+.07*sin(3.141593*b);
+    pos*=.925+.015*b;
+  `,
+  padlock:`
+    if(part>=1.&&part<=4.){
+      // The wheels stop from left to right.
+      float q=clamp(b*1.6-.17*(part-1.),0.,1.);
+      q=1.-(1.-q)*(1.-q);
+      hinge(pos.yz,N.yz,vec2(-.38,.12),-3.141593*(1.+2.*part)*q+.07*idle*sin(2.3*t+part*1.9));
+    }
+    if(part==5.){
+      float q=smoothstep(.7,1.,b);
+      pos.y+=.23*q;
+      hinge(pos.xz,N.xz,vec2(-.41,0.),.72*q);
+    }
+    spin(pos.xz,N.xz,(-.46+.14*sway)*idle);
+    spin(pos.yz,N.yz,.19*idle);
+    spin(pos.xy,N.xy,(.17+.05*cos(1.7*t))*idle);
+    pos.y+=.025*sway*idle+.055-.155*b;
+    pos*=.9-.03*b;
+  `,
+  capsule:`
+    float fall=smoothstep(.0,.5,b), pop=smoothstep(.46,.96,b);
+    if(part==1.)hinge(pos.xy,N.xy,vec2(-.1,-.53),-6.283185*a+.12*idle*sway);
+    if(part<2.){
+      pos.y+=.27*fall;
+      pos.z-=.5*fall;
+      pos*=1.-.3*fall;
+    }else{
+      vec3 way=mix(vec3(0.,-.76,.28),vec3(0.,-.53,.62),fall);
+      way.y-=.12*sin(3.141593*fall);
+      float size=mix(.28,.86,fall);
+      if(part==3.){
+        // The lid stays behind the ticket, on its right.
+        spin(pos.yz,N.yz,.5*pop);
+        spin(pos.xy,N.xy,-.62*pop);
+        way+=vec3(.52,.72,-.8)*pop;
+      }
+      if(part==4.){
+        size=mix(.1,1.03,pop);
+        way.y+=.4*pop;
+      }else spin(pos.xy,N.xy,2.4*sin(3.141593*fall)*(1.-pop)*.4);
+      pos=pos*size+way;
+    }
+    spin(pos.xz,N.xz,(-.36+.17*sway)*idle);
+    spin(pos.yz,N.yz,.13*idle);
+    spin(pos.xy,N.xy,(.07+.04*cos(1.9*t))*idle);
+    pos.x-=.05*b;
+    pos.y+=.02*sway*idle+.04;
+    pos*=.9+.1*b;
+  `,
+  herocard:`
+    if(part==6.){
+      float q=smoothstep(.55,.98,b);
+      spin(pos.xy,N.xy,1.1*(1.-q));
+      pos.xy*=1.05*q;
+      pos.z-=.62;
+    }else{
+      if(part>0.){
+        // The stars of the card light up in a row.
+        float q=smoothstep(.45+.08*part,.6+.08*part,b);
+        vec2 c=vec2(.528-.176*part,-.5);
+        pos.xy=c+(pos.xy-c)*q*(1.+.7*sin(3.141593*q));
+      }
+      spin(pos.xz,N.xz,(.45+.2*sway)*idle+9.424778*b);
+      spin(pos.yz,N.yz,.15*idle);
+      spin(pos.xy,N.xy,(-.2+.06*cos(1.7*t))*idle);
+      pos.y+=.03*sway*idle;
+    }
+    pos*=.9+.03*b-.05*sin(3.141593*b);
+  `,
+  tower:`
+    if(part>=1.&&part<=3.){
+      // The storeys stop one after the other and complete the number.
+      float q=clamp(b*1.45-.2*(part-1.),0.,1.), way=part==2.?-1.:1.;
+      q=1.-(1.-q)*(1.-q);
+      spin(pos.xz,N.xz,way*(3.141593*(2.*part-1.)*q+.32*idle*sin(1.1*t+part)));
+    }
+    if(part>=4.){
+      float side=part==4.?-1.:1.;
+      hinge(pos.xz,N.xz,vec2(.17*side,.765),-1.9*side*b);
+    }
+    spin(pos.xz,N.xz,(.3+.16*sway)*idle);
+    spin(pos.yz,N.yz,.24*idle+.05*b);
+    spin(pos.xy,N.xy,(.05+.03*cos(1.7*t))*idle);
+    pos.y+=.07-.03*b;
+    pos*=.86+.02*b;
+  `,
+  anvil:`
+    float blow=clamp(b*2.6,0.,1.), rise=smoothstep(.43,.98,b);
+    if(part==1.){
+      // Back a little, down on the plate, and up again.
+      float swing=.54+.06*sway*idle+.14*sin(3.141593*min(1.,a*1.6))*(1.-step(.001,b));
+      swing=mix(swing,-.02,blow*blow);
+      swing=mix(swing,.54,smoothstep(.39,.6,b));
+      spin(pos.xy,N.xy,-swing);
+      pos+=vec3(.97,.16+.06*rise,-.02-.4*rise);
+    }
+    if(part==2.){
+      pos*=mix(.8,1.2,rise);
+      spin(pos.yz,N.yz,-1.5708+4.71239*rise);
+      pos+=vec3(0.,mix(-.102,.05,rise),.62*smoothstep(0.,.45,rise));
+      pos.y+=.34*sin(3.141593*rise);
+    }
+    if(part==3.){
+      float fly=clamp((b-.36)*1.9,0.,1.);
+      pos*=1.+34.*sqrt(fly);
+      pos*=step(.001,fly)*(1.-smoothstep(.45,1.,fly));
+      pos.y-=.1+.35*fly*fly;
+    }
+    if(part==0.)pos.y-=.05*exp(-40.*(b-.385)*(b-.385));
+    spin(pos.xz,N.xz,(-.42+.15*sway)*idle);
+    spin(pos.yz,N.yz,.27*idle+.06*b);
+    spin(pos.xy,N.xy,.03*cos(1.7*t)*idle);
+    pos.x+=.02*idle;
+    pos.y+=.055;
+    pos*=.87;
+  `,
+  helmet:`
+    if(part==1.){
+      hinge(pos.yz,N.yz,vec2(.06,0.),-1.52*b);
+      pos.y+=.07*b;
+    }
+    if(part==2.)pos.x+=.05*sin(2.3*t+4.*pos.z)*clamp(-pos.z-.2,0.,1.);
+    if(part==3.){
+      pos.z+=.34*b;
+      pos.xy=vec2(0.,-.12)+(pos.xy-vec2(0.,-.12))*(1.+.17*b);
+    }
+    spin(pos.xz,N.xz,(-.6+.17*sway)*idle);
+    spin(pos.yz,N.yz,.12*idle);
+    spin(pos.xy,N.xy,(.06+.04*cos(1.7*t))*idle);
+    pos.x-=.03*idle;
+    pos.y+=.075+.02*sway*idle-.015*b;
+    pos*=.92+.04*a;
+  `,
+  headset:`
+    if(part==1.){
+      // The picture opens like on an old screen: first a line, then everything.
+      pos.x*=smoothstep(.3,.6,b);
+      pos.y*=max(.018,smoothstep(.6,.95,b));
+    }
+    spin(pos.xz,N.xz,(-.62+.17*sway)*idle);
+    spin(pos.yz,N.yz,.24*idle);
+    spin(pos.xy,N.xy,(.1+.05*cos(1.7*t))*idle);
+    pos.xy+=vec2(.13,.03*sway-.05)*idle;
+    pos.y-=.05*a;
+    pos*=1.+.13*a;
   `
 }

@@ -17,11 +17,7 @@ const palettes={
 }
 const round=['bell','timer','watch','circle']
 
-export function studyPrint(key,ctx){
-  if(!Object.hasOwn(palettes,key))return null
-  const [ground,text,accent]=palettes[key]
-  const english=document.documentElement.lang==='en'
-  const heading=english?'E P I S O D E':'F O L G E'
+export function pen(ctx){
   const rect=(x,y,w,h,paint)=>{
     ctx.fillStyle=paint
     ctx.fillRect(x,y,w,h)
@@ -49,9 +45,9 @@ export function studyPrint(key,ctx){
       ctx.fill()
     }
   }
-  function type(word,y,h,w,paint){
+  function type(word,y,h,w,paint,weight=800){
     ctx.textAlign='center'
-    ctx.font='800 '+h+'px "Barlow Condensed", sans-serif'
+    ctx.font=weight+' '+h+'px "Barlow Condensed", sans-serif'
     ctx.fillStyle=paint
     ctx.fillText(word,0,y,w)
   }
@@ -63,6 +59,15 @@ export function studyPrint(key,ctx){
     }
     ctx.restore()
   }
+  return {rect,line,ring,type,rays}
+}
+
+export function studyPrint(key,ctx){
+  if(!Object.hasOwn(palettes,key))return null
+  const [ground,text,accent]=palettes[key]
+  const english=document.documentElement.lang==='en'
+  const heading=english?'E P I S O D E':'F O L G E'
+  const {rect,line,ring,type,rays}=pen(ctx)
   function border(paint){
     for(const s of [-1,1]){
       rect(-464,s*455,928,9,paint)
