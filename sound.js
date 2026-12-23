@@ -72,6 +72,17 @@ function lid(out, t, level) {
   noise(out,t+.04,.05,900,500,level*.4,{q:1.5})
 }
 
+// Paper that is turned, and the rubber of a stamp on a thick book.
+function sheet(out, t, length, level) {
+  noise(out,t,length,1900,5200,level,{q:.6,attack:length*.6})
+  noise(out,t+length*.8,.05,3400,1500,level*.9,{q:1})
+}
+function thump(out, t, level) {
+  tone(out,t,.16,150,52,level)
+  noise(out,t,.06,620,240,level*.8,{type:'lowpass'})
+  clack(out,t+.004,level*.35,.7)
+}
+
 // A struck bell. Its partials do not fit together like those of a melody.
 function bell(out, t, pitch, length, level) {
   for (const [ratio,strength,ring] of [[1,1,1],[2,.42,.72],[2.74,.34,.5],[4.1,.2,.3],[5.43,.12,.2]]) {
@@ -144,6 +155,31 @@ export const tunes = {
     for (let i=0; i<9; i++) noise(out,t+1.34+i*.05+Math.random()*.03,.03,5200+Math.random()*2500,3800,.05*(1-i/11),{q:2})
     tone(out,t+1.34,.55,420,1500,.018,{type:'sawtooth',attack:.2})
   },
+  // The whistle, a shot, and the ball in the net. The stands wake up.
+  bluelock(out, t) {
+    for (const [at,length] of [[0,.13],[.2,.34]]) for (let i=0; i<length/.028; i++) tone(out,t+at+i*.028,.034,i%2 ? 2790 : 3060,i%2 ? 2760 : 3040,.034,{type:'triangle',attack:.004})
+    drum(out,t+.82,.42,1.5)
+    clack(out,t+.82,.22,.9)
+    noise(out,t+1.02,.34,3900,1300,.13,{q:.7,attack:.02})
+    noise(out,t+1.08,1.6,620,980,.085,{q:.6,attack:.5})
+  },
+  // Somebody turns the crank. A capsule drops, bounces and pops open.
+  pickmeup(out, t) {
+    for (let i=0; i<7; i++) noise(out,t+i*.062,.022,2400+i*110,1900,.13,{q:3})
+    for (const [at,level] of [[.56,.3],[.76,.17],[.89,.09]]) { clack(out,t+at,level,1.5); tone(out,t+at,.09,640,430,level*.16) }
+    noise(out,t+1.05,.09,1100,3800,.13,{attack:.03})
+    for (const [i,pitch] of [1175,1568,1976,2637,3136].entries()) bell(out,t+1.12+i*.075,pitch,.8,.026)
+  },
+  // Three blows on the anvil, then the blade goes into the water.
+  overgeared(out, t) {
+    for (const [at,level] of [[.04,1],[.4,.8],[.76,1.1]]) {
+      drum(out,t+at,.24*level,1.7)
+      for (const [pitch,ring] of [[1240,.8],[2310,.6],[3920,.4]]) tone(out,t+at,ring,pitch,pitch*.997,.042*level*ring)
+      noise(out,t+at,.03,5200,3600,.13*level,{q:1.5})
+    }
+    noise(out,t+1.24,1.3,6400,2100,.085,{type:'highpass',q:.4,attack:.05})
+    for (let i=0; i<11; i++) noise(out,t+1.3+Math.random()*.9,.04,700+Math.random()*900,420,.05,{q:2})
+  },
   custom(out, t) {
     bell(out,t+.05,587,1.1,.06)
     bell(out,t+.27,880,1.4,.05)
@@ -165,6 +201,32 @@ export const sounds = {
     tunes[kind]?.(out,picture+.25)
   },
   tune(out, t, kind) { tunes[kind]?.(out,t+.15) },
+  // A book opens. With the stamp its wheels rattle first, then it hits the card.
+  book(out, t, stamped, kind) {
+    noise(out,t,.4,420,1300,.09,{q:.8,attack:.24})
+    const [leaf,picture] = stamped ? [.76,1.15] : [.4,.72]
+    sheet(out,t+(stamped ? .26 : .2),.24,.07)
+    if (stamped) {
+      for (let i=0; i<9; i++) noise(out,t+.33+i*.027,.014,3300-i*60,2600,.09,{q:3})
+      thump(out,t+.62,.6)
+      spring(out,t+.7,.12,330,.035)
+    }
+    for (let i=0; i<4; i++) sheet(out,t+leaf+i*.062,.17,.075+i*.012)
+    sheet(out,t+picture,.26,.11)
+    tunes[kind]?.(out,t+picture+.3)
+  },
+  // The picture folds up, the stamp says "returned", the cover claps shut.
+  unbook(out, t, stamped, start) {
+    if (start>.2) for (const at of [.06,.17]) sheet(out,t+at,.2,.09)
+    if (stamped) {
+      for (let i=0; i<7; i++) noise(out,t+start+.02+i*.03,.014,3100,2500,.08,{q:3})
+      thump(out,t+start+.27,.6)
+    }
+    const shut = t+start+(stamped ? .53 : .31)
+    noise(out,shut-.12,.12,700,1500,.09,{q:.8,attack:.09})
+    thump(out,shut,.28)
+    clack(out,shut+.4,.42,.6)
+  },
   eject(out, t, recorder) {
     // The picture tube goes off.
     tone(out,t,.2,2400,170,.03,{attack:.01})

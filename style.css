@@ -896,34 +896,36 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .themes button[aria-pressed=true]::before { box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink) }
 #settings .row:nth-child(6) { --i:5 } #settings .row:nth-child(7) { --i:6 }
 
-/* Video recorder, drawn in recorder.js. One em is a fiftieth of the slot. */
-.vcr {
+/* Video recorder, drawn in recorder.js. One em is a fiftieth of the slot. The number stamp in
+   stamp.js is made of the same materials. */
+.vcr,.stamper {
   --top-1:#aaa498;--top-2:#ebe6da;--case-1:#f8f4eb;--case-2:#e4dfd3;--case-3:#cfc9bc;--case-4:#a8a295;
   --edge:#fff;--rim:#3d372c59;--slit:#6a6458;--print:#2b292d;--ground:#33291c;
   --key-1:#57545e;--key-2:#2c2a31;--sign:#f1ece2;
   --lamp:#6dffc9;--lamp-ground:#07130f;--eject-1:#ff6a4d;--eject-2:#cf2b18;--eject-sign:#fff;
-  position:absolute;width:92em;height:30em;margin:-15.5em 0 0 -46em;
+  position:absolute;
 }
-:root[data-tone=dark] .vcr {
+.vcr { width:92em;height:30em;margin:-15.5em 0 0 -46em }
+:root[data-tone=dark] :is(.vcr,.stamper) {
   --top-1:color-mix(in srgb,var(--ink) 7%,var(--bg));--top-2:color-mix(in srgb,var(--ink) 21%,var(--paper));
   --case-1:color-mix(in srgb,var(--ink) 28%,var(--paper));--case-2:color-mix(in srgb,var(--ink) 15%,var(--paper));
   --case-3:color-mix(in srgb,var(--ink) 9%,var(--paper));--case-4:color-mix(in srgb,var(--ink) 3%,var(--bg));
   --edge:color-mix(in srgb,var(--ink) 50%,transparent);--rim:#000a;--slit:var(--bg);--print:color-mix(in srgb,var(--ink) 80%,var(--paper));--ground:#000;
   --key-1:color-mix(in srgb,var(--ink) 36%,var(--paper));--key-2:color-mix(in srgb,var(--ink) 19%,var(--paper));--sign:var(--ink);
 }
-:root[data-mixed] .vcr {
+:root[data-mixed] :is(.vcr,.stamper) {
   --lamp:color-mix(in srgb,var(--accent-bright) 84%,white);--lamp-ground:color-mix(in srgb,var(--accent) 7%,#070708);
   --eject-1:color-mix(in srgb,var(--accent) 88%,white);--eject-2:color-mix(in srgb,var(--accent) 78%,black);--eject-sign:var(--on-accent);
 }
 .vcr>svg { position:absolute;left:-7em;top:-6em;width:106em;height:42em;overflow:visible;font-family:"Barlow Condensed",sans-serif }
-.vcr .t1 { stop-color:var(--top-1) } .vcr .t2 { stop-color:var(--top-2) }
-.vcr .c1 { stop-color:var(--case-1) } .vcr .c2 { stop-color:var(--case-2) } .vcr .c3 { stop-color:var(--case-3) } .vcr .c4 { stop-color:var(--case-4) }
-.vcr .g1 { stop-color:#34323b } .vcr .g2 { stop-color:#121116 } .vcr .g3 { stop-color:#1c1a21 }
-.vcr .k1 { stop-color:var(--key-1) } .vcr .k2 { stop-color:var(--key-2) }
+.t1 { stop-color:var(--top-1) } .t2 { stop-color:var(--top-2) }
+.c1 { stop-color:var(--case-1) } .c2 { stop-color:var(--case-2) } .c3 { stop-color:var(--case-3) } .c4 { stop-color:var(--case-4) }
+.g1 { stop-color:#34323b } .g2 { stop-color:#121116 } .g3 { stop-color:#1c1a21 }
+.k1 { stop-color:var(--key-1) } .k2 { stop-color:var(--key-2) }
 .vcr .e1 { stop-color:var(--eject-1) } .vcr .e2 { stop-color:var(--eject-2) }
 .vcr .s1 { stop-color:var(--ground);stop-opacity:.5 } .vcr .s2 { stop-color:var(--ground);stop-opacity:.3 } .vcr .s3 { stop-color:var(--ground);stop-opacity:0 }
 .vcr .slits { fill:none;stroke:var(--slit);stroke-width:4;stroke-linecap:round }
-.vcr .band.one { fill:var(--stripe-1) } .vcr .band.two { fill:var(--stripe-2) } .vcr .band.three { fill:var(--stripe-3) }
+.band.one { fill:var(--stripe-1) } .band.two { fill:var(--stripe-2) } .band.three { fill:var(--stripe-3) }
 .vcr .rim { fill:none;stroke:var(--rim);stroke-width:1.5 }
 .vcr .edge { fill:none;stroke:var(--edge);stroke-width:2 }
 .vcr .edge.low { stroke-width:1.500;opacity:.8 }
@@ -952,8 +954,39 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .vcr-lid { position:absolute;left:5em;top:9.300em;width:52em;height:9.200em;display:grid;place-items:center;transform-origin:top;border-radius:.4em;background:linear-gradient(#4b4854,#2b2931 12%,#1c1a21);box-shadow:inset 0 .15em 0 #fff5,0 .3em .6em #000a }
 .vcr-lid b { font:700 3.400em/1.150 "Barlow Condensed",sans-serif;padding:0 .25em;border:.1em solid;color:#b9b4a9 }
 
+/* The number stamp, drawn in stamp.js. It stands on the point where it prints. */
+.stamper { z-index:3;width:20em;height:29em;margin:-28em 0 0 -10em;transform-origin:50% 100% }
+.stamper svg { position:absolute;left:0;bottom:0;width:20em;height:20em;overflow:visible;font-family:"Barlow Condensed",sans-serif }
+.stamp-knob { position:absolute;left:0;top:0;width:20em;height:13em }
+.stamp-knob svg { height:13em }
+.stamper .line { fill:none;stroke:var(--rim);stroke-width:1.5 }
+.stamper .edge { fill:none;stroke:var(--edge);stroke-width:2 }
+.stamper .pane { stroke:#0008;stroke-width:2 }
+.stamper .shine { fill:#fff;opacity:.4 }
+.stamper .screws { fill:var(--slit) }
+.stamper .print { fill:var(--print);font-size:22px;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;transform:skewX(-9deg);transform-box:fill-box;transform-origin:0 100% }
+.stamp-cast { position:absolute;left:-2em;right:-2em;bottom:-2em;height:5em;background:radial-gradient(closest-side,#000a,#0004 60%,#0000);opacity:0 }
+.stamp-wheels { position:absolute;left:4.600em;top:13.200em;width:10.800em;height:6.400em;display:flex;gap:.16em;overflow:hidden;border-radius:.3em;background:#08080a }
+.stamp-wheels>span { flex:1;overflow:hidden;border-radius:.2em;background:linear-gradient(90deg,#d5cdbb,#fff9ea 22% 78%,#cfc6b2) }
+.stamp-wheels>.dot { flex:0 0 1.200em }
+.stamp-wheels b { display:block }
+.stamp-wheels b>i { display:block;height:6.400em;font:900 5.600em/1.143 "Barlow Condensed",sans-serif;height:1.143em;color:#1d1a20;text-align:center;letter-spacing:-.02em }
+.stamp-wheels::after { content:"";position:absolute;inset:0;background:linear-gradient(#000b,transparent 26% 74%,#000b);box-shadow:inset 0 0 0 .12em #000a }
+
 /* The last picture. The measures inside belong to the library's width. */
 .screen { position:absolute;container-type:inline-size }
+
+/* The picture of a manga unfolds like a poster, see reading.js. */
+.book-shade { position:absolute;border-radius:4px;box-shadow:0 14px 40px #110c1650,0 3px 9px #110c1638 }
+.gatefold { position:absolute;z-index:2 }
+.fold,.sheet,.sheet>* { position:absolute }
+.fold { top:0;overflow:hidden;backface-visibility:hidden }
+.fold .screen { top:0 }
+.fold .scene { box-shadow:none }
+.dim { position:absolute;inset:0;z-index:3;background:#07050a;opacity:0 }
+.sheet { transform-style:preserve-3d }
+.sheet>* { inset:0;backface-visibility:hidden }
+.sheet-back { transform:rotateY(180deg) }
 
 /* Tape noise over the first moments of the picture */
 .tube { position:absolute;inset:0;z-index:4;pointer-events:none }

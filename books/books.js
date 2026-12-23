@@ -19,7 +19,7 @@
     `<img class="kt-art" src="${file(`books/${books[id].art[variant] ?? books[id].art[0]}.webp`)}" alt="" decoding="sync" draggable="false">` : tapeArt(id, variant);
 
   // The card from the pocket of a lending library. Every row is a stamp: chapter and day.
-  window.lendingCard = (stamps, rows = 5) => `<span class="kt-card"><span class="kt-card-head"><b>${labels('LEIHKARTE', 'LENDING CARD')}</b><i>${labels('KAPITEL', 'CHAPTER')}</i><i>${labels('GELESEN AM', 'READ ON')}</i></span>${
+  window.lendingCard = (stamps, rows = 5) => `<span class="kt-card"><span class="kt-card-head"><b>${labels('LEIHKARTE', 'LENDING CARD')}</b><i>${labels('KAPITEL', 'CHAPTER')}</i><i>${labels('DATUM', 'DATE')}</i></span>${
     Array.from({ length: rows }, (_, i) => `<span class="kt-card-row">${stamps[i] ? `<b>${stamps[i].text}</b><b>${stamps[i].date}</b>` : '<b></b><b></b>'}</span>`).join('')}</span>`;
 
   // "state": how many chapters are read, two lines for the paper band and the last stamps.

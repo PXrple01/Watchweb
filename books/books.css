@@ -73,6 +73,36 @@
 .kt-flap b { justify-self:end; font:700 8.600cqw/1 var(--kt-heading); font-variant-numeric:tabular-nums; }
 .kt-flap .kt-progress { grid-column:1/-1; height:2cqw; border-radius:2cqw; background:linear-gradient(90deg,var(--kt-dye) var(--kt-watched),#2a223033 var(--kt-watched)); }
 .kt-book .kt-meta { position:absolute; inset:auto 7% 3.500%; margin:0; padding-top:3cqw; font:700 3.700cqw/1.6 var(--kt-mono); }
+
+/* The inside, only there while the book flies. reading.js turns the leaves around the spine. */
+.kt-leaf { position:absolute; inset:0; display:block; overflow:hidden; border-radius:.5cqw; transform-origin:0 50%; container-type:inline-size; background-color:var(--kt-leaf); }
+.kt-book .kt-front { transform-origin:0 50%; }
+.kt-book[data-bind=right] :is(.kt-leaf,.kt-front) { transform-origin:100% 50%; }
+.kt-paper { background:url("page.svg") 0 0/100% 100% var(--kt-leaf,#fff6e4); }
+.kt-first, .kt-inside { backface-visibility:hidden; }
+.kt-first { background:linear-gradient(90deg,#2a22304d,transparent 9%),url("../vhs/grain.webp") 0 0/160px,var(--kt-leaf); color:var(--kt-print-ink); }
+.kt-book[data-bind=right] .kt-first { background:linear-gradient(-90deg,#2a22304d,transparent 9%),url("../vhs/grain.webp") 0 0/160px,var(--kt-leaf); }
+.kt-library { position:absolute; inset:7cqw 9cqw auto; display:flex; align-items:center; justify-content:space-between; font:700 8.6cqw/1 var(--kt-heading); letter-spacing:.04em; text-transform:uppercase; }
+:is(.kt-library,.kt-plate) i { width:13cqw; height:8cqw; transform:skew(-16deg); background:linear-gradient(90deg,var(--kt-dye) 25%,transparent 25% 37.5%,var(--kt-ink) 37.5% 62.5%,transparent 62.5% 75%,var(--kt-glint) 75%); }
+/* The same measures are in reading.js: the stamp has to hit a row. */
+.kt-first .kt-card { inset:22.200cqw 8cqw auto; height:104cqw; padding:0 5cqw; transform:none; box-shadow:0 .8cqw 2.400cqw #0005; }
+.kt-first .kt-card-head { height:17.800cqw; align-content:center; padding:0; row-gap:2.200cqw; }
+.kt-first .kt-card-head b { font-size:8cqw; }
+.kt-first .kt-card-head i { font-size:4.600cqw; }
+.kt-first .kt-card-row { height:13.300cqw; }
+.kt-first .kt-card-row b { font-size:9.400cqw; }
+.kt-first .kt-card-row.fresh b { font:900 12.600cqw/1 var(--kt-heading); letter-spacing:.01em; color:#c81f2d; }
+.kt-envelope { position:absolute; inset:auto 5cqw 7cqw; height:37cqw; display:grid; place-items:center; border-radius:1cqw 1cqw 2.500cqw 2.500cqw; background:linear-gradient(#fff6,transparent 10%),#e2c08a; box-shadow:0 -.5cqw 1.400cqw #0005,0 1cqw 2.400cqw #0004; font:900 italic 15cqw/1 var(--kt-heading); letter-spacing:-.03em; text-transform:uppercase; color:#2a2230cc; }
+.kt-return { position:absolute; left:50%; top:66cqw; padding:2cqw 5cqw 1.600cqw; border:1.400cqw solid; border-radius:3cqw; color:#c81f2d; background:#fff4dccc; text-align:center; white-space:nowrap; transform:translateX(-50%) rotate(-11deg); }
+.kt-return b { display:block; font:900 19cqw/.94 var(--kt-heading); letter-spacing:-.01em; text-transform:uppercase; }
+.kt-return i { display:block; font:700 8.400cqw/1 var(--kt-mono); letter-spacing:-.04em; }
+/* The back of the cover is printed in its colour and carries the name plate of the owner. */
+.kt-inside { background:linear-gradient(-90deg,#0006,transparent 9%),repeating-linear-gradient(-58deg,transparent 0 5cqw,#ffffff14 5cqw 6cqw),var(--kt-dye); }
+.kt-book[data-bind=right] .kt-inside { background:linear-gradient(90deg,#0006,transparent 9%),repeating-linear-gradient(-58deg,transparent 0 5cqw,#ffffff14 5cqw 6cqw),var(--kt-dye); }
+.kt-plate { position:absolute; left:18%; right:18%; top:31%; display:grid; justify-items:center; gap:3cqw; padding:7cqw 5cqw; border-radius:1.500cqw; background:var(--kt-leaf); color:var(--kt-print-ink); box-shadow:inset 0 0 0 1cqw var(--kt-leaf),inset 0 0 0 1.500cqw var(--kt-print-ink),0 1cqw 3cqw #0005; }
+.kt-plate small { font:700 6.400cqw/1 var(--kt-heading); letter-spacing:.16em; text-transform:uppercase; }
+.kt-plate b { max-width:100%; font:900 11cqw/1.1 var(--kt-heading); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   /* A book leans out a little, so that you still see its pages. */
   .kt-book:hover .kt-model .kt-case { --kt-bank:7deg; --kt-tilt:2deg; }

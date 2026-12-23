@@ -2,10 +2,11 @@ import { buildRecorder } from './recorder.js'
 import { play } from './sound.js'
 
 // The cassette ritual: insert, eject, shuffle. Everything here is decoration.
+// The ritual of a book is written in reading.js.
 // Pages are already usable while an animation runs, and reduced motion skips it.
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
 export const still = () => calm.matches || document.hidden
-const glide = 'cubic-bezier(.22,.74,.24,1)'
+export const glide = 'cubic-bezier(.22,.74,.24,1)'
 const pause = ms => new Promise(done => setTimeout(done,ms))
 
 const key = 'kassetto-insert'
@@ -18,8 +19,8 @@ export function setRecorder(on) {
 }
 
 // Same list of functions in every keyframe, so the browser can interpolate them.
-const move = (x,y,scale) => `translate(${x}px,${y}px) scale(${scale})`
-const turned = (z,x,y) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
+export const move = (x,y,scale) => `translate(${x}px,${y}px) scale(${scale})`
+export const turned = (z,x,y) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
 // Lying on its back with the spine to the viewer, so the title reads normally.
 const spine = turned(-90,0,90), leaning = turned(-90,0,74)
 const pressed = [{transform:'translateY(4px)'},{transform:'translateY(4px)'}]
@@ -247,7 +248,7 @@ function switchOff({article, view}, layer, animate, noise) {
 }
 
 // The shelf closes up around the gap. Every neighbour comes from its own side.
-function closeUp(tape, animate, delay) {
+export function closeUp(tape, animate, delay) {
   const own = tape.closest('.shelf-item'), gap = own.getBoundingClientRect()
   for (const item of own.parentElement.children) {
     const box = item.getBoundingClientRect()
