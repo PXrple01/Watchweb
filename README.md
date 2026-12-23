@@ -55,6 +55,16 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 
 **Wichtig nach jeder Änderung:** `npm run build` ausführen und auch `sw.js` einchecken. Der Build trägt dort von jeder Datei einen Fingerabdruck ein. Nur so merken die Geräte, dass es etwas Neues gibt. `npm test` meldet sich, wenn das vergessen wurde.
 
+## Marathon
+
+Hakst du mindestens fünf Folgen am Stück ab, erkennt Kassetto einen **Marathon**. Im Banner der Serie leuchtet dann „● MARATHON“ mit der Anzahl der Folgen. 45 Minuten nach dem letzten Haken ist er vorbei, und der Videorekorder druckt einen Kassenbon mit Folgen, geschätzter Laufzeit, Bewertungen und Fortschritt. War die Seite da schon zu, kommt der Bon beim nächsten Öffnen. Ein Tipp auf den Bon zeigt ihn ganz, ein Tipp daneben räumt ihn weg.
+
+Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auch wegwerfen. Solange es noch keinen gibt, zeigt ein Probebon, wie er aussieht.
+
+- Gezählt werden nur Folgen, die du einzeln abhakst. Sammelmarkierungen, geladene Dateien und Haken von anderen Geräten zählen nicht. Ein Marathon gilt deshalb immer für das Gerät, auf dem du abhakst.
+- Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
+- Ein Bon ändert sich nicht mehr. Bewertungen, die du später abgibst, stehen nicht darauf. Filme zählen nicht mit.
+
 ## Neue Folgen
 
 Beim Öffnen fragt Kassetto höchstens alle sechs Stunden bei Animation Digital Network nach neuen Folgen von One Piece. Sie bekommen die nächste Nummer und den Hinweis „Neue Folge von One Piece“. Titel und Bild sind dabei. Der englische Titel fehlt, dann steht dort der deutsche. Die Folgen werden der neuesten Staffel und dem offenen Arc zugeordnet. Beginnt bei AniWorld eine neue Staffel oder in der Geschichte ein neuer Arc, muss das in `data/aniworld.json` und `data/guides.json` eingetragen werden.
@@ -91,12 +101,12 @@ Ein weiteres Design braucht drei Einträge:
 
 Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskarte. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
-- **Besondere Sticker:** 24 Stück, zum Beispiel für 100 Folgen, für einen Marathon oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
+- **Besondere Sticker:** 24 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
 - **Easter Eggs:** 32 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
 
 ## Geräte abgleichen
 
-„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs, Marathon-Bons und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
@@ -134,7 +144,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 1. In `data/aniworld.json` eine feste ID mit `name`, dem AniWorld-Pfadnamen `slug`, der Folgenzahl je Staffel in `seasons` und der typischen Laufzeit in `minutes` eintragen. Das Feld `kind` wählt ein Motivset. Ohne Angabe gibt es je drei neutrale Cover, Banner und Objekte.
 2. Unter `data/<id>.json` die Folgen mit fortlaufender Nummer `n`, deutschem Titel `title`, englischem Titel `en`, optionaler genauer Laufzeit `seconds`, Erstausstrahlung `date` und Vorschauadressen `stills` anlegen. Aus Staffelgrenzen und Nummer ergibt sich der direkte AniWorld-Link. Bei `[25,12]` führt Folge 26 zu Staffel 2, Episode 1.
-3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Filme bekommen in `story` ihre Art: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis.Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. Quellen in `data/SOURCES.md` dokumentieren.
+3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. In `story` steht die Art des Films: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Quellen in `data/SOURCES.md` dokumentieren.
 4. Mit `npm test` und `npm run build` prüfen. Beide Ausgaben laden die Katalogeinträge, Markierungen, Bewertungen und Statistiken über denselben Code.
 
 ## Gestaltung und Quellen
@@ -154,6 +164,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
 | `sound.js` | Alle Geräusche |
 | `search.js` | Die Suche |
+| `films.js` | Film-Kompass und Einzelheiten der Filme |
+| `marathon.js`, `receipt.js` | Marathon erkennen, Kassenbon drucken und aufheben |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
@@ -166,7 +178,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs und den Abgleich.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln und den Abgleich.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

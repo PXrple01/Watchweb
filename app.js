@@ -11,8 +11,10 @@ import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
 import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
-import { testcard, keepTime } from './osd.js'
+import { testcard, keepTime, osd } from './osd.js'
 import { compass, filmDetails, flashInfo } from './films.js'
+import { note, settle, receipts, setReceipts, unprinted, printed } from './marathon.js'
+import { printReceipt, renderReceipts } from './receipt.js'
 import { append, following, requestEpisodes } from './episodes.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
@@ -62,8 +64,8 @@ function updateRecorder() {
   $('small',button).textContent = usesRecorder() ? t('Mit Gerät einlegen','Insert into the machine') : t('Nur drehen','Only turn the tape')
 }
 
-// Finds and the name on the card travel together with the watched episodes.
-const personal = () => ({finds:finds(), name:memberName()})
+// Finds, receipts and the name on the card travel together with the watched episodes.
+const personal = () => ({finds:finds(), name:memberName(), receipts:receipts()})
 
 // Special stickers are not stored. Remember the ones you had, so that only a new
 // one is celebrated.
@@ -85,6 +87,47 @@ function save() {
   party = setTimeout(celebrate,700)
   clearTimeout(syncTimer)
   if (sync) syncTimer = setTimeout(()=>sync?.run(),2500)
+  checkMarathon()
+}
+
+// --- Marathon, see marathon.js and receipt.js ---------------------------------------
+
+let marathonEnd, streak = 0, printing = false
+// Runs after every change. Closes a marathon that is over, shows the one that is running and
+// prints what is waiting.
+function checkMarathon() {
+  if (!all.length) return
+  const {count,ends,finished} = settle(active())
+  streak = count
+  clearTimeout(marathonEnd)
+  if (ends) marathonEnd = setTimeout(checkMarathon,ends-Date.now()+100)
+  showStreak()
+  if (finished) receiptsChanged()
+  printNext()
+}
+function receiptsChanged() {
+  save()
+  if (pageName()!=='verlauf') return
+  if (modal.open) renderLater = true
+  else rerender()
+}
+// The sign of a running marathon in the corner of the picture
+function showStreak() {
+  $('.onair')?.remove()
+  if (streak) $('.scene')?.insertAdjacentHTML('beforeend',`<div class="onair" aria-hidden="true">${osd('●')}${osd('MARATHON '+streak)}</div>`)
+}
+// Nobody is interrupted: the receipt waits until the page is at rest. In a hidden page it
+// waits for your return.
+async function printNext() {
+  if (printing || !unprinted()) return
+  printing = true
+  do await new Promise(done=>setTimeout(done,1200))
+  while (!document.hidden && (modal.open || $('.ritual,.weather,.curtain,.toast,#notice.show')))
+  printing = false
+  const id = !document.hidden && unprinted()
+  if (!id) return
+  printed()
+  printReceipt(id,receipts()[id],all,{changed:receiptsChanged})
 }
 
 // --- New episodes, see episodes.js -------------------------------------------------
@@ -124,7 +167,11 @@ async function checkEpisodes() {
   } catch { /* Offline or unavailable. The next visit tries again. */ }
   finally { checking = false }
 }
-document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkEpisodes() })
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) return
+  checkMarathon()
+  checkEpisodes()
+})
 
 function saveLocal() {
   const data = all.map(({id, name, episodes, seen, filmSeen, picks, skipFiller, hideFiller, removed, design, source, ratings}) =>
@@ -220,13 +267,17 @@ function render() {
 function markSeen(show, n, refresh) {
   const previous = show.seen[n]
   if (previous) delete show.seen[n]
-  else show.seen[n] = Date.now()
+  else {
+    // The only place where one episode is checked off by itself.
+    show.seen[n] = Date.now()
+    note(show.id,n,show.seen[n])
+  }
   play(previous ? 'unmark' : 'mark')
   save()
   refresh()
   const moment = !previous && secrets.find(({episode})=>episode?.[0]===show.id && episode[1]===n)
   if (moment) reveal(moment.id)
-  notify(epLabel(n)+' · '+(previous ? t('Haken entfernt','Unchecked') : t('Gesehen','Watched')), () => {
+  notify(epLabel(n)+' · '+(previous ? t('Haken entfernt','Unchecked') : streak ? 'Marathon: '+streak+t(' Folgen',' episodes') : t('Gesehen','Watched')), () => {
     if (previous) show.seen[n] = previous
     else delete show.seen[n]
     play(previous ? 'mark' : 'unmark')
@@ -484,8 +535,9 @@ function calendar() {
 
 function renderHistory() {
   const rows = historyRows(active())
-  if (!rows.length) return blank(t('Noch keine Folge gesehen','No episodes watched yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
-  library.innerHTML = calendar()+'<div class="history-list"></div>'
+  if (!rows.length && !Object.keys(receipts()).length) return blank(t('Noch keine Folge gesehen','No episodes watched yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
+  library.innerHTML = calendar()+'<section class="bons"></section><div class="history-list"></div>'
+  renderReceipts($('.bons'),all,{running:streak,changed:receiptsChanged})
   const list = $('.history-list')
   let index = 0
   function more() {
@@ -912,6 +964,7 @@ function renderDetail(show, brief) {
   setupMenu(show, banner)
   rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
+  showStreak()
   if (show.userAdded) findStills(show).then(() => {
     for (const still of $$('.still',rows)) loadStill(still,episodes[Number(still.closest('.ep').dataset.n)-1].stills)
   })
@@ -1263,6 +1316,8 @@ function applyDocument(doc) {
   setFinds({...finds(),...doc.finds})
   saveFinds()
   if (typeof doc.name==='string') setMemberName(doc.name)
+  if (doc.receipts) setReceipts(doc.receipts)
+  checkMarathon()
   localizeTheme()
   all.forEach(rememberStickers)
   rememberAlbum()
@@ -1406,6 +1461,7 @@ async function start() {
       startSync(config,base)
     }
   } catch { /* Sync stays off without readable settings. */ }
+  checkMarathon()
   checkEpisodes()
 }
 

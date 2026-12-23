@@ -20,8 +20,9 @@ export function setMemberName(value) {
 }
 
 // A real Code 39 barcode. Any scanner app can read what it says.
-const bars = {K:'wnnnnnnww',O:'wnnnwnnwn',N:'nnnnwnnww',A:'wnnnnwnnw',M:'wnwnnnnwn',I:'nnwnnwwnn','*':'nwnnwnwnn'}
-function barcode(text, width, height) {
+const bars = {K:'wnnnnnnww',O:'wnnnwnnwn',N:'nnnnwnnww',A:'wnnnnwnnw',M:'wnwnnnnwn',I:'nnwnnwwnn','*':'nwnnwnwnn',
+  0:'nnnwwnwnn',1:'wnnwnnnnw',2:'nnwwnnnnw',3:'wnwwnnnnn',4:'nnnwwnnnw',5:'wnnwwnnnn',6:'nnwwwnnnn',7:'nnnwnnwnw',8:'wnnwnnwnn',9:'nnwwnnwnn'}
+export function barcode(text, width, height) {
   let x = 0
   const parts = []
   for (const sign of '*'+text+'*') {
@@ -41,7 +42,7 @@ const stripe = d => {
   const cx = 566, bottom = 362, r = 130, s = Math.SQRT1_2
   return `M-20 ${bottom+d}H${cx}A${r+d} ${r+d} 0 0 0 ${(cx+s*(r+d)).toFixed(1)} ${(bottom-r+s*(r+d)).toFixed(1)}l400-400`
 }
-const logo = '<path fill-rule="evenodd" transform="translate(9 0) skewX(-11)" d="M3 0H39Q42 0 42 3V29Q42 32 39 32H3Q0 32 0 29V3Q0 0 3 0M11 7a6 6 0 1 0 0 12h20a6 6 0 1 0 0-12ZM9 25l-1 4h26l-1-4ZM14.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM34.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM16 9h10v8H16z"/>'
+export const logo = '<path fill-rule="evenodd" transform="translate(9 0) skewX(-11)" d="M3 0H39Q42 0 42 3V29Q42 32 39 32H3Q0 32 0 29V3Q0 0 3 0M11 7a6 6 0 1 0 0 12h20a6 6 0 1 0 0-12ZM9 25l-1 4h26l-1-4ZM14.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM34.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM16 9h10v8H16z"/>'
 
 // Text in a drawing does not wrap by itself.
 function wrapped(text, length, rows) {

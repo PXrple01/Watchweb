@@ -15,11 +15,13 @@ function stable(value) {
     .map(key => JSON.stringify(key) + ':' + stable(value[key])).join() + '}'
 }
 export const sameShows = (a,b) => same(a?.shows,b?.shows)
-const sameState = (a,b) => sameShows(a,b) && same(object(a.finds),object(b.finds)) && (a.name ?? '')===(b.name ?? '')
-// Older files and older page versions know neither finds nor a name.
-const extras = (finds, name) => ({...(Object.keys(finds).length && {finds}), ...(name !== undefined && {name})})
+const sameState = (a,b) => sameShows(a,b) && same(object(a.finds),object(b.finds)) && (a.name ?? '')===(b.name ?? '') &&
+  same(object(a.receipts),object(b.receipts))
+// Older files and older page versions know neither finds nor a name nor receipts.
+const extras = (finds, name, receipts) => ({...(Object.keys(finds).length && {finds}), ...(name !== undefined && {name}),
+  ...(receipts && {receipts})})
 
-export function snapshot(shows, base, {finds, name = base?.name} = {}) {
+export function snapshot(shows, base, {finds, name = base?.name, receipts = base?.receipts} = {}) {
   // Keep entries that an older page version does not know yet.
   const result = {...object(base?.shows)}
   for (const show of shows) {
@@ -34,7 +36,9 @@ export function snapshot(shows, base, {finds, name = base?.name} = {}) {
     }
     result[id] = item
   }
-  return structuredClone({version:1, shows:result, ...extras({...object(base?.finds),...finds},name)})
+  // An empty list says that the last receipt was thrown away. Without any it stays out.
+  if (!base?.receipts && !Object.keys(object(receipts)).length) receipts = undefined
+  return structuredClone({version:1, shows:result, ...extras({...object(base?.finds),...finds},name,receipts)})
 }
 
 function choose(base, local, remote, hasBase, newest) {
@@ -76,7 +80,17 @@ export function merge(base, local, remote) {
     if (time > 0) finds[id] = Math.min(time,finds[id] ?? time)
   }
   const name = remote.name === undefined ? local.name : choose(base?.name,local.name,remote.name,!!base)
-  return structuredClone({version:1, shows, ...extras(finds,name)})
+  // Receipts never change, they only come and go. Who knows none cannot have deleted any.
+  let receipts = local.receipts ?? remote.receipts
+  if (local.receipts && remote.receipts) {
+    const [mb,ml,mr] = [base,local,remote].map(doc => object(doc?.receipts))
+    receipts = {}
+    for (const id of new Set([...Object.keys(ml),...Object.keys(mr)])) {
+      const value = choose(mb[id],ml[id],mr[id],!!base?.receipts)
+      if (value !== undefined) receipts[id] = value
+    }
+  }
+  return structuredClone({version:1, shows, ...extras(finds,name,receipts)})
 }
 
 export function readDocument(text) {

@@ -5,7 +5,7 @@ const font = {' ':'0000000'}
 const signs = `A ehhvhhh B uhhuhhu C ehggghe D uhhhhhu E vgguggv F vgguggg G ehgnhhf H hhhvhhh I e44444e J 72222ic K hikokih L ggggggv
   M hrllhhh N hpljhhh O ehhhhhe P uhhuggg Q ehhhlid R uhhukih S fgge11u T v444444 U hhhhhhe V hhhhha4 W hhhllrh X hha4ahh Y hha4444 Z v1248gv
   Ä hehvhhh Ö hehhhhe Ü h0hhhhe 0 ehjlphe 1 4c4444e 2 eh1248v 3 v2421he 4 26aiv22 5 vgu11he 6 68guhhe 7 v124888 8 ehhehhe 9 ehhf12c
-  : 0cc0cc0 - 000v000 . 00000cc ! 4444404 ? eh12404 / 01248g0 + 044v440 ▶ gosusog ◀ 137f731 ‖ rrrrrrr ■ 0vvvvv0 ● evvvvve`.split(/\s+/)
+  : 0cc0cc0 - 000v000 . 00000cc ! 4444404 ? eh12404 / 01248g0 + 044v440 ▶ gosusog ◀ 137f731 ‖ rrrrrrr ■ 0vvvvv0 ● 0evvve0`.split(/\s+/)
 for (let i=0; i<signs.length; i+=2) font[signs[i]] = signs[i+1]
 export const knows = text => [...text.toUpperCase()].every(sign => font[sign])
 

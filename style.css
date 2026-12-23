@@ -803,8 +803,8 @@ dialog .sync-error { color:var(--danger) }
 @keyframes sweep { from { transform:translateX(-100%) } to { transform:translateX(100%) } }
 @keyframes develop { from { opacity:0;transform:scale(.3) } }
 
-#notice { width:max-content;max-width:calc(100% - 28px);z-index:12 }
-#notice button { margin-left:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;min-height:32px }
+#notice { width:max-content;max-width:calc(100% - 28px);z-index:12;display:flex;flex-wrap:wrap;align-items:center;column-gap:14px }
+#notice button { font-weight:800;text-decoration:underline;text-underline-offset:3px;min-height:32px }
 #notice.show:has(button) { pointer-events:auto }
 .steps { margin:0 0 16px;padding-left:22px;display:grid;gap:9px }
 
@@ -1160,15 +1160,95 @@ nav a[aria-current] .icon-id-card { fill:none }
 /* Checkout */
 .laser { position:absolute;border-radius:10px;background:linear-gradient(#ff1f1f,#ff1f1f) 50%/100% 2px no-repeat;box-shadow:inset 0 0 26px #ff2a2a66;filter:drop-shadow(0 0 5px #f00) }
 dialog.till { width:min(360px,92vw) }
+.paper { background:#fffdf4;color:#29272a;font:500 13.500px/1.5 ui-monospace,Consolas,monospace;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),97.500% 100%,95% calc(100% - 7px),92.500% 100%,90% calc(100% - 7px),87.500% 100%,85% calc(100% - 7px),82.500% 100%,80% calc(100% - 7px),77.500% 100%,75% calc(100% - 7px),72.500% 100%,70% calc(100% - 7px),67.500% 100%,65% calc(100% - 7px),62.500% 100%,60% calc(100% - 7px),57.500% 100%,55% calc(100% - 7px),52.500% 100%,50% calc(100% - 7px),47.500% 100%,45% calc(100% - 7px),42.500% 100%,40% calc(100% - 7px),37.500% 100%,35% calc(100% - 7px),32.500% 100%,30% calc(100% - 7px),27.500% 100%,25% calc(100% - 7px),22.500% 100%,20% calc(100% - 7px),17.500% 100%,15% calc(100% - 7px),12.500% 100%,10% calc(100% - 7px),7.500% 100%,5% calc(100% - 7px),2.500% 100%,0 calc(100% - 7px)) }
 .receipt { overflow:hidden }
-.receipt>div { padding:20px 20px 30px;background:#fffdf4;color:#29272a;font:500 13.500px/1.5 ui-monospace,Consolas,monospace;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),97.500% 100%,95% calc(100% - 7px),92.500% 100%,90% calc(100% - 7px),87.500% 100%,85% calc(100% - 7px),82.500% 100%,80% calc(100% - 7px),77.500% 100%,75% calc(100% - 7px),72.500% 100%,70% calc(100% - 7px),67.500% 100%,65% calc(100% - 7px),62.500% 100%,60% calc(100% - 7px),57.500% 100%,55% calc(100% - 7px),52.500% 100%,50% calc(100% - 7px),47.500% 100%,45% calc(100% - 7px),42.500% 100%,40% calc(100% - 7px),37.500% 100%,35% calc(100% - 7px),32.500% 100%,30% calc(100% - 7px),27.500% 100%,25% calc(100% - 7px),22.500% 100%,20% calc(100% - 7px),17.500% 100%,15% calc(100% - 7px),12.500% 100%,10% calc(100% - 7px),7.500% 100%,5% calc(100% - 7px),2.500% 100%,0 calc(100% - 7px)) }
+.receipt>.paper { padding:20px 20px 30px }
 .receipt b { display:block;text-align:center;font:900 30px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.02em }
 .receipt p { margin:0;color:inherit;font-size:13px;text-align:center }
 .receipt ul { list-style:none;margin:14px 0 0;padding:12px 0;border-block:1px dashed #29272a88 }
 .receipt li,.receipt .sum { display:flex;justify-content:space-between;gap:12px }
 .receipt .sum { margin:10px 0 16px;font-size:16px;font-weight:800 }
-@media(prefers-reduced-motion:no-preference) { .receipt>div { animation:printed 1.200s steps(14) } }
+@media(prefers-reduced-motion:no-preference) { .receipt:not(.printed)>.paper { animation:printed 1.200s steps(14) } }
 @keyframes printed { from { translate:0 -100% } }
+
+/* The receipt of a marathon, see receipt.js */
+.bon>.paper { position:relative;padding:16px 18px 28px;font-size:13px }
+.bon-top { display:flex;align-items:center;justify-content:space-between }
+.bon-top svg { height:24px;fill:currentColor }
+.bon-top text { font:900 34px/1 "Barlow Condensed",sans-serif;letter-spacing:-.03em;text-transform:uppercase;transform:skewX(-9deg);transform-box:fill-box;transform-origin:0 100% }
+.bon-top i { width:42px;height:20px;transform:skew(-16deg);background:linear-gradient(to right,var(--stripe-1) 25%,transparent 25% 37.5%,var(--stripe-2) 37.5% 62.5%,transparent 62.5% 75%,var(--stripe-3) 75%) }
+.bon-band { display:block;width:100%;background:#29272a;fill:#fffdf4 }
+.bon .bon-band { margin:12px 0 10px }
+.bon p { display:flex;justify-content:space-between;gap:10px;margin:0;color:inherit;font-size:13px;line-height:1.5;text-align:left }
+.bon h3 { margin:10px 0 0;padding-top:9px;border-top:1px dashed #29272a88;font:inherit;font-weight:800;text-transform:uppercase }
+.bon ul { list-style:none;margin:0;padding:0;border:0 }
+.bon li { display:flex;justify-content:flex-start;gap:9px }
+.bon li i { min-width:2.4em;font-style:normal }
+.bon li span { flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.bon li b { display:inline;font:inherit;font-weight:800;letter-spacing:0 }
+.bon-sums { margin:10px 0;padding:9px 0;border-block:1px dashed #29272a88 }
+.bon-sums span:last-child { font-weight:800;text-align:right }
+.bon-progress span:last-child { white-space:nowrap }
+.bon-progress+.bon-progress { margin-top:8px }
+.bon-bar { position:relative;height:12px;margin:3px 0;border:1.500px solid;border-radius:2px;overflow:hidden }
+.bon-bar i { position:absolute;inset:0 auto 0 0;background:#29272a }
+.bon-bar i:first-child { min-width:6px;background:repeating-linear-gradient(115deg,#29272a 0 1.500px,transparent 1.500px 4px) }
+.bon-code { display:block;width:100%;height:32px;margin:16px 0 5px }
+.bon-end { text-align:center;font-size:12px }
+.bon-sample { position:absolute;left:50%;bottom:34px;padding:0 .3em;border:3px solid;border-radius:6px;background:#fffdf4cc;color:#c22c17;font:900 46px/1.15 "Barlow Condensed",sans-serif;text-transform:uppercase;transform:translate(-50%) rotate(-11deg) }
+/* In the dialog the paper hangs out of a slot. */
+.receipt.bon { padding:0 16px 18px;border-radius:12px;background:var(--line) }
+.receipt.bon::before { content:"";display:block;position:relative;z-index:1;height:9px;margin-inline:-7px;border-radius:0 0 5px 5px;background:#1b191f;box-shadow:0 3px 7px #0004 }
+.toss { margin-top:14px }
+
+/* The machine prints at the lower edge. Nothing here takes a tap except the paper. */
+.slip { position:fixed;z-index:11;inset:0 max(8px,4vw) 0 auto;width:min(424px,100vw);overflow:hidden;pointer-events:none }
+.slip-bon { position:absolute;left:50%;bottom:18px;width:292px;margin-left:-146px;transform:rotate(-1.2deg);pointer-events:auto }
+.slip-bon>i { position:absolute;inset:8px 5px 14px;box-shadow:0 9px 34px #0008 }
+.slip .paper { padding-block:14px 24px;font-size:12.500px;line-height:1.4 }
+.slip .bon-band { margin-block:9px 7px }
+.slip :is(.bon p,.bon-end) { font-size:12.500px;line-height:1.4 }
+.slip .bon h3 { margin-top:7px;padding-top:7px }
+.slip .bon-sums { margin-block:7px;padding-block:7px }
+.slip .bon-code { height:26px;margin-top:11px }
+.slip-open { position:absolute;inset:0;width:100% }
+.slip-close { position:absolute;right:-9px;top:-13px;width:44px;height:44px }
+.slip-close .icon { width:28px;height:28px;padding:5px;border-radius:50%;background:#29272a;color:#fffdf4;stroke-width:3 }
+.slip-machine { position:absolute;inset:0 }
+.slip>p { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
+@media(max-width:680px) { .slip { inset:0;width:auto } }
+@media(display-mode:standalone) and (max-width:760px) { .slip { bottom:calc(60px + env(safe-area-inset-bottom)) } }
+@media(max-height:640px) { .slip .bon-end { display:none } .slip .bon-sample { bottom:24px } }
+@media(max-height:480px) { .slip .bon :is(h3,ul) { display:none } }
+
+/* All receipts in the history */
+.bons { margin:30px 0 22px }
+.bons h2 { display:flex;align-items:baseline;gap:9px;margin-bottom:12px;font-size:21px;letter-spacing:-.03em }
+.bons h2 span { color:var(--sub);font-size:15px;letter-spacing:0 }
+.bons-live { display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;font-weight:700 }
+.bons-live i { width:10px;height:10px;border-radius:50%;background:var(--danger) }
+.bons-empty { display:flex;align-items:center;justify-content:space-between;gap:16px 40px;padding:18px 24px;border:1px dashed var(--line);border-radius:16px }
+.bons-empty p { max-width:70ch;color:var(--sub);font-size:14px;line-height:1.55;text-wrap:pretty }
+.bons-empty .btn { flex:none }
+.bon-row { display:flex;gap:14px;margin:0 -10px;padding:4px 10px 12px;overflow-x:auto;scrollbar-width:thin }
+.stub { position:relative;flex:none;width:148px;align-items:stretch;text-align:left }
+.stub::before { content:"";position:absolute;inset:3px 2px 10px;box-shadow:0 2px 9px #0004 }
+.stub:nth-child(even) { rotate:.8deg } .stub:nth-child(3n) { rotate:-.9deg }
+.stub .paper { position:relative;display:flex;flex-direction:column;width:100%;padding:12px 12px 20px;font-size:12px;line-height:1.45 }
+.stub .bon-band { margin-bottom:9px }
+.stub small { font-size:12px }
+.stub strong { font:900 27px/1.1 "Barlow Condensed",sans-serif;letter-spacing:-.01em }
+.stub .paper>span { margin-top:7px;padding-top:7px;border-top:1px dashed #29272a88;font-weight:800;overflow-wrap:anywhere }
+@media(max-width:680px) { .bons-empty { flex-direction:column;align-items:stretch;padding:16px 18px } }
+
+/* The sign of a running marathon in the picture */
+.onair { position:absolute;z-index:2;left:clamp(12px,3.250cqw,40px);top:clamp(11px,1.900cqw,24px);display:flex;gap:.5em;pointer-events:none }
+.onair .osd { height:clamp(14px,1.700cqw,21px) }
+/* On a tablet the logo makes room for it, and on a phone a title does. */
+@media(min-width:681px) and (max-width:1023px) { .scene:has(.onair) .details { translate:0 9px } }
+@media(max-width:680px) { .custom:has(.onair) .details h1 { top:10.500cqw } }
+.onair .osd:first-child { fill:#ff5240 }
+@media(prefers-reduced-motion:no-preference) { .onair .osd:first-child { animation:blinking 1.600s steps(1) infinite } }
 
 /* One cut through the page */
 .crescent { position:absolute;filter:drop-shadow(0 0 16px #ff1230) }

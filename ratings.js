@@ -1,6 +1,6 @@
 import { skipped } from './tracker.js'
 
-function validScore(value) {
+export function validScore(value) {
   return typeof value === 'number' && value >= 1 && value <= 10 && Number.isInteger(value*10)
 }
 

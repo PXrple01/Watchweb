@@ -304,7 +304,7 @@ const effects = {
       await new Promise(done)
     } else play('beep')
     const now = new Date(), money = t('0,00','0.00')
-    dialog(t('Kassenbon','Receipt'),`<div class="receipt"><div>
+    dialog(t('Kassenbon','Receipt'),`<div class="receipt"><div class="paper">
       <b>KASSETTO</b><p>${t('Videothek & Popcorn','Video store & popcorn')}<br>${now.toLocaleDateString(locale())} · ${now.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</p>
       <ul>${lines.map(([count,name]) => `<li><span>${count} × ${escape(name)}</span><span>${money}</span></li>`).join('')}</ul>
       <p class="sum"><span>${t('SUMME','TOTAL')}</span><span>${money} DM</span></p>
