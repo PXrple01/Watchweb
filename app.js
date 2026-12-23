@@ -18,6 +18,8 @@ import { compass, filmDetails, flashInfo } from './films.js'
 import { note, settle, receipts, setReceipts, unprinted, printed } from './marathon.js'
 import { printReceipt, renderReceipts } from './receipt.js'
 import { append, following, requestEpisodes } from './episodes.js'
+import { requestChapters } from './chapters.js'
+import { expect, heard, hideNews, showNews, unannounced } from './news.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -136,7 +138,7 @@ async function printNext() {
   if (printing || !unprinted()) return
   printing = true
   do await new Promise(done=>setTimeout(done,1200))
-  while (!document.hidden && (modal.open || $('.ritual,.weather,.curtain,.toast,#notice.show')))
+  while (!document.hidden && (modal.open || $('.ritual,.weather,.curtain,.toast,.news,#notice.show')))
   printing = false
   const id = !document.hidden && unprinted()
   if (!id) return
@@ -144,47 +146,87 @@ async function printNext() {
   printReceipt(id,receipts()[id],all,{changed:receiptsChanged})
 }
 
-// --- New episodes, see episodes.js -------------------------------------------------
+// --- New episodes and chapters, see episodes.js, chapters.js and news.js -----------
 
-const episodesKey = 'kassetto-episodes'
+const episodesKey = 'kassetto-episodes', chaptersKey = 'kassetto-chapters'
 let running = {}, catalogLength = {}, checking = false
-const savedEpisodes = () => { try { return JSON.parse(localStorage.getItem(episodesKey)) || {} } catch { return {} } }
+const remembered = key => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } }
+const remember = (key, value) => { try { localStorage.setItem(key,JSON.stringify(value)) } catch {} }
+const older = (time = 0, minutes) => Math.abs(Date.now()-time)>=minutes*6e4
 
 async function checkEpisodes() {
+  let changed = false
+  for (const [id,service] of Object.entries(running)) {
+    const show = active().find(s=>s.id===id), {checked, list = []} = remembered(episodesKey)[id] ?? {}
+    if (!show || !older(checked,360)) continue
+    const fresh = following(catalogLength[id],list,await requestEpisodes(service))
+    // Wait for a tape that is just moving.
+    await quiet()
+    const added = append(show,guides[show.source.slug],fresh)
+    if (added.length) {
+      prepareRatings(show,guides[show.source.slug],show.ratings)
+      // Another device can know these episodes already. Keep its checkmarks and ratings.
+      const other = sync?.base?.shows[id]
+      for (const [mine,theirs] of [[show.seen,other?.seen],[show.ratings.episodes,other?.ratings?.episodes]]) {
+        for (const {n} of added) if (theirs?.[n]) mine[n] ??= theirs[n]
+      }
+      changed = true
+    }
+    remember(episodesKey,{...remembered(episodesKey),[id]:{checked:Date.now(),list:fresh}})
+  }
+  return changed
+}
+
+async function checkChapters() {
+  if (!older(remembered(chaptersKey).checked,15)) return false
+  const lists = await requestChapters()
+  await quiet()
+  let changed = false
+  for (const show of all.filter(isManga)) {
+    const fresh = lists[show.id] ?? []
+    if (JSON.stringify(fresh)===JSON.stringify(show.fresh)) continue
+    show.fresh = fresh
+    // Chapters that were added by hand keep their places.
+    extend(show,show.episodes.length)
+    prepareRatings(show,guides[show.source.slug],show.ratings)
+    changed = true
+  }
+  remember(chaptersKey,{checked:Date.now(),lists})
+  return changed
+}
+
+async function checkNews() {
   if (checking) return
   checking = true
-  try {
-    for (const [id,service] of Object.entries(running)) {
-      const show = active().find(s=>s.id===id), {checked = 0, list = []} = savedEpisodes()[id] ?? {}
-      if (!show || Math.abs(Date.now()-checked)<6*36e5) continue
-      const fresh = following(catalogLength[id],list,await requestEpisodes(service))
-      // Wait for a tape that is just moving.
-      await quiet()
-      const before = show.episodes.length, added = append(show,guides[show.source.slug],fresh)
-      if (added.length) {
-        prepareRatings(show,guides[show.source.slug],show.ratings)
-        // Another device can know these episodes already. Keep its checkmarks and ratings.
-        const other = sync?.base?.shows[id]
-        for (const [mine,theirs] of [[show.seen,other?.seen],[show.ratings.episodes,other?.ratings?.episodes]]) {
-          for (const {n} of added) if (theirs?.[n]) mine[n] ??= theirs[n]
-        }
-        saveLocal()
-      }
-      try { localStorage.setItem(episodesKey,JSON.stringify({...savedEpisodes(),[id]:{checked:Date.now(),list:fresh}})) } catch {}
-      if (!added.length) continue
-      if (modal.open) renderLater = true
-      else rerender()
-      const many = added.length>1
-      notify(many ? added.length+t(' neue Folgen von ',' new episodes of ')+show.name : t('Neue Folge von ','New episode of ')+show.name,
-        ()=>openAt(show,{n:before+1}),t('Ansehen','Show'),9000)
-    }
-  } catch { /* Offline or unavailable. The next visit tries again. */ }
-  finally { checking = false }
+  // Offline or unavailable? Then the next visit tries again.
+  const changed = await Promise.all([checkEpisodes,checkChapters].map(check => check().catch(() => false)))
+  if (changed.some(Boolean)) {
+    saveLocal()
+    if (modal.open) renderLater = true
+    else rerender()
+  }
+  await announce()
+  checking = false
 }
+// Says it once, and not before the page is at rest. The other devices are asked first,
+// because you may have read the chapter there.
+async function announce() {
+  if (unannounced(active()).length) {
+    const began = Date.now()
+    do await new Promise(done=>setTimeout(done,500))
+    while (!document.hidden && (modal.open || syncState==='running' && Date.now()-began<6000 || $('.ritual,.weather,.curtain,.toast,#notice.show')))
+    // You come back later. Then it is asked again.
+    if (document.hidden) return
+    const news = unannounced(active())
+    if (news.length) showNews(news,(show,n) => openAt(show,{n}))
+  }
+  heard(...all)
+}
+addEventListener('hashchange',hideNews)
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) return
   checkMarathon()
-  checkEpisodes()
+  checkNews()
 })
 
 function saveLocal() {
@@ -879,6 +921,7 @@ function renderDetail(show, brief) {
         extend(show,size)
         for (const list of [show.seen,show.ratings.episodes]) for (const n in list) if (n>show.episodes.length) delete list[n]
         prepareRatings(show,guides[source.slug],show.ratings)
+        heard(show)
         save()
         rerender()
       }
@@ -1519,7 +1562,7 @@ async function start() {
   const [sources,metadata,stickers,books] = await Promise.all(['aniworld','guides','stickers','manga'].map(load))
   guides = metadata
   loadStickers(stickers)
-  const extra = savedEpisodes()
+  const extra = remembered(episodesKey)
   const catalog = await Promise.all(Object.entries(sources).map(async ([id,source]) => {
     const saved = state.find(s => s.id === id)
     const show = setSource({id, kind:source.kind || 'custom', name:source.name, minutes:source.minutes, episodes:await load(id), ...restore(saved)},source)
@@ -1532,9 +1575,10 @@ async function start() {
     return prepareRatings(show,guides[source.slug],saved?.ratings)
   }))
   all.push(...catalog)
+  const {lists = {}} = remembered(chaptersKey)
   for (const [id,entry] of Object.entries(books)) {
     const saved = state.find(s => s.id === id), {kind,name,minutes} = entry
-    const show = extend({id, kind, name, minutes, media:'manga', entry, ...restore(saved)},saved?.total)
+    const show = extend({id, kind, name, minutes, media:'manga', entry, fresh:lists[id] ?? [], ...restore(saved)},saved?.total)
     show.seen = Object.fromEntries(Object.entries(show.seen).filter(([n])=>show.episodes[n-1]))
     all.push(prepareRatings(show,guides[entry.slug],saved?.ratings))
   }
@@ -1542,6 +1586,7 @@ async function start() {
     const show = customShow(item)
     all.push(prepareRatings(show,guides[show.source.slug],item.ratings))
   }
+  for (const show of all) expect(show,state.find(s => s.id===show.id))
   all.forEach(rememberStickers)
   rememberAlbum()
   render()
@@ -1556,7 +1601,7 @@ async function start() {
     }
   } catch { /* Sync stays off without readable settings. */ }
   checkMarathon()
-  checkEpisodes()
+  checkNews()
 }
 
 // Redraw without losing the open tab, search or scroll position.

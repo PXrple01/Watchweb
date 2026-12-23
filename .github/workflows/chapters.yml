@@ -1,0 +1,38 @@
+# Looks for new manga chapters every three hours, see robot/chapters.js. The result lies in
+# a branch of its own called "chapters". The page reads it from there, so a new chapter
+# needs no new version of the page.
+name: New chapters
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+  # A changed catalog or robot is tried at once. Outside of main nothing is saved.
+  push:
+    branches-ignore: [gh-pages, chapters]
+    paths: [data/manga.json, chapters.js, 'robot/**', .github/workflows/chapters.yml]
+permissions:
+  contents: write
+concurrency: chapters
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Look for new chapters
+        run: |
+          if git fetch -q --depth 1 origin refs/heads/chapters:refs/robot/old; then
+            git show refs/robot/old:chapters.json > old.json
+          fi
+          node robot/chapters.js old.json new.json > message.txt
+          cat message.txt
+      - name: Save them
+        if: github.ref == 'refs/heads/main'
+        run: |
+          [ -f new.json ] || exit 0
+          export GIT_AUTHOR_NAME='github-actions[bot]' GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          parent=$(git rev-parse -q --verify refs/robot/old || true)
+          tree=$(printf '100644 blob %s\tchapters.json\n' "$(git hash-object -w new.json)" | git mktree)
+          commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -F message.txt)
+          git push origin "$commit:refs/heads/chapters"

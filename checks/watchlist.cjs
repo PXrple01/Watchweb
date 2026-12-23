@@ -351,6 +351,49 @@ async function sideStories(browser) {
 }
 
 // The second shelf has books instead of tapes and chapters instead of episodes.
+// A chapter comes out between two visits. It is on the list by itself and is announced once.
+async function news(browser) {
+  const p = await open(browser,true,true), slip = () => p.locator('.news-row>span:not(.news-cover)').allInnerTexts()
+  const heard = () => p.waitForFunction(length => JSON.parse(localStorage['kassetto-news'] || '{}').bluelock===length,p.chapters)
+  let list = [{no:372,date:'2026-12-23'}]
+  await p.context().route('https://raw.githubusercontent.com/**', route => route.fulfill({
+    headers:{'access-control-allow-origin':'*'}, body:JSON.stringify({chapters:{bluelock:list}}) }))
+  const visit = async length => {
+    await p.evaluate(() => localStorage.removeItem('kassetto-chapters'))
+    await p.reload()
+    p.chapters = length
+    await heard()
+  }
+  // The very first visit had no answer. A new device is not told what was there before.
+  assert.equal(await p.locator('.news').count(),0)
+  await visit(380)
+  assert.match((await slip()).join(),/^Blue Lock\s+Kapitel 372/)
+  await checkWidths(p)
+  await p.setViewportSize({width:390,height:844})
+  await p.tap('.news-go')
+  await p.waitForSelector('.jump-target')
+  assert.equal(await p.getAttribute('.jump-target a','href'),'https://mangakatana.com/manga/blue-lock.22750/c372')
+  await p.waitForSelector('.news',{state:'detached'})
+  await visit(380)
+  assert.equal(await p.locator('.news').count(),0)
+  // Read elsewhere, and two more that are really new
+  list = [...list,{no:373},{no:373.5,title:'Extra <b>'},{no:374}]
+  await p.evaluate(() => {
+    const shows = JSON.parse(localStorage['kassetto-v1'])
+    Object.assign(shows.find(show => show.id==='bluelock'),{seen:{381:1},total:381})
+    localStorage['kassetto-v1'] = JSON.stringify(shows)
+  })
+  await visit(383)
+  assert.match((await slip()).join(),/2 neue Kapitel · 373.5–374/)
+  await p.tap('.news .close')
+  await p.waitForSelector('.news',{state:'detached'})
+  await p.fill('.episode-header input','374')
+  assert.equal(await p.getAttribute('.jump-target','data-n'),'383')
+  await p.fill('.episode-header input','373,5')
+  assert.match(await p.innerText('.jump-target'),/Kapitel 373.5\s+Extra <b>/)
+  await p.context().close()
+}
+
 async function mangaShelf(browser) {
   const p = await open(browser,true,true), search = '.episode-header input', page = 'https://mangakatana.com/manga/blue-lock.22750/c'
   const stand = async number => { await p.tap('.position'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
@@ -630,7 +673,7 @@ async function syncDevices(browser) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
     args:['--enable-unsafe-swiftshader']})
   // Every part has pages of its own, so three of them can run at the same time.
-  const parts = [desktop,mangaShelf,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  const parts = [desktop,mangaShelf,news,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {
     await Promise.all([worker(),worker(),worker()])

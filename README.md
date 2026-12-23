@@ -45,12 +45,12 @@ Bist du schon weiter? Der Knopf **Stand eintragen** hakt alles bis zu einer Numm
 
 ## Manga-Regal
 
-Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Der Deckel klappt auf, ein Stempel drückt das nächste Kapitel und das heutige Datum auf die Leihkarte, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
+Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Der Deckel klappt auf, ein Stempel drückt das nächste Kapitel und das heutige Datum auf die Leihkarte, zwei Seiten blättern um, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Das Bild ist dabei genau so hoch wie die Seiten, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
 
 - Auf der Rückseite des Buchs steckt die **Leihkarte** mit deinen letzten Einträgen. Sie füllt sich von selbst, wenn du Kapitel abhakst.
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
 - Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
-- **Neues Kapitel:** Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
+- **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
 - Bewertungen, Sticker, Suche, Verlauf, Statistik, Gestaltung und Abgleich funktionieren wie bei den Serien. Den Marathon gibt es nur für Folgen.
@@ -84,9 +84,17 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 - Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
 - Ein Bon ändert sich nicht mehr. Bewertungen, die du später abgibst, stehen nicht darauf. Filme zählen nicht mit.
 
-## Neue Folgen
+## Neue Folgen und Kapitel
 
-Beim Öffnen fragt Kassetto höchstens alle sechs Stunden bei Animation Digital Network nach neuen Folgen von One Piece. Sie bekommen die nächste Nummer und den Hinweis „Neue Folge von One Piece“. Titel und Bild sind dabei. Der englische Titel fehlt, dann steht dort der deutsche. Die Folgen werden der neuesten Staffel und dem offenen Arc zugeordnet. Beginnt bei AniWorld eine neue Staffel oder in der Geschichte ein neuer Arc, muss das in `data/aniworld.json` und `data/guides.json` eingetragen werden.
+Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **„Neu erschienen“** herein. „Ansehen“ springt direkt zur neuen Folge oder zum neuen Kapitel. Jede Veröffentlichung wird auf jedem Gerät nur einmal gemeldet. Was du schon auf einem anderen Gerät abgehakt hast, steht nicht darauf. Der Zettel verschwindet nach 14 Sekunden, mit dem Kreuz oder mit einem Wisch nach oben.
+
+**Folgen:** Beim Öffnen fragt Kassetto höchstens alle sechs Stunden bei Animation Digital Network nach neuen Folgen von One Piece. Titel und Bild sind dabei. Der englische Titel fehlt, dann steht dort der deutsche. Die Folgen werden der neuesten Staffel und dem offenen Arc zugeordnet. Beginnt bei AniWorld eine neue Staffel oder in der Geschichte ein neuer Arc, muss das in `data/aniworld.json` und `data/guides.json` eingetragen werden.
+
+**Kapitel:** MangaKatana lässt sich nicht direkt aus einer anderen Webseite abfragen. Deshalb sieht ein kleiner Helfer auf GitHub alle drei Stunden dort nach (`robot/chapters.js`, gestartet von `.github/workflows/chapters.yml`). Er notiert nur Nummer, Titel und Datum in einem eigenen Zweig namens `chapters`. Kassetto liest diese Liste beim Öffnen, höchstens alle 15 Minuten. Dein Stand wird dabei nirgendwohin geschickt, und die Seite selbst muss nicht neu veröffentlicht werden.
+
+- Der Helfer kennt jeden Manga aus `data/manga.json`. Ein neuer Manga braucht hier keinen weiteren Eintrag.
+- Die Liste wächst nur am Ende, damit kein Haken verrutscht. Ein Zwischenkapitel, das erst nach dem nächsten Kapitel hochgeladen wird, fehlt deshalb.
+- Nachsehen, ob er arbeitet: im Repository unter **Actions** → **New chapters**. Mit **Run workflow** sieht er sofort nach. Erreicht er MangaKatana drei Tage lang nicht, schickt GitHub eine E-Mail.
 
 ## Regal und Animationen
 
@@ -175,7 +183,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 5. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/index.js`. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
 6. Die ID und die Zahl der Kapitel in `manga.test.js` ergänzen, dann mit `npm run build` und `npm test` prüfen.
 
-**Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber.
+**Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber. Von Hand ist das kaum noch nötig, der [Helfer](#neue-folgen-und-kapitel) übernimmt es. Wer den Katalog trotzdem verlängert, nimmt genau die Nummern aus der `chapters.json` im Zweig `chapters`.
 
 ## Gestaltung und Quellen
 
@@ -204,7 +212,9 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |
 | `sync.js` | Geräte abgleichen |
-| `episodes.js` | Neue Folgen laufender Serien |
+| `episodes.js`, `chapters.js` | Neue Folgen und Kapitel laufender Serien und Manga |
+| `news.js` | Der Zettel „Neu erschienen“ |
+| `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |

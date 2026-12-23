@@ -123,7 +123,7 @@ export function setSource(show, {slug, seasons}) {
 // at the end. "length" says how many chapters there are if the catalog is older than that.
 export const isManga = show => show.media==='manga'
 export const numberOf = (show, n) => show.episodes[n-1]?.no ?? n
-export function setChapters(show, {slug, chapters, titles = {}}, length = 0) {
+export function setChapters(show, {slug, chapters, titles = {}, dates = {}}, length = 0) {
   const numbers = chapters.split(',').flatMap(range => {
     const [start,end = start] = range.split('-').map(Number)
     if (!(start>=0) || !(end>=start)) throw new Error('Ungültiger Kapitelbereich '+range)
@@ -136,7 +136,8 @@ export function setChapters(show, {slug, chapters, titles = {}}, length = 0) {
     const season = Math.max(1,Math.ceil(no/100))
     parts[season-1] = (parts[season-1] ?? 0)+1
     return {n:i+1, no, season, url:`https://mangakatana.com/manga/${slug}/c${no}`,
-      ...(titles[no] ? {title:titles[no]} : {title:'Kapitel '+no, en:'Chapter '+no, untitled:true})}
+      ...(titles[no] ? {title:titles[no]} : {title:'Kapitel '+no, en:'Chapter '+no, untitled:true}),
+      ...(dates[no] && {date:dates[no]})}
   })
   show.source = {slug, seasons:parts}
   return show

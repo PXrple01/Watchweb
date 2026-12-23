@@ -977,6 +977,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .screen { position:absolute;container-type:inline-size }
 
 /* The picture of a manga unfolds like a poster, see reading.js. */
+.book-table { position:absolute;width:0;height:0 }
 .book-shade { position:absolute;border-radius:4px;box-shadow:0 14px 40px #110c1650,0 3px 9px #110c1638 }
 .gatefold { position:absolute;z-index:2 }
 .fold,.sheet,.sheet>* { position:absolute }
@@ -984,6 +985,9 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .fold .screen { top:0 }
 .fold .scene { box-shadow:none }
 .dim { position:absolute;inset:0;z-index:3;background:#07050a;opacity:0 }
+/* Paper bends into the middle of the book. */
+.fold.left .dim { background:linear-gradient(-90deg,#07050a99,#07050a33 5%,transparent 15%) }
+.fold.right .dim { background:linear-gradient(90deg,#07050a99,#07050a33 5%,transparent 15%) }
 .sheet { transform-style:preserve-3d }
 .sheet>* { inset:0;backface-visibility:hidden }
 .sheet-back { transform:rotateY(180deg) }
@@ -1145,6 +1149,41 @@ nav a[aria-current] .icon-id-card { fill:none }
 @keyframes arrive { from { opacity:0;translate:0 -40px } }
 @keyframes wiggle { 20% { rotate:-15deg } 45% { rotate:12deg } 70% { rotate:-6deg } }
 @media(max-width:680px) { .toast { inset:12px 12px auto;margin-inline:auto } }
+
+/* What came out since your last visit, see news.js. The slip slides in from the upper edge. */
+.news {
+  position:fixed;z-index:30;inset:calc(12px + env(safe-area-inset-top)) 12px auto;margin:0 auto;width:auto;max-width:440px;padding:12px 10px 10px;overflow:visible;
+  border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 18px 50px #110c1640,0 3px 10px #110c1620;touch-action:none;
+}
+.news-top { display:flex;align-items:center;gap:9px;padding:0 0 6px 8px;font-size:13px;color:var(--sub) }
+.news-top i { width:19px;height:13px;transform:skew(-16deg);background:linear-gradient(90deg,var(--stripe-1) 27%,transparent 27% 36%,var(--stripe-2) 36% 63%,transparent 63% 72%,var(--stripe-3) 72%) }
+.news-top b { flex:1;font-weight:700 }
+.news .close { width:36px;height:36px;margin:-4px 0 }
+.news-row { position:relative;display:flex;align-items:center;gap:14px;padding:8px 10px 8px 12px;border-radius:14px }
+.news-row+.news-row { margin-top:2px }
+.news-row>span:not(.news-cover) { flex:1;min-width:0 }
+.news-row b { display:block;font-size:16px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.news-row small { display:block;margin-top:2px;font-size:13.500px;line-height:1.35;color:var(--sub) }
+.news-go { flex:none;display:flex;align-items:center;gap:3px;min-height:44px;font-size:14px;font-weight:800;color:var(--accent-text) }
+.news-go .icon { width:16px;height:16px;transition:translate .25s }
+/* The whole row can be tapped. */
+.news-go::after { content:"";position:absolute;inset:0;border-radius:14px }
+.news-go:focus-visible { outline:none }
+.news-go:focus-visible::after { outline:3px solid var(--accent-text);outline-offset:-2px }
+.news-cover { flex:none }
+.news-cover .kt-tape { width:46px;height:auto;aspect-ratio:3/5 }
+.news p { margin:4px 12px 4px;font-size:13px;color:var(--sub) }
+.news { transition:translate .4s cubic-bezier(.5,0,.75,.4),opacity .4s }
+.news.gone { translate:0 calc(-100% - 30px)!important;opacity:0 }
+@media(hover:hover) { .news-row:hover { background:var(--wash) } .news-row:hover .news-go .icon { translate:3px } }
+@media(prefers-reduced-motion:no-preference) {
+  .news { animation:slip .75s cubic-bezier(.22,.74,.24,1) backwards }
+  .news-row { animation:settle .6s .25s cubic-bezier(.22,.74,.24,1) backwards }
+  .news-row+.news-row { animation-delay:.37s }
+  .news-row+.news-row+.news-row { animation-delay:.49s }
+}
+@keyframes slip { from { translate:0 calc(-100% - 30px) } }
+@keyframes settle { from { opacity:0;translate:0 10px } }
 
 /* The surprises. What they do is written in secrets.js. No peeking! */
 :is(.ritual,.weather) canvas { position:absolute;inset:0;width:100%;height:100%;z-index:2 }

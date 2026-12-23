@@ -202,30 +202,36 @@ export const sounds = {
   },
   tune(out, t, kind) { tunes[kind]?.(out,t+.15) },
   // A book opens. With the stamp its wheels rattle first, then it hits the card.
-  book(out, t, stamped, kind) {
-    noise(out,t,.4,420,1300,.09,{q:.8,attack:.24})
-    const [leaf,picture] = stamped ? [.76,1.15] : [.4,.72]
-    sheet(out,t+(stamped ? .26 : .2),.24,.07)
-    if (stamped) {
-      for (let i=0; i<9; i++) noise(out,t+.33+i*.027,.014,3300-i*60,2600,.09,{q:3})
-      thump(out,t+.62,.6)
-      spring(out,t+.7,.12,330,.035)
+  // reading.js knows when what happens. Its times are milliseconds.
+  book(out, t, time, kind) {
+    const at = (name, more = 0) => t+(time[name]+more)/1000
+    noise(out,t,.55,380,1150,.075,{q:.8,attack:.32})
+    sheet(out,at('cover',90),.36,.055)
+    if (time.hit) {
+      for (let i=0; i<8; i++) noise(out,at('hit',-400+i*38),.014,3200-i*70,2500,.065,{q:3})
+      thump(out,at('hit'),.5)
+      spring(out,at('hit',90),.12,330,.025)
     }
-    for (let i=0; i<4; i++) sheet(out,t+leaf+i*.062,.17,.075+i*.012)
-    sheet(out,t+picture,.26,.11)
-    tunes[kind]?.(out,t+picture+.3)
+    sheet(out,at('leaf',70),.36,.075)
+    sheet(out,at('sheet',70),.38,.09)
+    sheet(out,at('flaps',20),.4,.06)
+    tunes[kind]?.(out,at('flaps',160))
   },
   // The picture folds up, the stamp says "returned", the cover claps shut.
-  unbook(out, t, stamped, start) {
-    if (start>.2) for (const at of [.06,.17]) sheet(out,t+at,.2,.09)
-    if (stamped) {
-      for (let i=0; i<7; i++) noise(out,t+start+.02+i*.03,.014,3100,2500,.08,{q:3})
-      thump(out,t+start+.27,.6)
+  unbook(out, t, time, picture) {
+    const at = (name, more = 0) => t+(time[name]+more)/1000
+    if (picture) {
+      sheet(out,at('wings',30),.32,.055)
+      sheet(out,at('sheet',60),.38,.08)
+      sheet(out,at('leaf',60),.36,.075)
     }
-    const shut = t+start+(stamped ? .53 : .31)
-    noise(out,shut-.12,.12,700,1500,.09,{q:.8,attack:.09})
-    thump(out,shut,.28)
-    clack(out,shut+.4,.42,.6)
+    if (time.hit) {
+      for (let i=0; i<7; i++) noise(out,at('hit',-380+i*40),.014,3100,2500,.06,{q:3})
+      thump(out,at('hit'),.5)
+    }
+    noise(out,at('cover',200),.2,650,1400,.07,{q:.8,attack:.15})
+    thump(out,at('cover',440),.24)
+    clack(out,at('end',-60),.34,.6)
   },
   eject(out, t, recorder) {
     // The picture tube goes off.
