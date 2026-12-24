@@ -40,12 +40,13 @@ async function loadFonts(list = {}) {
     fonts.add(file)
   }))
 }
-// A style only loads inside of the page. Until it is there it must not change anything.
-const sheet = (root, name) => new Promise((done,failed) => {
-  const link = document.createElement('link')
-  Object.assign(link,{rel:'stylesheet',media:'print',href:part(name),onload:() => done(link),onerror:() => failed(new Error('Missing: '+name))})
-  root.prepend(link)
-})
+// A style must not change anything before its edition is on stage, and then all at once.
+async function style(name) {
+  const answer = await fetch(part(name)), el = document.createElement('style')
+  if (!answer.ok) throw new Error('Missing: '+name)
+  el.textContent = await answer.text()
+  return el
+}
 
 // The window has a style of its own. Nothing of the page reaches into it and nothing gets
 // out, so an edition for 2040 still looks right if the page has changed by then.
@@ -207,13 +208,12 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
 
   // --- An edition ---
   async function show(id, picture = 0) {
-    const [{default:made},link] = await Promise.all([import(part(id+'.js')),sheet(root,id+'.css')])
+    const [{default:made},dress] = await Promise.all([import(part(id+'.js')),style(id+'.css')])
     await loadFonts(made.fonts).catch(() => {})
     if (left) return
     $('.edition',root)?.remove()
-    link.className = 'edition'
-    link.media = 'all'
-    root.insertBefore(link,stage)
+    dress.className = 'edition'
+    root.insertBefore(dress,stage)
     look = id
     stage.replaceChildren()
     stage.dataset.edition = bar.dataset.edition = close.dataset.edition = id
@@ -227,8 +227,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     go(Math.min(picture,scenes.length-1),true)
     $('[autofocus]',scene)?.focus({preventScroll:true})
   }
-  const basis = await sheet(root,'rewind.css')
-  basis.media = 'all'
+  root.prepend(await style('rewind.css'))
   await show(edition,picture)
   host.style.visibility = ''
   return player

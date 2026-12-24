@@ -54,7 +54,7 @@ function frame(el, draw) {
   const began = performance.now()
   let last = began
   const step = now => {
-    if (!el.isConnected || draw(now-began,Math.min(50,now-last))===false) return
+    if (!el.isConnected || draw(Math.max(0,now-began),Math.max(0,Math.min(50,now-last)))===false) return
     last = now
     requestAnimationFrame(step)
   }
@@ -94,11 +94,12 @@ function surface(canvas, sized) {
   new ResizeObserver(measure).observe(canvas)
   return pen
 }
-// Makes a text smaller until it fits into its box, see [data-fit] in index.js.
+// Makes a text smaller until it fits into its box, see [data-fit] in index.js. Some fonts are
+// taller than their lines, so a little more than the box is fine. One more line is not.
 export function fit(el) {
   el.style.fontSize = ''
   const start = parseFloat(getComputedStyle(el).fontSize)
-  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+2); ) el.style.fontSize = (size *= .95)+'px'
+  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4); ) el.style.fontSize = (size *= .95)+'px'
 }
 
 // --- Fingers and mouse ---------------------------------------------------------------------
