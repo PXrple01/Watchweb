@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { prepareRatings } from './ratings.js'
 import { setChapters, setSource } from './tracker.js'
+import { knows } from './osd.js'
 
 // The editions write their pages for a browser. They need only these few things of it.
 const nothing = () => {}
@@ -17,7 +18,7 @@ globalThis.MutationObserver = globalThis.IntersectionObserver = globalThis.Resiz
 globalThis.Path2D = class { moveTo() {} lineTo() {} arc() {} closePath() {} ellipse() {} rect() {} addPath() {} quadraticCurveTo() {} bezierCurveTo() {} }
 
 const { years, yearFacts } = await import('./rewind/facts.js')
-const { question, topics, kinds, title } = await import('./rewind/words.js')
+const { question, topics, kinds, title, place } = await import('./rewind/words.js')
 const { editions, editionOf, firstYear } = await import('./rewind/editions.js')
 const { souvenir } = await import('./rewind/souvenirs.js')
 const { toolbox, larger, shot } = await import('./rewind/kit.js')
@@ -134,6 +135,8 @@ test('a series you add yourself belongs to your year like every other one',() =>
   assert.equal(title(f.best),'Dandadan')
   assert.equal(question(f,'worst').id,'worst')
   assert.ok(question(f,'worst').options.every(({text}) => /^Dandadan, Folge\u00a0\d+$/.test(text)))
+  // The recorder and the teletext draw their letters themselves and need a sign for all of them.
+  assert.ok(knows(place(f.best)))
 })
 
 test('every kind of viewer has a name and a reason',() => {

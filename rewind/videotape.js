@@ -1,5 +1,8 @@
 // Edition 1, the videotape: a recorder that was stopped on the last day of the year.
 import { stripes } from './souvenirs.js'
+import { motor, noise, clack, play } from '../sound.js'
+
+const skip = (out, t) => { motor(out,t,.44,.2); noise(out,t+.03,.38,1300,4300,.06,{q:1.2,attack:.2}); clack(out,t+.46,.26,.8) }
 
 const arrows = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M14 0v20L0 10ZM29 0v20L15 10Z"/></svg>'
 const triangle = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M7 0v20L25 10Z"/></svg>'
@@ -193,4 +196,20 @@ function scenes(kit) {
   }]
 }
 
-export default {scenes}
+// The tape jumps: the picture loses its hold and rolls through, and with it the bar of noise
+// that otherwise hides between two pictures. On the way back it rolls the other way.
+function travel({from, to, ahead, stage}) {
+  const bar = document.createElement('i'), way = ahead ? -1 : 1, height = 14, all = 100+height
+  bar.className = 'gap'
+  stage.append(bar)
+  play(skip)
+  const roll = (el, start) => {
+    const at = part => ({transform:`translateY(${start+way*part*all}cqh)`})
+    return el.animate([at(0),{...at(-.015),offset:.1,easing:'cubic-bezier(.6,0,.35,1)'},{...at(1.025),offset:.78,easing:'ease-out'},at(1)],{duration:640,fill:'both'})
+  }
+  const moves = [roll(from,0),roll(to,-way*all),roll(bar,ahead ? 100 : -height)], gone = () => bar.remove()
+  moves[2].finished.then(gone,gone)
+  return moves
+}
+
+export default {scenes, travel}

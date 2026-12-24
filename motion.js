@@ -60,12 +60,13 @@ export function lift(tape) {
 }
 
 // All moving parts share one layer. A tap or the next ritual ends it at once.
-// Until "hold" the page below is not visible yet. That tap must not open anything.
+// Until "hold" the page below is not visible yet. That tap must not open anything, and the
+// same goes for the buttons in the picture until "last".
 // A surprise that starts with quick taps ignores the last ones for a moment: "grace".
 let finish = () => {}, over = Promise.resolve()
-export const quiet = () => Promise.race([over,pause(4000)])
+export const quiet = () => Promise.race([over,pause(5000)])
 const swallow = e => { e.preventDefault(); e.stopPropagation() }
-export function stage(hold = 0, grace = 0) {
+export function stage(hold = 0, grace = 0, last = hold) {
   finish()
   let settle
   over = new Promise(resolve => { settle = resolve })
@@ -75,11 +76,15 @@ export function stage(hold = 0, grace = 0) {
   // Next to the body, so the recorder keeps the design and not the colours of the tape.
   document.documentElement.append(layer)
   const running = [], began = performance.now()
-  const end = finish = () => { for (const animation of running) animation.finish() }
+  // Whatever else has to end then belongs in "skipped".
+  const end = finish = () => {
+    for (const animation of running) animation.finish()
+    set.skipped?.()
+  }
   const skip = e => {
     const time = performance.now()-began
     if (time<grace) return
-    if (time<hold && !e.target.closest?.('header')) {
+    if (time<(e.target.closest?.('.scene') ? last : hold) && !e.target.closest?.('header')) {
       e.stopPropagation()
       addEventListener('click',swallow,{capture:true,once:true})
       setTimeout(()=>removeEventListener('click',swallow,true),700)
@@ -87,7 +92,7 @@ export function stage(hold = 0, grace = 0) {
     end()
   }
   document.addEventListener('pointerdown',skip,true)
-  return {
+  const set = {
     layer,
     animate(element, frames, options) {
       const animation = element.animate(frames,{fill:'both',...options})
@@ -106,6 +111,7 @@ export function stage(hold = 0, grace = 0) {
       })
     }
   }
+  return set
 }
 
 // Position and size of the tape in front of the slot, relative to the shelf.

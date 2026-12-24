@@ -1,6 +1,6 @@
 // Edition 4, the tear-off calendar: it hangs in the kitchen and gets its pages back.
 import { souvenir } from './souvenirs.js'
-import { noise, sheet, thump } from '../sound.js'
+import { noise, sheet, thump, play } from '../sound.js'
 
 const riffle = (out, t, pitch = 1) => { for (let i=0; i<7; i++) noise(out,t+i*.036,.03,2300*pitch,3900,.1,{q:.8}) }
 const rip = (out, t) => { noise(out,t,.34,900,4600,.16,{q:.7,attack:.02}); sheet(out,t+.2,.4,.1) }
@@ -96,7 +96,7 @@ function scenes(kit) {
   },{
     id:'end', name:t('Dein Kalenderblatt','Your calendar sheet'),
     html:`<div class="keep">${souvenir('calendar',f)}</div><div><h2>${t('Das letzte Blatt','The last page')}</h2><p class="text">${t(`Dein Jahr auf einem Kalenderblatt. Der Farbstreifen zeigt, wem deine Zeit gehört hat. Der Block für ${f.year+1} hängt schon.`,`Your year on one calendar sheet. The coloured strip shows who got your time. The pad for ${f.year+1} is already on the wall.`)}</p>${kit.ending}</div>`,
-    start(el) { kit.move(el.querySelector('.keep'),[{transform:'translateY(60%) rotate(24deg)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:200}); kit.play(rip) }
+    start(el) { kit.move(el.querySelector('.keep'),[{transform:'translateY(60%) rotate(24deg)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:200}); kit.after(el,620,() => kit.play(door)) }
   }]
 }
 
@@ -104,6 +104,7 @@ function scenes(kit) {
 function travel({from, to, ahead}) {
   const page = ahead ? from : to, torn = [{transform:'none',offset:0},{transform:'translateY(1.500%) rotate(1.500deg)',offset:.22,easing:'cubic-bezier(.5,0,.8,.5)'},{transform:'translate(-22%,135%) rotate(-24deg)',offset:1}]
   page.style.zIndex = 2
+  play(ahead ? rip : riffle)
   const animation = page.animate(torn,{duration:760,fill:'both',direction:ahead ? 'normal' : 'reverse'})
   animation.finished.then(() => { page.style.zIndex = '' },() => {})
   return [animation]

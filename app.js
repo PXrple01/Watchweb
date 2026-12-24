@@ -651,6 +651,9 @@ function mountObject(button, show, jump) {
     if (!model) $('.flat-number', button).hidden = !open
   }
   button.dismiss = () => reveal(false)
+  button.rise = animation => { model?.rise(animation); return !!model }
+  // Safari forgets a 3D picture as soon as it moves to another place in the page.
+  button.freeze = () => { if (model) canvas.replaceWith(model.snapshot()) }
   button.onpointerenter = e => { if (e.pointerType === 'mouse') reveal(true) }
   button.onpointerleave = e => { if (e.pointerType === 'mouse') reveal(false) }
   button.onpointerdown = e => { touch = e.pointerType !== 'mouse' }
@@ -841,9 +844,14 @@ function renderDetail(show, brief) {
     const {count,total,next,skipped:skipCount} = tracker(show)
     const included = total-skipCount
     const ratio = included ? count/included : 1
-    const percent = Math.floor(ratio*1000)/10
-    $('.numbers').textContent = `${count} / ${included} ${included===1 ? one : many}`
-    $('.percent').textContent = percent.toLocaleString(locale())+' %'
+    const numbers = $('.numbers'), share = $('.percent')
+    numbers.innerHTML = `<b style="min-width:${String(count).length}ch"></b> / ${included} ${included===1 ? one : many}`
+    // "part" is less than 1 while the reel is still on its way to your place, see popup.js.
+    const meter = $('.progress').count = part => {
+      numbers.firstChild.textContent = Math.round(count*part)
+      share.textContent = (Math.floor(ratio*part*1000)/10).toLocaleString(locale())+' %'
+    }
+    meter(1)
     $('.rail span').style.width = (100*ratio)+'%'
     // The reel rolls along the tape. One turn covers its own circumference.
     $('.rail i').style.left = (100*ratio)+'%'
@@ -1709,6 +1717,11 @@ let place = location.hash
 window.onhashchange = () => {
   const article = $('.series article')
   const view = $('.scene')?.getBoundingClientRect()
+  if (article) {
+    // The picture leaves with its object and in the colours of its page.
+    article.style.setProperty('--accent-bright',getComputedStyle(article).getPropertyValue('--accent-bright'))
+    $('.prop',article).freeze()
+  }
   const left = active().find(show=>shelfLink(show)===place)
   const shelves = ['#watchlist','#manga'], from = shelves.indexOf(place || '#watchlist'), to = shelves.indexOf(location.hash || '#watchlist')
   place = location.hash

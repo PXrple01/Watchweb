@@ -70,7 +70,7 @@ function build(gl,key) {
     gl.uniform4fv(gl.getUniformLocation(program,'faceA'),faces[key][0])
     gl.uniform4fv(gl.getUniformLocation(program,'faceB'),faces[key][1])
   }
-  const phase=gl.getUniformLocation(program,'phase')
+  const [phase,figure,border]=['phase','figure','border'].map(name=>gl.getUniformLocation(program,name))
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
   for(const [index,offset] of [0,3,6,7].entries()){
@@ -87,16 +87,34 @@ function build(gl,key) {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page)
       gl.generateMipmap(gl.TEXTURE_2D)
     },
-    render(time,progress){
+    render(time,progress,risen=1){
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      if(risen<=0)return
       gl.uniform3f(phase,time,smooth(progress/.73),smooth((progress-.2)/.8))
+      // The paper figure stands up first. Then it takes its colours and its depth, turns
+      // out of the page and back again.
+      const full=risen<1?smooth((risen-.24)/.76):1
+      gl.uniform4f(figure,(1-springy(risen/.4))*Math.PI/2,-.75*Math.sin(Math.PI*full*full),.04+.96*smooth(full*1.7),full)
+      if(full<.6){
+        // The paper it is cut out of. It always lies behind the picture.
+        gl.uniform1f(border,.05*(1-full/.6))
+        gl.depthMask(false)
+        gl.drawArrays(gl.TRIANGLES,0,count)
+        gl.depthMask(true)
+      }
+      gl.uniform1f(border,0)
       gl.drawArrays(gl.TRIANGLES,0,count)
     },
     dispose
   }
 }
 
+// Paper that stands up swings a little too far and comes back.
+function springy(p) {
+  const x=Math.min(1,p)-1
+  return 1+2.1*x**3+1.1*x**2
+}
 function smooth(p) {
   const x=Math.min(1,Math.max(0,p))
   return x*x*(3-2*x)
@@ -112,7 +130,7 @@ export function createProp(canvas,id,variant=0) {
   const options=Object.hasOwn(propChoices,id)?propChoices[id]:propChoices.custom
   const key=(options[variant] || options[0]).key
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let episode, active=false, frame, rest, last, progress=0, time=0, target=0
+  let episode, active=false, frame, rest, last, progress=0, time=0, target=0, riser, drawn, pace=1
   let model
   let print=makePrint(key)
 
@@ -120,8 +138,23 @@ export function createProp(canvas,id,variant=0) {
     cancelAnimationFrame(frame)
     clearTimeout(rest)
   }
+  // How far it has risen from the page. An animation that is over or was taken back counts as 1.
+  function risen() {
+    const part=riser?.effect.getComputedTiming().progress ?? 1
+    if(part===1)riser=null
+    return part
+  }
   function redraw(now) {
     if(!model || !active || document.hidden)return
+    const lift=risen()
+    if(lift<1){
+      if(lift!==drawn)model.render(time,progress,drawn=lift)
+      last=now
+      pace=0
+      frame=requestAnimationFrame(redraw)
+      return
+    }
+    drawn=lift
     // Idle motion only needs 30 Hz. Respond at full frame rate during interaction.
     const dt=Math.max(0,Math.min(.09,(now-last)/1000))
     if(dt>0 && dt<.032 && !target && progress===0 && !reduced.matches){
@@ -132,7 +165,9 @@ export function createProp(canvas,id,variant=0) {
     if(reduced.matches) progress=target
     else {
       progress=target?Math.min(1,progress+dt/.74):Math.max(0,progress-dt/.54)
-      time+=dt*(1-smooth(progress/.32))
+      // After it has risen it starts to move slowly.
+      pace=Math.min(1,pace+dt/1.2)
+      time+=dt*pace*(1-smooth(progress/.32))
     }
     model.render(time,progress)
     if(reduced.matches || target && progress===1)return
@@ -198,6 +233,19 @@ export function createProp(canvas,id,variant=0) {
       target=Number(flag)
       if(instant)progress=target
       refresh()
+    },
+    // Lets the object stand up from the page of a book while this animation runs, see popup.js.
+    rise(animation) {
+      riser=animation
+      refresh()
+    },
+    // How it looks right now, as an ordinary picture.
+    snapshot() {
+      const picture=document.createElement('canvas')
+      picture.width=picture.height=canvas.width
+      model?.render(time,progress,risen())
+      picture.getContext('2d').drawImage(canvas,0,0)
+      return picture
     },
     setEpisode(value){
       if(value===episode)return

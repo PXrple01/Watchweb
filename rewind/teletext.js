@@ -34,7 +34,7 @@ function shape(sign) {
   return dots
 }
 const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`
-const letters = text => [...text.replaceAll('\u00a0',' ')].map((sign,i) => shape(sign).map(([x,y,w,h]) => box(i*6+x,y,w,h)).join('')).join('')
+const letters = text => [...text].map((sign,i) => shape(sign).map(([x,y,w,h]) => box(i*6+x,y,w,h)).join('')).join('')
 // Numbers as high as you like, every row of dots has a colour of its own.
 function giant(text, x, y, width, height, colors) {
   const w = width/(text.length*6-1), h = height/7, rows = {}

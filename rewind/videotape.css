@@ -20,6 +20,16 @@ h1,h2 { font:900 clamp(38px,min(6.4cqw,11cqh),104px)/.92 var(--heading);letter-s
 .track { position:absolute;left:-2%;right:-2%;height:9%;top:80%;z-index:1;opacity:.35;background:repeating-linear-gradient(90deg,#fff 0 3px,#0000 3px 11px,#fffc 11px 12px,#0000 12px 31px),repeating-linear-gradient(90deg,#0000 0 17px,#ffffffb0 17px 24px,#0000 24px 53px);mix-blend-mode:screen;mask:linear-gradient(#0000,#000 40% 60%,#0000);-webkit-mask:linear-gradient(#0000,#000 40% 60%,#0000) }
 .runs .track { animation:track 1.4s linear infinite;opacity:.8;height:16% }
 @keyframes track { from { top:-16% } to { top:102% } }
+
+/* The bar of noise that rolls through with the next picture */
+.gap { position:absolute;inset:0 0 auto;z-index:3;height:14cqh;background:#0b0912 }
+.gap::before { content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,#fff6e0 0 21px,#0000 21px 34px,#fff6e0b0 34px 39px,#0000 39px 118px) 0 8%/200% 7% no-repeat,
+  repeating-linear-gradient(90deg,#0000 0 9px,#fff6e0d0 9px 74px,#0000 74px 83px,#fff6e0 83px 91px,#0000 91px 143px) 0 24%/200% 10% no-repeat,
+  repeating-linear-gradient(90deg,#fff6e090 0 6px,#0000 6px 23px,#fff6e0 23px 57px,#0000 57px 171px) 0 45%/200% 6% no-repeat,
+  repeating-linear-gradient(90deg,#0000 0 41px,#fff6e0 41px 46px,#0000 46px 52px,#fff6e0c0 52px 139px,#0000 139px 163px) 0 68%/200% 12% no-repeat,
+  repeating-linear-gradient(90deg,#fff6e0 0 13px,#0000 13px 97px,#fff6e0a0 97px 128px,#0000 128px 187px) 0 92%/200% 7% no-repeat;animation:flicker .19s steps(3) infinite }
+@keyframes flicker { to { background-position:-61px 8%,-97px 24%,47px 45%,-71px 68%,83px 92% } }
 .screen { position:absolute;z-index:2;top:var(--top);left:var(--side);right:var(--side);display:flex;justify-content:space-between;gap:30px;font-size:clamp(17px,2.6cqw,34px) }
 .start h1 { font-size:clamp(64px,min(13.4cqw,25cqh),228px);line-height:.8 }
 .start h1 span { display:block;font-size:.36em;line-height:1.05;letter-spacing:-.005em }

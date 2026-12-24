@@ -1,9 +1,10 @@
 // Edition 2, the mixtape: squared paper, a felt pen and a pencil that winds the tape back.
 import { compact, reel, hub } from './souvenirs.js'
-import { tone, noise, clack } from '../sound.js'
+import { tone, noise, clack, sheet, play } from '../sound.js'
 
 const ratchet = (out, t, pitch = 1) => { noise(out,t,.018,3100*pitch,2300*pitch,.16,{q:3}); clack(out,t,.05,1.7) }
 const scribble = (out, t) => { for (let i=0; i<5; i++) noise(out,t+i*.07,.06,2400+i%2*900,1800,.05,{q:.8,attack:.02}) }
+const lay = (out, t) => { sheet(out,t,.36,.09); clack(out,t+.4,.05,1.4) }
 const hiss = (out, t) => { noise(out,t,1.4,5200,6400,.03,{type:'highpass',attack:.2}); clack(out,t,.4,.8); tone(out,t+.02,.1,120,70,.2) }
 
 function scenes(kit) {
@@ -114,6 +115,7 @@ function scenes(kit) {
 function travel({from, to, ahead}) {
   const timing = {duration:560,easing:'cubic-bezier(.22,.74,.24,1)',fill:'both'}
   if (!ahead) from.style.zIndex = 1
+  play(lay)
   return ahead ? [to.animate([{transform:'translateX(104%) rotate(5deg)'},{transform:'none'}],timing)] : [from.animate([{transform:'none'},{transform:'translateX(108%) rotate(6deg)'}],{...timing,easing:'cubic-bezier(.5,0,.7,.4)',duration:420})]
 }
 

@@ -3,7 +3,7 @@
 const key = 'kassetto-sound'
 let enabled = true
 try { enabled = localStorage.getItem(key) !== 'off' } catch {}
-let context, output
+let context, output, voice
 
 export const soundOn = () => enabled
 export function setSound(on) {
@@ -215,12 +215,17 @@ export const sounds = {
     sheet(out,at('leaf',70),.36,.075)
     sheet(out,at('sheet',70),.38,.09)
     sheet(out,at('flaps',20),.4,.06)
-    tunes[kind]?.(out,at('flaps',160))
+    // Everything on the picture stands up, a reel rolls to your place, and with the colours
+    // of the object comes its tune.
+    for (const [more,volume] of [[0,.04],[130,.05],[480,.035]]) sheet(out,at('rise',more),.2,volume)
+    for (let i=0; i<9; i++) noise(out,at('rise',500+i*(24+i*5)),.012,2600+i*60,2200,.026,{q:3})
+    tunes[kind]?.(out,at('rise',640))
   },
   // The picture folds up, the stamp says "returned", the cover claps shut.
   unbook(out, t, time, picture) {
     const at = (name, more = 0) => t+(time[name]+more)/1000
     if (picture) {
+      sheet(out,t+.02,.2,.04)
       sheet(out,at('wings',30),.32,.055)
       sheet(out,at('sheet',60),.38,.08)
       sheet(out,at('leaf',60),.36,.075)
@@ -384,16 +389,26 @@ function open() {
   return true
 }
 
-// The name of a sound from the list above, or a function that makes one, see rewind/sounds.js.
+// The name of a sound from the list above, or a function that makes one. The editions of the
+// folder "rewind" bring their own.
 export function play(name, ...options) {
   if (!enabled || document.hidden || !open()) return
   const asked = performance.now()
   // Browsers only start audio after a tap. Skip a sound that would come too late.
   const start = () => {
-    if (enabled && performance.now()-asked<250) (sounds[name] ?? name)(output,context.currentTime+.005,...options)
+    if (!enabled || performance.now()-asked>=250) return
+    voice = context.createGain()
+    voice.connect(output)
+    const sound = sounds[name] ?? name
+    sound(voice,context.currentTime+.005,...options)
   }
   if (context.state==='running') start()
   else context.resume().then(start,()=>{})
+}
+
+// The rest of the last sound fades out: its animation was skipped.
+export function hush() {
+  voice?.gain.setTargetAtTime(0,context.currentTime,.04)
 }
 
 if (typeof document!=='undefined') {

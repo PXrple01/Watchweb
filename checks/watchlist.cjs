@@ -646,6 +646,122 @@ async function lendingLibrary(browser) {
   await p.close()
 }
 
+// Everything on the picture of a manga stands up, one part after the other, and the paper
+// picture of the book does not lie above it. A tap ends all of it, but it must not hit a
+// button that was not there yet. The numbers never count on another page.
+async function popUpBook(browser) {
+  const p = await open(browser,true), parts = ['h1','.prop','.meter-text','.next','.episodes','.more']
+  const motion = reducedMotion => p.emulateMedia({reducedMotion})
+  const done = async () => {
+    await p.waitForFunction(()=>!document.querySelector('.ritual'))
+    // The last number is written together with the next picture.
+    await p.evaluate(()=>new Promise(go => requestAnimationFrame(()=>requestAnimationFrame(go))))
+  }
+  const back = async () => {
+    await motion('reduce')
+    await p.tap('.crumbs a')
+    await p.waitForSelector('.shelf .kt-book')
+    await motion('no-preference')
+  }
+  await p.tap('.shelves a[href="#manga"]')
+  await p.tap('.kt-pickmeup')
+  await p.tap('.progress')
+  await p.fill('#modal input','120')
+  await p.tap('#modal .primary')
+  const numbers = await p.innerText('.numbers')
+  assert.match(numbers,/^120 /)
+  await back()
+  const seen = await p.evaluate(parts => new Promise(done => {
+    document.querySelector('.kt-pickmeup').click()
+    const start = async () => {
+      const paper = document.querySelector('.ritual .flying'), at = name => document.querySelector('.scene '+name)
+      if (!paper) return requestAnimationFrame(start)
+      const moving = document.getAnimations(), pause = ms => new Promise(go => setTimeout(go,ms))
+      for (const animation of moving) animation.pause()
+      const go = time => { for (const animation of moving) animation.currentTime = time }
+      const hidden = el => getComputedStyle(el).visibility==='hidden'
+      const end = Math.max(...moving.map(animation => animation.effect.getComputedTiming().endTime)), first = {}, covered = []
+      for (let time=0; time<=end; time+=20) {
+        go(time)
+        for (const name of parts) if (!hidden(at(name))) {
+          first[name] ??= time
+          if (time-first[name]>=240 && !hidden(paper) && !covered.includes(name)) covered.push(name)
+        }
+      }
+      // What has once arrived at its end does not begin again.
+      go(0)
+      // How much of the object has a strong colour. Its picture can only be read in the
+      // frame in which it was drawn.
+      const colourful = async time => {
+        await pause(120)
+        go(time)
+        await new Promise(requestAnimationFrame)
+        const canvas = at('.prop canvas'), copy = document.createElement('canvas').getContext('2d'), {width,height} = canvas
+        Object.assign(copy.canvas,{width,height})
+        copy.drawImage(canvas,0,0)
+        const {data} = copy.getImageData(0,0,width,height)
+        let all = 0, strong = 0
+        for (let i=0; i<data.length; i+=4) if (data[i+3]===255) {
+          all++
+          if (Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>80) strong++
+        }
+        return all ? strong/all : -1
+      }
+      const ink = await colourful(first['.prop']+440), half = parseInt(at('.numbers').textContent), colour = await colourful(end-10)
+      for (const animation of moving) animation.finish()
+      done({first,covered,ink,colour,half})
+    }
+    start()
+  }),parts)
+  const order = parts.map(name => seen.first[name])
+  assert.ok(order.every((time,i) => !i || time>order[i-1]),'the parts do not come one after the other: '+JSON.stringify(seen))
+  assert.deepEqual(seen.covered,[],'the paper picture covers what stands up')
+  assert.ok(seen.ink>=0 && seen.ink<.02 && seen.colour>.3,'the figure of paper does not get its colours: '+JSON.stringify(seen))
+  assert.ok(seen.half<120,'the numbers do not count: '+seen.half)
+  await done()
+  assert.equal(await p.innerText('.numbers'),numbers)
+  for (const name of parts) assert.ok(await p.isVisible('.scene '+name))
+  await back()
+  // A tap on the place where a button is going to be
+  const tap = await p.evaluate(() => new Promise(done => {
+    document.querySelector('.kt-pickmeup').click()
+    const from = performance.now()
+    setTimeout(() => {
+      const next = document.querySelector('.next'), visible = () => getComputedStyle(next).visibility==='visible', early = visible()
+      document.querySelector('.scene').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))
+      const opened = next.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))
+      done({early,late:visible(),opened,time:performance.now()-from})
+    },2600)
+  }))
+  assert.ok(!tap.early && tap.late,'the tap does not end the ritual: '+JSON.stringify(tap))
+  assert.ok(!tap.opened || tap.time>3200,'the tap opens a chapter nobody saw: '+JSON.stringify(tap))
+  await done()
+  assert.equal(await p.innerText('.numbers'),numbers)
+  await back()
+  // Straight on to the next manga while the numbers still count
+  await p.tap('.kt-pickmeup')
+  await p.waitForFunction(()=>document.querySelector('.ritual') && parseInt(document.querySelector('.numbers')?.textContent)>0 && getComputedStyle(document.querySelector('.next')).visibility==='visible')
+  await p.evaluate(()=>{ location.hash = '#serie/bluelock' })
+  await p.waitForSelector('.scene .logo[alt="Blue Lock"]')
+  await done()
+  assert.equal(await p.innerText('.numbers'),'0 / 379 Kapitel')
+  // On the way back the object lies down as well. It needs an ordinary picture for that:
+  // Safari loses the one in 3D as soon as it moves to another place in the page.
+  const drawn = await p.evaluate(() => new Promise(done => {
+    location.hash = '#manga'
+    const look = () => {
+      const canvas = document.querySelector('.ritual .prop canvas')
+      if (!canvas) return requestAnimationFrame(look)
+      const data = canvas.getContext('2d')?.getImageData(0,0,canvas.width,canvas.height).data ?? []
+      done(data.some((value,i) => i%4===3 && value===255))
+    }
+    look()
+  }))
+  assert.ok(drawn,'the object is gone on the way back')
+  await done()
+  await p.close()
+}
+
 // Five episodes in one go are a marathon, and 45 quiet minutes later its receipt is printed.
 // Marking many at once is none, and neither is catching up on a list.
 async function marathon(browser) {
@@ -860,7 +976,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,news,rewindYear,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {

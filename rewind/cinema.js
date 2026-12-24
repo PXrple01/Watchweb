@@ -1,8 +1,9 @@
 // Edition 3, the film reel: a premiere in an old picture palace.
 import { souvenir } from './souvenirs.js'
-import { tone, noise, clack, sheet } from '../sound.js'
+import { tone, noise, clack, sheet, play } from '../sound.js'
 
 const projector = (out, t, pitch = 1) => { for (let i=0; i<6; i++) clack(out,t+i*.042,.055,1.25*pitch) }
+const reel = (out, t) => { for (let i=0; i<3; i++) projector(out,t+i*.252) }
 const pop = (out, t) => { for (let i=0; i<7; i++) { const at = t+i*.05+Math.random()*.03; noise(out,at,.03,2100+Math.random()*900,900,.08,{q:1.3}); tone(out,at,.05,480+Math.random()*200,170,.05) } }
 const curtain = (out, t) => { noise(out,t,1,420,1500,.09,{q:.6,attack:.45}); for (let i=0; i<6; i++) clack(out,t+.1+i*.11,.02,2) }
 const paper = (out, t) => { sheet(out,t+.3,.4,.16); sheet(out,t+.8,.5,.1) }
@@ -180,6 +181,7 @@ function scenes(kit) {
 // An iris opens and closes, like between the scenes of a silent movie.
 function travel({from, to, ahead}) {
   const closed = 'circle(0% at 50% 50%)', open = 'circle(72% at 50% 50%)'
+  play(reel)
   if (ahead) return [to.animate([{clipPath:closed},{clipPath:open}],{duration:720,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'})]
   from.style.zIndex = 1
   return [from.animate([{clipPath:open},{clipPath:closed}],{duration:560,easing:'cubic-bezier(.6,0,.5,1)',fill:'both'})]
