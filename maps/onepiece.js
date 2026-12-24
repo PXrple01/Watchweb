@@ -1,6 +1,7 @@
 // The sea chart of One Piece. Every arc is an island: its number is the first episode of the
 // arc. The islands stand in the order of the story, where they lie is invented, and so is
 // everything that stands on them.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in onepiece.md.
 import { TAU, dice, oval, box } from './kit.js'
 import { compass, frame, mist, title, trail } from './paper.js'
 import * as m from './motifs.js'
@@ -295,9 +296,15 @@ const outline = p => {
 const coastOf = p => m.coast(dice(p.id),p.r,p.r*(p.flat ?? .46))
 
 export function plan(arcs) {
-  const spare = [...beyond]
-  return {size, folds:[6,2], via, places:arcs.map(({id, extra}) => places.find(p => p.id===id) ??
-    (spare.length ? {id, side:extra, x:spare[0][0], y:spare.shift()[1], r:extra ? 34 : 56, draw:newland} : null)).filter(Boolean)}
+  let more = 0
+  // When the free places are used up, small islands move in between them.
+  const free = i => beyond[i] ?? [1700+i*71%270,120+i*53%220]
+  return {size, folds:[6,2], via, places:arcs.map(({id, extra}) => {
+    const place = places.find(p => p.id===id)
+    if (place) return place
+    const [x,y] = free(more++)
+    return {id,side:extra,x,y,r:extra || more>beyond.length ? 34 : 56,draw:newland}
+  })}
 }
 
 export async function draw(k, {places, tone, way, count, pause, t, words}) {

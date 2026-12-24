@@ -1,5 +1,6 @@
 // The railway map of Monster. The story travels through Germany and Bohemia, so its places lie
 // roughly where they are on a real map, and the way runs on rails. The houses are invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in monster.md.
 import { TAU, between, box, dice, flow, oval } from './kit.js'
 import { frame, reach, track, wash } from './paper.js'
 import * as m from './motifs.js'

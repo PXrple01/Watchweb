@@ -36,7 +36,7 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 
 Zu jeder Serie gibt es in `maps/` eine große gezeichnete Landkarte. Alle neun sollen neu gezeichnet werden. Sobald es in einem Auftrag um eine Karte geht, lies **vor der ersten Änderung**:
 
-1. `maps/AGENTS.md`: was für alle Karten gilt, wie eine Karte aufgebaut ist, wie du sie ansiehst und wie weit die Arbeit ist
+1. `maps/AGENTS.md`: was für alle Karten gilt, wie eine Karte aufgebaut ist, wie ihre Orte als Papierfiguren aufstehen, wie du sie ansiehst und wie weit die Arbeit ist
 2. den Plan der Karte: Bildidee, Aufbau, Licht, Farben und alle Orte
 
 | Serie | Plan | Zeichnung |

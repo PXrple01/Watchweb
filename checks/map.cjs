@@ -38,7 +38,11 @@ async function print({kind, seen, fine, crop, names, flat}) {
   for (const {n} of show.episodes.slice(0,count)) show.seen[n] = 1
   const ready = await prepare(show), {sheet, look, arcs, colors} = ready, began = performance.now(), {canvas, boxes, figures, cut} = await press(ready,survey(show),fine), pen = canvas.getContext('2d')
   const scale = canvas.width/sheet.size[0], cast = flat ? [] : figures.map(figure => cut(figure))
+  // The press has left its pen scaled, the figures are already printed in the right size.
+  pen.save()
+  pen.resetTransform()
   for (const {canvas:figure, left, top} of cast) pen.drawImage(figure,left*scale,top*scale)
+  pen.restore()
   pen.getImageData(0,0,1,1)
   const time = Math.round(performance.now()-began)
   if (names) {

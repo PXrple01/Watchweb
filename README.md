@@ -88,6 +88,19 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 - Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
 - Ein Bon ändert sich nicht mehr. Bewertungen, die du später abgibst, stehen nicht darauf. Filme zählen nicht mit.
 
+## Landkarten
+
+Zu jeder Serie und jedem Manga gibt es eine gezeichnete Landkarte. Sie liegt zusammengefaltet auf der Serienseite unter „Arcs“. Ein Tipp faltet sie auf. Liegt das Papier flach, stehen die Orte auf wie in einem Pop-up-Buch. Jede Karte ist anders gebaut: One Piece ist eine Seekarte, Naruto eine Bildrolle, Blue Lock ein Turnierbaum, Pick Me Up ein Turm und Overgeared ein Bergwerk.
+
+- **Jeder Arc ist ein Ort.** Was du noch nicht kennst, ist weißes Papier. Farbe bekommt ein Ort erst, wenn du dort warst. Während du dort bist, ist er halb gedruckt.
+- Die **Filmspule** steht an deinem Ort. Bist du seit dem letzten Mal weitergekommen, läuft sie beim Öffnen den Weg entlang, und die neuen Orte bekommen vor deinen Augen Farbe.
+- Ein Tipp auf einen Ort zeigt seine Folgen, deine Bewertung und den Sprung zu den Folgen. Mit zwei Fingern, dem Mausrad oder + und − wird die Karte größer, der runde Knopf führt zurück zu deinem Ort.
+- Filler-Arcs sind kleine Orte abseits des Wegs. Sie bekommen Farbe, stehen aber nicht auf.
+- Die Reihenfolge stimmt, die Lage ist erfunden. Es sind eigene Zeichnungen und keine Kopien offizieller Karten.
+- Ein Tipp während der Bewegung beendet sie. Bei reduzierter Bewegung steht alles sofort.
+
+Die Karten werden im Browser gezeichnet, es gibt keine Bilddateien. Wie eine Karte aufgebaut ist und wie man sie neu zeichnet, steht in `maps/AGENTS.md`.
+
 ## Rückspulen
 
 Ab dem 27. Dezember kannst du dein Jahr **zurückspulen**. Dann schiebt sich oben ein Zettel herein, und „Abspielen“ öffnet den Rückblick im ganzen Fenster: deine Stunden, deine Serien, die beste Folge, eine Ratefrage und welcher Zuschauertyp du bist. Auf der letzten Seite wartet ein Andenken. „Ins Regal stellen“ legt es unter „Verlauf“ ab, und von dort lässt sich jedes Jahr wieder abspielen.
@@ -248,6 +261,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
+| `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |
+| `maps/` | Die Landkarten: `index.js` faltet auf, zoomt und stellt die Orte auf, `press.js` druckt, `figures.js` schneidet die Papierfiguren aus, `kit.js`, `motifs.js` und `paper.js` sind Feder und Papier. Dazu eine Zeichnung und ein Plan je Serie |
 | `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |
 | `sync.js` | Geräte abgleichen |
 | `episodes.js`, `chapters.js` | Neue Folgen und Kapitel laufender Serien und Manga |
@@ -259,11 +274,12 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |
 | `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben |
+| `AGENTS.md` | Kurze Regeln für Programmierhelfer, die an diesem Projekt arbeiten |
 | `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu das Skript für die Manga-Schriftzüge und das Bildrezept |
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich und den Jahresrückblick mit allen 15 Ausgaben.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand und den Jahresrückblick mit allen 15 Ausgaben.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 
@@ -271,5 +287,7 @@ Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der 
 node checks/watchlist.cjs
 node checks/watchlist.cjs Kassetto.html
 ```
+
+`node checks/map.cjs onepiece` macht Bilder einer Landkarte am Anfang, in der Mitte und am Ende. Mit einer Zahl dahinter, zum Beispiel `322`, zeigt es den Stand nach so vielen Folgen auf Handy, iPad und Computer. Die Bilder liegen in `dist/karten/`.
 
 Beide Ausgaben wurden lokal über HTTP getestet. Die Tests prüfen unter anderem die Linkziele, den Spoilerschutz, den Sehstand, die Gestaltung, das Drehen, die Bewertungsdialoge, gespeicherte Statistiken, die Touchbedienung und die Ersatzansicht ohne WebGL. Externe Aufrufe werden abgefangen und die Bildantworten simuliert. Die Tests liefen mit emuliertem Touch und SwiftShader. Für den separaten Live-Test wurden alle 65 Staffellisten bei AniWorld mit den erzeugten Links verglichen und stichprobenartig Bilddateien abgerufen. Der externe Dienst AniList für selbst hinzugefügte Serien antwortete im Cloud-Test mit HTTP 403. Die sechs mitgelieferten Serien laden ihre Bilder direkt von den Bildservern.

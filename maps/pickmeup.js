@@ -1,6 +1,7 @@
 // The tower of Pick Me Up. Every stage is one storey, so the tower grows with the series: a new
 // stage puts a new storey on top. The way winds around it, always from the left to the right in
 // front and back behind the wall. What stands on the storeys is invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in pickmeup.md.
 import { TAU, between, box, oval } from './kit.js'
 import { frame, title, trail } from './paper.js'
 import * as m from './motifs.js'

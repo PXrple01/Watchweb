@@ -1,6 +1,7 @@
 // The sheet of an alchemist. Eight places lie on a ring, the ninth in its middle. Every arc you
 // finish charges a part of the circle, and when everything is done the whole of it glows. The
 // circle is an own drawing, and so are the places.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in fmab.md.
 import { TAU, dice, between, box, flow, oval } from './kit.js'
 import { compass, frame, title } from './paper.js'
 import * as m from './motifs.js'

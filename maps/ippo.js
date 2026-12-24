@@ -1,5 +1,6 @@
 // The running route of Hajime no Ippo: at dawn through the town, past eighteen halls and
 // training grounds, from the river bank up to the harbour in the sun. The town is invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in ippo.md.
 import { TAU, between, box, dice, flow, oval } from './kit.js'
 import { frame, pieces, reach, title, wash } from './paper.js'
 import * as m from './motifs.js'

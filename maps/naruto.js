@@ -1,6 +1,7 @@
 // The picture scroll of Naruto. It is read from right to left like an old one, one long land
 // from the desert to the gate with the blossoms, through all kinds of weather and through the
 // nights. Clouds of gold part the scenes. The towns and temples on it are invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in naruto.md.
 import { TAU, between, box, dice, flow, oval } from './kit.js'
 import { compass, ken, reach, wash } from './paper.js'
 import * as m from './motifs.js'

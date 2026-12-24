@@ -1,6 +1,7 @@
 // The tournament tree of Blue Lock. Every arc is one round. In every round half of the players
 // are out, so the tree has exactly as many rows as there are arcs. Your way shines, and the cup
 // at the top stays white until the story has an end. The stadiums are invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in bluelock.md.
 import { TAU, between, box, oval } from './kit.js'
 import { frame } from './paper.js'
 import * as m from './motifs.js'

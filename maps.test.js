@@ -95,6 +95,12 @@ for (const id of Object.keys(sheets)) {
   })
 }
 
+test('One Piece never runs out of places', async () => {
+  const {plan} = await import('./maps/onepiece.js'), {places} = plan(Array.from({length:12},(_,i) => ({id:5000+i,extra:i%3===0})))
+  assert.equal(places.length,12)
+  assert.equal(new Set(places.map(({x,y}) => `${x} ${y}`)).size,12)
+})
+
 test('running manga get new places by themselves', async () => {
   for (const id of ['pickmeup','overgeared']) {
     const map = await import(`./maps/${id}.js`), before = load(id).arcs.length, show = load(id,200)

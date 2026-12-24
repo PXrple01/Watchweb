@@ -1,6 +1,7 @@
 // The night map of Bleach. Three worlds lie on top of each other: a white town on a rock in the
 // sky, a town of today below it and a white desert at the bottom, and above them all the moon.
 // Whatever you know is printed as a night with lights in it, the rest stays white paper.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in bleach.md.
 import { TAU, between, box, dice, flow, oval } from './kit.js'
 import { compass, frame, gap, ken, pieces, reach, trail, wash, way as ways } from './paper.js'
 import * as m from './motifs.js'

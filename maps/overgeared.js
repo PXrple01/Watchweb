@@ -1,6 +1,7 @@
 // The mine of Overgeared, cut open from the side. Every stage is one gallery, and a new stage
 // digs a new one below all others. The way goes down with the rails and the shafts, from the
 // first anvil under the moon to the light at the bottom. What lies in the galleries is invented.
+// Before you draw it anew: read AGENTS.md in this folder and the plan in overgeared.md.
 import { TAU, between, box, flow, oval } from './kit.js'
 import { frame, title, trail } from './paper.js'
 import * as m from './motifs.js'
