@@ -1,0 +1,192 @@
+// Edition 9, the night sky: whoever turns it back sees the stars draw their circles, like on
+// a photo that was exposed for a whole year. The rest is an old star chart in gold and blue.
+import { souvenir } from './souvenirs.js'
+import { tone, noise, bell } from '../sound.js'
+
+const twinkle = (out, t, pitch = 1) => [0,4,7,12,16].forEach((step,i) => bell(out,t+i*.07,880*pitch*2**(step/12),.9,.02))
+const drift = (out, t) => { noise(out,t,1.3,300,1500,.05,{q:.6,attack:.6}); bell(out,t+.5,1318,1.6,.02) }
+const deep = (out, t) => { tone(out,t,1.8,82,110,.12,{attack:.6}); tone(out,t,1.8,164,221,.05,{attack:.8}); noise(out,t,1.6,200,2600,.04,{q:.5,attack:1}) }
+
+const gold = '#f3d08a'
+// A star with four rays, and a line that is drawn from one star to the next
+const ray = (x, y, r) => { const s = r*.13; return `M${x} ${y-r}Q${x+s} ${y-s} ${x+r} ${y}Q${x+s} ${y+s} ${x} ${y+r}Q${x-s} ${y+s} ${x-r} ${y}Q${x-s} ${y-s} ${x} ${y-r}z` }
+const figure = (lines, size, seed = 1) => {
+  const seen = new Set(), stars = []
+  lines.forEach(line => line.forEach(([x,y],i) => { const key = x+' '+y; if (seen.has(key)) return; seen.add(key); const big = Math.abs(Math.sin((x*3+y*7+seed)*12.9)); stars.push(`<path class="star" style="--i:${stars.length}" d="${ray(x,y,+(size*(.55+big*.9)).toFixed(2))}"/>`) }))
+  return `<g class="lines">${lines.map((line,i) => `<path pathLength="1" style="--i:${i}" d="M${line.map(p => p.join(' ')).join('L')}"/>`).join('')}</g>${stars.join('')}`
+}
+// Numbers as constellations, every digit is 3 wide and 6 high
+const digits = [[[0,1.2],[.9,0],[2.2,0],[3,1.300],[3,4.700],[2.1,6],[.8,6],[0,4.800],[0,1.2]],[[.2,1.300],[1.700,0],[1.700,6]],[[0,1.300],[.9,.1],[2.300,0],[3,1.400],[2.300,3],[0,6],[3,6]],[[.1,.6],[1.400,0],[2.700,.6],[2.600,2.100],[1.300,2.800],[2.900,3.700],[2.800,5.300],[1.300,6],[0,5.300]],[[2.200,6],[2.300,0],[0,4.100],[3,4.100]],
+  [[2.800,0],[.5,0],[.2,2.700],[1.700,2.300],[3,3.500],[2.600,5.300],[1.200,6],[0,5.300]],[[2.500,0],[.8,1.700],[0,3.900],[.5,5.500],[1.700,6],[3,4.900],[2.600,3.300],[1.300,2.900],[0,3.900]],[[0,0],[3,0],[1.900,2.600],[1,6]],[[1.500,2.800],[.2,1.600],[.7,.2],[2.200,0],[2.800,1.300],[1.500,2.800],[.1,4.200],[.6,5.700],[2.200,6],[3,4.500],[1.500,2.800]],[[2.900,2.100],[1.600,3.100],[.2,2.300],[.3,.8],[1.500,0],[2.800,.7],[2.900,2.100],[2.300,4.300],[.9,6]]]
+function number(value) {
+  let x = 0
+  const lines = [...String(value)].map(sign => { const line = digits[sign].map(([a,b]) => [+(a+x).toFixed(1),b]); x += sign==='1' ? 3.2 : 4.3; return line })
+  return `<svg class="number" viewBox="-.7 -.7 ${(x+.1).toFixed(1)} 7.400" role="img" aria-label="${value}">${figure(lines,.3)}</svg>`
+}
+// The kinds of viewers as signs in the sky
+const signs = {
+  distance:[[[80,20],[50,38],[14,74]],[[80,20],[60,52],[36,88]],[[80,20],[52,24],[20,42]],[[80,20],[92,8]]],
+  owl:[[[18,14],[38,28],[62,28],[82,14],[86,52],[72,80],[50,92],[28,80],[14,52],[18,14]],[[36,46],[50,58],[64,46]],[[50,58],[50,68]]],
+  early:[[[4,72],[18,70],[26,48],[42,36],[58,36],[74,48],[82,70],[96,72]],[[50,24],[50,8]],[[22,34],[10,22]],[[78,34],[90,22]]],
+  marathon:[[[12,36],[34,34],[46,50],[66,57],[88,66],[88,80],[14,80],[12,36]],[[40,46],[48,38]],[[52,53],[59,44]],[[12,36],[4,18],[24,24]]],
+  zapper:[[[60,4],[26,54],[48,54],[38,96],[76,40],[54,40],[60,4]]],
+  reader:[[[50,30],[30,20],[8,26],[8,80],[30,73],[50,83],[70,73],[92,80],[92,26],[70,20],[50,30],[50,83]]],
+  judge:[[[50,8],[50,88]],[[28,92],[50,88],[72,92]],[[16,24],[50,18],[84,24]],[[16,24],[4,58],[28,58],[16,24]],[[84,24],[72,58],[96,58],[84,24]]],
+  finisher:[[[24,95],[24,6],[82,16],[68,32],[84,50],[24,46]]],
+  steady:[[[50,8],[50,88]],[[32,28],[50,26],[68,28]],[[12,56],[22,78],[50,88],[78,78],[88,56]]],
+  gourmet:[[[12,42],[88,42],[76,74],[50,86],[24,74],[12,42]],[[38,32],[33,21],[41,9]],[[61,32],[56,21],[64,9]]]
+}
+// The moon, lit from the right. "part" is how much of it can be seen.
+function moon(part, id) {
+  const r = 46, wide = Math.abs(1-2*part)*r, lit = `M0-${r}A${r} ${r} 0 0 1 0 ${r}A${wide.toFixed(1)} ${r} 0 0 ${part<.5 ? 0 : 1} 0-${r}z`
+  return `<svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><clipPath id="${id}"><path d="${lit}"/></clipPath></defs><circle r="${r}" fill="#22315f"/>${part>.02 ? `<g clip-path="url(#${id})"><circle r="${r+1}" fill="#fff3cf"/><g fill="#e2cf9c"><circle cx="-16" cy="-18" r="13"/><circle cx="14" cy="8" r="9"/><circle cx="-9" cy="21" r="7"/><circle cx="26" cy="-18" r="6"/><circle cx="9" cy="32" r="5"/><circle cx="-32" cy="8" r="5"/><circle cx="33" cy="14" r="4"/></g></g>` : ''}</svg>`
+}
+
+function scenes(kit) {
+  const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind
+  const quiz = kit.ask('latest','oldest','amount'), {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const sky = '<canvas class="sky" aria-hidden="true"></canvas>'
+
+  // The sky behind everything: thousands of small stars and the milky way
+  function paint(pen, w, h, seed) {
+    const roll = kit.dice(seed), light = pen.createLinearGradient(0,0,0,h), bell = () => (roll()+roll()+roll()+roll()-2)/2
+    light.addColorStop(0,'#060a1e')
+    light.addColorStop(.55,'#0c1738')
+    light.addColorStop(1,'#1a3560')
+    pen.fillStyle = light
+    pen.fillRect(0,0,w,h)
+    const angle = -.55+seed*.31, far = Math.hypot(w,h), dot = (x, y, r, color, alpha) => { pen.globalAlpha = alpha; pen.fillStyle = color; pen.beginPath(); pen.arc(x,y,r,0,7); pen.fill() }
+    for (let i=0; i<70; i++) { const along = (roll()-.5)*far, off = bell()*far*.09, x = w/2+Math.cos(angle)*along-Math.sin(angle)*off, y = h*.45+Math.sin(angle)*along+Math.cos(angle)*off, r = far*(.05+roll()*.07), glow = pen.createRadialGradient(x,y,0,x,y,r); glow.addColorStop(0,i%4 ? '#7f9bff14' : '#ffb99a12'); glow.addColorStop(1,'#0000'); pen.globalAlpha = 1; pen.fillStyle = glow; pen.fillRect(x-r,y-r,r*2,r*2) }
+    for (let i=0; i<1700; i++) { const along = (roll()-.5)*far, off = bell()*far*.12; dot(w/2+Math.cos(angle)*along-Math.sin(angle)*off,h*.45+Math.sin(angle)*along+Math.cos(angle)*off,.35+roll()*.5,'#dfe6ff',.16+roll()*.4) }
+    for (let i=0; i<420; i++) dot(roll()*w,roll()*h,.4+roll()**6*1.9,['#fff','#cfdcff','#ffe9c4'][Math.floor(roll()*3)],.35+roll()*.6)
+    pen.globalAlpha = 1
+  }
+  const backdrop = (el, seed) => kit.surface(el.querySelector('.sky'),(pen,w,h) => paint(pen,w,h,seed))
+
+  // How far light gets. It starts at the sun, the times are hours.
+  const time = f.seconds/3600, stops = [[.139,t('Erde','Earth'),t('8 Minuten','8 minutes')],[.72,'Jupiter',t('43 Minuten','43 minutes')],[1.33,'Saturn',t('80 Minuten','80 minutes')],[4.17,t('Neptun','Neptune'),t('4 Stunden','4 hours')],
+    [24+(f.year-2026)*.5,'Voyager 1',kit.hours(Math.round(24+(f.year-2026)*.5))],[277,t('Oortsche Wolke','Oort cloud'),t('12 Tage','12 days')],[37200,'Proxima Centauri',t('4 Jahre','4 years')]]
+  const far = time*1.0792528, passed = stops.filter(([hours]) => hours<=time).length
+  const way = [330,500,690,850,1000,1165,1420], at = passed ? way[passed-1]+(way[passed]-way[passed-1])*.52 : 250, place = (along, side) => upright ? [450+side,along*.7] : [along,450+side]
+  const orbit = (x, i) => { const r = x+420, [cx,cy] = place(-420,0), scale = upright ? .7 : 1; return `<circle cx="${cx}" cy="${cy}" r="${r*scale}" class="${i<passed ? 'passed' : ''} ${i===5 ? 'cloud' : ''}"/>` }
+  const planets = [[-74,p => `<circle r="17" fill="#4aa3d8"/><path d="M-12-9q8-7 13-2t9 3-3 9-12 1-7-11zM2 9q6-3 9 1l-5 6q-6-2-4-7z" fill="#7ccf8d"/>`],[96,p => `<circle r="46" fill="#e8b98a"/><path d="M-44-14h88M-46 2h92M-42 18h84" stroke="#b9714a" stroke-width="7" clip-path="circle(46px)"/><ellipse cx="16" cy="14" rx="10" ry="6" fill="#d9573f"/>`],[-122,p => `<ellipse rx="66" ry="17" fill="none" stroke="#f3d08a" stroke-width="7" opacity=".85" transform="rotate(-18)"/><circle r="36" fill="#edd9a3"/><path d="M-35-6h70M-34 8h68" stroke="#c7a564" stroke-width="4"/><path d="M-63 19.500A66 17-18 0 0 63-19.500" fill="none" stroke="#f3d08a" stroke-width="7"/>`],[70,p => `<circle r="25" fill="#4c7dea"/><path d="M-23-6q20 6 44-2" stroke="#a9c5ff" stroke-width="3" fill="none"/>`],
+    [-64,p => '<g fill="none" stroke="#e6ecff" stroke-width="3"><path d="M-16-10a18 18 0 0 0 32 0z" fill="#e6ecff"/><path d="M0-4v14M0 10l-22 16M0 10l26 12M0-10v-10"/></g>'],[104,p => ''],[-52,p => `<path d="${ray(0,0,26)}" fill="#ff9f7a"/>`]]
+  const goal = !passed ? t('Bis zur Erde braucht es acht Minuten.','It takes eight minutes to reach the Earth.') : passed===6 ? t('Angekommen ist es am Rand des Sonnensystems, wo die Kometen herkommen.','By now it is at the edge of the solar system, where the comets come from.') : passed===7 ? t('Es hat längst einen anderen Stern erreicht.','It reached another star long ago.') :
+    t(`Jetzt ist es zwischen ${stops[passed-1][1]} und ${passed===5 ? 'der Oortschen Wolke' : stops[passed][1]}.`,`Now it is between ${stops[passed-1][1]} and ${passed===5 ? 'the ' : ''}${stops[passed][1]}.`)
+  const most = times && times.months[times.strongest].seconds
+
+  return [{
+    id:'start', name:t('Zurückdrehen','Turn back'),
+    html:`<canvas class="trails" aria-hidden="true"></canvas><svg class="land" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 300V170q190-90 380-40t330 34 330-66 400 52v150z" fill="#0b1836"/><path d="M0 300v-70q230-60 470-14t470-22 500 26v80z" fill="#050a1c"/><g fill="#050a1c"><g transform="translate(-128 2)"><path d="M1010 224v-56l34-26 34 26v56zM1052 150v-24h9v32z"/><path d="M1032 142v-30M1020 116h24M1024 124h16" stroke="#050a1c" stroke-width="3"/><path d="M1034 176h20v18h-20z" fill="#ffc96b"/><path class="flicker" d="M1034 176h20v18h-20z" fill="#7cc4ff"/></g><path d="M470 236l22-70 22 70zM502 238l28-94 28 94zM550 238l20-62 20 62zM1160 214l24-80 24 80zM1196 216l18-58 18 58z"/></g></svg>
+      <div class="middle"><h1>${t('Dreh den Himmel zurück','Turn back the sky')}</h1><p class="date"></p><button class="key line" autofocus>${t('Zurückdrehen','Turn back')}</button></div>`,
+    start(el) {
+      const canvas = el.querySelector('.trails'), date = el.querySelector('.date'), roll = kit.dice(f.year)
+      const stars = Array.from({length:560},() => ({far:Math.sqrt(roll())*1.02,from:roll()*Math.PI*2,wide:.5+roll()**4*2,color:['#fff','#bcd0ff','#ffe2ad','#ffc7a6'][Math.floor(roll()**1.6*4)],alpha:.45+roll()*.5}))
+      let size, angle = 0
+      const circles = (pen, from, to) => {
+        for (const {far,from:start,wide,color,alpha} of stars) { pen.globalAlpha = alpha; pen.strokeStyle = color; pen.lineWidth = wide; pen.beginPath(); pen.arc(size.w/2,size.h/2,far*size.r,start+from,start+to+.006); pen.stroke() }
+        pen.globalAlpha = 1
+      }
+      const pen = kit.surface(canvas,(pen,w,h) => { size = {w,h,r:Math.hypot(w,h)/2}; paint(pen,w,h,1); circles(pen,0,angle) })
+      const rewind = kit.rewinder({button:el.querySelector('.key'),sound:twinkle,
+        draw(at,now) { const next = at*Math.PI*1.15; if (next>angle) circles(pen,angle,next); angle = Math.max(angle,next); date.textContent = kit.day(now) },
+        done() { kit.play(twinkle); el.querySelector('.key').textContent = t('Hinausschauen','Look out') }})
+      kit.turn(canvas,degrees => { if (degrees) rewind.push(Math.abs(degrees)/640) })
+    }
+  },{
+    id:'time', name:t('Deine Zeit','Your time'),
+    html:`${sky}${number(head.value)}<div class="words"><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p></div><ul class="facts">${kit.totals.slice(0,5).map(({value,label}) => `<li><b>${whole(value)}</b>${label}</li>`).join('')}</ul>`,
+    start(el) { backdrop(el,2); kit.play(twinkle) }
+  },{
+    id:'light', name:t('Eine Reise mit dem Licht','A journey with the light'),
+    html:`${sky}<svg class="orbits" viewBox="${upright ? '0 0 900 1290' : '0 62 1440 900'}" preserveAspectRatio="${upright ? 'xMidYMin' : 'xMinYMid'} slice" aria-hidden="true"><defs><radialGradient id="sun"><stop offset=".6" stop-color="#ffe9a8"/><stop offset=".78" stop-color="#ffb84d"/><stop offset="1" stop-color="#ff8a3d00"/></radialGradient></defs>
+        <g class="arcs">${way.map(orbit).join('')}</g><circle cx="${place(-120,0)[0]}" cy="${place(-120,0)[1]}" r="${upright ? 240 : 330}" fill="url(#sun)"/>
+        <path class="beam" pathLength="1" d="M${place(150,0).join(' ')}L${place(at,0).join(' ')}"/><path class="here" d="${ray(...place(at,0),34)}"/>
+        ${stops.map(([,name,long],i) => { const side = planets[i][0], turn = side/(way[i]+420), [x,y] = place((way[i]+420)*Math.cos(turn)-420,(way[i]+420)*Math.sin(turn)); return `<g class="planet ${i<passed ? 'passed' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${planets[i][1]()}<text ${upright ? `x="${side>0 ? 62 : -62}" y="0" text-anchor="${side>0 ? 'start' : 'end'}"` : `y="${side<0 ? -78 : 86}" text-anchor="middle"`}>${name}<tspan ${upright ? `x="${side>0 ? 62 : -62}"` : 'x="0"'} dy="25" class="long">${long}</tspan></text></g>` }).join('')}</svg>
+      <div class="words"><h2>${far<1 ? kit.many(Math.max(1,Math.round(far*1000)),t('Million Kilometer','million kilometres'),t('Millionen Kilometer','million kilometres')) : kit.many(Math.round(far),t('Milliarde Kilometer','billion kilometres'),t('Milliarden Kilometer','billion kilometres'))}</h2><p class="text">${t('So weit fliegt das Licht der Sonne, während du schaust.','This is how far the light of the sun travels while you are watching.')} ${goal}</p></div>`,
+    start(el) { backdrop(el,3); kit.play(deep) }
+  },{
+    id:'signs', name:t('Deine Sternbilder','Your constellations'),
+    html:`${sky}<h2>${t('Deine Sternbilder','Your constellations')}</h2><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li style="--big:${(.72+.28*Math.sqrt(part.seconds/list[0].seconds)).toFixed(2)}"><div>${kit.object(part)}<svg viewBox="0 0 100 100" aria-hidden="true"></svg></div><b>${escape(part.name)}</b><span>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</span></li>`).join('')}</ol>`,
+    start(el) {
+      backdrop(el,4)
+      kit.play(twinkle)
+      el.querySelectorAll('li').forEach((item,i) => outline(item.querySelector('img'),8+Math.round(list[i].share*8),i+f.year,kit.dice).then(points => { item.querySelector('svg').innerHTML = figure([points],3.4,i) }))
+    }
+  },times && {
+    id:'moons', name:t('Zwölf Monde','Twelve moons'),
+    html:`${sky}<ol>${times.months.map(({seconds,count},i) => `<li class="${i===times.strongest ? 'full' : ''}" style="--x:${(i/11).toFixed(3)};--y:${(4*(i/11-.5)**2).toFixed(3)};--i:${i}">${moon(seconds/most,'moon-'+i)}<b>${kit.month(i,'short').replace('.','')}</b><span class="unseen">${count}</span></li>`).join('')}</ol>
+      <div class="words"><h2>${t(`Vollmond im ${kit.month(times.strongest)}`,`Full moon in ${kit.month(times.strongest)}`)}</h2><p class="text">${t(`Je mehr du geschaut hast, desto voller der Mond. ${kit.many(times.months[times.strongest].count,'Eintrag','Einträge')} waren es im hellsten Monat.`,`The more you watched, the fuller the moon. The brightest month had ${kit.many(times.months[times.strongest].count,'entry','entries')}.`)}</p></div>`,
+    start(el) { backdrop(el,5); kit.play(drift) }
+  },quiz && {
+    id:'planets', name:t('Rate mal','Take a guess'),
+    html:`${sky}<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="globe g${i}"><i></i></span><b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('Auf einem der drei Planeten brennt noch Licht.','On one of the three planets the light is still on.')}</p>`,
+    start(el) { backdrop(el,6); kit.guess(el,quiz,right => kit.play(right ? twinkle : drift)) }
+  },best && {
+    id:'lens', name:t('Beste Folge','Best episode'),
+    html:`${sky}<div class="lens"><div class="glass">${kit.photo(best,true)}<i></i></div><svg viewBox="-200 -200 400 400" aria-hidden="true"><g class="ring"><circle r="186" fill="none" stroke="#a87a35" stroke-width="26"/><circle r="186" fill="none" stroke="${gold}" stroke-width="18"/>${Array.from({length:72},(_,i) => `<path d="M0-178v-${i%6 ? 7 : 14}" stroke="#4a3210" stroke-width="${i%6 ? 1.500 : 3}" transform="rotate(${i*5})"/>`).join('')}</g><circle r="172" fill="none" stroke="#050a1c" stroke-width="5"/></svg></div>
+      <div class="words"><strong>${point(best.score)}</strong><h2 data-fit>${escape(kit.title(best))}</h2><p class="text">${t('Der hellste Stern des Jahres:','The brightest star of the year:')} ${escape([best.name,best.arc && kit.titleOf(best.arc),kit.place(best)].filter(Boolean).join(', '))}.</p><button class="key line open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
+    start(el) {
+      const ring = el.querySelector('.ring'), glass = el.querySelector('.glass')
+      let angle = 0, blur = kit.still() ? 0 : 26
+      const show = () => { ring.setAttribute('transform',`rotate(${angle.toFixed(1)})`); glass.style.setProperty('--blur',blur.toFixed(1)+'px') }
+      backdrop(el,7)
+      show()
+      // The picture comes into focus by itself. Whoever turns the ring can blur it again.
+      let held = false
+      kit.frame(el,(time,step) => { if (held || time<500) return; if (blur>.05) { blur += -blur*step/520; angle += blur*step/160; show() } else if (blur) { blur = 0; show() } })
+      kit.turn(el.querySelector('.lens'),degrees => { held = true; angle += degrees; blur = Math.min(30,Math.abs(blur+degrees*.16)); show() },() => { held = false })
+      kit.after(el,900,() => kit.play(twinkle))
+      el.querySelector('.open').onclick = () => kit.player.visit(best)
+    }
+  },{
+    id:'sign', name:t('Dein Zuschauertyp','Your viewer type'),
+    html:`${sky}<svg class="own" viewBox="-6 -4 112 108" aria-hidden="true"><circle cx="50" cy="50" r="52" class="rim"/>${figure(signs[f.type],4.2)}</svg><div class="words"><h2 data-fit>${escape(kind.name)}</h2><p class="text">${kind.text}</p><dl><div><dt>${t('Sichtbar','Visible')}</dt><dd>${t('das ganze Jahr','all year round')}</dd></div><div><dt>${t('Hellster Stern','Brightest star')}</dt><dd>${escape(top.name)}</dd></div></dl></div>`,
+    start(el) { backdrop(el,8); kit.play(deep) }
+  },{
+    id:'end', name:t('Deine Sternkarte','Your star chart'),
+    html:`${sky}<div class="keep">${souvenir('stars',f)}</div><div class="words"><h2>${t('Deine Sternkarte','Your star chart')}</h2><p class="text">${t(`So stand der Himmel ${f.year}. Der äußere Ring gehört deinen Serien, jede so lang wie eure gemeinsame Zeit.`,`This is how the sky looked in ${f.year}. The outer ring belongs to your series, each as long as your time together.`)}</p>${kit.ending}</div>`,
+    start(el) {
+      const chart = el.querySelector('.keep')
+      let angle = 0
+      backdrop(el,9)
+      kit.turn(chart,degrees => { angle += degrees; chart.style.rotate = angle+'deg' })
+      if (!kit.still()) kit.frame(el,(time,step) => { angle += step*.004; chart.style.rotate = angle+'deg' })
+      kit.play(twinkle)
+    }
+  }]
+}
+
+// The corners of a thing, seen from its middle. So every series gets its own constellation.
+async function outline(img, count, seed, dice) {
+  const roll = dice(seed), size = 72, points = []
+  let data
+  try {
+    await img.decode()
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d',{willReadFrequently:true}), scale = size/Math.max(img.naturalWidth,img.naturalHeight), w = img.naturalWidth*scale, h = img.naturalHeight*scale
+    canvas.width = canvas.height = size
+    pen.drawImage(img,(size-w)/2,(size-h)/2,w,h)
+    ;({data} = pen.getImageData(0,0,size,size))
+  } catch {}
+  for (let i=0; i<count; i++) {
+    const angle = (i+roll()*.45)/count*Math.PI*2, x = Math.cos(angle), y = Math.sin(angle)
+    let far = 24+roll()*10
+    if (data) for (far=size*.7; far>5; far--) { const px = Math.round(size/2+x*far), py = Math.round(size/2+y*far); if (px>=0 && py>=0 && px<size && py<size && data[(py*size+px)*4+3]>110) break }
+    points.push([+(50+x*far*100/size*1.04).toFixed(1),+(50+y*far*100/size*1.04).toFixed(1)])
+  }
+  return [...points,points[0]]
+}
+
+// Every page lies further out in space. The sky itself only fades, otherwise its edges show.
+function travel({from, to, ahead, stage}) {
+  const timing = {duration:900,easing:'cubic-bezier(.5,0,.2,1)',fill:'both'}, middle = [stage.clientWidth/2,stage.clientHeight/2]
+  const near = (el, back) => [el.animate([{transform:'none',opacity:1},{transform:'scale(3.2) rotate(9deg)',opacity:0}],{...timing,direction:back ? 'reverse' : 'normal'})]
+  const far = (el, back) => [el.animate([{opacity:1},{opacity:0}],{...timing,direction:back ? 'reverse' : 'normal'}),...[...el.children].filter(child => !child.matches('canvas,.land')).map(child => {
+    child.style.transformOrigin = `${middle[0]-child.offsetLeft}px ${middle[1]-child.offsetTop}px`
+    return child.animate([{transform:'none'},{transform:'scale(.3) rotate(-12deg)'}],{...timing,direction:back ? 'reverse' : 'normal'})
+  })]
+  if (ahead) from.style.zIndex = 2
+  return ahead ? [...near(from),...far(to,true)] : [...far(from),...near(to,true)]
+}
+
+export default {fonts:{'Josefin Sans/300':'josefin-sans-300.woff2','Josefin Sans/600':'josefin-sans-600.woff2'}, scenes, travel}

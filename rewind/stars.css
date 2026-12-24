@@ -1,0 +1,65 @@
+/* Edition 9, the night sky */
+.stage { --thin:"Josefin Sans","Century Gothic",sans-serif;--gold:#f3d08a;background:#060a1e;color:#f4efe1;--focus:#f3d08a }
+.bar,.close { --bar:#0c1738d9;--bar-ink:#f4efe1;--bar-key:#0000;--bar-hover:#f3d08a30;--bar-past:#f3d08a;--bar-now:#fff;--bar-tick:#f4efe13d;--radius:40px;--tick:7px;--tick-radius:7px;--bar-shadow:inset 0 0 0 1px #f3d08a66;--focus:#f3d08a }
+.bar li [aria-current]::before { box-shadow:0 0 12px 2px #fff }
+.close:hover { color:#060a1e }
+.scene { padding:var(--top) var(--side) var(--bottom) }
+.sky,.trails { position:absolute;inset:0;width:100%;height:100% } .scene>:not(.sky,.trails,.land,.unseen) { position:relative }
+h1,h2 { font:300 clamp(34px,min(5.4cqw,9cqh),92px)/1.04 var(--thin);letter-spacing:-.02em;text-wrap:balance }
+.text { max-width:30em;font:300 clamp(20px,min(1.75cqw,2.8cqh),28px)/1.42 var(--thin);text-wrap:pretty }
+.line,.ending .key { min-height:56px;padding:6px 30px 0;border-radius:40px;box-shadow:inset 0 0 0 1.500px var(--gold);background:#0c173899;color:var(--gold);font:600 clamp(18px,1.4cqw,22px)/1 var(--thin);transition:background .2s,color .2s }
+.ending .key:first-child,:is(.line,.ending .key):active,.held { background:var(--gold);color:#0b1433 }
+@media(hover:hover) { :is(.line,.ending .key):hover { background:var(--gold);color:#0b1433 } }
+.star { fill:#fff6dc } .lines { fill:none;stroke:var(--gold);stroke-linejoin:round;stroke-dasharray:1 1;vector-effect:non-scaling-stroke } .lines path { animation:trace 1.9s calc(.3s + var(--i)*.22s) cubic-bezier(.5,0,.2,1) backwards }
+@keyframes trace { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+.star { transform-box:fill-box;transform-origin:center;animation:shine 3.4s calc(var(--i)*-.83s) ease-in-out infinite alternate } @keyframes shine { from { transform:scale(.78);opacity:.8 } to { transform:scale(1.16) } }
+
+.start { display:grid;place-items:center } .trails { cursor:grab } .trails:active { cursor:grabbing }
+.land { position:absolute;left:0;bottom:0;width:100%;height:33cqh;pointer-events:none } .flicker { animation:flicker 2.4s steps(4) infinite } @keyframes flicker { 0%,60% { opacity:.2 } 70% { opacity:.9 } to { opacity:.4 } }
+.middle { display:grid;justify-items:center;text-align:center;gap:2.2cqh;pointer-events:none;text-shadow:0 0 24px #060a1e,0 0 24px #060a1e,0 0 8px #060a1e } .middle .key { pointer-events:auto;text-shadow:none;margin-top:1.4cqh;background:#0c1738 }
+.start h1 { font-size:clamp(26px,min(3.2cqw,5.4cqh),54px) } .date { font:300 min(11cqw,17cqh)/1 var(--thin);letter-spacing:-.045em;color:var(--gold);white-space:nowrap }
+
+.time { display:grid;grid-template:minmax(0,1fr) auto/auto 1fr;align-items:end;gap:3cqh 5cqw } .number { height:min(52cqh,46cqw);max-width:100%;grid-column:1/3;justify-self:center;overflow:visible } .number .lines { stroke-width:.045 }
+.time h2 { color:var(--gold) } .time .text { margin-top:.4em;max-width:24em } .facts { display:flex;flex-wrap:wrap;justify-content:flex-end;gap:1.4cqh 2.6cqw;font:300 clamp(16px,1.25cqw,21px)/1.2 var(--thin) } .facts b { display:block;font:300 clamp(32px,min(3.6cqw,6cqh),60px)/1 var(--thin);letter-spacing:-.04em;color:#fff }
+
+.light { padding:0 } .orbits { position:absolute!important;inset:0;width:100%;height:100% } .arcs { fill:none;stroke:#f4efe1;stroke-opacity:.22;stroke-width:1.500 } .arcs .passed { stroke:var(--gold);stroke-opacity:.6 } .arcs .cloud { stroke-width:46;stroke-dasharray:3 13;stroke-opacity:.26 }
+.beam { stroke:#fff3c4;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 1;animation:trace 2.8s .3s cubic-bezier(.3,0,.2,1) backwards;filter:drop-shadow(0 0 8px #ffd977) } .here { fill:#fff;filter:drop-shadow(0 0 14px #ffe9a8);animation:arrive .8s 2.7s cubic-bezier(.3,1.6,.5,1) backwards;transform-box:fill-box;transform-origin:center } @keyframes arrive { from { transform:scale(0) rotate(90deg) } }
+.planet text { font:300 24px var(--thin);fill:#f4efe1 } .planet .long { font-size:18px;fill:var(--gold) } .planet:not(.passed) { opacity:.62 }
+.light .words { position:absolute;left:30cqw;right:var(--side);bottom:calc(var(--bottom) - 1cqh);display:grid;gap:1cqh;text-shadow:0 0 18px #0c1738,0 0 18px #0c1738 } .light h2 { font-size:clamp(34px,min(4.6cqw,7.6cqh),78px);color:var(--gold) } .light .text { max-width:40em }
+
+/* Antique charts drew the figure behind its stars. */
+.signs { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4cqh;padding-top:7cqh } .signs h2 { font-size:clamp(28px,min(3.6cqw,6cqh),60px) }
+.signs ol { display:flex;flex-wrap:wrap;justify-content:center;gap:1cqh 4.5cqw;width:100% } .signs li { display:grid;justify-items:center;width:min(23cqw,32cqh);text-align:center } .signs ol:is([data-count="1"],[data-count="2"],[data-count="3"]) li { width:min(24cqw,50cqh) }
+.signs li>div { position:relative;width:calc(100%*var(--big));aspect-ratio:1;scale:.88 } .signs li:nth-child(even)>div { rotate:7deg } .signs li:nth-child(3n)>div { rotate:-9deg } .signs img { width:100%;height:100%;object-fit:contain;opacity:.4;filter:grayscale(1) brightness(1.25) sepia(1) hue-rotate(185deg) saturate(2.2);animation:appear 2.4s .9s backwards } @keyframes appear { from { opacity:0 } }
+.signs svg { position:absolute;inset:0;width:100%;height:100%;overflow:visible } .signs .lines { stroke-width:.65 }
+.signs b { font:600 clamp(18px,min(1.7cqw,2.8cqh),28px)/1.15 var(--thin);color:var(--gold);text-wrap:balance } .signs span { font:300 clamp(16px,1.3cqw,21px)/1.3 var(--thin) }
+
+.moons ol { position:absolute!important;left:6cqw;right:6cqw;top:calc(var(--top) + 2cqh);height:46cqh } .moons li { position:absolute;left:calc(var(--x)*(100% - 6.4cqw));top:calc(var(--y)*(100% - 6.4cqw - 34px));width:6.4cqw;text-align:center;animation:rise 1s calc(var(--i)*.07s) cubic-bezier(.2,.8,.2,1) backwards } @keyframes rise { from { opacity:0;transform:translateY(20cqh) } }
+.moons b { display:block;margin-top:8px;font:300 clamp(16px,1.35cqw,22px)/1 var(--thin) } .moons svg { filter:drop-shadow(0 0 10px #fff3cf40) } .full svg { scale:1.22;filter:drop-shadow(0 0 26px #fff3cfb0) } .full b { color:var(--gold);font-weight:600;margin-top:1.3cqw }
+.moons .words { position:absolute;left:0;right:0;bottom:calc(var(--bottom) + 1cqh);display:grid;justify-items:center;gap:1.8cqh;text-align:center } .moons h2 { font-size:clamp(38px,min(6.6cqw,11cqh),112px) }
+
+/* Three planets. On the right one the cities light up, the others lose the sun. */
+.planets { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5cqh;text-align:center } .planets ul { display:flex;gap:clamp(14px,6cqw,100px) } .planets li { width:min(24cqw,34cqh) } .planets button { display:grid;justify-items:center;gap:1.6cqh;width:100% }
+.globe { position:relative;width:100%;aspect-ratio:1;border-radius:50%;overflow:hidden;box-shadow:0 0 60px #7fb0ff33;transition:box-shadow .8s;background:repeating-linear-gradient(172deg,#e8b98a 0 9%,#cf8f63 9% 15%,#f3d3a4 15% 24%) } .g1 { background:radial-gradient(circle at 30% 30%,#8fd0c8 0 14%,#0000 14.500%),radial-gradient(circle at 66% 62%,#8fd0c8 0 19%,#0000 19.500%),radial-gradient(circle at 78% 26%,#8fd0c8 0 8%,#0000 8.500%),#2f6f9a } .g2 { background:radial-gradient(circle at 34% 62%,#b04a3f 0 12%,#0000 12.500%),radial-gradient(circle at 62% 34%,#b04a3f 0 17%,#0000 17.500%),radial-gradient(circle at 74% 72%,#b04a3f 0 7%,#0000 7.500%),#e07a5f }
+.globe::after { content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 26% 30%,#0000 38%,#060a1ee6 76%);transition:background .8s } .globe i { position:absolute;inset:0;z-index:1;opacity:0;transition:opacity 1s .3s;background:radial-gradient(circle at 58% 44%,#ffe9a8 0 2.200%,#0000 3%),radial-gradient(circle at 66% 50%,#ffe9a8 0 1.600%,#0000 2.400%),radial-gradient(circle at 61% 56%,#ffe9a8 0 2.600%,#0000 3.400%),radial-gradient(circle at 74% 60%,#ffe9a8 0 1.800%,#0000 2.600%),radial-gradient(circle at 70% 38%,#ffe9a8 0 1.500%,#0000 2.300%),radial-gradient(circle at 80% 48%,#ffe9a8 0 1.500%,#0000 2.300%),radial-gradient(circle at 64% 70%,#ffe9a8 0 1.700%,#0000 2.500%),radial-gradient(circle at 52% 66%,#ffe9a8 0 1.400%,#0000 2.200%) }
+.right .globe { box-shadow:0 0 0 3px var(--gold),0 0 90px #ffd97799 } .right .globe i { opacity:1 } .wrong .globe::after { background:radial-gradient(circle at 26% 30%,#060a1eb0 0,#060a1ef5 70%) }
+.planets b { font:300 clamp(24px,min(3.2cqw,5.4cqh),54px)/1.06 var(--thin);letter-spacing:-.02em;overflow-wrap:anywhere } .planets em { font:300 clamp(17px,1.5cqw,24px)/1.2 var(--thin);color:var(--gold);opacity:0;transition:opacity .4s } [data-done] em { opacity:1 } .right b { color:var(--gold) }
+
+.lens { width:min(47cqw,72cqh);aspect-ratio:1;border-radius:50%;cursor:grab } .lens:active { cursor:grabbing } .lens svg { position:absolute;inset:0;filter:drop-shadow(0 18px 26px #0008) } .glass { position:absolute;inset:7%;border-radius:50%;overflow:hidden;background:#000 } .glass img { width:100%;height:100%;object-fit:cover;filter:blur(var(--blur));scale:1.1 }
+.glass i { position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 70px 20px #000b;background:linear-gradient(#fff6 0 0) 50% 50%/1px 12% no-repeat,linear-gradient(#fff6 0 0) 50% 50%/12% 1px no-repeat }
+.scene.lens { width:auto;aspect-ratio:auto;border-radius:0;cursor:auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5cqw;align-items:center } .scene.lens strong { display:block;font:300 min(13cqw,22cqh)/.86 var(--thin);letter-spacing:-.06em;color:var(--gold) } .scene.lens h2 { margin:.2em 0 .3em;max-height:3.2em;font-size:clamp(28px,min(3.8cqw,6.4cqh),64px) } .scene.lens .text { margin-bottom:3cqh }
+
+.sign,.end { display:grid;grid-template-columns:auto minmax(0,1fr);gap:7cqw;align-items:center } .own { width:min(42cqw,68cqh);overflow:visible } .own .lines { stroke-width:.6 } .rim { fill:#0c173866;stroke:var(--gold);stroke-width:.3;stroke-dasharray:.6 1.5 }
+.sign h2 { font-size:min(9.4cqw,15cqh);white-space:nowrap;letter-spacing:-.05em;color:var(--gold) } .sign .text { margin:.6em 0 1.3em } dl { display:flex;flex-wrap:wrap;gap:1.6cqh 3cqw;font:300 clamp(18px,1.6cqw,25px)/1.25 var(--thin) } dt { color:var(--gold) }
+.keep { width:min(42cqw,68cqh);border-radius:50%;cursor:grab;filter:drop-shadow(0 18px 30px #0008) } .keep:active { cursor:grabbing } .end .text { margin:.8em 0 1.4em }
+
+@container stage (max-aspect-ratio:1/1) {
+  .text { font-size:clamp(20px,2.7cqw,30px) } .start h1 { font-size:5.4cqw } .date { font-size:14cqw }
+  .time { grid-template:minmax(0,1fr) auto auto/1fr } .number { grid-column:1;height:auto;width:100%;max-height:46cqh } .facts { justify-content:flex-start;gap:2cqh 5cqw;font-size:20px } .facts b { font-size:6cqw }
+  .light .words { left:var(--side);width:auto;bottom:var(--bottom);gap:1.4cqh } .light h2 { font-size:7cqw }
+  .signs li,.signs ol:is([data-count="1"],[data-count="2"],[data-count="3"]) li { width:min(38cqw,27cqh) } .signs ol { gap:2.4cqh 7cqw } .signs { gap:3cqh }
+  .moons ol { position:relative!important;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(4,1fr);gap:3cqh 4cqw;height:auto;width:88cqw } .moons li { position:relative;left:0;top:0;width:auto } .moons { display:grid;align-content:center;justify-items:center;gap:6cqh } .moons .words { position:relative;bottom:0 } .full b { margin-top:2.6cqw } .moons h2 { font-size:8.4cqw }
+  .planets li { width:26cqw } .scene.lens,.sign,.end { grid-template-columns:1fr;justify-items:center;align-content:center;gap:4cqh } .lens:not(.scene) { width:min(80cqw,50cqh) } .own,.keep { width:min(74cqw,46cqh) } .words { width:100% } .scene.lens strong { font-size:20cqw }
+}
+@container stage (max-width:760px) { .ending .key { min-height:50px;padding:4px 18px 0 } .planet text { font-size:30px } .planet .long { font-size:23px } .text { font-size:18px } }
+@container stage (max-height:560px) { .facts,dl { display:none } }

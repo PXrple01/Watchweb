@@ -15,6 +15,8 @@ export const clock = time => new Date(time).toLocaleTimeString(locale(),{hour:t(
 // "Folge 35" or "Kapitel 58.5", and for a movie nothing at all
 export const place = item => item.film ? t('Film','Movie') : (item.manga ? t('Kapitel ','Chapter ') : t('Folge ','Episode '))+item.no
 export const title = item => item.untitled ? item.name : titleOf(item)
+// Chapters without a title need their number, otherwise nobody knows which one is meant.
+const label = item => item.untitled ? `${item.name}, ${place(item)}` : title(item)
 export const list = names => new Intl.ListFormat(locale()).format(names)
 
 // --- The kinds of viewers, see facts.js -----------------------------------------------
@@ -131,8 +133,8 @@ const questions = {
   arcs:f => f.arcs.length>3 && {ask:t('Wie viele Arcs hast du abgeschlossen?','How many arcs did you complete?'), options:numbers(f.arcs.length,f.year,whole),
     yes:t('Richtig! Für jeden gab es einen Sticker.','Right! Each of them brought a sticker.'), no:t(`Es waren ${f.arcs.length}, und jeder brachte einen Sticker.`,`There were ${f.arcs.length}, and each brought a sticker.`)},
   worst:f => f.worst && f.worst.score<f.middle.score && f.middle.score<f.best.score && {ask:t('Welche Folge hat dir am wenigsten gefallen?','Which episode did you like least?'),
-    options:shuffled([f.worst,f.middle,f.best].map((item,i) => ({text:title(item),item,right:!i,note:point(item.score),bar:item.score/10})),f.year),
-    yes:t('Richtig! So etwas vergisst man nicht.','Right! You do not forget something like that.'), no:t(`Es war „${title(f.worst)}“ mit ${point(f.worst.score)}.`,`It was “${title(f.worst)}” with ${point(f.worst.score)}.`)},
+    options:shuffled([f.worst,f.middle,f.best].map((item,i) => ({text:label(item),item,right:!i,note:point(item.score),bar:item.score/10})),f.year),
+    yes:t('Richtig! So etwas vergisst man nicht.','Right! You do not forget something like that.'), no:t(`Es war „${label(f.worst)}“ mit ${point(f.worst.score)}.`,`It was “${label(f.worst)}” with ${point(f.worst.score)}.`)},
   opening(f) {
     const first = f.times?.first, others = f.list.filter(({id}) => id!==first?.id).slice(0,2)
     return first && others.length>1 && {ask:t('Womit hat dein Jahr angefangen?','What did your year begin with?'),

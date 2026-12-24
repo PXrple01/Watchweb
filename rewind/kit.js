@@ -21,7 +21,8 @@ const image = (item, src, extra = '') => `<img src="${escape(src)}" alt="" dragg
 // The wide picture. With "true" the real picture of the episode takes its place once it is
 // loaded. It comes from the same servers as the pictures in the list of episodes.
 const photo = (item, real) => image(item,picture(item),`style="object-position:50% ${focus(item)}%" ${real && item.stills ? `data-still="${escape(item.stills[0])}"` : ''}`)
-const object = item => image(item,asset((propChoices[item.kind] ?? propChoices.custom)[item.design[2]].image))
+const thing = item => asset((propChoices[item.kind] ?? propChoices.custom)[item.design[2]].image)
+const object = item => image(item,thing(item))
 const art = item => image(item,/src="([^"]+)"/.exec(window.coverArt(item.kind,item.design[0]))[1])
 
 // The tape or book itself
@@ -101,6 +102,69 @@ export function fit(el) {
   const start = parseFloat(getComputedStyle(el).fontSize)
   for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4); ) el.style.fontSize = (size *= .95)+'px'
 }
+
+// --- Printed pictures ----------------------------------------------------------------------
+
+const load = async src => { const img = new Image(); img.src = src; await img.decode(); return img }
+// Grids of dots, as on newspapers and in manga. Every ink has a colour, the angle of its grid
+// and a function that tells from red, green and blue (0 to 1) how much of it is needed.
+const black = [['#141216',Math.PI/4,(r,g,b) => 1-(r*.3+g*.59+b*.11)]]
+function raster(pen, img, {x = 0, y = 0, w, h, step, focus = 50, inks = black}) {
+  const cols = Math.ceil(w/step), rows = Math.ceil(h/step), small = document.createElement('canvas'), look = small.getContext('2d',{willReadFrequently:true})
+  small.width = cols
+  small.height = rows
+  look.imageSmoothingQuality = 'high'
+  const scale = Math.max(cols/img.naturalWidth,rows/img.naturalHeight), iw = img.naturalWidth*scale, ih = img.naturalHeight*scale
+  look.drawImage(img,(cols-iw)/2,(rows-ih)*focus/100,iw,ih)
+  const {data} = look.getImageData(0,0,cols,rows), far = Math.hypot(w,h)/2, within = (n, most) => n<0 ? 0 : n>=most ? most-1 : n
+  pen.save()
+  pen.beginPath()
+  pen.rect(x,y,w,h)
+  pen.clip()
+  pen.globalCompositeOperation = 'multiply'
+  for (const [color,angle,amount] of inks) {
+    const cos = Math.cos(angle), sin = Math.sin(angle)
+    pen.fillStyle = color
+    pen.beginPath()
+    for (let v=-far; v<far; v+=step) for (let u=-far; u<far; u+=step) {
+      const px = w/2+u*cos-v*sin, py = h/2+u*sin+v*cos
+      if (px<-step || py<-step || px>w+step || py>h+step) continue
+      const i = (within(Math.floor(py/step),rows)*cols+within(Math.floor(px/step),cols))*4, need = amount(data[i]/255,data[i+1]/255,data[i+2]/255), r = step*.74*Math.sqrt(Math.max(0,need))
+      if (r<step*.1) continue
+      pen.moveTo(x+px+r,y+py)
+      pen.arc(x+px,y+py,r,0,7)
+    }
+    pen.fill()
+  }
+  pen.restore()
+}
+// Something cut out along its edge, with the white border that scissors leave
+function cutout(img, side, border) {
+  const [white,sheet] = [0,0].map(() => { const el = document.createElement('canvas'); el.width = el.height = side+border*2; return el }), a = white.getContext('2d'), b = sheet.getContext('2d')
+  a.drawImage(img,border,border,side,side)
+  a.globalCompositeOperation = 'source-in'
+  a.fillStyle = '#fff'
+  a.fillRect(0,0,white.width,white.width)
+  for (let i=0; i<24; i++) b.drawImage(white,Math.cos(i*Math.PI/12)*border,Math.sin(i*Math.PI/12)*border)
+  b.drawImage(img,border,border,side,side)
+  return sheet
+}
+// The same drawing rushing past from top to bottom
+function smear(source, far = .28) {
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'), {width,height} = source
+  canvas.width = width
+  canvas.height = height
+  for (let i=0; i<14; i++) { pen.globalAlpha = 1/(i+1); for (const more of [0,height,-height]) pen.drawImage(source,0,(i/13-.5)*height*far+more) }
+  return canvas
+}
+// A printed picture as sharp as the screen. It comes once it is loaded, the page does not wait.
+const print = (canvas, src, {zoom = 1, step, ...options}) => load(src).then(img => {
+  const fine = Math.min(2,devicePixelRatio || 1)*zoom, w = Math.round(canvas.clientWidth*fine), h = Math.round(canvas.clientHeight*fine)
+  if (!w || !h) return
+  canvas.width = w
+  canvas.height = h
+  raster(canvas.getContext('2d'),img,{...options,w,h,step:step*fine})
+}).catch(() => {})
 
 // --- Fingers and mouse ---------------------------------------------------------------------
 
@@ -223,7 +287,7 @@ export function toolbox(facts, player) {
 
   return {
     ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, sounds, still, glide, osd, pixels, barcode, logo, asset,
-    picture, focus, photo, object, art, box, colors, frame, after, move, row, count, surface, fit, grab, turn, drag, turnable, foil, rewinder, guess, player,
+    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, raster, cutout, smear, print, fit, grab, turn, drag, turnable, foil, rewinder, guess, player,
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.
     ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`
