@@ -45,7 +45,11 @@ Bist du schon weiter? Der Knopf **Stand eintragen** hakt alles bis zu einer Numm
 
 ## Manga-Regal
 
-Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Es legt sich auf den Tisch, der Deckel klappt auf, und ein Nummernstempel dreht seine Rädchen auf das nächste Kapitel und drückt es mit dem heutigen Datum auf die Leihkarte. Dann blättern zwei Seiten um, das Buch kommt dir entgegen, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3D-Modell wie die Objekte in den Bannern, wirft seinen Schatten auf das Papier und nimmt die Farben deines Designs an. Die Menüleiste bleibt immer frei, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Ohne WebGL 2 öffnet es sich ohne Stempel. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
+Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Es legt sich auf den Tisch, der Deckel klappt auf, und ein Nummernstempel dreht seine Rädchen auf das nächste Kapitel und drückt es mit dem heutigen Datum auf die Leihkarte. Dann blättern zwei Seiten um, das Buch kommt dir entgegen, und das Banner faltet sich auf wie die Farbseiten eines Magazins.
+
+Auf dem Banner geht es weiter wie in einem Aufklappbuch: Der Titel stellt sich auf, daneben steht das 3D-Objekt zuerst als gedruckte Papierfigur in Schwarz-Weiß. Von unten steigt die Farbe hinein, es bekommt Tiefe und dreht sich einmal aus der Seite heraus. Dazu rollt die Spule bis zu deinem Kapitel, die Zahlen zählen mit, und die Knöpfe klappen auf. Beim Schließen legt sich alles wieder flach hin.
+
+Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3D-Modell wie die Objekte in den Bannern, wirft seinen Schatten auf das Papier und nimmt die Farben deines Designs an. Die Menüleiste bleibt immer frei, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Ohne WebGL 2 öffnet es sich ohne Stempel. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
 
 - Auf der Rückseite des Buchs steckt die **Leihkarte** mit deinen letzten Einträgen. Sie füllt sich von selbst, wenn du Kapitel abhakst.
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
@@ -107,7 +111,7 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
 - Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
 - `recorder.js` zeichnet den Videorekorder. Seine Anzeige nennt beim Einlegen die nächste Folge.
-- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten, `reading.js` das Öffnen und Zurückgeben der Bücher. Ein Tipper überspringt die Animation. Bei reduzierter Bewegung entfällt sie.
+- `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten, `reading.js` das Öffnen und Zurückgeben der Bücher, `popup.js` das Aufstellen auf dem Banner. Ein Tipper überspringt die Animation, bei den Büchern auch ihre restlichen Töne. Ein Knopf, der noch nicht zu sehen war, reagiert darauf nicht. Bei reduzierter Bewegung entfällt sie.
 
 ## Designs
 
@@ -203,6 +207,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
 | `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
+| `popup.js` | Das Banner als Aufklappbuch: Titel, 3D-Objekt, Fortschritt und Knöpfe stellen sich auf |
 | `sound.js` | Alle Geräusche |
 | `search.js` | Die Suche |
 | `films.js` | Film-Kompass und Einzelheiten der Filme |

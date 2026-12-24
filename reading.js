@@ -1,14 +1,15 @@
 // The ritual of a book, the counterpart of insert and eject in motion.js. It comes from a
 // lending library: the book lies down on the desk and opens, a number stamp hits the card
-// inside, the pages turn while the book comes up to you, and the picture folds out like the
-// colour pages of a magazine.
+// inside, the pages turn while the book comes up to you, the picture folds out like the
+// colour pages of a magazine, and everything on it stands up, see popup.js.
 import { $, $$, t, escape } from './ui.js'
 import { closeUp, glide, lift, move, stage, still, turned, usesRecorder } from './motion.js'
 import { numberOf, tracker } from './tracker.js'
 import { readingLog, stampDate } from './manga.js'
+import { lieDown, standUp, touchable } from './popup.js'
 import { eye, pitch, project, roll, shift, size, steps, yaw } from './space.js'
 import { numberWheels, readyStamp } from './stamp.js'
-import { play } from './sound.js'
+import { hush, play } from './sound.js'
 
 const swing = 'cubic-bezier(.45,0,.2,1)', leafing = 'cubic-bezier(.42,0,.38,1)'
 // The same curves for everything that is calculated here
@@ -281,14 +282,15 @@ export function openBook(flying, scene, show) {
   time.leaf = stamped ? time.hit+260 : time.cover+covering-120
   time.sheet = time.leaf+follow
   time.flaps = time.sheet+leafs
-  const end = time.flaps+unfolding
+  const end = time.rise = time.flaps+unfolding
   const past = readingLog(show), {text,before} = numbers(show)
   const side = copy.firstChild.dataset.bind==='right' ? 1 : -1
   const place = layout(flying,view,{x:view.left+view.width/2,y:view.top+view.height/2},side)
-  const book = bind(flying,place,past), set = stage(time.flaps), {layer,animate,done} = set
+  const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable), {layer,animate,done} = set
   const picture = gatefold(book.jacket,scene,view,place)
   layer.append(copy)
   play('book',time,show.kind)
+  set.skipped = hush
   // The shadow on the shelf stays behind.
   animate(book.tape,[{opacity:1},{opacity:0}],{duration:200,pseudoElement:'::before'})
   travel(animate,book,x => between(place.shelf,place.desk,swinging(x)),{duration:flight})
@@ -317,14 +319,20 @@ export function openBook(flying, scene, show) {
   for (const node of book.jacket.children) if (node!==picture.fold && node!==book.ground) animate(node,hidden,{duration:1,delay:time.flaps,fill:'forwards'})
   animate(book.ground,[{opacity:1},{opacity:0}],{duration:unfolding*.7,delay:time.flaps-60,fill:'forwards'})
   picture.wings(animate,true,{duration:unfolding,delay:time.flaps,easing:'cubic-bezier(.3,.5,.25,1)'})
-  // From here on it is the real picture, and everything on it appears.
+  // The picture in the book becomes the real one, and everything on that one stands up.
   animate(scene,hidden,{duration:end-20,fill:'backwards'})
-  for (const part of $$('.details,.prop,.scene-actions',scene)) animate(part,[{opacity:0},{opacity:1}],{duration:380,delay:end-60,fill:'backwards'})
+  animate(copy,[{opacity:1},{opacity:0}],{duration:180,delay:end,fill:'forwards'})
+  animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:end+180,fill:'forwards'})
+  standUp(animate,scene,end)
   // Only what is on the screen fades in. The whole list would be a layer of immense size.
-  for (const el of $$('.crumbs,.episode-header,.grid>*')) {
-    if (el.getBoundingClientRect().top>innerHeight) break
-    animate(el,[{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:520,delay:time.flaps+160,easing:glide})
-  }
+  // One card follows the other, and all are released at the very end. Otherwise they take
+  // longer than a frame, and the picture above stops for a moment.
+  const cards = $$('.crumbs,.episode-header,.grid>*').filter(el => {
+    const {top,height} = el.getBoundingClientRect()
+    return height && top<innerHeight
+  })
+  cards.forEach((el,i) => animate(el,[{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],
+    {duration:420,delay:time.flaps+i*Math.min(45,400/cards.length),easing:glide}))
   done()
 }
 
@@ -335,7 +343,7 @@ export function closeBook(tape, picture, show) {
   if (still()) { play('toggle'); return Promise.resolve() }
   const flying = lift(tape), {copy,rect} = flying, {article,view} = picture, stamped = usesRecorder() && !!readyStamp()
   const middle = {x:view.left+view.width/2,y:view.top+view.height/2}, visible = middle.y>innerHeight*.12 && middle.y<innerHeight*.9
-  const time = {wings:visible ? 90 : 0}
+  const time = {wings:visible ? 210 : 0}
   time.sheet = time.wings+(visible ? unfolding-60 : 0)
   time.leaf = time.sheet+(visible ? follow : 0)
   const lies = time.leaf+(visible ? leafs : 140)
@@ -352,17 +360,19 @@ export function closeBook(tape, picture, show) {
   const book = bind(flying,place,readingLog(show,5),stamped ? `<span class="kt-return"><b>${t('Zurück','Returned')}</b><i>${today()}</i></span>` : '')
   const set = stage(shelf+100), {layer,animate,done} = set
   play('unbook',time,visible)
+  set.skipped = hush
   layer.append(copy)
   // The shadow on the shelf waits for the book.
   animate(book.tape,hidden,{duration:time.end,pseudoElement:'::before'})
   const ground = book.ground.style.transform
   if (visible) {
     const parts = gatefold(book.jacket,$('.scene',article),view,place)
-    // The live picture lies on top for a moment, so its buttons can fade away.
+    // The live picture stays on top until everything on it lies flat.
     const screen = element('screen',{left:view.left,top:view.top,width:view.width,zIndex:'3'},article)
     screen.inert = true
     layer.append(screen)
-    animate(screen,[{opacity:1},{opacity:0}],{duration:time.wings+40})
+    lieDown(animate,$('.scene',article),time.wings-10)
+    animate(screen,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:time.wings,fill:'forwards'})
     parts.wings(animate,false,{duration:time.sheet-time.wings,delay:time.wings,easing:'cubic-bezier(.45,0,.6,.7)'})
     for (const flap of parts.flaps) animate(flap,hidden,{duration:1,delay:time.sheet,fill:'forwards'})
     parts.page(animate,false,{duration:leafs,delay:time.sheet})
