@@ -65,7 +65,7 @@ const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.tx
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))
   .replace(/<link rel="(preload|modulepreload|manifest|apple-touch-icon)".*>/g, '')
-  .replace(/<link rel="stylesheet" href="(.+?)">/g, (_, path) => '<style>' + styles(path) + '</style>')
+  .replace(/<link rel="stylesheet" href="(.+?)"(.*?)>/g, (_, path, more) => `<style${more}>${styles(path)}</style>`)
   .replace('<body>', '<body>' + sprite)
   .replace('<script defer src="vhs/vhs.js"></script>', () =>
     '<script>window.kassettoAssets=' + JSON.stringify(assets) + ';\n' + read('vhs/vhs.js') + '</script>')

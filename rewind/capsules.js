@@ -242,7 +242,7 @@ function scenes(kit) {
     }
   },{
     id:'secret', name:t('Dein Zuschauertyp','Your viewer type'),
-    html:`<button class="toy" aria-label="${t('Figur anstupsen','Nudge the figure')}">${figure(f.type)}<span>${t('Nr.','No.')} ${f.year}</span></button><div class="words"><p class="text">${t('Die geheime Figur in dieser Serie:','The secret figure of this series:')}</p><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p></div>`,
+    html:`<button class="toy" title="${t('Figur anstupsen','Nudge the figure')}">${figure(f.type)}<span>${t('Nr.','No.')} ${f.year}</span></button><div class="words"><p class="text">${t('Die geheime Figur in dieser Serie:','The secret figure of this series:')}</p><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p></div>`,
     start(el) {
       const toy = el.querySelector('.toy'), hop = () => { kit.play(plop); kit.move(toy.querySelector('svg'),[{transform:'none'},{transform:'scale(1.12,.84)',offset:.2},{transform:'translateY(-22%) scale(.92,1.1)',offset:.5},{transform:'scale(1.1,.88)',offset:.8},{transform:'none'}],{duration:620,easing:'ease-out'}) }
       toy.onclick = hop

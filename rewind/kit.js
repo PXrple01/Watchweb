@@ -8,7 +8,6 @@ import { barcode, logo } from '../card.js'
 import { banners, bannerFocus, imageFor } from '../banners.js'
 import { propChoices } from '../props/index.js'
 import * as words from './words.js'
-import * as sounds from './sounds.js'
 
 const {point,whole,many} = words
 
@@ -295,7 +294,7 @@ export function toolbox(facts, player) {
   }
 
   return {
-    ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, sounds, still, glide, osd, pixels, barcode, logo, asset,
+    ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, still, glide, osd, pixels, barcode, logo, asset,
     picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player,
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.

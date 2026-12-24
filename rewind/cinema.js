@@ -140,7 +140,7 @@ function scenes(kit) {
   },{
     id:'award', name:t('Dein Zuschauertyp','Your viewer type'),
     html:`<p class="and">${t('Und der Preis für dein Jahr geht an …','And the award for your year goes to …')}</p>
-      <button class="envelope" aria-label="${t('Umschlag noch einmal öffnen','Open the envelope again')}"><i class="inside"></i><span class="card"><small>${t('Zuschauertyp','Viewer type')} ${f.year}</small><b data-fit>${escape(kind.name)}</b></span><i class="front"></i><i class="flap"></i><i class="seal">K</i></button>
+      <button class="envelope" title="${t('Umschlag noch einmal öffnen','Open the envelope again')}"><i class="inside"></i><span class="card"><small>${t('Zuschauertyp','Viewer type')} ${f.year}</small><b data-fit>${escape(kind.name)}</b></span><i class="front"></i><i class="flap"></i><i class="seal" aria-hidden="true">K</i></button>
       <p class="text">${kind.text}</p>`,
     start(el) {
       const envelope = el.querySelector('.envelope'), open = () => {
@@ -155,13 +155,13 @@ function scenes(kit) {
     }
   },{
     id:'credits', name:t('Abspann','Credits'),
-    html:`<div class="roll" data-scroll tabindex="0" aria-label="${t('Abspann','Credits')}"><dl><h2>${t('Dein Jahr','Your year')} ${f.year}</h2>
-        ${credit(t('In der Hauptrolle','Starring'),top.name)}${list.length>1 ? credit(t('In weiteren Rollen','Also starring'),...list.slice(1,7).map(({name}) => name)) : ''}
+    html:`<div class="roll" data-scroll tabindex="0" aria-label="${t('Abspann','Credits')}"><div class="names"><h2>${t('Dein Jahr','Your year')} ${f.year}</h2>
+        <dl>${credit(t('In der Hauptrolle','Starring'),top.name)}${list.length>1 ? credit(t('In weiteren Rollen','Also starring'),...list.slice(1,7).map(({name}) => name)) : ''}
         ${credit(t('Regie und Fernbedienung','Directed and remote-controlled by'),t('Du','You'))}
         ${kit.totals.map(({value,label}) => credit(label,whole(value))).join('')}
-        ${f.average ? credit(t('Durchschnittsnote','Average score'),point(f.average)) : ''}${credit('Popcorn',t(`${whole(litres)} Liter`,`${whole(litres)} litres`))}
+        ${f.average ? credit(t('Durchschnittsnote','Average score'),point(f.average)) : ''}${credit('Popcorn',t(`${whole(litres)} Liter`,`${whole(litres)} litres`))}</dl>
         <p>${f.fillers ? t(`Bei diesem Jahr kamen keine Filler zu Schaden. ${kit.many(f.fillers,'wurde','wurden')} sogar angeschaut.`,`No fillers were harmed during this year. ${whole(f.fillers)} of them were even watched.`) : t('Alle Rechte an diesem Jahr liegen bei dir.','All rights to this year are yours.')}</p>
-        <h2 class="last">${t('Fortsetzung folgt','To be continued')}<br>${f.year+1}</h2></dl></div>
+        <h2 class="last">${t('Fortsetzung folgt','To be continued')}<br>${f.year+1}</h2></div></div>
       <div class="can">${souvenir('cinema',f)}<h2>${t('Dein Jahr als Filmrolle','Your year as a film reel')}</h2><p class="text">${t('Der bunte Ring zeigt, wem deine Zeit gehört hat.','The coloured ring shows who got your time.')}</p>${kit.ending}</div>`,
     start(el, arrived) {
       const roll = el.querySelector('.roll')

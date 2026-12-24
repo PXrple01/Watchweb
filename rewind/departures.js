@@ -104,7 +104,7 @@ function scenes(kit) {
     start(el) { rattle(el,300); el.querySelector('.open').onclick = () => kit.player.visit(best) }
   },{
     id:'control', name:t('Dein Zuschauertyp','Your viewer type'),
-    html:`<h2>${t('Die Fahrkarten, bitte','Tickets, please')}</h2><button class="ticket" aria-label="${t('Fahrkarte lochen','Punch the ticket')}"><span class="band">Kassetto <em>${t('Einfache Fahrt','Single')}</em></span><b data-fit>${escape(kind.name)}</b><span class="class">${t('gültig für das Jahr','valid for the year')} ${f.year}<em>${t('1. Klasse','1st class')}</em></span></button><p class="text">${kind.text}</p>`,
+    html:`<h2>${t('Die Fahrkarten, bitte','Tickets, please')}</h2><button class="ticket" title="${t('Fahrkarte lochen','Punch the ticket')}"><span class="band">Kassetto <em>${t('Einfache Fahrt','Single')}</em></span><b data-fit>${escape(kind.name)}</b><span class="class">${t('gültig für das Jahr','valid for the year')} ${f.year}<em>${t('1. Klasse','1st class')}</em></span></button><p class="text">${kind.text}</p>`,
     start(el) {
       const ticket = el.querySelector('.ticket')
       // Every tap leaves a real hole, you can see the desk through it.

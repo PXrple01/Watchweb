@@ -397,15 +397,16 @@ async function news(browser) {
 // Between the years: the slip, the recap in its window, the souvenir on the board and the way
 // from the best episode back into the series.
 async function rewindYear(browser) {
-  const p = await open(browser,false,true,'2026-12-24T18:00:00'), slip = p.locator('.news-souvenir')
+  const p = await open(browser,false,true,'2026-12-24T18:00:00'), slip = p.locator('.news-souvenir'), at = page => page.getAttribute('.bar [aria-current]','aria-label')
   const step = async key => { await p.keyboard.press(key); await p.waitForTimeout(60) }
   const last = async () => { while (await p.isEnabled('.bar .next')) await step('ArrowRight') }
-  await p.evaluate(() => {
+  const watch = page => page.evaluate(() => {
     const shows = JSON.parse(localStorage['kassetto-v1'] || '[]'), piece = shows.find(show => show.id==='onepiece') ?? shows[shows.push({id:'onepiece'})-1]
     const time = new Date(2026,11,22,20).getTime(), all = n => Object.fromEntries(Array.from({length:n},(_,i) => [i+1,time]))
     Object.assign(piece,{seen:all(120),ratings:{episodes:{30:8.1,35:9.7,36:9.1,40:7.4,41:6.2},arcs:{}}})
     localStorage['kassetto-v1'] = JSON.stringify(shows)
   })
+  await watch(p)
   await p.goto(url+'#verlauf')
   await p.reload()
   await p.waitForSelector('.year-next')
@@ -422,6 +423,9 @@ async function rewindYear(browser) {
   await p.click('.news-go')
   await p.waitForSelector('.stage[data-edition=videotape] .scene')
   // The page stays where it is, only the recap turns its pages.
+  await p.mouse.move(700,500)
+  await p.mouse.wheel(0,120)
+  await p.waitForSelector('.bar li:nth-child(2) [aria-current]')
   await last()
   const pages = await p.locator('.bar li').count()
   assert.ok(pages>=7)
@@ -469,6 +473,23 @@ async function rewindYear(browser) {
   await p.waitForTimeout(2500)
   assert.equal(await slip.count(),0)
   await p.context().close()
+
+  // On a tablet a swipe turns the page. A turned tablet stays on it.
+  const tablet = await open(browser,true,true,'2026-12-28T18:00:00')
+  await tablet.setViewportSize({width:834,height:1194})
+  await watch(tablet)
+  await tablet.goto(url+'#verlauf')
+  await tablet.reload()
+  await tablet.tap('.year')
+  await tablet.waitForSelector('.stage .scene')
+  await tablet.tap('.bar .next')
+  await swipe(tablet,'.scene')
+  assert.match(await at(tablet),/^3 /)
+  await tablet.setViewportSize({width:1194,height:834})
+  await tablet.waitForTimeout(400)
+  assert.match(await at(tablet),/^3 /)
+  assert.equal(await tablet.locator('.scene').count(),1)
+  await tablet.context().close()
 }
 
 async function mangaShelf(browser) {

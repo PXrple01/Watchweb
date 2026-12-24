@@ -84,6 +84,38 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 - Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
 - Ein Bon ändert sich nicht mehr. Bewertungen, die du später abgibst, stehen nicht darauf. Filme zählen nicht mit.
 
+## Rückspulen
+
+Ab dem 27. Dezember kannst du dein Jahr **zurückspulen**. Dann schiebt sich oben ein Zettel herein, und „Abspielen“ öffnet den Rückblick im ganzen Fenster: deine Stunden, deine Serien, die beste Folge, eine Ratefrage und welcher Zuschauertyp du bist. Auf der letzten Seite wartet ein Andenken. „Ins Regal stellen“ legt es unter „Verlauf“ ab, und von dort lässt sich jedes Jahr wieder abspielen.
+
+Es gibt **15 Ausgaben**. Jedes Jahr kommt von selbst die nächste, dafür muss nichts umgebaut werden:
+
+| Jahr | Ausgabe | Jahr | Ausgabe | Jahr | Ausgabe |
+| ---: | --- | ---: | --- | ---: | --- |
+| 2026 | Videokassette | 2031 | Schallplatte | 2036 | Mangaheft |
+| 2027 | Mixtape | 2032 | Videotext | 2037 | Fahrstuhl |
+| 2028 | Filmrolle | 2033 | Pixelspiel | 2038 | Kapselautomat |
+| 2029 | Abreißkalender | 2034 | Sternenhimmel | 2039 | Papiertheater |
+| 2030 | Fallblatt | 2035 | Extrablatt | 2040 | Feuerwerk |
+
+2041 geht es wieder mit der Videokassette los, natürlich mit den neuen Zahlen.
+
+- Du blätterst mit den Pfeiltasten, dem Mausrad, einem Wisch oder der Leiste unten. Esc oder das Kreuz schließt den Rückblick.
+- **Andere Ausgabe** auf der letzten Seite zeigt alle 15. Stellst du eine davon ins Regal, gehört sie ab dann zu diesem Jahr. Das merkt sich nur das Gerät, auf dem du es tust.
+- Der Zettel kommt bis Ende Januar an höchstens drei Tagen. Hast du ihn geöffnet oder weggeräumt, bleibt er weg. Unter „Verlauf“ liegt das Jahr trotzdem bereit, sobald mindestens zehn Haken darin sind.
+- Im ersten Jahr zählt alles mit, was du beim Start schon eingetragen hast. Danach zählt eine Serie nicht zum Jahr, wenn du mehr als 60 Folgen auf einmal abhakst: Die hast du ja früher gesehen.
+- Seiten zu Monaten, Wochentagen und Uhrzeiten erscheinen erst, wenn du in mindestens drei Monaten einzeln abgehakt hast. Bis dahin stehen andere Seiten an ihrer Stelle.
+- Alle Zahlen rechnet dein Browser aus deinen Haken und Bewertungen. Sie werden nirgendwohin geschickt.
+- Der Rückblick lädt erst, wenn du ihn öffnest. Danach funktioniert er auch ohne Internet. Bei reduzierter Bewegung steht alles still, und nichts fehlt.
+
+### Weitere Ausgabe ergänzen
+
+1. `rewind/<id>.js` anlegen. Darin steht eine Liste von Seiten, jede mit `id`, `name`, `html` und bei Bedarf `start` für die Bewegung. Zahlen, Sätze, Bilder und Geräusche liefert der Baukasten `rewind/kit.js`. Am besten eine vorhandene Ausgabe als Vorlage nehmen.
+2. `rewind/<id>.css` mit dem Aussehen anlegen. Die Regeln gelten nur im Fenster des Rückblicks, sie können die übrige Seite nicht verändern.
+3. In `rewind/souvenirs.js` das Andenken unter der gleichen ID zeichnen.
+4. Die ID mit ihrem Namen in `rewind/editions.js` am Ende anhängen. Der Platz in der Liste bestimmt das Jahr.
+5. Mit `npm run build` und `npm test` prüfen. Die Tests schreiben jede Ausgabe mit vielen, wenigen und ganz ohne Zeiten in beiden Sprachen und melden sich, wenn etwas fehlt.
+
 ## Neue Folgen und Kapitel
 
 Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **„Neu erschienen“** herein. „Ansehen“ springt direkt zur neuen Folge oder zum neuen Kapitel. Jede Veröffentlichung wird auf jedem Gerät nur einmal gemeldet. Was du schon auf einem anderen Gerät abgehakt hast, steht nicht darauf. Der Zettel verschwindet nach 14 Sekunden, mit dem Kreuz oder mit einem Wisch nach oben.
@@ -191,7 +223,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 - Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
-- [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt). Die Schriftzüge der Manga sind aus Anton, Lilita One, Kanit, Grenze Gotisch, Dela Gothic One und Black Han Sans gezeichnet, alle unter der SIL Open Font License 1.1.
+- [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt). Die Schriftzüge der Manga sind aus Anton, Lilita One, Kanit, Grenze Gotisch, Dela Gothic One und Black Han Sans gezeichnet, alle unter der SIL Open Font License 1.1. Die [Schriften des Rückblicks](rewind/licenses.txt) stehen unter derselben Lizenz.
 
 ## Welche Datei macht was?
 
@@ -214,6 +246,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `sync.js` | Geräte abgleichen |
 | `episodes.js`, `chapters.js` | Neue Folgen und Kapitel laufender Serien und Manga |
 | `news.js` | Der Zettel „Neu erschienen“ |
+| `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
+| `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften |
 | `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
@@ -223,7 +257,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel und den Abgleich.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich und den Jahresrückblick mit allen 15 Ausgaben.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

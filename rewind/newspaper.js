@@ -113,7 +113,7 @@ function scenes(kit) {
     id:'front', name:t('Titelseite','Front page'),
     html:`<header><p>${t('Ausgabe','Issue')}<b>${f.year}</b></p><h2>${name}</h2><p>${t('Preis','Price')}<b>${t('ein Jahr','one year')}</b></p></header>
       <p class="dateline"><span>${kit.day(new Date(f.year,11,31),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><span>${t('Auflage: ein Stück','Print run: one copy')}</span></p>
-      <h1 data-fit>${headline}</h1><div class="news"><figure><canvas aria-hidden="true"></canvas><figcaption>${escape(top.name)}, ${amount(top)}</figcaption></figure><div class="reports"><p class="lead">${head.line} ${kit.aside}</p>${reports.slice(0,upright ? 6 : 5).map(([title,text]) => `<article><h3>${title}</h3><p>${escape(text)}</p></article>`).join('')}</div></div>`,
+      <h1 data-fit>${headline}</h1><div class="news"><figure><canvas aria-hidden="true"></canvas><figcaption>${escape(top.name)}, ${amount(top)}</figcaption></figure><div class="reports"><p class="lead">${head.line} ${kit.aside}</p>${reports.slice(0,upright ? 6 : 5).map(([title,text]) => `<article><h3 aria-level="2">${title}</h3><p>${escape(text)}</p></article>`).join('')}</div></div>`,
     start(el) { kit.play(whirl); kit.print(el.querySelector('canvas'),kit.picture(top),{step:4.4,focus:kit.focus(top),inks}) }
   },{
     id:'copies', name:t('So viel Papier','That much paper'),

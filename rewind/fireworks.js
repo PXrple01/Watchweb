@@ -72,11 +72,12 @@ function rise(pen, fromX, fromY, x, y, k, bright = 1) {
   }
   pen.globalAlpha = 1
 }
-// A sky that launches a rocket wherever somebody touches it, and from time to time by itself
-function sky(kit, canvas, {every = 900, top = .1, low = .5, left = .08, right = .92} = {}) {
+// A sky that launches a rocket wherever somebody touches it, and from time to time by itself. If
+// nothing should move, a few bursts stand still where they do not cross the words ("calm").
+function sky(kit, canvas, {every = 900, top = .1, low = .5, left = .08, right = .92, calm = []} = {}) {
   const roll = kit.dice(kit.f.year*3), flying = []
   let pen, size, wait = 300, clean = true
-  kit.surface(canvas,(on,w,h) => { pen = on; size = {w,h}; if (kit.still()) { flying.length = 0; for (const [x,y] of [[.24,.3],[.62,.2],[.86,.36]]) launch(x*w,y*h) } })
+  kit.surface(canvas,(on,w,h) => { pen = on; size = {w,h}; if (kit.still()) { flying.length = 0; for (const [x,y] of calm) launch(x*w,y*h) } })
   function launch(x, y, big = 1) {
     const {w,h} = size, one = {x,y,from:x+(roll()-.5)*w*.1,up:620+roll()*260,shell:shell(roll),size:Math.min(w,h)*(.19+roll()*.13)*big,began:null}
     if (kit.still()) { pen.globalCompositeOperation = 'lighter'; burst(pen,one.shell,x,y,one.size,.4); return }
@@ -136,9 +137,9 @@ function scenes(kit) {
     start(el) { kit.play(whistle); kit.after(el,560,() => kit.play(boom)); numeral(kit,el.querySelector('.digits'),whole(head.value)) }
   },{
     id:'show', name:t('Deine Show','Your show'),
-    html:`<canvas class="sky" aria-hidden="true"></canvas><div class="words"><h1>${t(`Deine Show dauert ${long}`,`Your show takes ${long}`)}</h1><p class="text">${t(`Eine Rakete für ${f.episodes ? 'jede Folge' : 'jedes Kapitel'}, alle fünf Sekunden eine. Tipp ruhig auch selbst in den Himmel.`,`One rocket for every ${f.episodes ? 'episode' : 'chapter'}, one every five seconds. Go on, touch the sky yourself.`)}</p></div><dl style="--mine:${Math.min(1,minutes/12).toFixed(4)};--sydney:${Math.min(1,12/minutes).toFixed(4)}"><div class="mine"><dt>${t('Dein Jahr','Your year')}</dt><dd>${many(rockets,t('Rakete','rocket'),t('Raketen','rockets'))}</dd><i></i></div><div class="sydney"><dt>${t('Neujahr in Sydney','New Year in Sydney')}</dt><dd>${t('12 Minuten','12 minutes')}</dd><i></i></div></dl>${crowd}`,
+    html:`<canvas class="sky" aria-hidden="true"></canvas><div class="words"><h1>${t(`Deine Show dauert ${long}`,`Your show takes ${long}`)}</h1><p class="text">${t(`Eine Rakete für ${f.episodes ? 'jede Folge' : 'jedes Kapitel'}, alle fünf Sekunden eine. Tipp ruhig auch selbst in den Himmel.`,`One rocket for every ${f.episodes ? 'episode' : 'chapter'}, one every five seconds. Go on, touch the sky yourself.`)}</p></div><dl style="--mine:${Math.min(1,minutes/12).toFixed(4)};--sydney:${Math.min(1,12/minutes).toFixed(4)}"><div class="mine"><dt>${t('Dein Jahr','Your year')}</dt><dd>${many(rockets,t('Rakete','rocket'),t('Raketen','rockets'))}<i></i></dd></div><div class="sydney"><dt>${t('Neujahr in Sydney','New Year in Sydney')}</dt><dd>${t('12 Minuten','12 minutes')}<i></i></dd></div></dl>${crowd}`,
     start(el) {
-      const canvas = el.querySelector('.sky'), launch = sky(kit,canvas,{every:upright ? 760 : 620,top:.1,low:upright ? .5 : .46,left:upright ? .1 : .4})
+      const canvas = el.querySelector('.sky'), launch = sky(kit,canvas,{every:upright ? 760 : 620,top:.1,low:upright ? .5 : .46,left:upright ? .1 : .4,calm:upright ? [[.26,.56],[.7,.47]] : [[.68,.26],[.87,.43]]})
       canvas.addEventListener('pointerdown',e => launch(...kit.spot(canvas,e)))
       kit.play(taiko)
       kit.row(el.querySelectorAll('dl i'),[{transform:'scaleX(0)'},{transform:'none'}],{gap:200,delay:500,duration:1900,easing:'linear'})

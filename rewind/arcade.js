@@ -294,7 +294,7 @@ function scenes(kit) {
     }
   },{
     id:'class', name:t('Dein Zuschauertyp','Your viewer type'),
-    html:wrap('class',`<div class="card"><div class="hero">${vector('stand','data-frame="1"')}${vector('jump','data-frame="2"')}</div><div><p class="tag">${t('Deine Klasse','Your class')}</p><h2 data-fit>${escape(kind.name)}</h2><dl>${stats.map(([label,value]) => `<div><dt>${label}</dt><dd aria-label="${value} / 10">${Array.from({length:10},(_,i) => `<i class="${i<value ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</dd></div>`).join('')}</dl></div><p class="text">${kind.text}</p></div>`),
+    html:wrap('class',`<div class="card"><div class="hero">${vector('stand','data-frame="1"')}${vector('jump','data-frame="2"')}</div><div><p class="tag">${t('Deine Klasse','Your class')}</p><h2 data-fit>${escape(kind.name)}</h2><dl>${stats.map(([label,value]) => `<div><dt>${label}</dt><dd><span class="unseen">${value} / 10</span>${Array.from({length:10},(_,i) => `<i class="${i<value ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</dd></div>`).join('')}</dl></div><p class="text">${kind.text}</p></div>`),
     start(el) { level(el,'class','spring',() => true); kit.play(fanfare) }
   },{
     id:'end', name:t('Weiterspielen?','Continue?'),

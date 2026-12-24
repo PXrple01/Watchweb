@@ -1632,6 +1632,8 @@ function settings(open) {
   if (open === (gear.getAttribute('aria-expanded')==='true')) return
   gear.setAttribute('aria-expanded',open)
   $('#settings').inert = !open
+  // The recap has a button of its own for the sounds.
+  $('#sound').setAttribute('aria-checked',soundOn())
   play('gear',open)
 }
 $('#gear').onclick = () => settings($('#gear').getAttribute('aria-expanded')!=='true')

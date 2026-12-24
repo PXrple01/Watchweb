@@ -33,8 +33,8 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   dialog.setAttribute('aria-label',t(`Dein Jahr ${facts.year}`,`Your year ${facts.year}`))
   dialog.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#101014;animation:none'
   const root = host.attachShadow({mode:'open'})
-  // Tapes and books keep the look they have on the shelf.
-  for (const el of $$('link[rel=stylesheet],style')) if (/(vhs|books)\.css/.test(el.href) || el.localName==='style' && el.textContent.includes('.kt-tape {')) root.append(el.cloneNode(true))
+  // Tapes and books keep the look they have on the shelf. Those two styles are marked in index.html.
+  for (const el of $$('[data-recap]')) root.append(el.cloneNode(true))
   const stage = document.createElement('main'), bar = document.createElement('nav'), close = document.createElement('button'), live = document.createElement('p')
   stage.className = 'stage'
   stage.tabIndex = -1
