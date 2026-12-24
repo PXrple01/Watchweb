@@ -8,6 +8,7 @@ import { loadStickers, earned, collectable, sticker, special, sheet, photograph 
 import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
 import { words, lines, caseOf, stampDate, extend, highest, upTo, parts, page as pageTile, alone } from './manga.js'
+import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
 import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
 import { overview, badges } from './badges.js'
@@ -240,23 +241,6 @@ function saveLocal() {
   catch { notify(t('Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.','Cannot save. Changes apply to this session only.')) }
 }
 
-const banners = {
-  bleach:[['bleach','Ichigo'],['bleach2','Mondlicht','Moonlight'],['bleach3','Rukia']],
-  ippo:[['ippo','Ippo'],['ippo2','Deckung','Guard'],['ippo3','Ring']],
-  monster:[['monster','Tenma'],['monster2','Johan'],['monster3','Prag','Prague']],
-  fmab:[['fmab','Elric-Brüder','Elric brothers'],['fmab2','Vollmond','Full moon'],['fmab3','Alchemie','Alchemy']],
-  onepiece: [['onepiece','Ruffy','Luffy'],['sea','Flying Lamb','Going Merry'],['sword','Zorro','Zoro']],
-  naruto: [['naruto','Naruto'],['leaf','Konoha'],['night','Kakashi']],
-  bluelock:[['bluelock','Stadion','Stadium'],['bluelock2','Umkleide','Locker room'],['bluelock3','Arena']],
-  pickmeup:[['pickmeup','Beschwörung','Summoning'],['pickmeup2','Lagerfeuer','Campfire'],['pickmeup3','Turm','Tower']],
-  overgeared:[['overgeared','Amboss','Anvil'],['overgeared2','Werkbank','Workbench'],['overgeared3','Aufbruch','Departure']],
-  custom: [['train','Küstenbahn','Coastal train'],['mountain','Fuji'],['city','Tokio','Tokyo']]
-}
-// Vertical focal points keep faces in the shallow desktop banner.
-const bannerFocus = {bleach:59,bleach2:21,bleach3:11,ippo:23,ippo2:0,ippo3:12,
-  monster:18,monster2:49,monster3:78,fmab:10,fmab2:20,fmab3:0}
-const bannerName = b => (english && b[2]) || b[1]
-const imageFor = banner => asset('assets/' + banner[0] + '.webp')
 const shelfLink = show => '#serie/' + show.id
 const shelfOf = show => isManga(show) ? '#manga' : '#watchlist'
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'

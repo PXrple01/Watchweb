@@ -10,7 +10,7 @@ for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.
 // The service worker compares the fingerprints and only loads what changed. GitHub Pages
 // publishes the files as they are, so the list belongs into the source as well.
 const pages = ['index.html', 'style.css', ...modules, 'manifest.webmanifest']
-const folders = ['icons', 'assets', 'props', 'vhs', 'books', 'data']
+const folders = ['icons', 'assets', 'props', 'vhs', 'books', 'data', 'rewind']
 const shipped = [...pages, ...folders.flatMap(dir => readdirSync(dir).filter(name => !/\.(txt|md)$/.test(name)).map(name => dir + '/' + name))].sort()
 const print = path => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 10)
 writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
@@ -47,8 +47,20 @@ const files = [
 ]
 const assets = Object.fromEntries(files.map(path => [path, url(path)]))
 assets['assets/icons.svg'] = ''
+// The recap loads its editions when they are opened. Here they come along as addresses, too.
+const text = (type, source) => `data:text/${type};base64,` + Buffer.from(source).toString('base64')
+for (const name of readdirSync('rewind')) {
+  const path = 'rewind/' + name
+  if (name.endsWith('.woff2')) assets[path] = url(path)
+  if (name.endsWith('.css')) {
+    assets[path] = text('css', styles(path))
+    const edition = path.replace('.css', '.js')
+    if (name !== 'rewind.css') assets[edition] = text('javascript', inlineImports(edition))
+  }
+}
+for (const name of ['index', 'facts', 'souvenirs']) assets[`rewind/${name}.js`] = text('javascript', inlineImports(`rewind/${name}.js`))
 const sprite = read('assets/icons.svg').replace('<svg ', '<svg hidden style="display:none" ')
-const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','data/SOURCES.md']
+const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','data/SOURCES.md']
   .map(read).join('\n')
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))

@@ -1,0 +1,65 @@
+/* The window of the recap. It lives in a shadow root, so only these rules, the ones of the
+   edition and the ones of the tapes apply. All sizes follow the stage, 1cqw is a hundredth
+   of its width. */
+:host { all:initial;position:absolute;inset:0;display:block }
+*,*::before,*::after { box-sizing:border-box;min-width:0 }
+h1,h2,h3,p,ul,ol,dl,dd,dt,figure,strong { margin:0;padding:0 }
+h1,h2,h3 { font-size:inherit;font-weight:inherit }
+ul,ol { list-style:none }
+button { font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent }
+button[aria-disabled] { cursor:default }
+img,svg,canvas { display:block }
+.unseen { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap }
+
+.stage {
+  --top:calc(max(72px,9cqh) + env(safe-area-inset-top));
+  --bottom:calc(max(92px,13cqh) + env(safe-area-inset-bottom));
+  --side:clamp(20px,6.500cqw,120px);
+  position:absolute;inset:0;overflow:hidden;container:stage/size;
+  font:600 16px/1.45 Manrope,system-ui,sans-serif;color:#fff;
+  user-select:none;-webkit-user-select:none;
+}
+.stage:focus { outline:none }
+.scene { position:absolute;inset:0;overflow:hidden }
+.scene :focus-visible,.bar :focus-visible,.close:focus-visible { outline:3px solid var(--focus,#ffd25c);outline-offset:3px;border-radius:6px }
+.osd { display:block;height:1em;overflow:visible;fill:#fffef2 }
+.osd .shade { fill:#000;opacity:.75 }
+.kt-tape { aspect-ratio:3/5;height:auto }
+.ending { display:flex;flex-wrap:wrap;gap:12px }
+.key { display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;font-weight:800;font-size:17px;white-space:nowrap }
+
+/* The bar and the cross. An edition only changes the variables. */
+.bar {
+  position:absolute;z-index:20;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:flex;align-items:center;gap:6px;padding:7px;border-radius:var(--radius,14px);
+  background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);box-shadow:var(--bar-shadow,inset 0 1px 0 #fff3,0 8px 26px #0006);
+}
+.bar>button,.close { display:grid;place-items:center;width:46px;height:46px;border-radius:calc(var(--radius,14px)*.65);background:var(--bar-key,#ffffff16);transition:background .16s }
+.bar>button:disabled { opacity:.32;cursor:default }
+.bar svg { width:20px;height:20px;fill:currentColor }
+.bar .sound path:not(:first-child),.close path { fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round }
+.bar .sound[aria-pressed=true] .off,.bar .sound[aria-pressed=false] .on { display:none }
+.bar ol { display:flex;gap:4px;margin:0 6px }
+.bar li button { display:grid;place-items:center;width:26px;height:46px }
+.bar li button::before { content:"";width:100%;height:var(--tick,9px);border-radius:var(--tick-radius,2px);background:var(--bar-tick,#ffffff47);transition:background .3s }
+.bar li .past::before { background:var(--bar-past,#fff6e0) }
+.bar li [aria-current]::before { background:var(--bar-now,#ff5a41) }
+.close { position:absolute;z-index:20;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);border-radius:var(--radius,14px) }
+.close svg { width:22px;height:22px }
+.note { position:absolute;z-index:19;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:6px;background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);font:700 13px/1.45 Manrope,sans-serif;white-space:nowrap;pointer-events:none }
+@media(hover:hover) { .bar>button:not(:disabled):hover,.close:hover { background:var(--bar-hover,#ffffff30) } .close:hover { background:var(--bar-now,#ff5a41) } }
+@media(max-width:760px) { .bar { gap:4px;padding:6px } .bar ol { gap:2px;margin:0 2px } .bar li button { width:15px } }
+@media(max-width:380px) { .bar li button { width:12px } }
+
+/* All editions next to each other */
+.chooser { position:absolute;inset:0;z-index:30;overflow:auto;padding:max(28px,env(safe-area-inset-top)) clamp(18px,5vw,90px) 50px;background:#f6f3eb;color:#1c1b19;font:600 16px/1.45 Manrope,sans-serif }
+.chooser h2 { font:900 clamp(38px,5vw,68px)/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:-.02em;text-transform:uppercase;padding-right:60px }
+.chooser p { margin:8px 0 30px;max-width:46em }
+.chooser ul { display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44%,190px),1fr));gap:26px 20px }
+.chooser button { display:grid;gap:10px;justify-items:center;align-content:end;width:100%;height:100%;padding:16px 10px 12px;border-radius:14px }
+.chooser button>svg { width:min(100%,180px);height:auto;transition:transform .35s cubic-bezier(.22,.74,.24,1) }
+.chooser b { font-weight:800 }
+.chooser [aria-current] { background:#fffcf6;box-shadow:inset 0 0 0 2px #e93924 }
+.chooser button:focus-visible { outline:3px solid #e93924;outline-offset:2px }
+@media(hover:hover) { .chooser button:hover>svg { transform:translateY(-6px) rotate(-1.500deg) } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important } }

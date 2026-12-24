@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'e55174869f',
+  'app.js':'2e613adebc',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -49,6 +49,7 @@ const files = {
   'assets/tape.svg':'0b5fa378f9',
   'assets/train.webp':'249fa58f31',
   'badges.js':'325b90e3a0',
+  'banners.js':'a9ed8e9e11',
   'books/ball.webp':'728dd01a35',
   'books/bluelock-kana.svg':'e6a48d6558',
   'books/books.css':'e45abe0d68',
@@ -85,7 +86,7 @@ const files = {
   'icons/icon-512.png':'34c410aabc',
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
-  'index.html':'fbb23447be',
+  'index.html':'725cd6be93',
   'manga.js':'76c87ebbde',
   'manifest.webmanifest':'f3b5c8a721',
   'marathon.js':'4005f99dd1',
@@ -134,9 +135,28 @@ const files = {
   'reading.js':'a8cc50d25f',
   'receipt.js':'c2186edb76',
   'recorder.js':'178e1de27c',
+  'rewind/abril-fatface.woff2':'edf7a1f3bc',
+  'rewind/calendar.css':'89dae20637',
+  'rewind/calendar.js':'a8ca6caeae',
+  'rewind/cinema.css':'c95de5f4ac',
+  'rewind/cinema.js':'7a550a5b87',
+  'rewind/facts.js':'0114f552c2',
+  'rewind/gochi-hand.woff2':'8851738d81',
+  'rewind/index.js':'8ac5ce63a3',
+  'rewind/kit.js':'8300b43a1a',
+  'rewind/league-gothic.woff2':'44dceee4d9',
+  'rewind/limelight.woff2':'ba3e86ecc0',
+  'rewind/mixtape.css':'4ecd1c62bd',
+  'rewind/mixtape.js':'e4451e1ed0',
+  'rewind/rewind.css':'a346d208f7',
+  'rewind/sounds.js':'29f4d8e0bd',
+  'rewind/souvenirs.js':'4cc4ae2ca8',
+  'rewind/videotape.css':'2212dc14b3',
+  'rewind/videotape.js':'c9baea369c',
+  'rewind/words.js':'6ea09f1db7',
   'search.js':'49650262cd',
   'secrets.js':'b154d40e8f',
-  'sound.js':'d177988a0b',
+  'sound.js':'ecce03004b',
   'space.js':'138401e62e',
   'stamp.js':'cc763739be',
   'stickers.js':'5abb2b7e44',
@@ -181,8 +201,8 @@ const files = {
 }
 const name = 'kassetto-app-2'
 const print = path => path+'?'+files[path]
-// Large pictures wait for their first use.
-const later = /^(assets\/(?!.*-logo).+\.webp|props\/.+\.png)$/
+// Large pictures and the recap of the year wait for their first use.
+const later = /^(assets\/(?!.*-logo).+\.webp|props\/.+\.png|rewind\/.+)$/
 
 const hex = buffer => [...new Uint8Array(buffer)].map(byte=>byte.toString(16).padStart(2,'0')).join('')
 

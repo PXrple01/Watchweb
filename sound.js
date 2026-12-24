@@ -21,7 +21,7 @@ function envelope(out, t, length, level, attack) {
   return gain
 }
 
-function tone(out, t, length, from, to, level, {type='sine', attack=.003} = {}) {
+export function tone(out, t, length, from, to, level, {type='sine', attack=.003} = {}) {
   const wave = out.context.createOscillator()
   wave.type = type
   wave.frequency.setValueAtTime(from,t)
@@ -32,7 +32,7 @@ function tone(out, t, length, from, to, level, {type='sine', attack=.003} = {}) 
 }
 
 const noises = new WeakMap()
-function noise(out, t, length, from, to, level, {type='bandpass', q=1, attack=.002} = {}) {
+export function noise(out, t, length, from, to, level, {type='bandpass', q=1, attack=.002} = {}) {
   const {context} = out
   if (!noises.has(context)) {
     const buffer = context.createBuffer(1,context.sampleRate,context.sampleRate)
@@ -54,13 +54,13 @@ function noise(out, t, length, from, to, level, {type='bandpass', q=1, attack=.0
 }
 
 // Plastic on plastic: a short bright click with a small body behind it.
-function clack(out, t, level, pitch = 1) {
+export function clack(out, t, level, pitch = 1) {
   noise(out,t,.035,2600*pitch,1500*pitch,level,{q:1.4})
   tone(out,t,.07,210*pitch,85*pitch,level*.8)
 }
 
 // The loading motor hums while its gears tick.
-function motor(out, t, length, level) {
+export function motor(out, t, length, level) {
   noise(out,t,length,420,560,level*.9,{q:2.5,attack:length*.25})
   tone(out,t,length,104,122,level*.45,{type:'triangle',attack:length*.25})
   for (let at=.03; at<length-.04; at+=.047) noise(out,t+at,.016,3100,2500,level*.3,{q:3})
@@ -73,30 +73,30 @@ function lid(out, t, level) {
 }
 
 // Paper that is turned, and the rubber of a stamp on a thick book.
-function sheet(out, t, length, level) {
+export function sheet(out, t, length, level) {
   noise(out,t,length,1900,5200,level,{q:.6,attack:length*.6})
   noise(out,t+length*.8,.05,3400,1500,level*.9,{q:1})
 }
-function thump(out, t, level) {
+export function thump(out, t, level) {
   tone(out,t,.16,150,52,level)
   noise(out,t,.06,620,240,level*.8,{type:'lowpass'})
   clack(out,t+.004,level*.35,.7)
 }
 
 // A struck bell. Its partials do not fit together like those of a melody.
-function bell(out, t, pitch, length, level) {
+export function bell(out, t, pitch, length, level) {
   for (const [ratio,strength,ring] of [[1,1,1],[2,.42,.72],[2.74,.34,.5],[4.1,.2,.3],[5.43,.12,.2]]) {
     tone(out,t,length*ring,pitch*ratio,pitch*ratio*.997,level*strength)
   }
 }
 
-function drum(out, t, level, pitch = 1) {
+export function drum(out, t, level, pitch = 1) {
   tone(out,t,.42,118*pitch,50*pitch,level)
   noise(out,t,.05,700*pitch,300,level*.5,{type:'lowpass'})
 }
 
 // Rubber and springs: the pitch wobbles, less and less.
-function spring(out, t, length, pitch, level) {
+export function spring(out, t, length, pitch, level) {
   const {context} = out, wave = context.createOscillator(), wobble = context.createOscillator(), depth = context.createGain()
   wave.type = 'triangle'
   wave.frequency.setValueAtTime(pitch,t)
@@ -384,12 +384,13 @@ function open() {
   return true
 }
 
+// The name of a sound from the list above, or a function that makes one, see rewind/sounds.js.
 export function play(name, ...options) {
   if (!enabled || document.hidden || !open()) return
   const asked = performance.now()
   // Browsers only start audio after a tap. Skip a sound that would come too late.
   const start = () => {
-    if (enabled && performance.now()-asked<250) sounds[name](output,context.currentTime+.005,...options)
+    if (enabled && performance.now()-asked<250) (sounds[name] ?? name)(output,context.currentTime+.005,...options)
   }
   if (context.state==='running') start()
   else context.resume().then(start,()=>{})

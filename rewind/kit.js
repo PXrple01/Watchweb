@@ -1,0 +1,230 @@
+// The toolbox of the editions. It knows the numbers of the year, finds the pictures of a
+// series and helps with everything that moves. An edition only has to look different.
+import { t, titleOf, escape, asset } from '../ui.js'
+import { play } from '../sound.js'
+import { still, glide, turnable, foil } from '../motion.js'
+import { osd, pixels } from '../osd.js'
+import { barcode, logo } from '../card.js'
+import { banners, bannerFocus, imageFor } from '../banners.js'
+import { propChoices } from '../props/index.js'
+import * as words from './words.js'
+import * as sounds from './sounds.js'
+
+const {point,whole,many} = words
+
+// --- Pictures of a series or manga -------------------------------------------------------
+
+const banner = ({kind,design}) => (banners[kind] ?? banners.custom)[design[1]]
+export const picture = item => imageFor(banner(item))
+const focus = item => bannerFocus[banner(item)[0]] ?? 50
+const image = (item, src, extra = '') => `<img src="${escape(src)}" alt="" draggable="false" decoding="async" ${extra}>`
+// The wide picture. With "true" the real picture of the episode takes its place once it is
+// loaded. It comes from the same servers as the pictures in the list of episodes.
+const photo = (item, real) => image(item,picture(item),`style="object-position:50% ${focus(item)}%" ${real && item.stills ? `data-still="${escape(item.stills[0])}"` : ''}`)
+const object = item => image(item,asset((propChoices[item.kind] ?? propChoices.custom)[item.design[2]].image))
+const art = item => image(item,/src="([^"]+)"/.exec(window.coverArt(item.kind,item.design[0]))[1])
+
+// The tape or book itself
+function box(item) {
+  const design = item.design[0], {count,total,seen} = item
+  return item.manga ? window.createBook(item.kind,{count:seen ?? count,total,line:t('Gelesen','Read'),headline:words.chapters(count),stamps:[]},design) :
+    window.createTape(item.kind,seen ?? count,total,design,item.name)
+}
+// The colours of its cover, see vhs/vhs.css and books/books.css
+const known = new Map()
+function colors({kind, design:[print]}) {
+  const key = kind+print
+  if (!known.has(key)) {
+    const probe = document.createElement('i')
+    probe.className = 'kt-tape kt-'+kind
+    probe.dataset.print = print
+    probe.hidden = true
+    document.body.append(probe)
+    const style = getComputedStyle(probe)
+    known.set(key,Object.fromEntries(['ink','dye','glint'].map(name => [name,style.getPropertyValue('--kt-'+name).trim()])))
+    probe.remove()
+  }
+  return known.get(key)
+}
+
+// --- Movement ------------------------------------------------------------------------------
+
+// Runs with every picture of the screen until the element has left the page.
+function frame(el, draw) {
+  const began = performance.now()
+  let last = began
+  const step = now => {
+    if (!el.isConnected || draw(now-began,Math.min(50,now-last))===false) return
+    last = now
+    requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+const after = (el, wait, act) => setTimeout(() => { if (el.isConnected) act() },still() ? 0 : wait)
+function move(el, frames, options = {}) {
+  if (still()) return null
+  return el.animate(frames,{duration:600,easing:glide,fill:'backwards',...options})
+}
+// One after the other
+const row = (list, frames, {gap = 70, delay = 0, ...options} = {}) =>
+  [...list].map((el,i) => move(el,frames,{delay:delay+i*gap,...options}))
+// Counts up to a number that stood there before, so nobody has to wait for it.
+function count(el, value, {digits = 0, time = 1900, delay = 0, text = n => point(n,digits)} = {}) {
+  el.textContent = text(value)
+  if (still()) return
+  el.textContent = text(0)
+  frame(el,now => {
+    const part = Math.min(1,Math.max(0,(now-delay)/time))
+    el.textContent = text(value*(1-(1-part)**3))
+    return part<1
+  })
+}
+// A drawing area as sharp as the screen. "sized" draws it again whenever its size changes.
+function surface(canvas, sized) {
+  const pen = canvas.getContext('2d')
+  const measure = () => {
+    const {clientWidth:width,clientHeight:height} = canvas, fine = Math.min(2,devicePixelRatio || 1)
+    if (!width || canvas.width===Math.round(width*fine) && canvas.height===Math.round(height*fine)) return
+    canvas.width = Math.round(width*fine)
+    canvas.height = Math.round(height*fine)
+    pen.setTransform(fine,0,0,fine,0,0)
+    sized(pen,width,height)
+  }
+  measure()
+  new ResizeObserver(measure).observe(canvas)
+  return pen
+}
+// Makes a text smaller until it fits into its box, see [data-fit] in index.js.
+export function fit(el) {
+  el.style.fontSize = ''
+  const start = parseFloat(getComputedStyle(el).fontSize)
+  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+2); ) el.style.fontSize = (size *= .95)+'px'
+}
+
+// --- Fingers and mouse ---------------------------------------------------------------------
+
+// While a finger holds something, a swipe does not turn the page.
+function grab(el, start, moved, end) {
+  let from = null
+  el.dataset.hold = ''
+  el.style.touchAction = 'none'
+  el.addEventListener('pointerdown',e => {
+    if (!e.isPrimary || e.button) return
+    el.setPointerCapture(e.pointerId)
+    from = start(e)
+  })
+  el.addEventListener('pointermove',e => { if (from!==null && e.isPrimary) from = moved(e,from) })
+  for (const type of ['pointerup','pointercancel']) el.addEventListener(type,e => { if (from!==null && e.isPrimary) { from = null; end?.() } })
+}
+// "moved" gets the degrees since the last move, clockwise is positive.
+function turn(el, moved, end) {
+  const angle = e => {
+    const {left,top,width,height} = el.getBoundingClientRect()
+    return Math.atan2(e.clientY-top-height/2,e.clientX-left-width/2)*180/Math.PI
+  }
+  grab(el,angle,(e,last) => { const now = angle(e); moved(((now-last+540)%360+360)%360-180); return now },end)
+}
+// "moved" gets the way in widths and heights of the element.
+function drag(el, moved, end) {
+  grab(el,e => [e.clientX,e.clientY],(e,[x,y]) => { moved((e.clientX-x)/el.clientWidth,(e.clientY-y)/el.clientHeight); return [e.clientX,e.clientY] },end)
+}
+
+// --- What every edition can do ----------------------------------------------------------------
+
+export function toolbox(facts, player) {
+  const f = facts, {hours,episodes,films,chapters,ratings,arcs} = f
+
+  // The big number: hours, for a few episodes minutes, for readers chapters.
+  const nonstop = [f.days && many(f.days,t('Tag','day'),t('Tage','days')),(f.rest || !f.days) && words.hours(f.rest)].filter(Boolean).join(t(' und ',' and '))
+  const head = !f.series.length ? {value:chapters,unit:t('Kapitel','chapters'),line:t(`Das sind rund ${words.hours(f.hours)} mit der Nase im Buch.`,`That is about ${words.hours(f.hours)} with your nose in a book.`)} :
+    hours<1 ? {value:Math.round(f.seconds/60),unit:t('Minuten Anime','minutes of anime'),line:t('Jedes Archiv fängt klein an.','Every archive starts small.')} :
+    {value:hours,unit:hours===1 ? t('Stunde Anime','hour of anime') : t('Stunden Anime','hours of anime'),
+      line:hours<30 ? t('Und jede davon hat sich gelohnt.','And every one of them was worth it.') : t(`Das sind ${nonstop} am Stück.`,`That is ${nonstop} nonstop.`)}
+  // Where the number comes from, or what it was the year before
+  const more = f.before ? hours-f.before.hours : 0
+  const aside = f.whole ? t('Im ersten Jahr zählt alles mit, was du mitgebracht hast.','In the first year everything counts that you brought along.') :
+    f.before && f.series.length ? more ? t(`${words.hours(Math.abs(more))} ${more>0 ? 'mehr' : 'weniger'} als ${f.year-1}.`,`${words.hours(Math.abs(more))} ${more>0 ? 'more' : 'less'} than in ${f.year-1}.`) :
+      t(`Genauso viel wie ${f.year-1}.`,`Just as much as in ${f.year-1}.`) : ''
+  // The other totals. What is zero stays away.
+  const totals = [[episodes,t('Folge','episode'),t('Folgen','episodes')],[films,t('Film','movie'),t('Filme','movies')],[f.series.length ? chapters : 0,t('Kapitel','chapter'),t('Kapitel','chapters')],
+    [ratings,t('Bewertung','rating'),t('Bewertungen','ratings')],[arcs.length,'Arc','Arcs'],[f.marathons.count,'Marathon',t('Marathons','marathons')],[f.times?.days ?? 0,t('Tag dabei','day'),t('Tage dabei','days')]]
+    .filter(([value]) => value).map(([value,one,more]) => ({value,label:value===1 ? one : more}))
+
+  // Turning back time: from the last day to 1 January. A tap is enough, holding is faster,
+  // and whoever moves the thing itself is in charge. "draw" gets the way from 0 to 1 and the day.
+  function rewinder({button, draw, sound, done, length = 5200}) {
+    const total = Math.max(1,Math.floor((f.until-f.from)/864e5)), date = at => new Date(f.year,0,1+Math.round((1-at)*total))
+    let at = 0, speed = 0, held = false, running = false, over = false, busy = 0, seen = date(0).getMonth()
+    function show() {
+      const now = date(at)
+      if (now.getMonth()!==seen) { seen = now.getMonth(); if (!over) play(sound ?? 'hop',.8+seen*.05) }
+      draw(at,now,speed)
+    }
+    function finish() {
+      over = true
+      running = false
+      at = 1
+      show()
+      button.dataset.done = ''
+      done?.()
+      after(button,900,player.next)
+    }
+    function start() {
+      if (over) return player.next()
+      if (running) return
+      if (still()) return finish()
+      running = true
+      frame(button,(time,step) => {
+        // The hand on the thing itself decides for as long as it moves.
+        if (busy>0) busy -= step
+        else {
+          speed += ((held ? 2.3 : 1)/length-speed)*Math.min(1,step/260)
+          at = Math.min(1,at+speed*step)
+          show()
+        }
+        if (at>=1) finish()
+        return running
+      })
+    }
+    button.addEventListener('pointerdown',e => { if (e.button) return; held = true; button.classList.add('held'); start() })
+    for (const type of ['pointerup','pointercancel','pointerleave']) button.addEventListener(type,() => { held = false; button.classList.remove('held') })
+    button.addEventListener('click',e => { if (!e.detail) start() })
+    button.addEventListener('contextmenu',e => e.preventDefault())
+    draw(0,date(0),0)
+    return {start, push(part) {
+      if (over) return
+      start()
+      if (over) return
+      busy = 420
+      speed = Math.min(2.3/length,Math.abs(part)/16)
+      at = Math.min(1,Math.max(0,at+part))
+      show()
+    }}
+  }
+
+  // Three buttons, one right answer. The edition draws them, this only knows who is right.
+  function guess(el, question, after) {
+    const buttons = [...el.querySelectorAll('[data-option]')], answer = el.querySelector('[role=status]')
+    buttons.forEach((button,i) => { button.onclick = () => {
+      if (el.dataset.done!==undefined) return
+      el.dataset.done = ''
+      buttons.forEach((other,n) => {
+        other.classList.add(question.options[n].right ? 'right' : 'wrong')
+        other.setAttribute('aria-disabled',true)
+      })
+      button.classList.add('chosen')
+      const {right} = question.options[i]
+      answer.textContent = right ? question.yes : question.no
+      play(right ? 'find' : 'flip')
+      after?.(right,i)
+    } })
+  }
+
+  return {
+    ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, sounds, still, glide, osd, pixels, barcode, logo, asset,
+    picture, focus, photo, object, art, box, colors, frame, after, move, row, count, surface, fit, grab, turn, drag, turnable, foil, rewinder, guess, player,
+    kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
+    // The end of every edition: keep the year, start again or look at another edition.
+    ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`
+  }
+}
