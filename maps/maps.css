@@ -1,0 +1,98 @@
+/* The map view. The sheet keeps its printed colours in every design, the controls follow the page. */
+.map-view { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none;box-shadow:none;animation:none;color:var(--map-ink);touch-action:pan-x pan-y }
+.map-view::backdrop { background:none;backdrop-filter:none }
+.map-desk { position:absolute;inset:0;outline:none;background:radial-gradient(120% 95% at 50% 38%,color-mix(in srgb,var(--map-desk) 78%,#a58a6a),var(--map-desk) 72%) }
+.map-scroll { position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;visibility:hidden;cursor:grab;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none }
+.map-scroll::-webkit-scrollbar { display:none }
+.map-scroll.held { cursor:grabbing }
+.map-laid .map-scroll { visibility:visible }
+.map-room { width:max-content;height:max-content }
+.map-sheet { position:relative;transform-origin:0 0;box-shadow:0 14px 46px #0009 }
+.map-print { position:absolute;inset:0;width:100%;height:100% }
+
+/* Figures of paper that stand up on the open sheet */
+.map-figures { position:absolute;inset:0;isolation:isolate;pointer-events:none }
+.map-figure { position:absolute }
+
+/* Names keep their size while the map gets bigger or smaller. */
+.map-names { position:absolute;inset:0;opacity:0;transition:opacity .35s }
+.map-named .map-names,.map-named .map-reel { opacity:1 }
+.map-leaving :is(.map-names,.map-reel,.map-tools,.map-close) { opacity:0;transition:opacity .16s }
+.map-place { position:absolute;display:block;padding:0;border-radius:40%;cursor:inherit;background:none }
+.map-place::before { content:"";position:absolute;left:50%;top:50%;width:max(100%,42px);height:max(100%,42px);translate:-50% -50% }
+.map-place>span { position:absolute;left:50%;top:calc(100% + 2px);translate:-50% 0;width:max-content;max-width:132px;padding:1px 5px 2px;border-radius:5px;font:var(--map-style) 15px/1.060 var(--map-face);text-align:center;text-wrap:balance;color:var(--map-ink);--edge:var(--map-paper);
+  -webkit-text-stroke:3.500px var(--edge);stroke-linejoin:round;paint-order:stroke fill }
+/* On a dark sheet the places you know have light names. */
+.map-place:not([data-tone=blank])>span { color:var(--map-lit,var(--map-ink));--edge:var(--map-dark,var(--map-paper)) }
+.map-place.long>span { max-width:172px }
+.map-place.above>span { top:auto;bottom:calc(100% + 1px) }
+.map-place.extra>span { font-size:13.500px }
+.map-place[data-tone=blank]>span { color:var(--map-pale) }
+.map-place.here>span { color:var(--map-here);font-size:17px }
+.map-place.mute>span { visibility:hidden }
+.map-place[aria-pressed=true]>span { visibility:visible;z-index:2;color:var(--map-paper);background:var(--map-ink);-webkit-text-stroke:0 }
+.map-place:focus-visible { outline:3px solid var(--map-accent);outline-offset:3px }
+@media(hover:hover) and (pointer:fine) {
+  .map-place { cursor:pointer }
+  .map-place:hover>span { visibility:visible;z-index:2;color:var(--map-paper);background:var(--map-ink);-webkit-text-stroke:0 }
+}
+
+/* Your place */
+.map-reel { position:absolute;width:0;height:0;opacity:0;pointer-events:none }
+.map-reel svg { position:absolute;left:-20px;bottom:0;width:40px;height:51px;overflow:visible }
+.map-reel .pin { fill:var(--map-accent);stroke:var(--map-ink);stroke-width:2.200;stroke-linejoin:round }
+.map-reel circle { fill:#fffaf0;stroke:var(--map-ink);stroke-width:2 }
+.map-reel .disc path { fill:var(--map-ink) }
+.map-reel .disc { transform-origin:22px 21px }
+
+/* Controls. The land moves behind them all the time, so their glass is not frosted. */
+.map-view .glass { background:#111625b0;-webkit-backdrop-filter:none;backdrop-filter:none }
+.map-view .glass:hover { background:#0d0e18d0 }
+.map-close,.map-tools button { width:44px;height:44px;border-radius:50%;padding:0 }
+.map-close { position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right)) }
+.map-tools { position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:9px }
+.map-view .icon { width:20px;height:20px }
+.map-opening .map-tools { opacity:0 }
+.map-tools,.map-close { transition:opacity .3s }
+
+.map-card { position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));translate:-50% 0;width:min(400px,calc(100% - 132px));padding:17px 19px 18px;border-radius:17px;background:var(--paper);color:var(--ink);box-shadow:0 14px 50px #0008 }
+.map-card small { color:var(--sub);font-size:12.500px;font-weight:700 }
+.map-card h2 { margin:2px 0 4px;padding-right:30px;font:var(--map-style) 25px/1.120 var(--map-face);text-wrap:balance }
+.map-card p { margin:0;color:var(--sub);font-size:14px }
+.map-card .sticker { float:right;width:74px;height:54px;margin:18px -6px 0 8px;rotate:-7deg }
+.map-card-close { position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;color:var(--sub) }
+.map-card-close:hover { background:var(--wash) }
+.map-meter { display:block;height:4px;margin:12px 0 15px;border-radius:4px;overflow:hidden;background:var(--line) }
+.map-meter i { display:block;height:100%;background:var(--accent) }
+.map-card-actions { display:flex;gap:9px }
+.map-card-actions .btn { flex:1;width:auto;min-height:44px;gap:8px }
+.map-rate { flex:0 1 auto!important;background:var(--wash) }
+.map-rate.rated { background:var(--score);color:#fff }
+.map-rate.rated .icon { fill:currentColor }
+@media(max-width:560px) {
+  .map-card { left:12px;right:12px;width:auto;translate:none }
+  .map-view:has(.map-card:not([hidden])) .map-tools { visibility:hidden }
+}
+
+/* The folded sheet. The eye sits in the table, which never moves. */
+.map-table { position:absolute;inset:0;perspective:1900px;overflow:hidden;pointer-events:none;visibility:hidden }
+.map-table:has(.ready) { visibility:visible }
+.map-carrier { position:absolute;inset:0;transform-style:preserve-3d }
+.map-fold { position:absolute;transform-style:preserve-3d }
+.map-column { position:absolute;left:0;top:0;width:var(--pw);height:100%;transform-origin:0 50%;transform-style:preserve-3d }
+.map-column .map-column { left:var(--pw) }
+.map-leaf { position:absolute;left:0;top:0;width:var(--pw);height:var(--ph);transform-style:preserve-3d }
+.map-flap { top:var(--ph);transform-origin:50% 0 }
+.map-leaf>div { position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--map-paper) }
+.map-back { transform:rotateY(180deg);background:var(--map-cover,var(--map-paper))!important }
+.map-flap>.map-back { transform:rotateX(180deg) }
+.map-leaf canvas { position:absolute;inset:0;width:100%;height:100% }
+.map-leaf i { position:absolute;inset:0;background:#150c06;opacity:0 }
+
+/* The picture scroll: a window for each side and a roller at its edge */
+.map-window { position:absolute;overflow:hidden }
+.map-window div { position:absolute;inset:0;overflow:hidden }
+.map-window canvas,.map-roller>canvas { position:absolute;inset:0;width:100%;height:100% }
+.map-roller { position:absolute;top:0;height:100% }
+.map-silk { position:absolute;left:1px;right:1px;overflow:hidden;box-shadow:0 0 18px #0008 }
+.map-silk div { position:absolute;top:0;bottom:0 }

@@ -1,0 +1,54 @@
+# Kassetto – Hinweise für Agenten
+
+Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weitere.
+
+## Zusammenarbeit
+
+- Antworte auf Deutsch und in einfachen Worten. Erkläre kurz, was du tust und was es bringt.
+- Gebaut wird, was gewünscht wurde. Eigene Ideen erst vorschlagen, dann auf ein Ja warten.
+- Keine Funktion entfernen, auch keine Easter Eggs. Was schon gefällt, bleibt.
+- Wenn etwas nicht geprüft wurde oder nicht klappt, sag es offen.
+
+## Wie sich die Seite anfühlen soll
+
+- Ruhig, aufgeräumt, hochwertig. Bewegungen sind langsam und weich. Nichts überlappt, nichts flackert, kein Rauschen, keine Animation direkt beim Laden der Seite.
+- Alles passt in die Welt der Seite: VHS-Kassetten, Videorekorder, Leihbücherei, gedrucktes Papier.
+- Schrift und Hintergrund haben überall mindestens einen Kontrast von 6 zu 1 (`contrast` in `colors.js`).
+- Sie läuft auf Handy, iPad und Computer flüssig. Bewegt werden nur `transform` und `opacity`, nie große Filter oder Überblendungen über die ganze Seite. Auf dem iPad vor allem Safari im Blick behalten.
+- Alles gibt es auf Deutsch und Englisch: `t('Deutsch','English')` aus `ui.js`.
+
+## Technik
+
+- Reine Webseite ohne Bibliotheken und ohne Installation. Die Module liegen im Hauptordner, die Daten in `data/`. Was welche Datei macht, steht im `README.md`.
+- Stil: keine Semikolons, zwei Leerzeichen, kurze englische Kommentare in einfachen Worten.
+- Vor jedem Commit laufen lassen:
+  - `npm run build` schreibt auch `sw.js` neu. Diese Datei gehört mit in den Commit, sonst schlägt ein Test fehl.
+  - `node --test`
+- Das Repo ist öffentlich. Keine persönlichen Daten, Passwörter oder Zugangsschlüssel in Dateien, Kommentare oder Commit-Texte.
+- Zeichnungen und Modelle haben eigene Formen. Keine Logos, Cover, Figuren oder offiziellen Karten nachzeichnen.
+
+## Veröffentlichen
+
+- Online ist, was auf `main` und `gh-pages` liegt. Dorthin nur nach einem ausdrücklichen Ja zu genau diesem Stand.
+- Vorher `git fetch` und den neuesten Stand von `main` übernehmen, dort kann inzwischen Neues liegen. Nie mit `--force` überschreiben.
+
+## Landkarten neu zeichnen
+
+Zu jeder Serie gibt es in `maps/` eine große gezeichnete Landkarte. Alle neun sollen neu gezeichnet werden. Sobald es in einem Auftrag um eine Karte geht, lies **vor der ersten Änderung**:
+
+1. `maps/AGENTS.md`: was für alle Karten gilt, wie eine Karte aufgebaut ist, wie du sie ansiehst und wie weit die Arbeit ist
+2. den Plan der Karte: Bildidee, Aufbau, Licht, Farben und alle Orte
+
+| Serie | Plan | Zeichnung |
+| --- | --- | --- |
+| One Piece | `maps/onepiece.md` | `maps/onepiece.js` |
+| Naruto Shippuden | `maps/naruto.md` | `maps/naruto.js` |
+| Bleach | `maps/bleach.md` | `maps/bleach.js` |
+| Hajime no Ippo | `maps/ippo.md` | `maps/ippo.js` |
+| Monster | `maps/monster.md` | `maps/monster.js` |
+| Fullmetal Alchemist: Brotherhood | `maps/fmab.md` | `maps/fmab.js` |
+| Blue Lock | `maps/bluelock.md` | `maps/bluelock.js` |
+| Pick Me Up | `maps/pickmeup.md` | `maps/pickmeup.js` |
+| Overgeared | `maps/overgeared.md` | `maps/overgeared.js` |
+
+Heißt der Auftrag nur „zeichne die Karten neu“, dann nimm die erste Karte ohne Haken aus der Liste in `maps/AGENTS.md`.

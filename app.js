@@ -22,6 +22,7 @@ import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
 import { renderYears, showYear, unwatchedYear } from './recap.js'
+import { hasMap, folded, unfold as unfoldMap } from './atlas.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -743,6 +744,7 @@ function renderDetail(show, brief) {
       </div>
       <section class="arcs" hidden>
         <p>${t(`Schließe ${anArc} ab, um ${it} zu bewerten.`,`Complete ${anArc} to rate it.`)}${show.arcs.some(arc=>arc.extra) ? ' '+t('Filler-Arcs stehen ganz unten.','Filler arcs are at the bottom.') : ''}</p>
+        ${hasMap(show) ? '<button class="map-button"></button>' : ''}
         <div class="arc-list"></div>
       </section>
       <section class="films" hidden>
@@ -761,6 +763,7 @@ function renderDetail(show, brief) {
   const arcButton = $('.show-arcs')
   const filmSection = $('.films')
   const badge = $('span',arcButton)
+  const mapButton = $('.map-button')
   const header = $('.episode-header')
   let key = 'episodes', mode = 'all'
   let waiting = [], shown = []
@@ -783,6 +786,7 @@ function renderDetail(show, brief) {
   }
   for (const b of $$('[data-view]',header)) b.onclick = ()=>switchView(b.dataset.view)
   $('.series-stats').onclick = () => showStats(show)
+  if (mapButton) mapButton.onclick = () => unfoldMap(show,$('.map-picture',mapButton),{visit:n => visit({n}),rate:(arc, done) => chooseRating(show,arc,() => { update(); done() })})
 
   const filmName = film => film.type || t('Film','Movie')
   function filmCard(film) {
@@ -867,6 +871,7 @@ function renderDetail(show, brief) {
     badge.hidden = !pending
     arcButton.title = pending ? pending+t(` abgeschlossene ${arcNames} ohne Bewertung`,` completed ${arcNames.toLowerCase()} without a rating`) : arcNames
     if (key==='arcs') arcRows(show,$('.arc-list'),update)
+    if (key==='arcs' && mapButton) mapButton.innerHTML = folded(show)
     if (key==='films') $('.film-list').innerHTML = show.films.map(filmCard).join('')
     flag()
   }

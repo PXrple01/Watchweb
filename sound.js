@@ -257,6 +257,8 @@ export const sounds = {
     noise(out,t,.2,700,1800,.09,{q:.8,attack:.1})
     clack(out,t+.2,.24,1.15)
   },
+  // Figures of paper stand up one after the other.
+  raise(out, t, times) { for (const at of times) sheet(out,t+at,.22,.032) },
   hop(out, t, pitch = 1) { clack(out,t,.2,1.5*pitch) },
   mark(out, t) {
     clack(out,t,.46,.9)
