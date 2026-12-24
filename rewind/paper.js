@@ -89,7 +89,7 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:`${tunnel(['#22304f','#2b4a72','#2f6c8f','#3b93a6','#66b9b8','#a3d9c9','#d9f0dc'],2)}<h1><span class="digits" aria-hidden="true">${[...whole(head.value)].map((digit,i) => `<b class="${/\d/.test(digit) ? '' : 'dot'}" style="--dye:${[coral,sun,'#fff',teal][i%4]};--rope:${[34,42,30,38][i%4]}cqh"><i>${digit}</i></b>`).join('')}</span><span class="unseen">${whole(head.value)}</span><span class="unit">${head.unit}</span></h1><p class="text memo">${head.line} ${kit.aside}</p><ul>${kit.totals.slice(0,5).map(({value,label}) => `<li><b>${whole(value)}</b> ${label}</li>`).join('')}</ul>`,
+    html:`${tunnel(['#22304f','#2b4a72','#2f6c8f','#3b93a6','#66b9b8','#a3d9c9','#d9f0dc'],2)}<h1><span class="digits" aria-hidden="true">${[...whole(head.value)].map((digit,i) => `<b class="${/\d/.test(digit) ? '' : 'dot'}" style="--dye:${[coral,teal,'#f0912b','#4a7fd6'][i%4]};--rope:${[34,42,30,38][i%4]}cqh"><i>${digit}</i></b>`).join('')}</span><span class="unseen">${whole(head.value)}</span><span class="unit">${head.unit}</span></h1><p class="text memo">${head.line} ${kit.aside}</p><ul>${kit.totals.slice(0,5).map(({value,label}) => `<li><b>${whole(value)}</b> ${label}</li>`).join('')}</ul>`,
     start(el) {
       const hung = [...el.querySelectorAll('.digits b')].map((b,i) => ({b,angle:kit.still() ? 0 : 9-i*.8,speed:0,long:1+i*.05}))
       kit.play(crease)

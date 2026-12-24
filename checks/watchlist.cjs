@@ -426,6 +426,23 @@ async function rewindYear(browser) {
   await p.mouse.move(700,500)
   await p.mouse.wheel(0,120)
   await p.waitForSelector('.bar li:nth-child(2) [aria-current]')
+  // The pile of tapes counts up in the unit it ends in.
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await step('ArrowRight')
+  assert.equal(await p.locator('.stack .pile path').last().isVisible(),false)
+  await p.locator('.stack .pile path').last().waitFor()
+  assert.match(await p.innerText('.stack .huge'),/^40\scm$/)
+  await p.emulateMedia({reducedMotion:'reduce'})
+  // A number with four digits ends before the light middle of the reel.
+  await step('ArrowLeft')
+  assert.ok(await p.locator('.time .huge').evaluate(el => {
+    const range = document.createRange()
+    el.style.cssText = '--wide:2.090;transform:none'
+    el.textContent = '8.888'
+    range.selectNodeContents(el)
+    // The slant takes another tenth of the size.
+    return range.getBoundingClientRect().right+parseFloat(getComputedStyle(el).fontSize)*.1<el.getRootNode().querySelector('.wheel .middle').getBoundingClientRect().left
+  }))
   await last()
   const pages = await p.locator('.bar li').count()
   assert.ok(pages>=7)
