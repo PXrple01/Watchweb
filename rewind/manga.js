@@ -65,6 +65,8 @@ const outline = (pen, quad) => { pen.beginPath(); quad.forEach(([x,y],i) => pen[
 
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  // On a phone more than four panels would be too narrow for their names.
+  const narrow = stage.clientWidth<600, cast = list.slice(0,narrow ? 4 : upright ? 6 : 5)
   const quiz = kit.ask('streak','score','oldest'), rayed = (el, options) => kit.surface(el,(pen,w,h) => { pen.clearRect(0,0,w,h); rays(pen,w,h,{dice:kit.dice,...options}) })
   const sound = (word, extra = '') => `<span class="fx ${extra}" lang="ja" aria-hidden="true">${word}</span>`
   const amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
@@ -93,7 +95,7 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:`<canvas class="rays" aria-hidden="true"></canvas>${sound('ドン')}<h1><b class="count">${whole(head.value)}</b><span>${head.unit}</span></h1><p class="box line">${head.line} ${kit.aside}</p><ul>${kit.totals.slice(0,5).map(({value,label}) => `<li class="box"><b>${whole(value)}</b> ${label}</li>`).join('')}</ul>`,
+    html:`<canvas class="rays" aria-hidden="true"></canvas>${sound('ドン')}<h1 style="--long:${whole(head.value).length}"><b class="count">${whole(head.value)}</b><span>${head.unit}</span></h1><p class="box line">${head.line} ${kit.aside}</p><ul>${kit.totals.slice(0,5).map(({value,label}) => `<li class="box"><b>${whole(value)}</b> ${label}</li>`).join('')}</ul>`,
     start(el) {
       const canvas = el.querySelector('.rays')
       let seed = 1, last = 0
@@ -106,16 +108,16 @@ function scenes(kit) {
     }
   },{
     id:'shelf', name:t('Eine Stunde, ein Band','One hour, one volume'),
-    html:`<canvas class="spines" aria-hidden="true"></canvas><div class="words"><h1 data-fit>${kit.many(volumes,t('Band','volume'),t('Bände','volumes'))}</h1><p class="text">${t(`Eine Stunde ist ein Band. So füllt dein Jahr ein Regal von ${point(long)} ${long===1 ? 'Meter' : 'Metern'} Länge${longer ? `, länger als ${longer[1]}` : ''}.`,`One hour is one volume. Your year fills a shelf that is ${point(long)} metres long${longer ? `, longer than ${longer[1]}` : ''}.`)}</p></div>`,
+    html:`<canvas class="spines" aria-hidden="true"></canvas><div class="words"><h1 data-fit>${kit.many(volumes,t('Band','volume'),t('Bände','volumes'))}</h1><p class="text">${t(`Eine Stunde ist ein Band. So füllt dein Jahr ein Regal von ${long<1 ? `${whole(long*100)} Zentimetern` : `${point(long)} ${long===1 ? 'Meter' : 'Metern'}`} Länge${longer ? `, länger als ${longer[1]}` : ''}.`,`One hour is one volume. Your year fills a shelf that is ${long<1 ? `${whole(long*100)} centimetres` : `${point(long)} metres`} long${longer ? `, longer than ${longer[1]}` : ''}.`)}</p></div>`,
     start(el) { kit.play(nib); spines(kit,el.querySelector('.spines'),volumes) }
   },{
     id:'panels', name:t('Deine Serien','Your series'),
-    html:`<h1 class="unseen">${t('Deine Serien','Your series')}</h1><canvas class="page" aria-hidden="true"></canvas><ol>${list.slice(0,upright ? 6 : 5).map((part,i) => `<li ${i ? '' : 'class="first"'}><b>${escape(part.name)}</b><span>${amount(part)}</span></li>`).join('')}</ol>`,
+    html:`<h1 class="unseen">${t('Deine Serien','Your series')}</h1><canvas class="page" aria-hidden="true"></canvas><ol>${cast.map((part,i) => `<li ${i ? '' : 'class="first"'}><b>${escape(part.name)}</b><span>${amount(part)}</span></li>`).join('')}</ol>`,
     start(el) {
-      const parts = list.slice(0,upright ? 6 : 5), items = [...el.querySelectorAll('li')], pictures = parts.map(part => kit.load(kit.picture(part)).catch(() => null))
+      const parts = cast, items = [...el.querySelectorAll('li')], pictures = parts.map(part => kit.load(kit.picture(part)).catch(() => null))
       kit.play(flip)
       kit.surface(el.querySelector('.page'),(pen,w,h) => {
-        const quads = cut(parts.map(part => part.seconds**.75),[[0,0],[w,0],[w,h],[0,h]],!upright).map(quad => inset(quad,Math.max(6,Math.min(w,h)*.009)))
+        const quads = cut(parts.map(part => part.seconds**(narrow ? .45 : .75)),[[0,0],[w,0],[w,h],[0,h]],!upright).map(quad => inset(quad,Math.max(6,Math.min(w,h)*.009)))
         pen.clearRect(0,0,w,h)
         quads.forEach((quad,i) => {
           const xs = quad.map(([x]) => x), ys = quad.map(([,y]) => y), x = Math.min(...xs), y = Math.min(...ys), wide = Math.max(...xs)-x, high = Math.max(...ys)-y
@@ -147,12 +149,12 @@ function scenes(kit) {
     }
   },quiz && {
     id:'quiz', name:t('Rate mal','Take a guess'),
-    html:`<canvas class="rays" aria-hidden="true"></canvas><h1 class="box">${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><svg viewBox="0 0 200 150" preserveAspectRatio="none" aria-hidden="true"><path class="bubble" d="${['M100 8C160 8 194 34 194 66s-30 56-82 58l-34 20 6-22C36 118 6 96 6 66S44 8 100 8z','M30 24q14-20 38-12 22-16 44-2 26-10 42 8 26 0 30 24 18 18 2 38 0 24-26 28-14 18-40 10l-14 26-14-24q-24 10-40-8-28 0-32-24Q2 70 16 52q-6-22 14-28z','M100 6c56 0 94 22 94 60s-34 58-78 59l24 19-46-19C40 124 6 104 6 66S46 6 100 6z'][i]}"/><path class="bang" d="${burst(kit.dice,i+7,20,150,.74)}"/></svg><b>${escape(text)}</b><em>${note || '&nbsp;'}</em>${sound('ピンポーン','yes')}${sound('ブブー','no')}</button></li>`).join('')}</ul><p class="box" role="status">${t('Wer sagt die Wahrheit?','Who is telling the truth?')}</p>`,
+    html:`<canvas class="rays" aria-hidden="true"></canvas><h1 class="box">${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><svg viewBox="0 0 200 150" preserveAspectRatio="none" aria-hidden="true"><path class="bubble" d="${['M100 8C160 8 194 34 194 66s-30 56-82 58l-34 20 6-22C36 118 6 96 6 66S44 8 100 8z','M30 24q14-20 38-12 22-16 44-2 26-10 42 8 26 0 30 24 18 18 2 38 0 24-26 28-14 18-40 10l-14 26-14-24q-24 10-40-8-28 0-32-24Q2 70 16 52q-6-22 14-28z','M100 6c56 0 94 22 94 60s-34 58-78 59l24 19-46-19C40 124 6 104 6 66S46 6 100 6z'][i]}"/><path class="bang" d="${burst(kit.dice,i+7,20,150,.74)}"/></svg><b style="--word:${Math.max(...text.split(/[\s-]/).map(word => word.length))};--root:${Math.sqrt(text.length).toFixed(2)}">${escape(text)}</b><em>${note || '&nbsp;'}</em>${sound('ピンポーン','yes')}${sound('ブブー','no')}</button></li>`).join('')}</ul><p class="box" role="status">${t('Wer sagt die Wahrheit?','Who is telling the truth?')}</p>`,
     start(el) { rayed(el.querySelector('.rays'),{wide:.47,high:.42,count:130,seed:4}); kit.guess(el,quiz,right => kit.play(right ? pinpon : bubu)) }
   },best && {
     id:'color', name:t('Beste Folge','Best episode'),
     html:`<div class="paint">${kit.photo(best)}<canvas></canvas></div><div class="shout"><svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path d="${burst(kit.dice,9)}"/></svg><strong>${point(best.score)}</strong></div>
-      <div class="box words"><h1 data-fit>${escape(kit.title(best))}</h1><p class="text">${t('Eine Farbseite für die beste Folge:','A colour page for the best episode:')} ${escape([best.name,best.arc && kit.titleOf(best.arc),kit.place(best)].filter(Boolean).join(', '))}. ${t('Fahr über das Bild, um es auszumalen.','Move across the picture to colour it in.')}</p><button class="key red open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
+      <div class="box words"><h1 data-fit>${escape(kit.title(best))}</h1><p class="text">${best.manga ? t('Eine Farbseite für das beste Kapitel:','A colour page for the best chapter:') : t('Eine Farbseite für die beste Folge:','A colour page for the best episode:')} ${escape([best.name,best.arc && kit.titleOf(best.arc),kit.place(best)].filter(Boolean).join(', '))}. ${t('Fahr über das Bild, um es auszumalen.','Move across the picture to colour it in.')}</p><button class="key red open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
     start(el) {
       const canvas = el.querySelector('.paint canvas'), field = el.querySelector('.paint')
       let last = null, done = kit.still(), pen

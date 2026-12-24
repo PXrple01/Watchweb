@@ -80,11 +80,19 @@ function count(el, value, {digits = 0, time = 1900, delay = 0, text = n => point
     return part<1
   })
 }
+// How large the stage is shown, see index.js. Fingers and pictures need to know it.
+export const view = {scale:1}
+const sharp = () => Math.min(2,(devicePixelRatio || 1)*view.scale)
+// Where a finger is on a drawing, in the measures of the drawing
+function spot(el, e) {
+  const {left,top} = el.getBoundingClientRect()
+  return [(e.clientX-left)/view.scale,(e.clientY-top)/view.scale]
+}
 // A drawing area as sharp as the screen. "sized" draws it again whenever its size changes.
 function surface(canvas, sized) {
   const pen = canvas.getContext('2d')
   const measure = () => {
-    const {clientWidth:width,clientHeight:height} = canvas, fine = Math.min(2,devicePixelRatio || 1)
+    const {clientWidth:width,clientHeight:height} = canvas, fine = sharp()
     if (!width || canvas.width===Math.round(width*fine) && canvas.height===Math.round(height*fine)) return
     canvas.width = Math.round(width*fine)
     canvas.height = Math.round(height*fine)
@@ -95,12 +103,13 @@ function surface(canvas, sized) {
   new ResizeObserver(measure).observe(canvas)
   return pen
 }
-// Makes a text smaller until it fits into its box, see [data-fit] in index.js. Some fonts are
-// taller than their lines, so a little more than the box is fine. One more line is not.
+// Makes a text smaller until it fits into its box, see [data-fit] in index.js. Many fonts are
+// taller than their line. That is why letters may stick out a little, whole lines may not.
 export function fit(el) {
+  const cut = () => { const room = el.clientHeight; el.style.maxHeight = 'none'; const all = el.clientHeight; el.style.maxHeight = ''; return all>room+1 }
   el.style.fontSize = ''
   const start = parseFloat(getComputedStyle(el).fontSize)
-  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4); ) el.style.fontSize = (size *= .95)+'px'
+  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4 || cut()); ) el.style.fontSize = (size *= .95)+'px'
 }
 
 // --- Printed pictures ----------------------------------------------------------------------
@@ -159,7 +168,7 @@ function smear(source, far = .28) {
 }
 // A printed picture as sharp as the screen. It comes once it is loaded, the page does not wait.
 const print = (canvas, src, {zoom = 1, step, ...options}) => load(src).then(img => {
-  const fine = Math.min(2,devicePixelRatio || 1)*zoom, w = Math.round(canvas.clientWidth*fine), h = Math.round(canvas.clientHeight*fine)
+  const fine = sharp()*zoom, w = Math.round(canvas.clientWidth*fine), h = Math.round(canvas.clientHeight*fine)
   if (!w || !h) return
   canvas.width = w
   canvas.height = h
@@ -191,7 +200,7 @@ function turn(el, moved, end) {
 }
 // "moved" gets the way in widths and heights of the element.
 function drag(el, moved, end) {
-  grab(el,e => [e.clientX,e.clientY],(e,[x,y]) => { moved((e.clientX-x)/el.clientWidth,(e.clientY-y)/el.clientHeight); return [e.clientX,e.clientY] },end)
+  grab(el,e => [e.clientX,e.clientY],(e,[x,y]) => { moved((e.clientX-x)/el.clientWidth/view.scale,(e.clientY-y)/el.clientHeight/view.scale); return [e.clientX,e.clientY] },end)
 }
 
 // --- What every edition can do ----------------------------------------------------------------
@@ -212,7 +221,7 @@ export function toolbox(facts, player) {
       t(`Genauso viel wie ${f.year-1}.`,`Just as much as in ${f.year-1}.`) : ''
   // The other totals. What is zero stays away.
   const totals = [[episodes,t('Folge','episode'),t('Folgen','episodes')],[films,t('Film','movie'),t('Filme','movies')],[f.series.length ? chapters : 0,t('Kapitel','chapter'),t('Kapitel','chapters')],
-    [ratings,t('Bewertung','rating'),t('Bewertungen','ratings')],[arcs.length,'Arc','Arcs'],[f.marathons.count,'Marathon',t('Marathons','marathons')],[f.times?.days ?? 0,t('Tag dabei','day'),t('Tage dabei','days')]]
+    [ratings,t('Bewertung','rating'),t('Bewertungen','ratings')],[arcs.length,t('Arc','arc'),t('Arcs','arcs')],[f.marathons.count,'Marathon',t('Marathons','marathons')],[f.times?.days ?? 0,t('Tag dabei','day'),t('Tage dabei','days')]]
     .filter(([value]) => value).map(([value,one,more]) => ({value,label:value===1 ? one : more}))
 
   // Turning back time: from the last day to 1 January. A tap is enough, holding is faster,
@@ -287,7 +296,7 @@ export function toolbox(facts, player) {
 
   return {
     ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, sounds, still, glide, osd, pixels, barcode, logo, asset,
-    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, raster, cutout, smear, print, fit, grab, turn, drag, turnable, foil, rewinder, guess, player,
+    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player,
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.
     ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`

@@ -17,7 +17,7 @@ function scenes(kit) {
   const quiz = kit.ask('worst','arcs','month')
   const turns = f.seconds/60*100/3, lps = Math.max(1,Math.round(f.seconds/2880)), groove = f.seconds/3600*1.29
   const long = seconds => kit.hours(Math.max(1,Math.round(seconds/3600)))
-  const most = list[0].seconds
+  const most = list[0].seconds, wide = part => Math.max(.36,Math.sqrt(part.seconds/most))
   // Every day of the year is a ray, as long as the number of episodes on it.
   const rays = times && times.daily.flatMap((month,i) => month.map((n,day) => ({n,i,day})))
   const loudest = times && Math.max(...rays.map(({n}) => n))
@@ -38,17 +38,17 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:`<i class="arcs"></i><div class="words"><strong class="huge">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p></div>
+    html:`<i class="arcs"></i><div class="words"><strong class="huge" style="--long:${whole(head.value).length}">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p></div>
       <ul class="dots">${kit.totals.slice(0,5).map(({value,label}) => `<li><b>${whole(value)}</b>${label}</li>`).join('')}</ul>`,
     start(el) { kit.count(el.querySelector('.huge'),head.value); kit.play(bass); kit.row(el.querySelectorAll('.dots li'),[{transform:'scale(0)'},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{gap:90,delay:600,duration:460}) }
   },{
     id:'turns', name:t('Umdrehungen','Revolutions'),
     html:`<svg class="swirl" viewBox="-300 -300 600 600" aria-hidden="true"><circle r="299" fill="#fdecc9"/><g class="spinning">${Array.from({length:9},(_,i) => `<path transform="rotate(${i*40})" d="M0 0Q90-60 60-160T170-250A302 302 0 0 1 286-98Q200-150 150-90T0 0Z" fill="${['#b5371a','#f0701e','#f7b22f'][i%3]}"/>`).join('')}<circle r="58" fill="#3a1a10"/></g><circle r="9" fill="#fdecc9"/></svg>
-      <div class="words"><strong class="huge">${whole(turns)}</strong><h2>${t('Umdrehungen','revolutions')}</h2><p class="text">${t(`Auf Vinyl wäre dein Jahr ${kit.many(lps,'Langspielplatte','Langspielplatten')} lang, und die Nadel wäre durch ${groove<20 ? point(groove) : whole(groove)} Kilometer Rille gelaufen.`,`On vinyl your year would fill ${kit.many(lps,'LP','LPs')}, and the needle would have travelled through ${groove<20 ? point(groove) : whole(groove)} kilometres of groove.`)}</p><p class="text quiet">${t('Diese Scheibe dreht sich im richtigen Tempo: 33⅓ Runden pro Minute.','This disc spins at the right speed: 33⅓ rounds per minute.')}</p></div>`,
+      <div class="words"><strong class="huge" style="--long:${whole(turns).length}">${whole(turns)}</strong><h2>${t('Umdrehungen','revolutions')}</h2><p class="text">${t(`Auf Vinyl wäre dein Jahr ${kit.many(lps,'Langspielplatte','Langspielplatten')} lang, und die Nadel wäre durch ${groove<20 ? point(groove) : whole(groove)} Kilometer Rille gelaufen.`,`On vinyl your year would fill ${kit.many(lps,'LP','LPs')}, and the needle would have travelled through ${groove<20 ? point(groove) : whole(groove)} kilometres of groove.`)}</p><p class="text quiet">${t('Diese Scheibe dreht sich im richtigen Tempo: 33⅓ Runden pro Minute.','This disc spins at the right speed: 33⅓ rounds per minute.')}</p></div>`,
     start(el) { kit.count(el.querySelector('.huge'),turns,{time:2600}); if (!kit.still()) el.classList.add('plays'); kit.play(crackle) }
   },{
     id:'hits', name:t('Deine Hitparade','Your charts'),
-    html:`<h2>${t('Deine Hitparade','Your charts')}</h2><ol>${list.slice(0,5).map((part,i) => `<li style="--part:${Math.max(.36,Math.sqrt(part.seconds/most)).toFixed(3)}"><div class="single">${vinyl(`<circle r="122" fill="${['#f7b22f','#0e6e66','#b5371a','#f3a19a','#fdecc9'][i]}"/>`,'small')}<span class="label">${kit.art(part)}</span><b>${i+1}</b></div><p><strong>${escape(part.name)}</strong>${part.manga ? kit.chapters(part.count) : long(part.seconds)}</p></li>`).join('')}</ol><p class="text">${t('Je größer die Platte, desto länger lief sie.','The bigger the record, the longer it played.')}</p>`,
+    html:`<h2>${t('Deine Hitparade','Your charts')}</h2><ol style="--sum:${list.slice(0,5).reduce((sum,part) => sum+wide(part),0).toFixed(2)}">${list.slice(0,5).map((part,i) => `<li style="--part:${wide(part).toFixed(3)}"><div class="single">${vinyl(`<circle r="122" fill="${['#f7b22f','#0e6e66','#b5371a','#f3a19a','#fdecc9'][i]}"/>`,'small')}<span class="label">${kit.art(part)}</span><b>${i+1}</b></div><p><strong>${escape(part.name)}</strong>${part.manga ? kit.chapters(part.count) : long(part.seconds)}</p></li>`).join('')}</ol><p class="text">${t('Je größer die Platte, desto länger lief sie.','The bigger the record, the longer it played.')}</p>`,
     start(el) { kit.row(el.querySelectorAll('.single'),[{transform:'translateX(100cqw) rotate(540deg)'},{transform:'none'}],{gap:140,duration:1000}); kit.play(bass) }
   },times && {
     id:'wave', name:t('Die Tonspur deines Jahres','The soundtrack of your year'),

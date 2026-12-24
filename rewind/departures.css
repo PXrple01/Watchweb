@@ -115,4 +115,4 @@ h1,h2 { font:700 clamp(32px,min(5cqw,8.4cqh),82px)/1.04 var(--sign);letter-spaci
   .sign { font-size:17px;padding:.5em } .tracks ul { gap:7px } .poster em { display:none } .poster li { grid-template-columns:1.7em 1fr } .stops u { width:12px;height:12px;box-shadow:inset 0 0 0 3px #fff }
   .ending .key { min-height:50px;padding:0 16px;font-size:16px } .list { --cell:calc((100cqw - var(--side)*2 - 6cqw)/23) } .heads span:nth-child(3),.list li .flaps:nth-child(3) { display:none } .ticket span { font-size:14px }
 }
-@container stage (max-height:560px) { .under ul { display:none } }
+@container stage (max-height:720px) { .time .board { margin-top:5.6cqh } }

@@ -57,11 +57,11 @@ function leaves(pen, x, y, size, angle, color, shade = true) {
 const heights = t => [
   [10,t('Wohnhaus','House'),t('ein Wohnhaus','a house'),1.1,['#ffc23d','M8 100V46H92v54z','#ff6b57','M0 48L50 4l50 44z','#fff','M22 60h16v16H22zM62 60h16v16H62z']],
   [135,'London Eye',t('das London Eye','the London Eye'),1,['#fff','M47 50L28 100h7l15-42 15 42h7L53 50z','#ff9fb5','M50 0a48 48 0 1 0 0 96 48 48 0 0 0 0-96zm0 8a40 40 0 1 1 0 80 40 40 0 0 1 0-80zM48 8h4v80h-4zM10 46h80v4H10z']],
-  [368,t('Berliner Fernsehturm','Berlin TV Tower'),t('den Berliner Fernsehturm','the Berlin TV Tower'),.3,['#e9eef7','M36 100L45 40 48 0h4l3 40 9 60z','#ff6b57','M50 30a24 9 0 1 0 0 18 24 9 0 0 0 0-18zM32 39a18 9 0 1 0 36 0 18 9 0 0 0-36 0z']],
-  [1141,'Brocken',t('den Brocken im Harz','the Brocken in the Harz mountains'),2.4,['#4e9a6a','M0 100Q22 62 34 26 42 0 54 2 66 6 72 32 82 70 100 100z']],
+  [368,t('Berliner Fernsehturm','Berlin TV Tower'),t('der Berliner Fernsehturm','the Berlin TV Tower'),.3,['#e9eef7','M36 100L45 40 48 0h4l3 40 9 60z','#ff6b57','M50 30a24 9 0 1 0 0 18 24 9 0 0 0 0-18zM32 39a18 9 0 1 0 36 0 18 9 0 0 0-36 0z']],
+  [1141,'Brocken',t('der Brocken im Harz','the Brocken in the Harz mountains'),2.4,['#4e9a6a','M0 100Q22 62 34 26 42 0 54 2 66 6 72 32 82 70 100 100z']],
   [2962,'Zugspitze',t('die Zugspitze','the Zugspitze'),1.7,['#6d83b8','M0 100L20 62 30 66 48 8 56 0 66 24 74 30 100 100z','#fff','M38 40L48 8 56 0 66 24 70 27 62 36 56 28 48 42z']],
-  [4806,'Mont Blanc',t('den Mont Blanc','Mont Blanc'),1.8,['#5b6fae','M0 100L16 58 28 50 42 10 54 0 70 14 80 48 100 100z','#fff','M31 41L42 10 54 0 70 14 78 41 68 34 60 46 50 32 42 48z']],
-  [8849,'Mount Everest',t('den Mount Everest','Mount Everest'),1.6,['#4a5a97','M0 100L22 52 32 48 52 0 66 22 76 40 100 100z','#fff','M38 34L52 0 66 22 74 37 64 32 56 44 48 30z']]
+  [4806,'Mont Blanc',t('der Mont Blanc','Mont Blanc'),1.8,['#5b6fae','M0 100L16 58 28 50 42 10 54 0 70 14 80 48 100 100z','#fff','M31 41L42 10 54 0 70 14 78 41 68 34 60 46 50 32 42 48z']],
+  [8849,'Mount Everest',t('der Mount Everest','Mount Everest'),1.6,['#4a5a97','M0 100L22 52 32 48 52 0 66 22 76 40 100 100z','#fff','M38 34L52 0 66 22 74 37 64 32 56 44 48 30z']]
 ]
 
 function scenes(kit) {
@@ -290,7 +290,7 @@ function tree(kit, canvas, season, count, most) {
     if (finger) for (const one of crown) { const far = Math.hypot(one.x-finger[0],one.y-finger[1]); if (far<size.w*.16) one.push = Math.sin(now*.02+one.turn)*Math.min(1,stir)*(1-far/(size.w*.16)) }
     if (now<1700 || stir>.02) paint(now)
   })
-  canvas.addEventListener('pointermove',e => { const box = canvas.getBoundingClientRect(); if (stir<.1) kit.play(leaf); finger = [e.clientX-box.left,e.clientY-box.top]; stir = Math.min(2.2,stir+.35) })
+  canvas.addEventListener('pointermove',e => { if (stir<.1) kit.play(leaf); finger = kit.spot(canvas,e); stir = Math.min(2.2,stir+.35) })
 }
 
 // The folded game that every child knows. It opens sideways, upwards, sideways …

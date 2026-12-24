@@ -229,7 +229,7 @@ function scenes(kit) {
         lines.slice(0,6).forEach((line,i) => p.say(22,3.8+i*tall,line,'y',1,tall>1.9 ? tall : 1.35))
         p.text(22,4.4+Math.min(6,lines.length)*tall,cut(from,34),17,'c').raw(giant(score,132,146,84,48,fresh))
       }
-      p.key(1,20.6,20,'g',t('SCHARF STELLEN','SHARPEN'),'aria-pressed="false"','sharp').key(22,20.6,17,'b',best.manga ? t('NOCHMAL LESEN','READ AGAIN') : t('NOCHMAL SEHEN','WATCH AGAIN'),'','open')
+      p.key(1,20.6,20,'g',t('SCHARF STELLEN','SHARPEN'),'aria-pressed="false"','sharp').key(22,20.6,17,'b',best.manga ? t('NOCH MAL LESEN','READ AGAIN') : t('NOCH MAL SEHEN','WATCH AGAIN'),'','open')
     }),
     start(el) {
       const figure = el.querySelector('figure'), canvas = el.querySelector('canvas'), sharp = el.querySelector('.sharp')

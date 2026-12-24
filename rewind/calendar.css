@@ -38,7 +38,7 @@ h3 { font:800 clamp(20px,2.2cqw,34px)/1.05 var(--small) }
 .time { display:grid;grid-template:auto 1fr auto/minmax(0,1fr) auto minmax(0,1fr);gap:1cqh 2cqw;align-items:center }
 .time .top,.time>.text { grid-column:1/4 } .time>.text { justify-self:center;text-align:center;border-top:3px solid var(--ink);padding-top:1.6cqh;max-width:44em;width:100% }
 .middle { text-align:center;color:var(--red) } .middle .weekday { margin-top:2.4cqh }
-.time .number { font-size:min(33cqw,48cqh) }
+.time .number { font-size:min(33cqw,48cqh,calc(110cqw/var(--long))) }
 .data { display:grid;gap:2.4cqh;font:700 clamp(17px,1.7cqw,26px)/1.1 var(--small) } .data b { display:block;font:400 clamp(32px,min(4.2cqw,6.6cqh),64px)/1 var(--face) } .data:last-of-type { text-align:right }
 
 .nonstop { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:4cqw;align-items:center }
@@ -105,9 +105,9 @@ blockquote { margin:.35em 0 .7em;font:400 clamp(30px,min(4.4cqw,7cqh),72px)/1.08
 
 @container stage (max-aspect-ratio:1/1) {
   .leaf .number { font-size:min(72cqw,46cqh);margin-top:7cqh } .leaf .weekday { margin-top:4cqh }
-  .time { grid-template:auto auto auto 1fr auto/1fr 1fr;align-content:start } .time .top,.time>.text,.middle { grid-column:1/3 } .middle { order:0;margin:5cqh 0 } .time .data:first-of-type { order:1 } .data:last-of-type { order:2 } .time>.text { order:3;align-self:end } .time .number { font-size:min(54cqw,38cqh) }
+  .time { grid-template:auto auto auto 1fr auto/1fr 1fr;align-content:start } .time .top,.time>.text,.middle { grid-column:1/3 } .middle { order:0;margin:5cqh 0 } .time .data:first-of-type { order:1 } .data:last-of-type { order:2 } .time>.text { order:3;align-self:end } .time .number { font-size:min(54cqw,38cqh,calc(140cqw/var(--long))) }
   .nonstop { grid-template-columns:1fr;align-content:center;gap:5cqh } .planner li { height:min(6.4cqh,11cqw) }
-  .names ol { flex-wrap:wrap;--w:min(40cqw,30cqh);gap:3cqh 5cqw } .names li { width:calc(var(--w)*max(.8,var(--size))) }
+  .names ol { flex-wrap:wrap;--w:min(40cqw,30cqh);gap:3cqh 5cqw } .names ol[style*="--count:5"] { --w:min(31cqw,23cqh) } .names li { width:calc(var(--w)*max(.8,var(--size))) }
   .year { grid-template-columns:1fr;align-content:center;gap:2.6cqh } .months { grid-template-columns:repeat(3,1fr);gap:1.5cqh 3.4cqw } .months i { height:min(1.9cqh,3.4cqw) }
   .doors li { width:26cqw } .doors button { aspect-ratio:3/4.4 }
   .under { grid-template-columns:auto minmax(0,1fr) } .under .key { grid-column:1/3;justify-self:start } .under { padding-bottom:3cqh }
@@ -117,4 +117,4 @@ blockquote { margin:.35em 0 .7em;font:400 clamp(30px,min(4.4cqw,7cqh),72px)/1.08
   .strip li:nth-child(even):not(.here) { display:none } .start .line { justify-content:flex-start } .start .text { font-size:15px } .months i { font-size:0 }
   .ending .key { min-height:50px;padding:0 15px;font-size:18px } .door { padding:10% 4% } .door span { font-size:19px } .under .number { font-size:19cqw }
 }
-@container stage (max-height:560px) { .saying .text,.strip,.names h3 { display:none } }
+@container stage (max-height:720px) { .year .text { margin-top:.6em } .months i { height:2.85cqh } }

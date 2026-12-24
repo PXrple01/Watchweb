@@ -139,7 +139,7 @@ function scenes(kit) {
     html:`<canvas class="sky" aria-hidden="true"></canvas><div class="words"><h1>${t(`Deine Show dauert ${long}`,`Your show takes ${long}`)}</h1><p class="text">${t(`Eine Rakete für ${f.episodes ? 'jede Folge' : 'jedes Kapitel'}, alle fünf Sekunden eine. Tipp ruhig auch selbst in den Himmel.`,`One rocket for every ${f.episodes ? 'episode' : 'chapter'}, one every five seconds. Go on, touch the sky yourself.`)}</p></div><dl style="--mine:${Math.min(1,minutes/12).toFixed(4)};--sydney:${Math.min(1,12/minutes).toFixed(4)}"><div class="mine"><dt>${t('Dein Jahr','Your year')}</dt><dd>${many(rockets,t('Rakete','rocket'),t('Raketen','rockets'))}</dd><i></i></div><div class="sydney"><dt>${t('Neujahr in Sydney','New Year in Sydney')}</dt><dd>${t('12 Minuten','12 minutes')}</dd><i></i></div></dl>${crowd}`,
     start(el) {
       const canvas = el.querySelector('.sky'), launch = sky(kit,canvas,{every:upright ? 760 : 620,top:.1,low:upright ? .5 : .46,left:upright ? .1 : .4})
-      canvas.addEventListener('pointerdown',e => { const box = canvas.getBoundingClientRect(); launch(e.clientX-box.left,e.clientY-box.top) })
+      canvas.addEventListener('pointerdown',e => launch(...kit.spot(canvas,e)))
       kit.play(taiko)
       kit.row(el.querySelectorAll('dl i'),[{transform:'scaleX(0)'},{transform:'none'}],{gap:200,delay:500,duration:1900,easing:'linear'})
     }
@@ -189,7 +189,7 @@ function scenes(kit) {
     html:`<canvas class="sky" aria-hidden="true"></canvas><div class="keep">${souvenir('fireworks',f)}</div><div class="words"><h1>${t('Deine Rakete, aufgeschnitten','Your rocket, cut in half')}</h1><p class="text">${t('Innen liegen die Funken. Jede Farbe ist eine Serie.','The sparks lie inside. Every colour is a series.')}</p>${kit.ending}</div>${crowd}`,
     start(el) {
       const canvas = el.querySelector('.sky'), launch = sky(kit,canvas,{every:1500,top:.08,low:.4})
-      canvas.addEventListener('pointerdown',e => { const at = canvas.getBoundingClientRect(); launch(e.clientX-at.left,e.clientY-at.top) })
+      canvas.addEventListener('pointerdown',e => launch(...kit.spot(canvas,e)))
       kit.play(taiko)
       kit.move(el.querySelector('.keep'),[{transform:'translateY(90cqh) scale(.4)'},{transform:'translateY(-4cqh) scale(1.04)',offset:.7},{transform:'none'}],{duration:1100,easing:'cubic-bezier(.2,.8,.3,1)'})
     }
@@ -330,7 +330,7 @@ function wheel(kit, el) {
   }
   if (!kit.still()) kit.frame(el,(time,step) => { now = time; if (held>0) held -= step; else turn -= step*.00007; paint() })
   const tell = e => {
-    const place = canvas.getBoundingClientRect(), x = e.clientX-place.left-size.w/2, y = e.clientY-place.top-size.h/2, far = Math.hypot(x,y)
+    const [px,py] = kit.spot(canvas,e), x = px-size.w/2, y = py-size.h/2, far = Math.hypot(x,y)
     if (far<size.r*.2 || far>size.r*1.05) return
     const i = Math.floor((((Math.atan2(y,x)+Math.PI/2-turn)/(Math.PI*2))%1+1)%1*days.length), {m,d,count} = days[i]
     held = 1500

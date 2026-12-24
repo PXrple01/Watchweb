@@ -394,6 +394,83 @@ async function news(browser) {
   await p.context().close()
 }
 
+// Between the years: the slip, the recap in its window, the souvenir on the board and the way
+// from the best episode back into the series.
+async function rewindYear(browser) {
+  const p = await open(browser,false,true,'2026-12-24T18:00:00'), slip = p.locator('.news-souvenir')
+  const step = async key => { await p.keyboard.press(key); await p.waitForTimeout(60) }
+  const last = async () => { while (await p.isEnabled('.bar .next')) await step('ArrowRight') }
+  await p.evaluate(() => {
+    const shows = JSON.parse(localStorage['kassetto-v1'] || '[]'), piece = shows.find(show => show.id==='onepiece') ?? shows[shows.push({id:'onepiece'})-1]
+    const time = new Date(2026,11,22,20).getTime(), all = n => Object.fromEntries(Array.from({length:n},(_,i) => [i+1,time]))
+    Object.assign(piece,{seen:all(120),ratings:{episodes:{30:8.1,35:9.7,36:9.1,40:7.4,41:6.2},arcs:{}}})
+    localStorage['kassetto-v1'] = JSON.stringify(shows)
+  })
+  await p.goto(url+'#verlauf')
+  await p.reload()
+  await p.waitForSelector('.year-next')
+  assert.match(await p.innerText('.years-row'),/^2026\s+noch 3 Tage$/)
+  assert.equal(await slip.count(),0)
+  await checkWidths(p)
+  await p.setViewportSize({width:1440,height:940})
+
+  await p.clock.setSystemTime(new Date('2026-12-28T18:00:00'))
+  await p.goto(url+'#watchlist')
+  await p.reload()
+  await slip.waitFor()
+  assert.match(await p.innerText('.news-row>span:not(.news-cover)'),/^Dein Jahr 2026\s+\d+\sStunden · 120\sFolgen$/)
+  await p.click('.news-go')
+  await p.waitForSelector('.stage[data-edition=videotape] .scene')
+  // The page stays where it is, only the recap turns its pages.
+  await last()
+  const pages = await p.locator('.bar li').count()
+  assert.ok(pages>=7)
+  assert.equal(await p.locator('.scene').last().getAttribute('class').then(name => /end/.test(name)),true)
+  await p.click('.stage [data-end=keep]')
+  await p.waitForSelector('.year[data-year="2026"] svg')
+  assert.equal(await p.evaluate(() => location.hash),'#verlauf')
+  assert.equal(await p.locator('dialog[open]').count(),0)
+  assert.match(await p.innerText('.year-next'),/^2027\s+ab 27. Dezember$/)
+
+  // All fifteen can be looked at. The one you keep stands on the board from now on.
+  await p.click('.year')
+  await p.waitForSelector('.stage[data-edition=videotape] .scene')
+  await last()
+  await p.click('.stage [data-end=others]')
+  assert.equal(await p.locator('.chooser button').count(),15)
+  await p.click('.chooser [data-edition=capsules]')
+  await p.waitForSelector('.stage[data-edition=capsules] .scene')
+  await last()
+  await p.click('.stage [data-end=keep]')
+  await p.waitForSelector('.year svg [id^="sv-capsules"], .year svg[aria-label*="Kapsel"]',{state:'attached'})
+  await p.reload()
+  await p.waitForSelector('.year')
+  await p.click('.year')
+  await p.waitForSelector('.stage[data-edition=capsules] .scene')
+  // The back button of the browser and Escape only close the recap.
+  await p.goBack()
+  await p.waitForSelector('.stage',{state:'detached'})
+  assert.equal(await p.evaluate(() => location.hash),'#verlauf')
+  await p.click('.year')
+  await p.waitForSelector('.stage .scene')
+  await step('Escape')
+  await p.waitForSelector('.stage',{state:'detached'})
+  // From the best episode straight to its place in the series
+  await p.click('.year')
+  await p.waitForSelector('.stage .scene')
+  while (!await p.locator('.scene .key.open').count()) await step('ArrowRight')
+  await p.locator('.scene .key.open').last().evaluate(button => button.click())
+  await p.waitForSelector('.jump-target[data-n="35"]')
+  assert.equal(await p.evaluate(() => location.hash),'#serie/onepiece')
+  // Watched once, so the slip does not come back.
+  await p.goto(url+'#watchlist')
+  await p.reload()
+  await p.waitForSelector('.shelf .kt-onepiece')
+  await p.waitForTimeout(2500)
+  assert.equal(await slip.count(),0)
+  await p.context().close()
+}
+
 async function mangaShelf(browser) {
   const p = await open(browser,true,true), search = '.episode-header input', page = 'https://mangakatana.com/manga/blue-lock.22750/c'
   const stand = async number => { await p.tap('.position'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
@@ -737,7 +814,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,news,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  const parts = [desktop,mangaShelf,lendingLibrary,news,rewindYear,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {

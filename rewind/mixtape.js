@@ -59,7 +59,7 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:`<div class="sheet"><p class="pre">${t(`${f.year} habe ich geschafft:`,`In ${f.year} I made it through:`)}</p><strong class="huge"><mark>${whole(head.value)}</mark></strong><h2>${head.unit}</h2>${line()}
+    html:`<div class="sheet"><p class="pre">${t(`${f.year} habe ich geschafft:`,`In ${f.year} I made it through:`)}</p><strong class="huge" style="--long:${whole(head.value).length}"><mark>${whole(head.value)}</mark></strong><h2>${head.unit}</h2>${line()}
       <p class="text">${head.line} ${kit.aside}</p></div>
       <ul class="margin">${kit.totals.slice(0,5).map(({value,label}) => `<li><b>${whole(value)}</b>${label}</li>`).join('')}</ul>`,
     start(el) { kit.count(el.querySelector('mark'),head.value); kit.play(scribble) }

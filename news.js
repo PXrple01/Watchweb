@@ -1,4 +1,5 @@
-// The slip at the top of the page: something new came out since you were here last.
+// The slip at the top of the page: something new came out since you were here last. Your
+// finished year uses the same slip, see recap.js.
 import { $, t, icon, escape, label, locale } from './ui.js'
 import { isManga, numberOf } from './tracker.js'
 import { caseOf, words } from './manga.js'
@@ -45,25 +46,32 @@ function cover(show) {
   return box
 }
 
+const shownAtMost = 3
+export function showNews(items, open) {
+  const rows = items.slice(0,shownAtMost).map(item => ({picture:cover(item.show),name:item.show.name,line:line(item),go:t('Ansehen','Show'),act:() => open(item.show,item.list[0].n)}))
+  showSlip(t('Neu erschienen','New release'),rows,{rest:items.length-rows.length})
+}
+
 // It stays for a while, but only the time counts in which the page can be seen and nobody
 // touches the slip. Going to another page or a swipe to the top takes it away as well.
-const patience = 14, shownAtMost = 3
+// "settled" is called when you have opened it or put it away yourself.
+const patience = 14
 let leave = () => {}
 export const hideNews = () => leave()
-export function showNews(items, open) {
+export function showSlip(title, rows, {rest = 0, settled} = {}) {
   leave()
-  const slip = document.createElement('aside'), rows = items.slice(0,shownAtMost), rest = items.length-rows.length
+  const slip = document.createElement('aside'), decide = () => { settled?.(); leave() }
   slip.className = 'news'
   slip.setAttribute('role','status')
-  slip.innerHTML = `<div class="news-top"><i></i><b>${t('Neu erschienen','New release')}</b><button class="close" aria-label="${t('Schließen','Close')}">${icon('x')}</button></div>`
-  for (const item of rows) {
+  slip.innerHTML = `<div class="news-top"><i></i><b>${title}</b><button class="close" aria-label="${t('Schließen','Close')}">${icon('x')}</button></div>`
+  for (const {picture,name,line,go,act} of rows) {
     const row = document.createElement('div')
     row.className = 'news-row'
-    row.innerHTML = `<span><b>${escape(item.show.name)}</b><small>${escape(line(item))}</small></span><button class="news-go">${t('Ansehen','Show')}${icon('chevron-right')}</button>`
-    row.prepend(cover(item.show))
+    row.innerHTML = `<span><b>${escape(name)}</b><small>${escape(line)}</small></span><button class="news-go">${go}${icon('chevron-right')}</button>`
+    row.prepend(picture)
     const button = $('.news-go',row)
-    button.setAttribute('aria-label',`${item.show.name}, ${line(item)}: ${t('Ansehen','Show')}`)
-    button.onclick = () => { play('toggle'); leave(); open(item.show,item.list[0].n) }
+    button.setAttribute('aria-label',`${name}, ${line}: ${go}`)
+    button.onclick = () => { play('toggle'); decide(); act() }
     slip.append(row)
   }
   if (rest) slip.insertAdjacentHTML('beforeend',`<p>${t(`und ${rest} weitere`,`and ${rest} more`)}</p>`)
@@ -80,11 +88,11 @@ export function showNews(items, open) {
     slip.classList.add('gone')
     setTimeout(() => slip.remove(),420)
   }
-  $('.close',slip).onclick = () => { play('toggle'); leave() }
+  $('.close',slip).onclick = () => { play('toggle'); decide() }
   slip.onpointerdown = e => { if (e.pointerType==='touch') from = e.clientY }
   slip.onpointermove = e => { if (from!==null) slip.style.translate = `0 ${Math.min(0,e.clientY-from)}px` }
   slip.onpointerup = slip.onpointercancel = e => {
-    if (from!==null && from-e.clientY>28) leave()
+    if (from!==null && from-e.clientY>28) decide()
     else slip.style.translate = ''
     from = null
   }

@@ -36,7 +36,7 @@ h1,h2 { font-size:clamp(38px,min(5.6cqw,9cqh),92px);line-height:1;letter-spacing
 mark { background:none;color:inherit;position:relative;z-index:0;padding-right:.08em }
 mark::before { content:"";position:absolute;z-index:-1;left:-.04em;right:-.04em;top:.3em;bottom:.42em;background:#ffe04acc;border-radius:.1em .3em .15em .25em/.3em .1em .3em .1em;transform:rotate(-1.200deg);transform-origin:0 50%;animation:swipe .7s .25s cubic-bezier(.6,0,.3,1) backwards }
 @keyframes swipe { from { transform:rotate(-1.200deg) scaleX(0) } }
-.time h2 { margin:.06em 0 .1em }
+.time h2 { margin:.06em 0 .1em } .time .huge { font-size:min(40cqw,60cqh,calc(90cqh - 300px)) }
 .time .text { margin-top:14px }
 .margin { display:grid;gap:1.6cqh;padding-left:3cqw;border-left:3px double #e06a5e;font-size:clamp(20px,1.9cqw,30px) }
 .margin b { display:block;font-weight:400;font-size:1.9em;line-height:.95;color:var(--red) }
@@ -125,7 +125,7 @@ figcaption { padding:.5em .3em .55em;font-size:clamp(20px,2.1cqw,33px);line-heig
 @container stage (max-aspect-ratio:1/1) {
   .desk { height:74% } .grip { top:12%;width:94cqw;height:44% }
   .time { grid-template-columns:1fr;align-content:center;gap:4cqh }
-  .time .huge { font-size:min(56cqw,40cqh) }
+  .time .huge { font-size:min(56cqw,40cqh,calc(216cqw/var(--long))) }
   .margin { display:flex;flex-wrap:wrap;gap:1.6cqh 5cqw;padding:2cqh 0 0;border-left:0;border-top:3px double #e06a5e }
   .length .left { top:var(--top);bottom:auto;width:auto } .length .huge { font-size:19cqw }
   .climb { width:calc(100% - var(--side)*2);right:var(--side);height:52% }
@@ -140,4 +140,4 @@ figcaption { padding:.5em .3em .55em;font-size:clamp(20px,2.1cqw,33px);line-heig
   .start .text { font-size:18px } .ending .key { min-height:50px;font-size:19px;padding-inline:18px }
   .test .sheet { padding-left:9cqw }
 }
-@container stage (max-height:560px) { .start .text,.margin,.side p { display:none } }
+@container stage (max-height:720px) { .photo figure { width:88% } .side li { height:7.2cqh } .card { padding:2.4cqh 0 } }

@@ -108,14 +108,16 @@ function kindOf(facts, recent) {
   return (all.find(({id,points}) => points>=1 && !recent.includes(id)) ?? all.find(({points}) => points>=1) ?? {id:'gourmet'}).id
 }
 
-export function yearFacts(shows, year, {now = Date.now(), receipts = {}} = {}) {
+// The kind depends on the years before. "known" keeps them, so nobody counts them twice.
+export function yearFacts(shows, year, {now = Date.now(), receipts = {}, known = new Map()} = {}) {
+  if (known.has(year)) return known.get(year)
   const first = yearOf(starts(shows)), whole = year===first
   const lists = shows.map(show => ({show, list:marksOf(show,year,first)})).filter(({list}) => list.length)
   const all = lists.flatMap(({list}) => list)
   const parts = lists.map(({show,list}) => partOf(show,list)).sort((a,b) => b.seconds-a.seconds)
   const series = parts.filter(({manga}) => !manga), books = parts.filter(({manga}) => manga), list = series.length ? series : books
   // Hours belong to the series, as on the member card. Without any, the time of reading counts.
-  const seconds = sum(list,part => part.seconds)
+  const seconds = sum(list,part => part.seconds), hours = Math.round(seconds/3600)
   for (const part of parts) part.share = part.seconds/sum(part.manga ? books : series,other => other.seconds)
 
   const episodes = all.filter(mark => mark.n)
@@ -134,7 +136,7 @@ export function yearFacts(shows, year, {now = Date.now(), receipts = {}} = {}) {
 
   const facts = {
     year, whole, from:new Date(year,0,1).getTime(), until:Math.min(now,new Date(year,11,31,12).getTime()),
-    seconds, hours:Math.floor(seconds/3600), days:Math.floor(seconds/86400), rest:Math.floor(seconds%86400/3600),
+    seconds, hours, days:Math.floor(hours/24), rest:hours%24,
     episodes:sum(series,part => part.count), films:sum(series,part => part.films), chapters:sum(books,part => part.count),
     ratings:scored.length, average:mean(scored.map(({score}) => score)), tens:scored.filter(({score}) => score===10).length,
     series, books, list, top:list[0], arcs, arc:most(arcs.filter(({score,staged}) => score && !staged),arc => arc.score),
@@ -147,8 +149,9 @@ export function yearFacts(shows, year, {now = Date.now(), receipts = {}} = {}) {
     marathons:{count:marathons.length, longest:Math.max(0,...marathons.map(bon => sum(bon.shows,part => part.episodes.length)))},
     times:clock(all.filter(({together}) => together===1)), before:null
   }
-  const last = year>first && years(shows,new Date(year-1,11,31).getTime()).includes(year-1) && yearFacts(shows,year-1,{now,receipts})
+  const last = year>first && years(shows,new Date(year-1,11,31).getTime()).includes(year-1) && yearFacts(shows,year-1,{now,receipts,known})
   if (last) facts.before = {seconds:last.seconds, hours:last.hours, episodes:last.episodes, chapters:last.chapters, type:last.type, earlier:last.before?.type}
   facts.type = kindOf(facts,[facts.before?.type,facts.before?.earlier])
+  known.set(year,facts)
   return facts
 }

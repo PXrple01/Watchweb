@@ -1153,6 +1153,8 @@ nav a[aria-current] .icon-id-card { fill:none }
 .news-go:focus-visible::after { outline:3px solid var(--accent-text);outline-offset:-2px }
 .news-cover { flex:none }
 .news-cover .kt-tape { width:46px;height:auto;aspect-ratio:3/5 }
+.news-souvenir { display:grid;place-items:center;width:72px;height:72px }
+.news-souvenir svg { max-width:100%;max-height:100% }
 .news p { margin:4px 12px 4px;font-size:13px;color:var(--sub) }
 .news { transition:translate .4s cubic-bezier(.5,0,.75,.4),opacity .4s }
 .news.gone { translate:0 calc(-100% - 30px)!important;opacity:0 }
@@ -1272,6 +1274,24 @@ dialog.till { width:min(360px,92vw) }
 @media(display-mode:standalone) and (max-width:760px) { .slip { bottom:calc(60px + env(safe-area-inset-bottom)) } }
 @media(max-height:640px) { .slip .bon-end { display:none } .slip .bon-sample { bottom:24px } }
 @media(max-height:480px) { .slip .bon :is(h3,ul) { display:none } }
+
+/* The board with the souvenirs of the years, see recap.js. The height is fixed, because the
+   souvenirs arrive a moment later. The front edge carries the years, like in a video store. */
+.years { margin:30px 0 26px }
+.years h2 { font-size:21px;letter-spacing:-.03em }
+.years>p { max-width:70ch;margin:4px 0 14px;color:var(--sub);font-size:14px;line-height:1.55;text-wrap:pretty }
+.years-row { --board:168px;display:flex;gap:18px;height:238px;margin:0;padding:18px 24px 0;overflow:auto hidden;scrollbar-width:thin;list-style:none;border:1px solid var(--line);border-radius:16px;
+  background:linear-gradient(#0000 calc(var(--board) - 7px),color-mix(in srgb,var(--ink) 9%,var(--paper)) 0 var(--board),color-mix(in srgb,var(--ink) 26%,var(--paper)) 0 calc(var(--board) + 2px),color-mix(in srgb,var(--ink) 5%,var(--paper)) 0) var(--paper) }
+.years-row li { flex:none }
+.year,.year-next { display:grid;grid-template-rows:147px 58px;justify-items:center;width:166px;text-align:center }
+.year { align-items:end;gap:0;padding:0;border-radius:12px;color:inherit }
+.year>svg { width:150px;height:auto;max-height:140px;filter:drop-shadow(0 3px 2px #0004);transition:transform .3s cubic-bezier(.22,.74,.24,1) }
+.years-row span { align-self:center;padding-top:5px;line-height:1.2 }
+.years-row b { display:block;font:900 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em }
+.years-row small { color:var(--sub);font-size:13px }
+.year-next i { align-self:end;display:grid;place-items:center;width:124px;height:96px;margin-bottom:3px;border:2px dashed color-mix(in srgb,var(--ink) 24%,var(--paper));border-radius:12px;color:var(--sub) }
+.years-offline { align-self:center;color:var(--sub);font-size:14px }
+@media(hover:hover) { .year:hover>svg { transform:translateY(-6px) rotate(-1.500deg) } }
 
 /* All receipts in the history */
 .bons { margin:30px 0 22px }

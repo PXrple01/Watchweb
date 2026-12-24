@@ -71,10 +71,10 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 .guess .face { display:block }
 .blank { container-type:inline-size;aspect-ratio:3/4.6;display:grid!important;place-items:center;border-radius:6px;padding:8%;background:linear-gradient(90deg,#fff4,#fff0 7% 94%,#0005),linear-gradient(#ffb52e 0 0) 0 76%/100% 5% no-repeat,linear-gradient(#fc802f 0 0) 0 84%/100% 5% no-repeat,linear-gradient(#ee402b 0 0) 0 92%/100% 5% no-repeat,#4a2b63;box-shadow:0 16px 26px #0006 }
 .blank b { font:900 clamp(13cqw,170cqw/var(--long),46cqw)/.98 var(--heading);transform:skewX(-7deg);overflow-wrap:anywhere;hyphens:auto }
-.note:not(p) { min-height:1em;font:900 clamp(24px,3.2cqw,46px)/1 var(--heading);opacity:0;transition:opacity .4s .3s }
+.tally { min-height:1em;font:900 clamp(24px,3.2cqw,46px)/1 var(--heading);opacity:0;transition:opacity .4s .3s }
 .guess i { height:12px;border-radius:3px;background:#ffffff26;overflow:hidden;opacity:0;transition:opacity .3s }
 .guess i::before { content:"";display:block;height:100%;background:#ffc94c;transform:scaleX(0);transform-origin:0 0;transition:transform 1s var(--glide) .35s }
-[data-done] :is(.note:not(p),i) { opacity:1 }
+[data-done] :is(.tally,i) { opacity:1 }
 [data-done] i::before { transform:scaleX(var(--bar)) }
 .guess .wrong { opacity:.6;transform:scale(.93) }
 .guess .right { transform:translateY(-8px) scale(1.05) }
@@ -106,7 +106,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 .brand i { width:46px;height:22px;transform:skew(-16deg);background:linear-gradient(90deg,#ee402b 25%,#0000 25% 37.5%,#fc802f 37.5% 62.5%,#0000 62.5% 75%,#f7b833 75%) }
 .paper ul { margin:12px 0;padding:10px 0;border-block:1px dashed #29272a88 }
 .paper li,.paper p { display:flex;justify-content:space-between;gap:12px }
-.paper li span { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.paper li span { min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis } .paper li>:last-child { flex:none }
 .paper .sum { font-weight:800;font-size:1.2em }
 .paper svg { width:100%;height:clamp(26px,4.6cqh,40px);margin-top:14px }
 .paper .thanks { justify-content:center;margin-top:8px }
@@ -126,7 +126,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 
 @container stage (max-aspect-ratio:1/1) {
   .start h1 { font-size:min(25cqw,24cqh) }
-  .time .huge { font-size:min(50cqw,46cqh) }
+  .time .huge { font-size:min(50cqw,46cqh,calc(195cqw/var(--long))) }
   .wheel { top:27%;right:-16cqw;width:min(82cqw,60cqh);translate:0 -50% }
   .stack .left { top:var(--top);bottom:auto;width:38cqw;padding-top:3cqh }
   .stack .huge { font-size:14cqw } .stack h2 { font-size:6cqw }
@@ -152,4 +152,3 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
   .till h2 { font-size:34px }
 }
 @container stage (max-aspect-ratio:1/1) and (max-height:760px) { .till h2 { display:none } .paper ul { margin:7px 0;padding:6px 0 } }
-@container stage (max-height:560px) { .quiet,dl { display:none } }

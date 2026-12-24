@@ -58,7 +58,7 @@ for (const name of readdirSync('rewind')) {
     if (name !== 'rewind.css') assets[edition] = text('javascript', inlineImports(edition))
   }
 }
-for (const name of ['index', 'facts', 'souvenirs']) assets[`rewind/${name}.js`] = text('javascript', inlineImports(`rewind/${name}.js`))
+for (const name of ['index', 'facts', 'souvenirs', 'editions']) assets[`rewind/${name}.js`] = text('javascript', inlineImports(`rewind/${name}.js`))
 const sprite = read('assets/icons.svg').replace('<svg ', '<svg hidden style="display:none" ')
 const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','data/SOURCES.md']
   .map(read).join('\n')

@@ -63,7 +63,7 @@ function scenes(kit) {
     start(el) { kit.play(lights); kit.row(el.querySelectorAll('.skyline svg'),[{transform:'scaleY(0)'},{transform:'none'}],{gap:140,delay:500,duration:1100,easing:'cubic-bezier(.2,.8,.2,1)'}) }
   },{
     id:'board', name:t('Wegweiser','Directory'),
-    html:`${plate(t('Wegweiser','Directory'))}<div class="frame"><h1>${t('Wer hier wohnt','Who lives here')}</h1><ol style="--rows:${Math.min(list.length,upright ? 7 : 6)}">${list.slice(0,upright ? 7 : 6).map((part,i,{length}) => `<li><i>${length-i}</i><b>${escape(part.name)}</b><span>${amount(part)}</span><u style="--long:${(part.seconds/list[0].seconds).toFixed(4)}"></u></li>`).join('')}</ol></div><figure>${kit.object(top)}<figcaption>${t('Oberste Etage','Top floor')}<b>${escape(top.name)}</b></figcaption></figure>`,
+    html:`${plate(t('Wegweiser','Directory'))}<div class="frame"><h1>${t('Wer hier wohnt','Who lives here')}</h1><ol style="--rows:${Math.min(list.length,upright ? 7 : 6)}">${list.slice(0,upright ? 7 : 6).map((part,i,{length}) => `<li><i>${length-i}</i><b data-fit>${escape(part.name)}</b><span>${amount(part)}</span><u style="--long:${(part.seconds/list[0].seconds).toFixed(4)}"></u></li>`).join('')}</ol></div><figure>${kit.object(top)}<figcaption>${t('Oberste Etage','Top floor')}<b>${escape(top.name)}</b></figcaption></figure>`,
     start(el) { kit.play(ding); kit.row([...el.querySelectorAll('.frame li')].reverse(),[{opacity:.12},{opacity:1}],{gap:130,delay:500,duration:260}); kit.row([...el.querySelectorAll('u')].reverse(),[{transform:'scaleX(0)'},{transform:'none'}],{gap:130,delay:600,duration:700}) }
   },times && {
     id:'facade', name:t('Licht im Haus','Lights in the building'),
@@ -212,7 +212,7 @@ function facade(kit, el) {
   if (!now) kit.frame(el,time => { now = time; draw(); return time<2500 })
   // A finger or the mouse on a window tells what happened that day.
   const tell = e => {
-    const box = canvas.getBoundingClientRect(), m = 11-Math.floor((e.clientY-box.top)/box.height*12), [left,,wide] = place(0,0), d = Math.floor((e.clientX-box.left-left)/wide), count = daily[m]?.[d]
+    const [x,y] = kit.spot(canvas,e), m = 11-Math.floor(y/size.h*12), [left,,wide] = place(0,0), d = Math.floor((x-left)/wide), count = daily[m]?.[d]
     if (count===undefined || chosen?.[0]===m && chosen[1]===d) return
     chosen = [m,d]
     status.textContent = `${kit.day(new Date(f.year,m,d+1))}: ${count ? kit.many(count,t('Eintrag','entry'),t('Einträge','entries')) : t('dunkel','dark')}`

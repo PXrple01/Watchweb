@@ -145,9 +145,9 @@ function scenes(kit) {
   const wrap = (id, html, left) => { order.push(id); return `<canvas aria-hidden="true"></canvas>${hud(left,`${order.length}-1`)}${html}` }
 
   const coins = Math.max(1,Math.round(f.seconds/180)), high = coins*.00233
-  const things = [[5,t('eine Giraffe','a giraffe')],[26,t('das Brandenburger Tor','the Brandenburg Gate')],[48,t('das Kolosseum in Rom','the Colosseum in Rome')],[93,t('die Freiheitsstatue','the Statue of Liberty')],[157,t('der Kölner Dom','Cologne Cathedral')],[324,t('der Eiffelturm','the Eiffel Tower')]]
+  const things = [[5,t('eine Giraffe','a giraffe')],[26,t('das Brandenburger Tor','the Brandenburg Gate')],[48,t('das Kolosseum in Rom','the Colosseum in Rome')],[93,t('die Freiheitsstatue','the Statue of Liberty')],[157,t('der Kölner Dom','Cologne Cathedral')],[330,t('der Eiffelturm','the Eiffel Tower')]]
   const thing = things.filter(([tall]) => tall<=high).at(-1)
-  const meters = high<10 ? point(high) : whole(high)
+  const height = high<1 ? t(`${whole(high*100)} Zentimeter`,`${whole(high*100)} centimetres`) : t(`${high<10 ? point(high) : whole(high)} Meter`,`${high<10 ? point(high) : whole(high)} metres`)
 
   const share = (value, most) => Math.max(1,Math.min(10,Math.round(value/most*10)))
   const stats = [[t('Ausdauer','Stamina'),share(f.marathons.longest,14)],[t('Treue','Loyalty'),share(f.top.share,.6)],[t('Urteilskraft','Judgement'),share(f.ratings/Math.max(1,f.episodes+f.chapters),.4)],
@@ -157,7 +157,7 @@ function scenes(kit) {
 
   return [{
     id:'start', name:t('Zurücklaufen','Run back'),
-    html:wrap('start',`<h1 data-weit><span>${t('Dein Jahr','Your year')}</span><b>${f.year}</b></h1><p class="date"></p><button class="key arrow" autofocus><i aria-hidden="true"></i>${t('Zurücklaufen','Run back')}</button><p class="text">${t('Von Welt 12-31 bis Welt 1-1. Halte die Taste, dann rennt es.','From world 12-31 to world 1-1. Hold the button to run.')}</p>`),
+    html:wrap('start',`<h1><span>${t('Dein Jahr','Your year')}</span><b>${f.year}</b></h1><p class="date"></p><button class="key arrow" autofocus><i aria-hidden="true"></i>${t('Zurücklaufen','Run back')}</button><p class="text">${t('Von Welt 12-31 bis Welt 1-1. Halte die Taste, dann rennt es.','From world 12-31 to world 1-1. Hold the button to run.')}</p>`),
     start(el) {
       const canvas = el.querySelector('canvas'), pen = canvas.getContext('2d'), world = el.querySelector('.stage-no b')
       let way = 0, month = 11, pace = 0, w, h, ground, last = -99
@@ -196,7 +196,7 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:wrap('time',`<h2>${t('Punktestand','High score')}</h2><strong class="score" data-weit>${whole(head.value)}</strong><p class="unit">${head.unit}</p><p class="text">${head.line} ${kit.aside}</p><ul class="bag">${kit.totals.slice(0,5).map(({value,label}) => `<li>${vector({[t('Folge','episode')]:'tape',[t('Folgen','episodes')]:'tape',[t('Film','movie')]:'film',[t('Filme','movies')]:'film',[t('Kapitel','chapter')]:'book',[t('Kapitel','chapters')]:'book',[t('Bewertung','rating')]:'star',[t('Bewertungen','ratings')]:'star',Arc:'gem',Arcs:'gem',Marathon:'flame',[t('Marathons','marathons')]:'flame'}[label] ?? 'heart')}<b>${whole(value)}</b><span>${label}</span></li>`).join('')}</ul>`),
+    html:wrap('time',`<h2>${t('Punktestand','High score')}</h2><strong class="score" style="--long:${whole(head.value).length}">${whole(head.value)}</strong><p class="unit">${head.unit}</p><p class="text">${head.line} ${kit.aside}</p><ul class="bag">${kit.totals.slice(0,5).map(({value,label}) => `<li>${vector({[t('Folge','episode')]:'tape',[t('Folgen','episodes')]:'tape',[t('Film','movie')]:'film',[t('Filme','movies')]:'film',[t('Kapitel','chapter')]:'book',[t('Kapitel','chapters')]:'book',[t('Bewertung','rating')]:'star',[t('Bewertungen','ratings')]:'star',Arc:'gem',Arcs:'gem',Marathon:'flame',[t('Marathons','marathons')]:'flame'}[label] ?? 'heart')}<b>${whole(value)}</b><span>${label}</span></li>`).join('')}</ul>`),
     start(el) {
       const drops = Array.from({length:46},(_,i) => ({x:hash(i)*1.1-.05,speed:50+hash(i+40)*60,late:hash(i+80)*2600}))
       level(el,'time','day',({pen,w,base,time}) => { for (const {x,speed,late} of drops) { const y = (time-late)*speed/1000-12; if (time>late && y<base-10) sprite(pen,'coin'+(1+Math.floor((time+late)/120)%3),x*w,y) } })
@@ -206,7 +206,7 @@ function scenes(kit) {
     }
   },{
     id:'coins', name:t('Münzturm','Tower of coins'),
-    html:wrap('coins',`<div class="words"><h2><b class="score">${whole(coins)}</b> ${coins===1 ? t('Münze','coin') : t('Münzen','coins')}</h2><p class="text">${t(`So viele hättest du in der Spielhalle eingeworfen, wenn eine Münze drei Minuten hält. Als Turm aus Ein-Euro-Stücken wären das ${meters} Meter${thing ? `, höher als ${thing[1]}` : ''}.`,`That is what you would have spent at the arcade if one coin lasts three minutes. As a tower of one-euro coins that makes ${meters} metres${thing ? `, higher than ${thing[1]}` : ''}.`)}</p></div>`),
+    html:wrap('coins',`<div class="words"><h2><b class="score">${whole(coins)}</b> ${coins===1 ? t('Münze','coin') : t('Münzen','coins')}</h2><p class="text">${t(`So viele hättest du in der Spielhalle eingeworfen, wenn eine Münze drei Minuten hält. Als Turm aus Ein-Euro-Stücken wären das ${height}${thing ? `, höher als ${thing[1]}` : ''}.`,`That is what you would have spent at the arcade if one coin lasts three minutes. As a tower of one-euro coins that makes ${height}${thing ? `, higher than ${thing[1]}` : ''}.`)}</p></div>`),
     start(el) {
       level(el,'coins','dusk',({pen,w,h,base,time}) => {
         const upright = w<h, x = Math.round(upright ? w*.62 : w*.72), rows = Math.floor(Math.min(1,time/2600)**.7*(base-(upright ? h*.42 : 34))/4)

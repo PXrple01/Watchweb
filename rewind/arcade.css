@@ -34,15 +34,15 @@ h1 { display:grid;justify-items:center;font-size:min(7.4cqw,12cqh);line-height:1
 .blink { color:#fff8e6;animation:blink 1.1s steps(2,jump-none) infinite } @keyframes blink { 50% { opacity:1 } to { opacity:0 } }
 
 .months { display:block;padding-top:11cqh;text-align:center } .months .text { margin:1.6cqh auto 0 }
-.months ol { position:absolute;left:3cqw;right:3cqw;bottom:calc(var(--bottom) - 34px);display:grid;grid-template-columns:repeat(12,1fr);padding:0;font:400 clamp(17px,1.7cqw,28px)/1 var(--text);color:#fff;text-shadow:2px 2px 0 var(--dark),-1px 0 0 var(--dark),0 -1px 0 var(--dark),1px 0 0 var(--dark) } .months .most { color:#ffd638 }
+.months ol { position:absolute;left:3cqw;right:3cqw;bottom:max(calc(var(--bottom) - 34px),calc(82px/var(--scale,1)));display:grid;grid-template-columns:repeat(12,1fr);padding:0;font:400 clamp(17px,1.7cqw,28px)/1 var(--text);color:#fff;text-shadow:2px 2px 0 var(--dark),-1px 0 0 var(--dark),0 -1px 0 var(--dark),1px 0 0 var(--dark) } .months .most { color:#ffd638 }
 
 /* Three crates in the air */
 .crates { display:flex;flex-direction:column;align-items:center;gap:5cqh;padding-top:13cqh;text-align:center }
-.crates h2 { max-width:24em } .crates ul { display:flex;gap:clamp(12px,5cqw,90px);margin-top:min(9cqh,80px) } .crates li { flex:1;width:min(25cqw,280px) } .crates button { position:relative;display:grid;justify-items:center;gap:14px;width:100% }
+.crates h2 { max-width:24em } .crates ul { display:flex;gap:clamp(12px,5cqw,90px);margin-top:9.6cqh } .crates li { flex:1;width:min(26cqw,46cqh) } .crates button { position:relative;display:grid;justify-items:center;gap:14px;width:100% }
 .crate { position:relative;z-index:1;width:min(14cqw,21cqh);animation:float 1.6s steps(5) infinite alternate } li:nth-child(2) .crate { animation-delay:-.7s } li:nth-child(3) .crate { animation-delay:-1.2s } @keyframes float { to { transform:translateY(-10px) } }
 .crate .px+.px { position:absolute;inset:0;opacity:0 } [data-done] .crate { animation:hit .3s steps(6) } @keyframes hit { 40% { transform:translateY(-34px) } } [data-done] .crate .px+.px { opacity:1 }
 .pop { position:absolute;left:50%;top:0;width:min(11cqw,16cqh);translate:-50% 0;opacity:0 } [data-done] .pop { opacity:1;transform:translateY(-92%);transition:transform .5s steps(9) } [data-done] .wrong .pop { width:min(8cqw,12cqh) }
-.crates button b { padding:.3em .55em;background:var(--dark);box-shadow:0 0 0 4px var(--light);font:400 clamp(24px,min(2.8cqw,4.6cqh),48px)/1 var(--text);overflow-wrap:anywhere } .crates button em { font:400 clamp(20px,1.8cqw,30px)/1 var(--text);opacity:0;text-shadow:2px 2px 0 var(--dark) } [data-done] em { opacity:1 }
+.crates button b { padding:.3em .55em;background:var(--dark);box-shadow:0 0 0 4px var(--light);font:400 clamp(22px,min(2.2cqw,3.7cqh),44px)/1 var(--text);overflow-wrap:anywhere } .crates button em { font:400 clamp(20px,1.8cqw,30px)/1 var(--text);opacity:0;text-shadow:2px 2px 0 var(--dark) } [data-done] em { opacity:1 }
 .crates .chosen b { background:#6a3fa0 } .crates .right b { background:#1f9250 } [data-done] .wrong { opacity:.75 }
 
 .boss { display:grid;grid-template-columns:1.2fr 1fr;gap:4.5cqw;align-items:center } .screen { position:relative;aspect-ratio:1.42;max-height:62cqh;overflow:hidden;box-shadow:0 0 0 6px var(--dark),0 0 0 12px var(--light),0 0 0 18px var(--dark) } .screen img,.veil { position:absolute;inset:0;width:100%;height:100%;object-fit:cover } .veil { image-rendering:pixelated }
@@ -61,7 +61,7 @@ dl { display:grid;gap:1.1cqh } dl div { display:grid;grid-template-columns:6.4em
 
 @container stage (max-aspect-ratio:1/1) {
   .text { font-size:clamp(23px,3.3cqw,40px) }
-  .start,.crates { padding-top:15cqh } h1 { font-size:9.500cqw } .time .score { font-size:min(26cqw,30cqh) } .time { gap:2.4cqh;padding-top:15cqh }
+  .start,.crates { padding-top:15cqh } h1 { font-size:9.500cqw } .time .score { font-size:min(26cqw,30cqh,calc(95cqw/var(--long))) } .time { gap:2.4cqh;padding-top:15cqh }
   .coins .words { width:auto;padding-top:5cqh } .coins .score { font-size:12cqw }
   .list li { grid-template-columns:2.6em auto minmax(0,1fr) 4.6em;font-size:clamp(23px,3.7cqw,46px) } .list em { display:none } .list { gap:3.4cqh;padding-top:16cqh } .list ol { gap:1.8cqh }
   .crates li { width:27cqw } .crate { width:19cqw } .pop { width:15cqw } [data-done] .wrong .pop { width:11cqw }
@@ -70,6 +70,6 @@ dl { display:grid;gap:1.1cqh } dl div { display:grid;grid-template-columns:6.4em
 }
 @container stage (max-width:760px) {
   .hud { font-size:9px;right:60px } .key { min-height:50px;padding:0 14px;font-size:22px } .bag .px { width:30px } .bag li { padding:6px 8px;margin:4px;column-gap:7px } .crates button b { font-size:20px;padding:.3em } .card { grid-template-columns:1fr;padding:18px } .hero { width:34cqw;padding:10px } .card .text { grid-column:1 } dl div { grid-template-columns:5.6em 1fr } .text { font-size:21px }
-  .months ol { font-size:13px;left:2cqw;right:2cqw }
+  .months ol { font-size:13px;left:2cqw;right:2cqw } .list li { grid-template-columns:1.7em auto minmax(0,1fr) 3.5em;gap:0 .45em;font-size:21px }
 }
-@container stage (max-height:560px) { .bag,.date,.start .text { display:none } .scene { padding-top:60px } }
+@container stage (max-height:720px) { .crates { gap:3cqh } .crates ul { margin-top:10.4cqh } .crate { width:17cqh } }

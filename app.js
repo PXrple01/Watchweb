@@ -21,6 +21,7 @@ import { printReceipt, renderReceipts } from './receipt.js'
 import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
+import { renderYears, showYear, unwatchedYear } from './recap.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -135,11 +136,12 @@ function showStreak() {
 }
 // Nobody is interrupted: the receipt waits until the page is at rest. In a hidden page it
 // waits for your return.
+const busy = () => $('dialog[open],.ritual,.weather,.curtain,.toast,.news,#notice.show')
 async function printNext() {
   if (printing || !unprinted()) return
   printing = true
   do await new Promise(done=>setTimeout(done,1200))
-  while (!document.hidden && (modal.open || $('.ritual,.weather,.curtain,.toast,.news,#notice.show')))
+  while (!document.hidden && busy())
   printing = false
   const id = !document.hidden && unprinted()
   if (!id) return
@@ -207,6 +209,7 @@ async function checkNews() {
     else rerender()
   }
   await announce()
+  await rewind()
   checking = false
 }
 // Says it once, and not before the page is at rest. The other devices are asked first,
@@ -222,6 +225,18 @@ async function announce() {
     if (news.length) showNews(news,(show,n) => openAt(show,{n}))
   }
   heard(...all)
+}
+// Between the years: your year can be rewound now, see recap.js.
+const recap = {
+  visit(best) { openAt(active().find(show => show.id===best.id),{n:best.n}) },
+  changed:rerender
+}
+async function rewind() {
+  const year = await unwatchedYear(active()).catch(() => {})
+  if (!year) return
+  do await new Promise(done=>setTimeout(done,900))
+  while (!document.hidden && busy())
+  if (!document.hidden) await showYear(year,active(),recap).catch(() => {})
 }
 addEventListener('hashchange',hideNews)
 document.addEventListener('visibilitychange',()=>{
@@ -595,7 +610,8 @@ function calendar() {
 function renderHistory() {
   const rows = historyRows(active())
   if (!rows.length && !Object.keys(receipts()).length) return blank(t('Noch nichts abgehakt','Nothing checked off yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
-  library.innerHTML = calendar()+'<section class="bons"></section><div class="history-list"></div>'
+  library.innerHTML = calendar()+'<section class="years"></section><section class="bons"></section><div class="history-list"></div>'
+  renderYears($('.years'),active(),recap)
   renderReceipts($('.bons'),all,{running:streak,changed:receiptsChanged})
   const list = $('.history-list')
   let index = 0

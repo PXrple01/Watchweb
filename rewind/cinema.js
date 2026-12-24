@@ -17,7 +17,7 @@ function scenes(kit) {
   const quiz = kit.ask('month','amount','oldest'), kind = kit.kind
   // One evening at the cinema takes two hours and a bucket of five litres.
   const visits = Math.max(1,Math.ceil(f.seconds/7200)), litres = visits*5, tubs = litres/150
-  const room = tubs<1 ? t(`Damit sind ${kit.many(Math.max(1,Math.round(litres/25)),'Rucksack','Rucksäcke')} bis oben voll.`,`That fills ${kit.many(Math.max(1,Math.round(litres/25)),'backpack','backpacks')} to the top.`) :
+  const bags = Math.max(1,Math.round(litres/25)), room = tubs<1 ? t(`Damit ${bags===1 ? 'ist ein Rucksack' : `sind ${bags} Rucksäcke`} bis oben voll.`,`That fills ${kit.many(bags,'backpack','backpacks')} to the top.`) :
     t(`Damit ${tubs<1.5 ? 'ist eine Badewanne' : `sind ${tubs<10 ? point(tubs,tubs%1<.05 ? 0 : 1) : whole(tubs)} Badewannen`} randvoll.`,`That fills ${tubs<1.5 ? 'one bathtub' : `${tubs<10 ? point(tubs,tubs%1<.05 ? 0 : 1) : whole(tubs)} bathtubs`} to the brim.`)
   const reels = f.seconds*.456/1000
   const frames = Array.from({length:14},(_,i) => list[i%Math.min(list.length,5)])
@@ -122,7 +122,7 @@ function scenes(kit) {
   },times && {
     id:'hall', name:t('Deine Wochentage','Your weekdays'),
     html:`<div class="screen"><h2>${t(`Dein Kinotag ist der ${kit.weekday(strongest)}`,`Your movie day is ${kit.weekday(strongest)}`)}</h2>
-        <p class="text">${times.night ? t(`Die längste Vorstellung: ${kit.episodes(times.night.count)} am ${kit.day(times.night.start)}, bis ${kit.clock(times.night.end)} Uhr.`,`The longest show: ${kit.episodes(times.night.count)} on ${kit.day(times.night.start)}, until ${kit.clock(times.night.end)}.`) : t('Jeder Platz steht für einen Teil deiner Folgen.','Every seat stands for some of your episodes.')}</p></div>
+        <p class="text">${times.night ? t(`Die längste Vorstellung: ${kit.episodes(times.night.count)} am ${kit.day(times.night.start)}, bis ${kit.clock(times.night.end)} Uhr.`,`The longest show: ${kit.episodes(times.night.count)} on ${kit.day(times.night.start)}, until ${kit.clock(times.night.end)}.`) : t('Jeder Platz steht für einen Teil deines Jahres.','Every seat stands for a part of your year.')}</p></div>
       <ol class="seats">${order.map((day,row) => { const taken = Math.round(times.weekdays[day]/times.weekdays[strongest]*18), seats = kit.shuffled(Array.from({length:18},(_,i) => i),f.year+row).slice(0,taken)
         return `<li class="${day===strongest ? 'most' : ''}" style="--row:${row}"><b>${kit.weekday(day,'short')}</b><span aria-hidden="true">${Array.from({length:18},(_,i) => `<i class="${seats.includes(i) ? 'taken' : ''}" style="--i:${i}"></i>`).join('')}</span><em>${whole(times.weekdays[day])}</em></li>` }).join('')}</ol>`,
     start(el) { if (!kit.still()) el.classList.add('fills') }

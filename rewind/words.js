@@ -3,11 +3,13 @@ import { t, locale, titleOf } from '../ui.js'
 
 export const whole = n => Math.round(n).toLocaleString(locale())
 export const point = (n, digits = 1) => n==null ? '–' : n.toLocaleString(locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits})
-export const many = (n, one, more) => whole(n)+' '+(n===1 ? one : more)
+export const many = (n, one, more) => whole(n)+' '+(Math.round(n)===1 ? one : more)
 export const episodes = n => many(n,t('Folge','episode'),t('Folgen','episodes'))
 export const chapters = n => many(n,t('Kapitel','chapter'),t('Kapitel','chapters'))
 export const hours = n => many(n,t('Stunde','hour'),t('Stunden','hours'))
 export const amount = part => part.manga ? chapters(part.count) : episodes(part.count)
+// For everything that counts both
+const entries = (f, n) => f.chapters ? many(n,t('Eintrag','entry'),t('Einträge','entries')) : episodes(n)
 export const month = (i, form = 'long') => new Date(2026,i,15).toLocaleDateString(locale(),{month:form})
 export const weekday = (i, form = 'long') => new Date(2026,1,1+i).toLocaleDateString(locale(),{weekday:form})
 export const day = (time, form = {day:'numeric',month:'long'}) => new Date(time).toLocaleDateString(locale(),form)
@@ -23,9 +25,12 @@ export const list = names => new Intl.ListFormat(locale()).format(names)
 
 const percent = value => Math.round(value*100)
 export const kinds = {
-  distance:f => ({name:t('Langstrecke','Long haul'), text:t(
-    `${percent(share(f,part => part.total>300))} von 100 deiner Folgen kommen aus Serien mit mehr als 300 Folgen. Wo andere aussteigen, läufst du dich gerade warm.`,
-    `${percent(share(f,part => part.total>300))} out of 100 of your episodes come from series with more than 300. Where others get off, you are just warming up.`)}),
+  distance:f => {
+    const far = percent(share(f,part => part.total>300))
+    return {name:t('Langstrecke','Long haul'), text:t(
+      `${far<100 ? `${far} von 100 deiner Folgen kommen` : 'Alle deine Folgen kommen'} aus Serien mit mehr als 300 Folgen. Wo andere aussteigen, läufst du dich gerade warm.`,
+      `${far<100 ? `${far} out of 100 of your episodes come` : 'All of your episodes come'} from series with more than 300. Where others get off, you are just warming up.`)}
+  },
   owl:f => ({name:t('Nachteule','Night owl'), text:t(
     `${percent(f.times.owl)} von 100 Folgen hast du nach 23 Uhr abgehakt. Der Morgen musste warten.`,
     `You checked off ${percent(f.times.owl)} out of 100 episodes after 11 pm. The morning had to wait.`)}),
@@ -33,8 +38,8 @@ export const kinds = {
     `${percent(f.times.early)} von 100 Folgen waren vor 10 Uhr morgens fertig. Kaffee, Decke, Vorspann.`,
     `${percent(f.times.early)} out of 100 episodes were done before 10 am. Coffee, blanket, opening.`)}),
   marathon:f => ({name:t('Dauerläufer','Marathoner'), text:t(
-    `${episodes(f.times.busiest.count)} an einem einzigen Tag. „Nur noch eine“ war bei dir nie nur eine.`,
-    `${episodes(f.times.busiest.count)} in a single day. “Just one more” was never just one.`)}),
+    `${entries(f,f.times.busiest.count)} an einem einzigen Tag. „Nur noch eine“ war bei dir nie nur eine.`,
+    `${entries(f,f.times.busiest.count)} in a single day. “Just one more” was never just one.`)}),
   zapper:f => ({name:t('Zapper','Channel hopper'), text:t(
     `${f.series.filter(({count}) => count>4).length} Serien nebeneinander, und keine kam zu kurz. Deine Fernbedienung braucht neue Batterien.`,
     `${f.series.filter(({count}) => count>4).length} series side by side, and none was left out. Your remote needs new batteries.`)}),
@@ -95,11 +100,11 @@ const questions = {
       no:t(`Knapp daneben. Deine Noten sagen: ${list[0].name}.`,`Close, but your scores say ${list[0].name}.`)}
   },
   most(f) {
-    const list = f.list.slice(0,3)
+    const list = f.list.slice(0,3), close = list[1]?.seconds>list[0]?.seconds*.75
     return list.length>2 && {ask:f.series.length ? t('Welche Serie lief bei dir am längsten?','Which series did you watch the longest?') : t('Welchen Manga hast du am meisten gelesen?','Which manga did you read the most?'),
       options:list.map((item,i) => ({text:item.name,item,right:!i,note:item.manga ? chapters(item.count) : hours(item.seconds/3600),bar:item.seconds/list[0].seconds})),
-      yes:t('Richtig! Das war auch kaum zu übersehen.','Right! That was hard to miss.'),
-      no:t(`Nein, es war ${list[0].name}. Und zwar deutlich.`,`No, it was ${list[0].name}. By far.`)}
+      yes:close ? t('Richtig! Dabei war es ganz schön knapp.','Right! And it was a close call.') : t('Richtig! Das war auch kaum zu übersehen.','Right! That was hard to miss.'),
+      no:close ? t(`Knapp daneben, es war ${list[0].name}.`,`Close, but it was ${list[0].name}.`) : t(`Nein, es war ${list[0].name}. Und zwar deutlich.`,`No, it was ${list[0].name}. By far.`)}
   },
   amount:f => f.episodes>9 && {ask:t('Wie viele Folgen waren es dieses Jahr?','How many episodes were there this year?'), options:numbers(f.episodes,f.year,whole),
     yes:t('Richtig! Hast du etwa mitgezählt?','Right! Did you keep count?'), no:t(`Es waren ${whole(f.episodes)}. Verschätzt sich jeder.`,`There were ${whole(f.episodes)}. Everybody gets that wrong.`)},
@@ -115,7 +120,7 @@ const questions = {
     if (!last) return
     const roll = dice(f.year), step = (35+Math.round(roll()*40))*6e4
     const times = [last.time,last.time-step,roll()<.5 ? last.time+step : last.time-2*step].sort((a,b) => a-b)
-    return {ask:t('Wie spät war es bei deiner spätesten Folge?','What time was it at your latest episode?'), options:times.map(time => ({text:clock(time),right:time===last.time})),
+    return {ask:last.manga ? t('Wie spät war es bei deinem spätesten Kapitel?','What time was it at your latest chapter?') : t('Wie spät war es bei deiner spätesten Folge?','What time was it at your latest episode?'), options:times.map(time => ({text:clock(time),right:time===last.time})),
       yes:t(`Richtig! Am ${day(last.time)}. Du warst dabei.`,`Right! On ${day(last.time)}. You were there.`),
       no:t(`Es war ${clock(last.time)} Uhr, am ${day(last.time)}.`,`It was ${clock(last.time)} on ${day(last.time)}.`)}
   },
@@ -132,7 +137,7 @@ const questions = {
       `It is ${point(f.average)}. ${f.average>8 ? 'You are kinder than you think.' : 'You are stricter than you think.'}`)},
   arcs:f => f.arcs.length>3 && {ask:t('Wie viele Arcs hast du abgeschlossen?','How many arcs did you complete?'), options:numbers(f.arcs.length,f.year,whole),
     yes:t('Richtig! Für jeden gab es einen Sticker.','Right! Each of them brought a sticker.'), no:t(`Es waren ${f.arcs.length}, und jeder brachte einen Sticker.`,`There were ${f.arcs.length}, and each brought a sticker.`)},
-  worst:f => f.worst && f.worst.score<f.middle.score && f.middle.score<f.best.score && {ask:t('Welche Folge hat dir am wenigsten gefallen?','Which episode did you like least?'),
+  worst:f => f.worst && f.worst.score<f.middle.score && f.middle.score<f.best.score && {ask:t('Was hat dir am wenigsten gefallen?','What did you like least?'),
     options:shuffled([f.worst,f.middle,f.best].map((item,i) => ({text:label(item),item,right:!i,note:point(item.score),bar:item.score/10})),f.year),
     yes:t('Richtig! So etwas vergisst man nicht.','Right! You do not forget something like that.'), no:t(`Es war „${label(f.worst)}“ mit ${point(f.worst.score)}.`,`It was “${label(f.worst)}” with ${point(f.worst.score)}.`)},
   opening(f) {
@@ -155,16 +160,19 @@ const questions = {
     yes:t('Richtig! Tapfer.','Right! Brave.'), no:t(`Es waren ${whole(f.fillers)}. Tapfer.`,`There were ${whole(f.fillers)}. Brave.`)},
   tens:f => f.tens>0 && {ask:t('Wie oft hast du die 10,0 vergeben?','How often did you give a 10.0?'), options:numbers(f.tens,f.year,n => n+'×'),
     yes:t('Richtig! Die muss man sich verdienen.','Right! That has to be earned.'), no:f.tens===1 ? t('Genau einmal. Die muss man sich verdienen.','Exactly once. That has to be earned.') : t(`Es waren ${f.tens}. Die muss man sich verdienen.`,`It was ${f.tens} times. That has to be earned.`)},
-  sprint:f => f.times?.busiest.count>4 && {ask:t('Wie viele Folgen waren dein Rekord an einem Tag?','How many episodes were your record in one day?'), options:numbers(f.times.busiest.count,f.year,whole),
+  sprint:f => f.times?.busiest.count>4 && {ask:f.chapters ? t('Wie viele Einträge waren dein Rekord an einem Tag?','How many entries were your record in one day?') : t('Wie viele Folgen waren dein Rekord an einem Tag?','How many episodes were your record in one day?'), options:numbers(f.times.busiest.count,f.year,whole),
     yes:t(`Richtig! Am ${day(f.times.busiest.time)}.`,`Right! On ${day(f.times.busiest.time)}.`), no:t(`Es waren ${f.times.busiest.count}, am ${day(f.times.busiest.time)}.`,`There were ${f.times.busiest.count}, on ${day(f.times.busiest.time)}.`)}
 }
 export const topics = Object.keys(questions)
 
-// Not every year can answer every question. Then the next one takes its place.
+// Not every year can answer every question. Then the next one takes its place. A draw is no
+// question either: two answers with the same number next to them would both be right.
 export function question(facts, ...wanted) {
   for (const id of [...wanted,'score','amount','most','average','arcs','oldest']) {
     const found = questions[id](facts)
-    if (found && new Set(found.options.map(({text}) => text)).size===3) return {id,...found}
+    if (!found || new Set(found.options.map(({text}) => text)).size<3) continue
+    const {note} = found.options.find(({right}) => right)
+    if (!note || found.options.every(option => option.right || option.note!==note)) return {id,...found}
   }
   return null
 }

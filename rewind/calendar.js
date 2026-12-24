@@ -59,7 +59,7 @@ function scenes(kit) {
     }
   },{
     id:'time', name:t('Deine Zeit','Your time'),
-    html:`<p class="top"><span>${t('Dein Jahr','Your year')}</span><span>${f.year}</span></p>${side(totals.slice(0,Math.ceil(totals.length/2)))}<div class="middle"><strong class="number">${whole(head.value)}</strong><p class="weekday">${head.unit}</p></div>${side(totals.slice(Math.ceil(totals.length/2)))}
+    html:`<p class="top"><span>${t('Dein Jahr','Your year')}</span><span>${f.year}</span></p>${side(totals.slice(0,Math.ceil(totals.length/2)))}<div class="middle"><strong class="number" style="--long:${whole(head.value).length}">${whole(head.value)}</strong><p class="weekday">${head.unit}</p></div>${side(totals.slice(Math.ceil(totals.length/2)))}
       <p class="text">${head.line} ${kit.aside}</p>`,
     start(el) { kit.count(el.querySelector('.number'),head.value) }
   },{
@@ -70,7 +70,7 @@ function scenes(kit) {
     start(el) { if (!kit.still()) el.classList.add('draws'); kit.play(pen) }
   },{
     id:'names', name:t('Deine Serien','Your series'),
-    html:`<ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li style="--size:${(1-i*.12).toFixed(2)};--tilt:${[-2,1.5,-1,2.5,-2][i]}deg"><p>${i+1}. ${t('Platz','place')}</p><strong class="number" style="--long:${String(part.manga ? part.count : Math.max(1,Math.round(part.seconds/3600))).length}">${whole(part.manga ? part.count : Math.max(1,part.seconds/3600))}</strong><p>${part.manga ? t('Kapitel','chapters') : t('Stunden','hours')}</p><h3>${escape(part.name)}</h3></li>`).join('')}</ol>`,
+    html:`<ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li style="--size:${(1-i*.12).toFixed(2)};--tilt:${[-2,1.5,-1,2.5,-2][i]}deg"><p>${t(`${i+1}. Platz`,`${i+1}${['st','nd','rd'][i] ?? 'th'} place`)}</p><strong class="number" style="--long:${String(part.manga ? part.count : Math.max(1,Math.round(part.seconds/3600))).length}">${whole(part.manga ? part.count : Math.max(1,part.seconds/3600))}</strong><p>${part.manga ? t('Kapitel','chapters') : part.seconds<5400 ? t('Stunde','hour') : t('Stunden','hours')}</p><h3>${escape(part.name)}</h3></li>`).join('')}</ol>`,
     start(el) { kit.row(el.querySelectorAll('li'),[{transform:'translateY(-120%) rotate(14deg)'},{transform:'none',offset:.6},{transform:'rotate(3deg)',offset:.8},{transform:'none'}],{gap:130,duration:800}); kit.play(door) }
   },times && {
     id:'year', name:t('Deine Tage','Your days'),
@@ -85,7 +85,7 @@ function scenes(kit) {
     start(el) { kit.guess(el,quiz,() => kit.play(door)) }
   },best && {
     id:'picture', name:t('Beste Folge','Best episode'),
-    html:`<div class="photo">${kit.photo(best,true)}</div><div class="under"><strong class="number">${point(best.score)}</strong><div><h2 data-fit>${escape(kit.title(best))}</h2><p class="text">${best.manga ? t('Dein Kapitel des Jahres.','Your chapter of the year.') : t('Dein Kalenderbild des Jahres.','Your calendar picture of the year.')} ${escape([best.name,best.arc && kit.titleOf(best.arc),kit.place(best)].filter(Boolean).join(', '))}${real ? t(`, gesehen am ${kit.day(best.time)}`,`, watched on ${kit.day(best.time)}`) : ''}.</p></div>
+    html:`<div class="photo">${kit.photo(best,true)}</div><div class="under"><strong class="number">${point(best.score)}</strong><div><h2 data-fit>${escape(kit.title(best))}</h2><p class="text">${best.manga ? t('Dein Kapitel des Jahres.','Your chapter of the year.') : t('Dein Kalenderbild des Jahres.','Your calendar picture of the year.')} ${escape([best.name,best.arc && kit.titleOf(best.arc),kit.place(best)].filter(Boolean).join(', '))}${real ? t(`, ${best.manga ? 'gelesen' : 'gesehen'} am ${kit.day(best.time)}`,`, ${best.manga ? 'read' : 'watched'} on ${kit.day(best.time)}`) : ''}.</p></div>
         <button class="key stamp open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>
       ${real ? `<ol class="strip" aria-hidden="true">${Array.from({length:days(new Date(best.time).getMonth())},(_,i) => `<li class="${i+1===new Date(best.time).getDate() ? 'here' : ''} ${new Date(f.year,new Date(best.time).getMonth(),i+1).getDay() ? '' : 'sunday'}">${i+1}</li>`).join('')}</ol>` : ''}`,
     start(el) { el.querySelector('.open').onclick = () => kit.player.visit(best) }

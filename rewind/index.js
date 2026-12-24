@@ -1,33 +1,11 @@
 // Rückspulen: the recap of a year. This is the player. It opens the window, loads one of the
 // editions and turns its pages. What they look like is written in the files of the editions.
-//
-// Every year has an edition of its own, so nothing has to be built for the next ones. After
-// the last one it starts all over.
 import { $, $$, t, icon, escape } from '../ui.js'
 import { play, soundOn, setSound } from '../sound.js'
 import { still, glide } from '../motion.js'
-import { toolbox, fit } from './kit.js'
+import { toolbox, fit, view } from './kit.js'
 import { souvenir } from './souvenirs.js'
-
-export const editions = [
-  {id:'videotape', name:() => t('Videokassette','Videotape')},
-  {id:'mixtape', name:() => 'Mixtape'},
-  {id:'cinema', name:() => t('Filmrolle','Film reel')},
-  {id:'calendar', name:() => t('Abreißkalender','Tear-off calendar')},
-  {id:'departures', name:() => t('Fallblatt','Split-flap board')},
-  {id:'record', name:() => t('Schallplatte','Record')},
-  {id:'teletext', name:() => t('Videotext','Teletext')},
-  {id:'arcade', name:() => t('Pixelspiel','Pixel game')},
-  {id:'stars', name:() => t('Sternenhimmel','Night sky')},
-  {id:'newspaper', name:() => t('Extrablatt','Extra edition')},
-  {id:'manga', name:() => t('Mangaheft','Manga')},
-  {id:'elevator', name:() => t('Fahrstuhl','Elevator')},
-  {id:'capsules', name:() => t('Kapselautomat','Capsule machine')},
-  {id:'paper', name:() => t('Papiertheater','Paper theatre')},
-  {id:'fireworks', name:() => t('Feuerwerk','Fireworks')}
-]
-export const firstYear = 2026
-export const editionOf = year => editions[((year-firstYear)%editions.length+editions.length)%editions.length]
+import { editions, editionOf } from './editions.js'
 
 // The portable page brings all files with it. Everywhere else they lie next to this one.
 const part = name => window.kassettoAssets?.['rewind/'+name] ?? new URL(name,import.meta.url).href
@@ -140,7 +118,10 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     root.append(list)
     $('[aria-current]',list)?.focus({preventScroll:true})
     move(list)
-    for (const button of $$('button',list)) button.onclick = () => { play('hop'); show(button.dataset.edition).then(() => list.remove()) }
+    for (const button of $$('button',list)) button.onclick = () => {
+      play('hop')
+      show(button.dataset.edition,0).then(() => list.remove(),() => { $('p',list).textContent = live.textContent = t('Diese Ausgabe braucht beim ersten Mal Internet.','This edition needs to be online for the first time.') })
+    }
     list.dismiss = () => { list.remove(); stage.focus({preventScroll:true}) }
   }
   const move = list => { if (!still()) list.animate([{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],{duration:320,easing:glide}) }
@@ -169,13 +150,18 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     e.preventDefault()
     go(now+step)
   })
+  // Some pictures are there to be moved. On them only a quick swipe turns the page, and none at
+  // all on the first and the last page: that is where you rewind and where you turn the souvenir.
   let from = null
-  stage.addEventListener('pointerdown',e => { from = e.isPrimary && e.pointerType!=='mouse' && !e.target.closest('[data-hold],.kt-tape,input') ? {x:e.clientX,y:e.clientY,time:e.timeStamp} : null })
+  stage.addEventListener('pointerdown',e => {
+    const held = e.target.closest('[data-hold],.kt-tape,input'), fixed = held && (!now || now===scenes.length-1)
+    from = e.isPrimary && e.pointerType!=='mouse' && !fixed ? {x:e.clientX,y:e.clientY,until:held ? e.timeStamp+280 : Infinity} : null
+  })
   stage.addEventListener('pointerup',e => {
     if (!from || !e.isPrimary) return
-    const dx = e.clientX-from.x, dy = e.clientY-from.y, [far,side] = axis==='y' ? [dy,dx] : [dx,dy]
+    const dx = e.clientX-from.x, dy = e.clientY-from.y, [far,side] = axis==='y' ? [dy,dx] : [dx,dy], late = e.timeStamp>from.until
     from = null
-    if (Math.abs(far)>46 && Math.abs(far)>Math.abs(side)*1.4) go(now-Math.sign(far))
+    if (!late && Math.abs(far)>46 && Math.abs(far)>Math.abs(side)*1.4) go(now-Math.sign(far))
   })
   stage.addEventListener('pointercancel',() => { from = null })
   // One turn of the wheel is one page. A touchpad keeps rolling for a while, that is ignored.
@@ -186,8 +172,22 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     rolled = e.timeStamp
     if (quiet && Math.abs(far)>3) go(now+Math.sign(far))
   },{passive:true})
-  const refit = new ResizeObserver(() => { if (scene) settle(scene) })
-  refit.observe(stage)
+  // A low window shows the stage from further away. Otherwise the lower half would be cut off.
+  function measure() {
+    const {clientWidth:w,clientHeight:h} = dialog
+    view.scale = h<780 ? h/Math.min(780,Math.max(700,590+h*.28)) : 1
+    stage.style.setProperty('--scale',view.scale.toFixed(4))
+    return w<h
+  }
+  // Many pages are drawn differently for an upright window. If a tablet is turned, they come anew.
+  let upright = measure()
+  const refit = new ResizeObserver(() => {
+    const before = upright
+    upright = measure()
+    if (scene && upright!==before) show(look)
+    else if (scene) settle(scene)
+  })
+  refit.observe(dialog)
 
   // --- Going away. The back button of the browser does it as well. ---
   let left
@@ -207,10 +207,13 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   addEventListener('popstate',leave)
 
   // --- An edition ---
-  async function show(id, picture = 0) {
-    const [{default:made},dress] = await Promise.all([import(part(id+'.js')),style(id+'.css')])
+  // Without a number it stays on the page you are on.
+  let asked = 0
+  async function show(id, picture) {
+    const mine = ++asked, [{default:made},dress] = await Promise.all([import(part(id+'.js')),style(id+'.css')])
     await loadFonts(made.fonts).catch(() => {})
-    if (left) return
+    // Meanwhile somebody may have left or chosen another one.
+    if (left || mine!==asked) return
     $('.edition',root)?.remove()
     dress.className = 'edition'
     root.insertBefore(dress,stage)
@@ -219,6 +222,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     stage.dataset.edition = bar.dataset.edition = close.dataset.edition = id
     ;({travel,axis} = made)
     scenes = made.scenes(toolbox(facts,player)).filter(Boolean)
+    picture ??= now
     now = -1
     scene = null
     $('ol',bar).innerHTML = scenes.map(({name},i) => `<li><button aria-label="${i+1} / ${scenes.length}: ${escape(name)}"></button></li>`).join('')
@@ -227,8 +231,14 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     go(Math.min(picture,scenes.length-1),true)
     $('[autofocus]',scene)?.focus({preventScroll:true})
   }
-  root.prepend(await style('rewind.css'))
-  await show(edition,picture)
+  try {
+    root.prepend(await style('rewind.css'))
+    await show(edition,picture)
+  } catch (error) {
+    // A window that cannot be filled must not stay in the way.
+    await leave()
+    throw error
+  }
   host.style.visibility = ''
   return player
 }

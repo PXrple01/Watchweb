@@ -85,12 +85,12 @@ function scenes(kit) {
         ${Array.from({length:24},(_,i) => `<circle cx="300" cy="300" r="${276-i*7.6}" fill="none" stroke="${i%2 ? '#33161a' : '#3f1d20'}" stroke-width="7.700"/>`).join('')}</g>
         <circle cx="300" cy="300" r="92" fill="#fff2cf"/><circle cx="300" cy="300" r="52" fill="#a81f10"/>
         <path d="M300 236v30M300 334v30M236 300h30M334 300h30M254.700 254.700l21 21M324 324l21 21M254.700 345.300l21-21M324 276l21-21" stroke="#fff2cf" stroke-width="17"/></g></svg>
-      <div class="low"><strong class="huge">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p>
+      <div class="low"><strong class="huge" style="--long:${whole(head.value).length}">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p>
         <dl>${kit.totals.slice(0,5).map(({value,label}) => `<div><dt>${label}</dt><dd>${whole(value)}</dd></div>`).join('')}</dl></div>`,
     start(el) { kit.count(el.querySelector('.huge'),head.value,{time:2300}) }
   },{
     id:'stack', name:t('Der Turm','The tower'),
-    html:`<div class="left"><strong class="huge"><span>${point(high,2)}</span> m</strong><h2>${kit.many(tapes,t('Kassette','tape'),t('Kassetten','tapes'))}</h2>
+    html:`<div class="left"><strong class="huge">${high<1 ? `<span>${whole(high*100)}</span> cm` : `<span>${point(high,2)}</span> m`}</strong><h2>${kit.many(tapes,t('Kassette','tape'),t('Kassetten','tapes'))}</h2>
         <p class="text">${t('So hoch wäre dein Stapel, wenn du alles auf VHS aufgenommen hättest.','This is how high your pile would be if you had recorded everything on VHS.')} ${reach}</p>
         <p class="text quiet">${t(`Ende der Siebziger hätten dich die leeren Kassetten rund ${whole(price)} Mark gekostet.`,`In the late seventies, the blank tapes alone would have cost you about ${whole(price)} marks.`)}</p></div>${tower()}`,
     start(el) {
@@ -114,7 +114,7 @@ function scenes(kit) {
     start(el) { kit.row(el.querySelectorAll('.spines i'),[{transform:'translateY(105%)'},{transform:'none'}],{gap:60,duration:650}) }
   },quiz && {
     id:'guess', name:t('Rate mal','Take a guess'),
-    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',bar}) => `<li><button data-option><span class="face" style="--long:${text.length}"><b>${escape(text)}</b></span><span class="note">${note}</span>${bar ? `<i style="--bar:${Math.min(1,bar)}"></i>` : ''}</button></li>`).join('')}</ul>
+    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',bar}) => `<li><button data-option><span class="face" style="--long:${text.length}"><b>${escape(text)}</b></span><span class="tally">${note}</span>${bar ? `<i style="--bar:${Math.min(1,bar)}"></i>` : ''}</button></li>`).join('')}</ul>
       <p class="text" role="status">${t('Tipp auf eine Hülle. Erst raten, dann schauen.','Tap a case. Guess first, then look.')}</p>`,
     start(el) {
       // Series are shown with their own tape or book, everything else on a blank one.

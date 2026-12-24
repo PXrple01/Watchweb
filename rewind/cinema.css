@@ -36,7 +36,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 .opens .beam { animation:beam 5s cubic-bezier(.3,0,.2,1) backwards } .opens .two { animation-name:beam2 }
 @keyframes beam { from { rotate:32deg } } @keyframes beam2 { from { rotate:-34deg } }
 .house { position:relative;display:flex;align-items:flex-end;filter:drop-shadow(0 20px 30px #0008) }
-.sign { display:grid;align-content:center;gap:.1em;padding:.5em .36em;margin-right:-6px;border-radius:14px 14px 0 0;background:#7c1020;box-shadow:inset 0 0 0 4px var(--gold);font:400 min(4.6cqh,3.4cqw)/1 var(--show);height:63cqh;color:#ffe9ae;text-shadow:0 0 14px #ffb84a }
+.sign { display:grid;align-content:center;gap:.1em;padding:.5em .36em;margin-right:-6px;border-radius:14px 14px 0 0;background:#7c1020;box-shadow:inset 0 0 0 4px var(--gold);font:400 min(4.6cqh,3.4cqw)/1 var(--show);height:min(63cqh,calc(93cqh - 300px));color:#ffe9ae;text-shadow:0 0 14px #ffb84a }
 .marquee { position:relative;padding:26px;border-radius:14px;background:#7c1020;min-width:56cqw }
 .bulbs { position:absolute;inset:12px;width:calc(100% - 24px);height:calc(100% - 24px);overflow:visible }
 .bulbs rect { fill:none;stroke:#fff2b8;stroke-width:9;stroke-linecap:round;stroke-dasharray:0 26;filter:drop-shadow(0 0 5px #ffc64a) }
@@ -44,7 +44,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 .opens .bulbs rect,.lights .bulbs rect { animation:chase .5s steps(1) 9 } .opens .bulbs rect+rect,.lights .bulbs rect+rect { animation-delay:.25s }
 @keyframes chase { 0% { stroke:#8a4a22 } 50% { stroke:#fff2b8 } }
 .panel { position:relative;padding:2cqh 3cqw 2.4cqh;border-radius:5px;color:#17110f;background:repeating-linear-gradient(#0000 0 5.6cqh,#0002 5.6cqh calc(5.6cqh + 2px)),radial-gradient(120% 90% at 50% 40%,#fffdf0,#f8e7b4);font:400 clamp(19px,min(2.2cqw,3.6cqh),34px)/1.15 var(--slim) }
-.panel .huge { margin:.04em 0 .06em }
+.panel .huge { margin:.04em 0 .06em;font-size:min(30cqw,44cqh,calc(74cqh - 300px)) }
 .panel h2 { font-size:clamp(30px,min(4.6cqw,7.4cqh),72px);margin-bottom:.2em;color:#7c1020 }
 .bills { display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;position:relative }
 .bills li { display:flex;align-items:baseline;gap:8px;padding:6px 14px 7px;background:#1c0f14;border-radius:4px;box-shadow:inset 0 0 0 1.500px var(--gold) }
@@ -65,7 +65,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 /* Posters in the entrance hall */
 .posters { background:linear-gradient(#0000 80%,#0006 80% 81.500%,#0000 0),repeating-linear-gradient(90deg,#0c4a4a 0 60px,#0f5353 60px 62px),#0c4a4a;display:flex;flex-direction:column;justify-content:center;gap:3cqh }
 .posters h2 { text-align:center;color:#ffe9ae }
-.posters ol { display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.6cqw,44px);--w:min(calc(80cqw/(var(--count) + .6)),33cqh) }
+.posters ol { display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.6cqw,44px);--w:min(calc(80cqw/(var(--count) + .6)),33cqh,calc(54cqh - 200px)) }
 .posters li { width:var(--w) } .posters .first { width:calc(var(--w)*1.36) }
 .frame { position:relative;padding:9px;border-radius:5px;background:linear-gradient(135deg,#f8dc92,#a97a24 40%,#f0cb74 60%,#8f6419);box-shadow:0 14px 26px #0007 }
 .first .frame { padding:26px;background:#7c1020;border-radius:14px }
@@ -93,7 +93,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 .curtains { background:linear-gradient(#2c0f1c,#160a12);display:flex;flex-direction:column;justify-content:center;gap:4cqh;text-align:center }
 .curtains h2 { align-self:center;max-width:17em }
 .curtains ul { display:flex;justify-content:center;gap:clamp(12px,4cqw,64px) }
-.curtains li { width:min(27cqw,46cqh) }
+.curtains li { width:min(27cqw,46cqh,calc(76cqh - 302px)) }
 .curtains button { display:grid;width:100%;gap:0;transition:opacity .6s .5s }
 .curtains .plate { z-index:1;justify-self:center;display:grid;place-items:center;width:100%;min-height:62px;padding:8px 12px;margin-bottom:-10px;font-size:clamp(19px,min(2.1cqw,3.6cqh),34px);line-height:1.02;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto }
 .opening { position:relative;display:block;aspect-ratio:1/1.05;overflow:hidden;border-radius:4px;box-shadow:inset 0 0 0 6px var(--gold),0 18px 30px #0007;background:#fff8e6 }
@@ -135,7 +135,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 .opens .seal { animation:seal .4s backwards } @keyframes seal { 0%,60% { opacity:1;transform:none } 100% { opacity:0;transform:scale(1.6) rotate(20deg) } }
 
 .credits { background:#000;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:4cqw;padding-block:0 }
-.roll { height:100cqh;overflow-y:auto;scrollbar-width:none;text-align:center;mask:linear-gradient(#0000,#000 14% 80%,#0000);-webkit-mask:linear-gradient(#0000,#000 14% 80%,#0000) }
+.roll { height:100cqh;overflow-y:auto;touch-action:pan-y pinch-zoom;scrollbar-width:none;text-align:center;mask:linear-gradient(#0000,#000 14% 80%,#0000);-webkit-mask:linear-gradient(#0000,#000 14% 80%,#0000) }
 .roll::-webkit-scrollbar { display:none }
 .roll dl { padding:62cqh 0 44cqh }
 .roll h2 { margin-bottom:9cqh;color:#ffe9ae } .roll .last { margin:10cqh 0 0 }
@@ -149,7 +149,7 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
   .leader { width:72cqw;top:-16% } .start .low { max-width:none;right:var(--side) }
   .huge { font-size:min(44cqw,34cqh) } .marquee { min-width:74cqw } .sign { height:52cqh }
   .badge { width:78cqw } .badge .huge { font-size:min(18cqw,16cqh) } .badge .text { font-size:clamp(15px,2.1cqw,20px) }
-  .posters ol { flex-wrap:wrap;--w:min(25cqw,24cqh);row-gap:3cqh } .posters .first { width:min(44cqw,33cqh);margin-inline:26cqw }
+  .posters { background:linear-gradient(#0000 90%,#0006 90% 91.500%,#0000 0),repeating-linear-gradient(90deg,#0c4a4a 0 60px,#0f5353 60px 62px),#0c4a4a } .posters ol { flex-wrap:wrap;align-items:flex-start;--w:min(calc(78cqw/(max(3,var(--count) - 1) + .35)),17cqh);row-gap:3cqh } .posters .first { width:min(38cqw,26cqh);margin-inline:26cqw } .posters b { white-space:normal }
   .screen { width:84cqw }
   .curtains li { width:28cqw } .opening { aspect-ratio:1/1.35 }
   .prize { left:50%;translate:-50% 0;top:auto;bottom:2cqh } .wide::after { background:linear-gradient(0deg,#000e,#0000 62%) } .prize svg { height:20cqh }
@@ -159,7 +159,10 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 @container stage (max-width:760px) {
   .panel { padding-inline:4cqw } .marquee { padding:22px } .sign { display:none } .marquee { min-width:86cqw }
   .badge { width:82cqw;padding-inline:8cqw } .badge .quiet { display:none }
-  .seats i { border-radius:3px 3px 0 0 } .seats span { gap:2px } .curtains ul { gap:8px } .curtains li { width:30cqw } .curtains .plate { font-size:17px;padding-inline:5px }
+  .seats i { border-radius:3px 3px 0 0 } .seats span { gap:2px } .curtains ul { gap:8px } .curtains li { width:30cqw } .curtains .plate { font-size:17px;padding-inline:5px } .behind em { padding-inline:0;font-size:20px }
+  .posters b { font-size:14px } .posters .first b { font-size:19px }
   .ending .key { min-height:50px;padding:0 16px;font-size:18px }
 }
-@container stage (max-height:560px) { .bills,.quiet,.time>.text { display:none } }
+/* Who has turned off motion turns the credits by hand. They begin further up. */
+@media(prefers-reduced-motion:reduce) { .roll dl { padding-top:16cqh } }
+@container stage (max-height:720px) { .award { gap:1.4cqh } .time { gap:1.2cqh } .panel { padding-block:1.4cqh } }

@@ -227,7 +227,7 @@ function scenes(kit) {
   },best && {
     id:'card', name:t('Beste Folge','Best episode'),
     html:`<div class="holo"><div class="sheet"><div class="face">${kit.photo(best,true)}<i class="shine"></i><i class="glitter"></i><span class="rare">${rarity}</span><p><b>${escape(kit.title(best))}</b><span>${escape([best.name,kit.place(best)].join(', '))}</span></p></div><div class="back"><b>K</b></div></div></div>
-      <div class="words"><strong>${point(best.score)}</strong><h1>${t('Dein seltenster Fund','Your rarest find')}</h1><p class="text">${t(`Eine einzige Folge war dieses Jahr so gut. ${best.arc ? `Sie kommt aus „${kit.titleOf(best.arc)}“.` : ''}`,`Only one episode was this good this year. ${best.arc ? `It comes from “${kit.titleOf(best.arc)}”.` : ''}`)}</p><button class="key pill open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
+      <div class="words"><strong>${point(best.score)}</strong><h1>${t('Dein seltenster Fund','Your rarest find')}</h1><p class="text">${t(`${best.manga ? 'Ein einziges Kapitel' : 'Eine einzige Folge'} war dieses Jahr so gut. ${best.arc ? `${best.manga ? 'Es' : 'Sie'} kommt aus „${kit.titleOf(best.arc)}“.` : ''}`,`Only one ${best.manga ? 'chapter' : 'episode'} was this good this year. ${best.arc ? `It comes from “${kit.titleOf(best.arc)}”.` : ''}`)}</p><button class="key pill open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
     start(el) {
       const holo = el.querySelector('.holo'), lean = (x, y) => { holo.style.setProperty('--x',x.toFixed(3)); holo.style.setProperty('--y',y.toFixed(3)) }
       let mine = 0
@@ -242,7 +242,7 @@ function scenes(kit) {
     }
   },{
     id:'secret', name:t('Dein Zuschauertyp','Your viewer type'),
-    html:`<button class="toy" aria-label="${t('Figur anstupsen','Nudge the figure')}">${figure(f.type)}<span>Nr. ${f.year}</span></button><div class="words"><p class="text">${t('Die geheime Figur in dieser Serie:','The secret figure of this series:')}</p><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p></div>`,
+    html:`<button class="toy" aria-label="${t('Figur anstupsen','Nudge the figure')}">${figure(f.type)}<span>${t('Nr.','No.')} ${f.year}</span></button><div class="words"><p class="text">${t('Die geheime Figur in dieser Serie:','The secret figure of this series:')}</p><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p></div>`,
     start(el) {
       const toy = el.querySelector('.toy'), hop = () => { kit.play(plop); kit.move(toy.querySelector('svg'),[{transform:'none'},{transform:'scale(1.12,.84)',offset:.2},{transform:'translateY(-22%) scale(.92,1.1)',offset:.5},{transform:'scale(1.1,.88)',offset:.8},{transform:'none'}],{duration:620,easing:'ease-out'}) }
       toy.onclick = hop
