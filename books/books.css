@@ -75,7 +75,8 @@
 .kt-flap .kt-progress { grid-column:1/-1; height:2cqw; border-radius:2cqw; background:linear-gradient(90deg,var(--kt-dye) var(--kt-watched),#2a223033 var(--kt-watched)); }
 .kt-book .kt-meta { position:absolute; inset:auto 7% 3.500%; margin:0; padding-top:3cqw; font:700 3.700cqw/1.6 var(--kt-mono); }
 
-/* The inside, only there while the book flies. reading.js turns the leaves around the spine. */
+/* The inside, only there while the book flies. reading.js turns the leaves around the spine,
+   the eye is the one from the shelf. */
 .kt-leaf { position:absolute; inset:0; display:block; overflow:hidden; border-radius:.5cqw; transform-origin:0 50%; container-type:inline-size; background-color:var(--kt-leaf); }
 .kt-book .kt-front { transform-origin:0 50%; }
 .kt-book[data-bind=right] :is(.kt-leaf,.kt-front) { transform-origin:100% 50%; }
@@ -110,3 +111,13 @@
 }
 .shelf .kt-book,.sample .kt-book { aspect-ratio:2/3; }
 .kt-book .stickered { padding:0; }
+/* The open book on the desk */
+/* Its shadow has soft edges everywhere, also where the cover has not arrived yet. */
+.kt-ground { position:absolute; inset:0 auto 0 0; width:198%; transform-origin:0 50%; }
+.kt-book[data-bind=left] .kt-ground { left:auto; right:0; transform-origin:100% 50%; }
+.kt-ground::before { content:""; position:absolute; inset:4cqw 3.500cqw; border-radius:3cqw; background:#110c1638; box-shadow:0 0 4cqw 4cqw #110c1638,6cqw -3cqw 15cqw 3cqw #110c1640; }
+/* The cut pages cover the edge of the front cover as soon as it is open. */
+.kt-cut { position:absolute; inset:0; background:repeating-linear-gradient(#bfb091 0 .5px,#eee2c6 .5px 1.700px,#d8c9a8 1.700px 2.200px,#f3e8cd 2.200px 3.400px); -webkit-mask:linear-gradient(#000 14%,transparent 34%); mask:linear-gradient(#000 14%,transparent 34%); }
+.kt-edge .kt-cut { background:repeating-linear-gradient(90deg,#cdbf9f 0 .5px,#fbf1da .5px 1.7px,#e8dabb 1.7px 2.2px,#fff6e2 2.2px 3.4px); -webkit-mask:linear-gradient(-90deg,#000 14%,transparent 34%); mask:linear-gradient(-90deg,#000 14%,transparent 34%); }
+.kt-shade { position:absolute; inset:0; z-index:4; background:#120a14; opacity:0; pointer-events:none; }
+.gatefold { position:absolute; left:50%; top:50%; transform-origin:0 0; transform-style:preserve-3d; }

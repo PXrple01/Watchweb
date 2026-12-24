@@ -1,52 +1,320 @@
-// The number stamp of the lending library. This file draws it, reading.js moves it.
-// Ten units are one em. An em is a twentieth of its width, so everything scales as one.
+// The number stamp of the lending library, a model like the objects in the pictures. Its
+// shape is in props/library.js. This file gives it light and colours, reading.js moves it.
 // Its colours are those of the video recorder and follow the design of the page.
+import { geometry } from './props/geometry.js'
 
-const handle = `<svg viewBox="0 0 200 130" aria-hidden="true">
-  <rect x="90" y="58" width="20" height="72" fill="url(#stamp-chrome)"/><path class="line" d="M90 58V130M110 58V130"/>
-  <path fill="url(#stamp-knob)" d="M60 40Q57 5 100 4 143 5 140 40 138 58 117 61H83Q62 58 60 40Z"/>
-  <path class="shine" d="M70 34Q72 13 99 11 80 18 78 39 74 47 71 41Z"/><path class="line" d="M60 40Q57 5 100 4 143 5 140 40 138 58 117 61H83Q62 58 60 40Z"/>
-  <rect x="78" y="59" width="44" height="10" rx="3" fill="url(#stamp-chrome)"/><rect class="line" x="78" y="59" width="44" height="10" rx="3"/>
-</svg>`
+// In the space of the stamp x points right, y up from the paper and z down the page.
+const vertex = `#version 300 es
+layout(location=0) in vec3 point;
+layout(location=1) in vec3 normal;
+layout(location=2) in float kind;
+layout(location=3) in float part;
+uniform highp int scene;
+uniform mat4 place,screen;
+uniform float press;
+uniform vec4 wheels[7];
+out vec3 pos,N,v;
+flat out float finish;
+flat out vec4 wheel;
+const float slope=.5827, R=.9;
+void main(){
+  vec3 p=point, n=normal;
+  finish=kind;
+  if(scene==1){
+    // A number wheel is a strip of a cylinder behind the window.
+    wheel=wheels[gl_InstanceID];
+    float side=float(gl_VertexID%2)*2.-1., a=(float(gl_VertexID/2)/10.-.5)*.68;
+    v=vec3(side,a*R/.5,0.);
+    p=vec3(wheel.x+side*wheel.y,R*sin(a),.062-R*(1.-cos(a)));
+    n=vec3(0.,sin(a),cos(a));
+    float s=sin(slope), c=cos(slope);
+    p=vec3(p.x,p.y*c+p.z*s+1.3,p.z*c-p.y*s+.31);
+    n=vec3(0.,n.y*c+n.z*s,n.z*c-n.y*s);
+  }else if(scene==2){
+    // The paper around the stamp
+    p=vec3(float(gl_VertexID%2)*9.-4.,0.,float(gl_VertexID/2)*8.-5.);
+    pos=v=p;
+    gl_Position=screen*vec4(p,1.);
+    return;
+  }else{
+    v=p;
+    if(part==1.)p.y-=press;
+  }
+  pos=(place*vec4(p,1.)).xyz;
+  N=mat3(place)*n;
+  gl_Position=screen*vec4(pos,1.);
+}`
 
-const body = `<svg viewBox="0 0 200 200" aria-hidden="true">
-  <defs>
-    <linearGradient id="stamp-chrome"><stop stop-color="#77747e"/><stop offset=".22" stop-color="#f6f4ef"/><stop offset=".45" stop-color="#a7a4ab"/><stop offset=".7" stop-color="#e9e6df"/><stop offset="1" stop-color="#5d5a64"/></linearGradient>
-    <linearGradient id="stamp-knob" x2="0" y2="1"><stop class="k1"/><stop class="k2" offset="1"/></linearGradient>
-    <linearGradient id="stamp-case" x2="0" y2="1"><stop class="c1"/><stop class="c2" offset=".1"/><stop class="c3" offset=".75"/><stop class="c4" offset="1"/></linearGradient>
-    <linearGradient id="stamp-glass" x2=".25" y2="1"><stop class="g1"/><stop class="g2" offset=".5"/><stop class="g3" offset="1"/></linearGradient>
-  </defs>
-  <path fill="url(#stamp-chrome)" d="M172 62h12q4 0 4 4v26q0 4-4 4h-12z"/><path class="line" d="M172 62h12q4 0 4 4v26q0 4-4 4h-12M172 70h16M172 79h16M172 88h16"/>
-  <path fill="url(#stamp-case)" d="M42 12H158Q176 12 176 30V170H24V30Q24 12 42 12Z"/>
-  <path class="edge" d="M29 40V30Q29 16.500 42 16.500H158Q171 16.500 171 30V40"/>
-  <path class="line" d="M42 12H158Q176 12 176 30V170H24V30Q24 12 42 12Z"/>
-  <rect class="pane" x="38" y="34" width="124" height="80" rx="7" fill="url(#stamp-glass)"/>
-  <g class="screws"><circle cx="34" cy="24" r="3"/><circle cx="166" cy="24" r="3"/></g>
-  <path class="band one" d="M128 126h10l-5 22h-10z"/><path class="band two" d="M141.500 126h10l-5 22h-10z"/><path class="band three" d="M155 126h10l-5 22h-10z"/>
-  <text class="print" x="37" y="145">Kassetto</text>
-  <rect x="12" y="158" width="176" height="24" rx="6" fill="url(#stamp-case)"/><path class="edge" d="M18 160.500H182"/><rect class="line" x="12" y="158" width="176" height="24" rx="6"/>
-  <path fill="#7d1620" d="M22 182H178V190q0 4-4 4H26q-4 0-4-4z"/><path fill="#c9303b" d="M22 182H178V185H22z"/>
-</svg>`
+const fragment = `#version 300 es
+precision highp float;
+uniform highp int scene;
+uniform mat4 place;
+uniform float press;
+uniform vec3 view,shell[2],lacquer[2];
+uniform vec4 edge;
+uniform sampler2D digits,label;
+in vec3 pos,N,v;
+flat in float finish;
+flat in vec4 wheel;
+out vec4 color;
+const vec3 sun=vec3(-.452,.843,.291);
 
-const tidy = sign => sign==='.' ? 'dot' : ''
-// "text" is the number it prints, "before" the one it still shows from last time.
-export function buildStamp(layer, {x,y}, width, text, before = '') {
-  const box = document.createElement('div')
-  box.className = 'stamper'
-  Object.assign(box.style,{left:x+'px',top:y+'px',fontSize:width/20+'px'})
-  const signs = [...text], old = [...before.padStart(signs.length,'0')].slice(-signs.length)
-  // Every wheel carries the digits it passes on its way, the last wheel the most.
-  const strips = signs.map((sign,i) => /\d/.test(sign) && {from:Number(old[i]) || 0,to:Number(sign),turns:Math.floor(i/2)+1})
-    .map((wheel,i) => wheel ? Array.from({length:(wheel.to-wheel.from+10)%10+10*wheel.turns+1},(_,n) => (wheel.from+n)%10) : [signs[i]])
-  box.innerHTML = `<i class="stamp-cast"></i><i class="stamp-knob">${handle}</i>${body}<span class="stamp-wheels">${
-    strips.map((strip,i) => `<span class="${tidy(signs[i])}"><b>${strip.map(sign => `<i>${sign}</i>`).join('')}</b></span>`).join('')}</span>`
-  layer.append(box)
-  return {
-    box, knob:box.querySelector('.stamp-knob'), cast:box.firstChild,
-    roll(animate, duration, delay) {
-      box.querySelectorAll('.stamp-wheels b').forEach((strip,i) => animate(strip,
-        [{transform:'translateY(0)'},{transform:`translateY(${(1/strips[i].length-1)*100}%)`}],
-        {duration:duration*(.7+.3*(i+1)/strips.length),delay,easing:'cubic-bezier(.25,.6,.3,1)'}))
+// How much of a box is between the light and this point: a soft shadow without a picture.
+float box(vec2 p,vec2 middle,vec2 size,float soft){
+  vec2 q=p-middle, e=tanh(clamp((q+size)/soft,-9.,9.))-tanh(clamp((q-size)/soft,-9.,9.));
+  return .25*e.x*e.y;
+}
+float ball(vec2 p,vec2 middle,float size,float soft){
+  return smoothstep(size+soft,size-soft,length(p-middle));
+}
+// The room that polished metal reflects: a bright window at the top left, dark walls, paper.
+vec3 room(vec3 r){
+  vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
+  c=mix(c,vec3(.52,.55,.62),smoothstep(.02,.75,r.y));
+  c+=vec3(1.,.98,.93)*smoothstep(.78,.86,dot(r,normalize(vec3(-.62,.62,.5))));
+  c+=vec3(.34,.38,.46)*smoothstep(.86,.93,dot(r,normalize(vec3(.86,.42,.3))));
+  return c;
+}
+// The window itself, as a sharp highlight on everything round and glossy
+float window(vec3 r){
+  vec3 to=normalize(vec3(-.5,.76,.42)), across=normalize(cross(vec3(0.,1.,0.),to));
+  vec2 q=abs(vec2(dot(r,across),dot(r,cross(to,across))))-vec2(.15,.2);
+  return dot(r,to)>0.?smoothstep(.035,-.035,max(q.x,q.y)):0.;
+}
+void main(){
+  if(scene==2){
+    // Every part of the stamp throws its own shadow. The higher it is, the softer and farther.
+    float high=place[3].y, dark;
+    vec2 away=-sun.xz/sun.y, at=place[3].xz;
+    dark=box(pos.xz,at+away*(high+.12),vec2(.97,.71),.05+.24*high);
+    float sum=pow(dark,8.);
+    for(int i=0;i<9;i++){
+      float t=float(i)/8., y=high+.35+1.35*t;
+      sum+=pow(box(pos.xz,at+vec2(0.,-.29*t*t)+away*y,vec2(.86,.58-.27*t*t),.12+.2*y),8.);
+    }
+    for(int i=0;i<4;i++){
+      float y=high+1.9+.2*float(i)-press;
+      sum+=pow(ball(pos.xz,at+vec2(0.,-.29)+away*y,i<1?.12:.41,.12+.13*y)*.8,8.);
+    }
+    dark=min(1.,pow(sum,.125)*.94);
+    float touch=box(pos.xz,at,vec2(.95,.69),.07)*exp(-7.*high);
+    // High up there is so much light around the stamp that no shadow is left.
+    vec2 inside=min(pos.xz-edge.xy,edge.zw-pos.xz)/fwidth(pos.xz);
+    float left=(1.-smoothstep(.6,2.4,high))*clamp(min(inside.x,inside.y)+.5,0.,1.);
+    color=vec4(vec3(.09,.05,.09),1.)*(1.-(1.-.46*dark)*(1.-.5*touch))*left;
+    return;
+  }
+  // The triangle itself knows which of its sides you see.
+  vec3 n=normalize(N), side=cross(dFdx(pos),dFdy(pos));
+  if(dot(side,view)*dot(side,n)<0.)n=-n;
+  vec3 r=reflect(-view,n);
+  float facing=max(0.,dot(n,view)), rim=pow(1.-facing,4.);
+  // The handle stands between the lamp and the case.
+  vec3 local=pos-place[3].xyz;
+  vec3 grip=vec3(0.,2.42-press,-.29)-local;
+  float along=dot(grip,sun);
+  float lamp=finish==2.||along<.3?1.:.45+.55*smoothstep(.27,.58,length(grip-along*sun));
+  float light=smoothstep(-.45,1.,dot(n,sun))*lamp;
+  // Close to the paper it gets darker, and the paper shines back.
+  float ground=mix(.62,1.,smoothstep(.0,.5,pos.y));
+  vec3 glow=vec3(.3,.27,.23)*max(0.,-n.y+.25)*.5;
+  vec3 c;
+  if(scene==1){
+    c=vec3(1.,.965,.88);
+    if(wheel.w<2.){
+      // The next number comes from below.
+      float ink=wheel.w<1.?texture(digits,vec2(.5+.5*v.x,(wheel.z-v.y+.5)/10.)).r:0.;
+      c=mix(c,vec3(.09,.075,.1),ink);
+    }else c=mix(c,vec3(.09,.075,.1),smoothstep(.62,.5,length(vec2(v.x*wheel.y,(v.y+.31)*.5)*13.)));
+    float edge=abs(v.y);
+    c*=(1.12-1.5*edge*edge)*mix(.78,1.,smoothstep(1.,.86,abs(v.x)))*(.8+.24*light);
+    c*=1.-.45*smoothstep(.3,.62,v.y);
+    float glass=v.y*.62+wheel.x+v.x*wheel.y;
+    c+=.075*smoothstep(-.52,-.5,glass)*smoothstep(-.02,-.04,glass);
+  }else if(finish==0.){
+    c=mix(shell[0],shell[1],light);
+    if(v.z>.597){
+      vec4 ink=texture(label,vec2(.5+v.x/1.56,.5-(v.y-.6)/.36));
+      if(v.y>.42&&v.y<.78)c=mix(c,ink.rgb*(.72+.34*light),ink.a);
+    }
+    c=c*ground+(.05+.55*rim)*room(r)*mix(.55,1.,lamp)+glow*shell[1];
+  }else if(finish==2.){
+    c=mix(lacquer[0],lacquer[1],light*light)+(.06+.55*rim)*room(r)+glow*.4;
+    c+=.62*window(r)+.1*pow(max(0.,dot(n,normalize(sun+view))),12.);
+  }else if(finish==3.){
+    c=mix(vec3(.36,.035,.07),vec3(.85,.16,.2),light)+.12*rim;
+  }else if(finish==4.){
+    c=vec3(.045,.042,.055)+vec3(.13,.13,.15)*light+(.07+.5*rim)*room(r)*lamp;
+  }else if(finish==8.){
+    c=vec3(.02,.018,.026);
+  }else if(finish==12.){
+    c=mix(vec3(.24,.24,.28),vec3(.8,.8,.82),light)*ground+.26*room(r);
+  }else{
+    // Polished metal is dark at its edges and has long streaks of light.
+    c=room(r)*vec3(.95,.96,1.);
+    if(abs(n.y)<.3){
+      float round=dot(n,normalize(vec3(view.x,0.,view.z))), way=n.x*view.z-n.z*view.x;
+      c=mix(vec3(.12,.12,.16),vec3(.8,.8,.83),smoothstep(.1,.75,round));
+      c=mix(c,vec3(1.,.99,.96),smoothstep(-.62,-.5,way)*smoothstep(-.22,-.34,way));
+      c=mix(c,vec3(.34,.35,.41),smoothstep(.12,.3,way)*smoothstep(.6,.42,way));
+    }
+    c=c*mix(.6,1.,lamp)*ground+.08*light;
+  }
+  color=vec4(c,1.);
+}`
+
+function compile(gl) {
+  const program = gl.createProgram()
+  for (const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    const shader = gl.createShader(kind)
+    gl.shaderSource(shader,source)
+    gl.compileShader(shader)
+    gl.attachShader(program,shader)
+    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
+  return program
+}
+
+function sheet(width, height) {
+  const canvas = document.createElement('canvas')
+  Object.assign(canvas,{width,height})
+  return canvas.getContext('2d',{willReadFrequently:true})
+}
+// All digits below each other. The strip is a ring: after the nine comes the zero.
+function digitStrip() {
+  const ctx = sheet(104,1600)
+  ctx.fillRect(0,0,104,1600)
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  ctx.font = '900 158px "Barlow Condensed", sans-serif'
+  for (let i=0; i<10; i++) ctx.fillText(i,52,i*160+134,100)
+  return ctx.canvas
+}
+function nameplate(ink, stripes) {
+  const ctx = sheet(1040,240)
+  ctx.fillStyle = ink
+  ctx.font = 'italic 900 190px "Barlow Condensed", sans-serif'
+  ctx.fillText('KASSETTO',36,186,660)
+  stripes.forEach((color,i) => {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    for (const [x,y] of [[48,44],[106,44],[58,190],[0,190]]) ctx.lineTo(760+i*76+x,y)
+    ctx.fill()
+  })
+  return ctx.canvas
+}
+
+function build() {
+  const canvas = document.createElement('canvas')
+  canvas.className = 'stamper'
+  const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
+  if (!gl) return null
+  const program = compile(gl), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
+  gl.useProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
+  for (const [index,offset] of [0,3,6,7].entries()) {
+    gl.enableVertexAttribArray(index)
+    gl.vertexAttribPointer(index,index<2 ? 3 : 1,gl.FLOAT,false,32,offset*4)
+  }
+  const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
+  const textures = ['digits','label'].map((name,i) => {
+    gl.uniform1i(at(name),i)
+    gl.activeTexture(gl.TEXTURE0+i)
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,i ? gl.CLAMP_TO_EDGE : gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    if (sharp) gl.texParameteri(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4)
+    return picture => {
+      gl.activeTexture(gl.TEXTURE0+i)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,picture)
+      gl.generateMipmap(gl.TEXTURE_2D)
+    }
+  })
+  gl.enable(gl.DEPTH_TEST)
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+  const uniform = Object.fromEntries(['scene','place','screen','press','view','edge','shell','lacquer','wheels'].map(name => [name,at(name)]))
+  let dyed
+  const machine = {
+    canvas, lost:false,
+    // Takes over the colours of the design. The canvas has to be on the page for that.
+    dye() {
+      const colours = ['case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3'].map(name => {
+        canvas.style.color = `var(--${name})`
+        return getComputedStyle(canvas).color
+      })
+      canvas.style.color = ''
+      if (colours.join()===dyed) return
+      dyed = colours.join()
+      const ctx = sheet(1,1), [dark,light,deep,shine] = colours.slice(0,4).map(colour => {
+        ctx.fillStyle = colour
+        ctx.fillRect(0,0,1,1)
+        return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255)
+      })
+      gl.uniform3fv(uniform.shell,[...dark,...light])
+      gl.uniform3fv(uniform.lacquer,[...deep.map(v => v*.6),...shine])
+      textures[0](digitStrip())
+      textures[1](nameplate(colours[4],colours.slice(5)))
+    },
+    // place: from the stamp to the paper, screen: from the paper to the picture,
+    // edge: where the paper ends (left, top, right, bottom)
+    draw({place,screen,view,edge = [-9,-9,9,9],press = 0,wheels}) {
+      gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      gl.uniformMatrix4fv(uniform.place,false,place)
+      gl.uniformMatrix4fv(uniform.screen,false,screen)
+      gl.uniform3fv(uniform.view,view)
+      gl.uniform4fv(uniform.edge,edge)
+      gl.uniform1f(uniform.press,press)
+      gl.enable(gl.BLEND)
+      gl.depthMask(false)
+      gl.uniform1i(uniform.scene,2)
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+      gl.disable(gl.BLEND)
+      gl.depthMask(true)
+      gl.uniform1i(uniform.scene,0)
+      gl.drawArrays(gl.TRIANGLES,0,mesh.length/8)
+      gl.uniform1i(uniform.scene,1)
+      gl.uniform4fv(uniform.wheels,wheels.flat())
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,22,wheels.length)
     }
   }
+  canvas.addEventListener('webglcontextlost',() => { machine.lost = true })
+  // The graphics chip only gets ready with the first picture. A tiny one is enough.
+  Object.assign(canvas,{width:8,height:8})
+  const blank = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+  machine.draw({place:blank,screen:blank,view:[0,1,0],wheels:numberWheels('0').map(wheel => wheel(1))})
+  return machine
+}
+
+let machine
+// Is built once, the first time somebody looks at the manga. Without WebGL there is no stamp.
+export function readyStamp() {
+  if (machine?.lost) machine = undefined
+  if (machine===undefined) {
+    try { machine = build() } catch (error) { console.warn('3D',error); machine = null }
+  }
+  return machine
+}
+
+// The number wheels: "text" is what the stamp prints, "before" the number from last time.
+// Every wheel passes more digits than the one on its left. There are at least three.
+export function numberWheels(text, before = '') {
+  const signs = [...text], old = [...before.padStart(signs.length,'0')].slice(-signs.length)
+  const list = signs.map((sign,i) => /\d/.test(sign) ? {from:Number(old[i]) || 0,to:Number(sign),turns:Math.floor(i/2)+1,kind:0} : {from:0,to:0,turns:0,kind:2})
+  while (list.length<3) list.unshift({from:0,to:0,turns:0,kind:1})
+  const wide = list.map(wheel => wheel.kind===2 ? .4 : 1), all = wide.reduce((sum,w) => sum+w), room = 1.25
+  let x = -room/2
+  return list.map(({from,to,turns,kind},i) => {
+    const width = wide[i]/all*room, middle = x+width/2, way = turns ? (to-from+10)%10+10*turns : 0
+    x += width
+    // p runs from 0 to 1 while the wheels turn. The last wheel stops last.
+    return p => {
+      const own = Math.min(1,p/(.7+.3*(i+1)/list.length))
+      return [middle,width/2-.008,from+way*(1-(1-own)**3),kind]
+    }
+  })
 }

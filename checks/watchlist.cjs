@@ -461,6 +461,57 @@ async function mangaShelf(browser) {
   await p.close()
 }
 
+// With motion the book opens on the desk. The stamp is a model with a picture of its own: it
+// has to hit its place on the card, nothing may cover the header, and nothing stays behind.
+async function lendingLibrary(browser) {
+  const p = await open(browser,true)
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.tap('.shelves a[href="#manga"]')
+  await p.waitForSelector('.shelf .kt-book')
+  for (const [button,mark] of [['.kt-overgeared','.fresh'],['.crumbs a','.kt-return']]) {
+    const found = await p.evaluate(([button,mark]) => new Promise(done => {
+      document.querySelector(button).click()
+      const start = () => {
+        const print = document.querySelector('.ritual '+mark), stamp = document.querySelector('.ritual .stamper')
+        if (!print || !stamp) return requestAnimationFrame(start)
+        const moving = document.getAnimations(), header = document.querySelector('header').getBoundingClientRect().bottom
+        for (const animation of moving) animation.pause()
+        const go = time => { for (const animation of moving) animation.currentTime = time }
+        // The print waits for the stamp.
+        const hit = Math.max(...[print,...print.children].flatMap(el => el.getAnimations()).map(a => a.effect.getTiming().duration))
+        let top = Infinity
+        for (let time=0; time<hit; time+=40) {
+          go(time)
+          for (const page of document.querySelectorAll('.ritual :is(.kt-front,.kt-leaf)')) top = Math.min(top,page.getBoundingClientRect().top)
+        }
+        go(hit)
+        // Its picture can only be read right after it was drawn: later in the same frame.
+        setTimeout(() => requestAnimationFrame(() => {
+          const paper = document.createElement('canvas').getContext('2d'), {width,height} = stamp
+          Object.assign(paper.canvas,{width,height})
+          paper.drawImage(stamp,0,0)
+          const {data} = paper.getImageData(0,0,width,height), box = stamp.getBoundingClientRect(), aim = print.getBoundingClientRect()
+          let left = width, right = 0, low = 0
+          for (let i=3; i<data.length; i+=4) if (data[i]===255) {
+            const x = (i>>2)%width
+            left = Math.min(left,x); right = Math.max(right,x); low = Math.floor(i/4/width)
+          }
+          const scale = box.width/width
+          for (const animation of moving) animation.play()
+          done({free:top-header, across:box.left+(left+right)/2*scale-(aim.left+aim.right)/2, wide:(right-left)*scale, below:box.top+low*scale-(aim.top+aim.bottom)/2})
+        }),100)
+      }
+      start()
+    }),[button,mark])
+    assert.ok(found.free>=0,'the book touches the header: '+JSON.stringify(found))
+    // Its foot stands around the middle of the print. You see the near edge a little below.
+    assert.ok(found.wide>60 && Math.abs(found.across/found.wide)<.1 && Math.abs(found.below/found.wide-.22)<.05,'the stamp misses its place: '+JSON.stringify(found))
+    await p.waitForFunction(()=>!document.querySelector('.ritual'))
+  }
+  await p.waitForSelector('.shelf .kt-book')
+  await p.close()
+}
+
 // Five episodes in one go are a marathon, and 45 quiet minutes later its receipt is printed.
 // Marking many at once is none, and neither is catching up on a list.
 async function marathon(browser) {
@@ -673,7 +724,10 @@ async function syncDevices(browser) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium',
     args:['--enable-unsafe-swiftshader']})
   // Every part has pages of its own, so three of them can run at the same time.
-  const parts = [desktop,mangaShelf,news,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  // PART=touch,colours runs only these.
+  const wanted = process.env.PART?.split(',')
+  const parts = [desktop,mangaShelf,lendingLibrary,news,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+    .filter(part => !wanted || wanted.includes(part.name))
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {
     await Promise.all([worker(),worker(),worker()])

@@ -473,4 +473,57 @@ function headset({skin,plate,box,rivet,lathe,move}) {
   plate(0,0,.283,1.3,.76,.012,.2,label)
 }
 
-export const library={football,board,padlock,capsule,herocard,tower,anvil,helmet,headset}
+// The number stamp of the lending library, see stamp.js. It stands on y=0, its base is two
+// units wide and the display looks up to you. Part 1 is the handle, it gives way.
+function stamp({skin,loft,lathe,turn,plate,rivet,move,place}) {
+  // An outline with round corners. Every corner is a point and its radius. Each point of the
+  // outline knows where outside is, so the edges of a body can be rounded evenly.
+  const outline=corners=>corners.flatMap(([a,b,r],i)=>{
+    const p=[a,b], [before,after]=[corners.at(i-1),corners[(i+1)%corners.length]].map(q=>unit(sub(q.slice(0,2),p)))
+    const half=Math.acos(dot(before,after))/2, c=add(p,times(unit(add(before,after)),r/sin(half)))
+    const [from,to]=[before,after].map(way=>sub(add(p,times(way,r/Math.tan(half))),c))
+    const turned=Math.atan2(from[0]*to[1]-from[1]*to[0],dot(from,to))
+    return range(0,turned,6,t=>{
+      const out=times([from[0]*cos(t)-from[1]*sin(t),from[0]*sin(t)+from[1]*cos(t)],1/r)
+      return {out,p:add(c,times(out,r))}
+    })
+  })
+  // A body with this outline and soft edges on both ends. "at" puts the outline into space.
+  function solid(points,half,soft,f,at) {
+    const ring=(t,inset)=>points.map(({p,out})=>at(add(p,times(out,-inset)),t))
+    const bend=range(0,PI/2,5,a=>[half-soft+soft*sin(a),soft*(1-cos(a))])
+    const rows=[...bend.map(([t,i])=>ring(-t,i)).reverse(),...bend.map(([t,i])=>ring(t,i))]
+    skin(rows,f)
+    const middle=times(points.map(({p})=>p).reduce(add),1/points.length)
+    for(const [row,t] of [[rows[0],-half],[rows.at(-1),half]])loft([row,row.map(()=>at(middle,t))],f)
+  }
+  const flat=(w,d,r)=>outline([[w,d,r],[-w,d,r],[-w,-d,r],[w,-d,r]].reverse())
+  const level=y=>([x,z],t)=>[x,y+t,z]
+  solid(flat(.92,.66,.12),.07,.025,red,level(.07))
+  solid(flat(1,.74,.16),.095,.05,black,level(.225))
+  solid(flat(.93,.67,.14),.02,.012,silver,level(.335))
+  // The case: a straight back, a round top and a sloping front
+  solid(outline([[-.6,.33,.05],[-.6,1.74,.26],[.02,1.74,.2],[.6,.86,.12],[.6,.33,.05]]),.88,.1,gap,([z,y],x)=>[x,y,z])
+  for(const s of sides)solid(outline([[-.42,.5,.1],[-.42,1.56,.16],[-.02,1.56,.14],[.42,.84,.1],[.42,.5,.1]]),.02,.015,steel,([z,y],x)=>[s*(.885+x),y,z])
+  // Everything on the sloping front
+  const slope=Math.atan2(.58,.88)
+  place(around.x(-slope),at(0,1.3,.31))
+  const frame=(w,h,r,z)=>flat(w,h,r).map(({p})=>[...p,z])
+  loft([frame(.7,.36,.1,0),frame(.7,.36,.1,.05),frame(.685,.345,.09,.07),frame(.65,.31,.06,.07),frame(.635,.295,.05,.012)],black)
+  plate(0,0,0,1.3,.62,.024,.07,seal)
+  for(const s of sides)rivet(s*.785,.4,.012,.035,silver)
+  place()
+  // A knurled wheel on the right side sets the number.
+  lathe([0,.98,-.08],'x',[[.88,.14],[.93,.14],[.93,.14],[.93,0]],silver,28)
+  loft([[.92,.2],[.93,.215],[1.05,.215],[1.07,.19],[1.07,0]].map(([x,r])=>circle(72,(a,i)=>{
+    const d=r-(i%2 && r>.2?.018:0)
+    return [x,.98+d*cos(a),-.08+d*sin(a)]
+  })),steel)
+  lathe([0,1.72,-.29],'y',[[0,.26],[.03,.25],[.05,.2],[.05,.2],[.1,.19],[.12,.16],[.12,.16],[.12,.09]],silver,44)
+  move(1)
+  lathe([0,0,-.29],'y',[[1.4,.095],[2.2,.095]],silver,32)
+  lathe([0,0,-.29],'y',[[2.06,.095],[2.06,.16],[2.08,.175],[2.12,.175],[2.14,.16],[2.14,.16],[2.14,.1]],silver,40)
+  lathe([0,0,-.29],'y',[[2.14,.13],[2.17,.17],[2.21,.28],[2.27,.37],[2.34,.412],[2.42,.42],[2.51,.402],[2.6,.352],[2.67,.27],[2.715,.17],[2.735,.07],[2.738,0]],wood,56)
+}
+
+export const library={football,board,padlock,capsule,herocard,tower,anvil,helmet,headset,stamp}

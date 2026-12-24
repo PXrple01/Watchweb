@@ -45,7 +45,7 @@ Bist du schon weiter? Der Knopf **Stand eintragen** hakt alles bis zu einer Numm
 
 ## Manga-Regal
 
-Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Der Deckel klappt auf, ein Stempel drückt das nächste Kapitel und das heutige Datum auf die Leihkarte, zwei Seiten blättern um, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Das Bild ist dabei genau so hoch wie die Seiten, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
+Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Es legt sich auf den Tisch, der Deckel klappt auf, und ein Nummernstempel dreht seine Rädchen auf das nächste Kapitel und drückt es mit dem heutigen Datum auf die Leihkarte. Dann blättern zwei Seiten um, das Buch kommt dir entgegen, und das Banner faltet sich auf wie die Farbseiten eines Magazins. Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3D-Modell wie die Objekte in den Bannern, wirft seinen Schatten auf das Papier und nimmt die Farben deines Designs an. Die Menüleiste bleibt immer frei, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Ohne WebGL 2 öffnet es sich ohne Stempel. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
 
 - Auf der Rückseite des Buchs steckt die **Leihkarte** mit deinen letzten Einträgen. Sie füllt sich von selbst, wenn du Kapitel abhakst.
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
@@ -202,7 +202,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `ui.js` | Kleine Helfer für Texte, Dialoge und Meldungen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
-| `reading.js`, `stamp.js` | Öffnen und Zurückgeben der Bücher und der Stempel |
+| `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
 | `sound.js` | Alle Geräusche |
 | `search.js` | Die Suche |
 | `films.js` | Film-Kompass und Einzelheiten der Filme |

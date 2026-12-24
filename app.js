@@ -2,7 +2,7 @@ import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highligh
 import { createProp, propChoices } from './props/index.js'
 import { tracker, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
 import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
-import { openBook, closeBook } from './reading.js'
+import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
@@ -299,6 +299,7 @@ function render() {
   library.replaceChildren()
   library.className = show ? 'series' : ''
   wear(show,!!flight)
+  if (show ? isManga(show) : shelf && manga) prepareStamp()
   if (show) {
     renderDetail(show,flight && !goal)
     if (goal) visit(goal)

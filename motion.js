@@ -55,7 +55,8 @@ export function lift(tape) {
   copy.append(twin)
   Object.assign(copy.style,{left:left+'px',top:top+'px',width:rect.width+'px',height:rect.height+'px'})
   Object.assign(twin.style,{left:rect.left-left+'px',top:rect.top-top+'px'})
-  return {copy,rect,from:rest(tape)}
+  // The same pose twice: for the style sheet, and as three angles
+  return {copy,rect,from:rest(tape),angles:pose(tape)}
 }
 
 // All moving parts share one layer. A tap or the next ritual ends it at once.
