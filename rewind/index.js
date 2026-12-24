@@ -3,7 +3,7 @@
 import { $, $$, t, icon, escape } from '../ui.js'
 import { play, soundOn, setSound } from '../sound.js'
 import { still, glide } from '../motion.js'
-import { toolbox, fit, view } from './kit.js'
+import { toolbox, fit, view, shot } from './kit.js'
 import { souvenir } from './souvenirs.js'
 import { editions, editionOf } from './editions.js'
 
@@ -74,7 +74,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     stage.dataset.scene = scenes[i].id
     settle(scene)
     for (const button of $$('[data-end]',scene)) button.onclick = () => ends[button.dataset.end]()
-    for (const img of $$('[data-still]',scene)) develop(img)
+    for (const img of $$('[data-stills]',scene)) develop(img)
     const moves = before && !atOnce && !still() ? (travel ?? slide)({from:before,to:scene,ahead,axis,stage}).filter(Boolean) : []
     running = moves
     const arrived = Promise.all(moves.map(({finished}) => finished)).then(() => {},() => {}).then(() => before?.remove())
@@ -98,9 +98,12 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   const settle = scene => $$('[data-fit]',scene).forEach(fit)
   // The real picture of an episode replaces the one of the series, if it can be loaded.
   function develop(img) {
-    const real = new Image()
-    real.src = img.dataset.still
-    real.decode().then(() => { img.src = real.src; img.style.objectPosition = '' },() => {})
+    shot(JSON.parse(img.dataset.stills)).then(real => {
+      if (!real) return
+      img.referrerPolicy = 'no-referrer'
+      img.src = real.src
+      img.style.objectPosition = ''
+    })
   }
 
   // --- The three ways out of the last page ---
@@ -234,6 +237,8 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   try {
     root.prepend(await style('rewind.css'))
     await show(edition,picture)
+    // The best episode comes later on. Until then its picture has arrived.
+    shot(facts.best?.stills)
   } catch (error) {
     // A window that cannot be filled must not stay in the way.
     await leave()

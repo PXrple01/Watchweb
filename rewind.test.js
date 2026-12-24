@@ -20,7 +20,7 @@ const { years, yearFacts } = await import('./rewind/facts.js')
 const { question, topics, kinds } = await import('./rewind/words.js')
 const { editions, editionOf, firstYear } = await import('./rewind/editions.js')
 const { souvenir } = await import('./rewind/souvenirs.js')
-const { toolbox } = await import('./rewind/kit.js')
+const { toolbox, larger, shot } = await import('./rewind/kit.js')
 const { setEnglish } = await import('./ui.js')
 const { sounds } = await import('./sound.js')
 
@@ -165,6 +165,23 @@ for (const {id,name} of editions) test(`the ${id} edition tells every kind of ye
   }
   setEnglish(false)
   assert.ok(name())
+})
+
+test('the picture of the best episode is asked for in its larger size',async () => {
+  const all = Object.values(sources).flatMap((_,i) => read(Object.keys(sources)[i])).flatMap(({stills = []}) => stills)
+  for (const host of ['ichef.bbci.co.uk','m.media-amazon.com','cs1.animestore.docomo.ne.jp','img1.ak.crunchyroll.com','image.tmdb.org','media.animationdigitalnetwork.com']) {
+    const some = all.filter(src => src.startsWith('https://'+host+'/'))
+    assert.ok(some.length,host)
+    for (const src of some) { assert.notEqual(larger(src),src,src); assert.equal(new URL(larger(src)).host,host) }
+  }
+  // The sharpest one wins. If the large one is missing, the one from the list is taken.
+  const widths = {'https://a/1.jpg':400,'https://ichef.bbci.co.uk/images/ic/464x261/2.jpg':464,'https://a/tiny.jpg':160}, asked = []
+  globalThis.Image = class { async decode() { asked.push(this.src); this.naturalWidth = widths[this.src]; if (!this.naturalWidth) throw new Error('404') } }
+  assert.equal((await shot(['https://a/1.jpg','https://ichef.bbci.co.uk/images/ic/464x261/2.jpg'])).naturalWidth,464)
+  assert.ok(asked.includes('https://ichef.bbci.co.uk/images/ic/1920x1080/2.jpg'))
+  assert.equal(await shot(['https://a/tiny.jpg','https://a/gone.jpg']),undefined)
+  assert.equal(await shot(),undefined)
+  delete globalThis.Image
 })
 
 test('the editions only use sounds and files that exist',() => {

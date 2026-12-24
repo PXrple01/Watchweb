@@ -350,7 +350,7 @@ function sensu(kit, canvas, best) {
   let pen, size, img, open = kit.still() ? 1 : 0, held = false, goal = 1
   kit.surface(canvas,(on,w,h) => { pen = on; const r = Math.min(w*.495,h*.86); size = {w,h,r,x:w/2,y:h*.5+r*.52}; paint() })
   kit.load(kit.picture(best)).then(pic => { img ??= pic; if (size) paint() },() => {})
-  if (best.stills?.[0]) kit.load(best.stills[0]).then(pic => { img = pic; if (size) paint() },() => {})
+  kit.shot(best.stills).then(pic => { if (!pic) return; img = pic; if (size) paint() })
   function paint() {
     const {w,h,r,x,y} = size, inner = r*.4, angle = i => first+(i+.5)*wide*Math.max(.045,open)
     pen.clearRect(0,0,w,h)

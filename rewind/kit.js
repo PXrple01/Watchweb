@@ -19,7 +19,7 @@ const focus = item => bannerFocus[banner(item)[0]] ?? 50
 const image = (item, src, extra = '') => `<img src="${escape(src)}" alt="" draggable="false" decoding="async" ${extra}>`
 // The wide picture. With "true" the real picture of the episode takes its place once it is
 // loaded. It comes from the same servers as the pictures in the list of episodes.
-const photo = (item, real) => image(item,picture(item),`style="object-position:50% ${focus(item)}%" ${real && item.stills ? `data-still="${escape(item.stills[0])}"` : ''}`)
+const photo = (item, real) => image(item,picture(item),`style="object-position:50% ${focus(item)}%" ${real && item.stills ? `data-stills="${escape(JSON.stringify(item.stills))}"` : ''}`)
 const thing = item => asset((propChoices[item.kind] ?? propChoices.custom)[item.design[2]].image)
 const object = item => image(item,thing(item))
 const art = item => image(item,/src="([^"]+)"/.exec(window.coverArt(item.kind,item.design[0]))[1])
@@ -113,7 +113,23 @@ export function fit(el) {
 
 // --- Printed pictures ----------------------------------------------------------------------
 
-const load = async src => { const img = new Image(); img.src = src; await img.decode(); return img }
+const load = async src => { const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = src; await img.decode(); return img }
+// The list of episodes shows small pictures. Here one of them fills the window, and most servers
+// keep the same picture in a larger size as well.
+export const larger = src => src.replace('/ic/464x261/','/ic/1920x1080/').replace('_AC_SX720_','_AC_SX1920_').replace('_1_2.png','_1_1.png')
+  .replace('_full.jpg','_fwide.jpg').replace('/t/p/w500/','/t/p/w1280/').replace('.width=560,','.width=1600,')
+// Often there are two addresses for an episode. The sharpest picture wins, and the slow ones are
+// not waited for. If there is nothing but a tiny one, the wide picture of the series stays.
+const shots = new Map()
+export function shot(sources = []) {
+  const key = sources.join(' ')
+  if (!shots.has(key)) shots.set(key,new Promise(done => {
+    let best
+    const take = img => { if (img.naturalWidth<240) return; if (img.naturalWidth>(best?.naturalWidth ?? 0)) best = img; setTimeout(() => done(best),1500) }
+    Promise.all(sources.map(src => load(larger(src)).catch(() => load(src)).then(take,() => {}))).then(() => done(best))
+  }))
+  return shots.get(key)
+}
 // Grids of dots, as on newspapers and in manga. Every ink has a colour, the angle of its grid
 // and a function that tells from red, green and blue (0 to 1) how much of it is needed.
 const black = [['#141216',Math.PI/4,(r,g,b) => 1-(r*.3+g*.59+b*.11)]]
@@ -295,7 +311,7 @@ export function toolbox(facts, player) {
 
   return {
     ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, still, glide, osd, pixels, barcode, logo, asset,
-    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player,
+    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, shot, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player,
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.
     ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`

@@ -105,7 +105,7 @@ Es gibt **15 Ausgaben**. Jedes Jahr kommt von selbst die nächste, dafür muss n
 - Der Zettel kommt bis Ende Januar an höchstens drei Tagen. Hast du ihn geöffnet oder weggeräumt, bleibt er weg. Unter „Verlauf“ liegt das Jahr trotzdem bereit, sobald mindestens zehn Haken darin sind.
 - Im ersten Jahr zählt alles mit, was du beim Start schon eingetragen hast. Danach zählt eine Serie nicht zum Jahr, wenn du mehr als 60 Folgen auf einmal abhakst: Die hast du ja früher gesehen.
 - Seiten zu Monaten, Wochentagen und Uhrzeiten erscheinen erst, wenn du in mindestens drei Monaten einzeln abgehakt hast. Bis dahin stehen andere Seiten an ihrer Stelle.
-- Alle Zahlen rechnet dein Browser aus deinen Haken und Bewertungen. Sie werden nirgendwohin geschickt.
+- Alle Zahlen rechnet dein Browser aus deinen Haken und Bewertungen. Sie werden nirgendwohin geschickt. Nur das Bild deiner besten Folge kommt von denselben Servern wie in der Folgenliste, dort aber in der größten Fassung.
 - Der Rückblick lädt erst, wenn du ihn öffnest. Danach funktioniert er auch ohne Internet. Bei reduzierter Bewegung steht alles still, und nichts fehlt.
 
 ### Weitere Ausgabe ergänzen
