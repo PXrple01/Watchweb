@@ -41,10 +41,13 @@ export function years(shows, now = Date.now()) {
 // In the first year everything counts that you brought along.
 const marksOf = (show, year, first) => marks(show).filter(({time,together}) => yearOf(time)===year && (year===first || together<=old))
 
+// Some episodes are only called by their number: those of a series you added yourself, and new
+// ones whose title is not known yet. A number alone says nothing, so the series lends its name.
+const numbered = /^(Folge|Episode|Kapitel|Chapter) [\d.]+$/
 const self = show => ({id:show.id, name:show.name, kind:show.kind, design:[...(show.design ?? [0,0,0])], manga:isManga(show)})
 const point = ({show, n, film, time}) => {
   const {title,en,no = n,arc,stills,untitled} = film ? {title:film.name,en:film.en} : show.episodes[n-1]
-  return {...self(show), n, no, film:!!film, title, en, time, untitled:!!untitled,
+  return {...self(show), n, no, film:!!film, title, en, time, untitled:!!untitled || numbered.test(title),
     ...(arc && !show.staged && {arc:{name:arc.name,en:arc.en}}), ...(stills && {stills})}
 }
 

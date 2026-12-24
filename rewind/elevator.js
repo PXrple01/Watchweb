@@ -71,7 +71,7 @@ function scenes(kit) {
     start(el) { kit.play(lights); facade(kit,el) }
   },quiz && {
     id:'calls', name:t('Rate mal','Take a guess'),
-    html:`${plate(t('Empfang','Reception'))}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''}) => `<li><button data-option><span><b>${escape(text)}</b><em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Bitte den richtigen Knopf drücken.','Please press the right button.')}</p>`,
+    html:`${plate(t('Empfang','Reception'))}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''}) => `<li><button data-option><span><b data-fit>${escape(text)}</b><em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Bitte den richtigen Knopf drücken.','Please press the right button.')}</p>`,
     start(el) { kit.guess(el,quiz,right => kit.play(right ? ding : gate)) }
   },best && {
     id:'view', name:t('Beste Folge','Best episode'),

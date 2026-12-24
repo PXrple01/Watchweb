@@ -14,8 +14,8 @@ export const month = (i, form = 'long') => new Date(2026,i,15).toLocaleDateStrin
 export const weekday = (i, form = 'long') => new Date(2026,1,1+i).toLocaleDateString(locale(),{weekday:form})
 export const day = (time, form = {day:'numeric',month:'long'}) => new Date(time).toLocaleDateString(locale(),form)
 export const clock = time => new Date(time).toLocaleTimeString(locale(),{hour:t('2-digit','numeric'),minute:'2-digit'})
-// "Folge 35" or "Kapitel 58.5", and for a movie nothing at all
-export const place = item => item.film ? t('Film','Movie') : (item.manga ? t('Kapitel ','Chapter ') : t('Folge ','Episode '))+item.no
+// "Folge 35" or "Kapitel 58.5", and for a movie nothing at all. The number stays with its word.
+export const place = item => item.film ? t('Film','Movie') : (item.manga ? t('Kapitel','Chapter') : t('Folge','Episode'))+'\u00a0'+item.no
 export const title = item => item.untitled ? item.name : titleOf(item)
 // Chapters without a title need their number, otherwise nobody knows which one is meant.
 const label = item => item.untitled ? `${item.name}, ${place(item)}` : title(item)

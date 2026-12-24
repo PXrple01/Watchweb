@@ -102,13 +102,23 @@ function surface(canvas, sized) {
   new ResizeObserver(measure).observe(canvas)
   return pen
 }
+// The names of series come in every length. They may run over several lines, but no word is torn
+// apart as long as a smaller size prevents it.
+function torn(el) {
+  const words = document.createTreeWalker(el,NodeFilter.SHOW_TEXT), range = document.createRange()
+  while (words.nextNode()) for (const {0:word,index} of words.currentNode.data.matchAll(/[^\s-]+/g)) {
+    range.setStart(words.currentNode,index)
+    range.setEnd(words.currentNode,index+word.length)
+    if (range.getClientRects().length>1) return true
+  }
+}
 // Makes a text smaller until it fits into its box, see [data-fit] in index.js. Many fonts are
 // taller than their line. That is why letters may stick out a little, whole lines may not.
 export function fit(el) {
   const cut = () => { const room = el.clientHeight; el.style.maxHeight = 'none'; const all = el.clientHeight; el.style.maxHeight = ''; return all>room+1 }
   el.style.fontSize = ''
   const start = parseFloat(getComputedStyle(el).fontSize)
-  for (let size=start; size>start*.3 && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4 || cut()); ) el.style.fontSize = (size *= .95)+'px'
+  for (let size=start; size>Math.max(13,start*.3) && (el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+size*.4 || cut() || size>start*.55 && torn(el)); ) el.style.fontSize = (size *= .95)+'px'
 }
 
 // --- Printed pictures ----------------------------------------------------------------------

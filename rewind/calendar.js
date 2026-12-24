@@ -70,7 +70,7 @@ function scenes(kit) {
     start(el) { if (!kit.still()) el.classList.add('draws'); kit.play(pen) }
   },{
     id:'names', name:t('Deine Serien','Your series'),
-    html:`<ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li style="--size:${(1-i*.12).toFixed(2)};--tilt:${[-2,1.5,-1,2.5,-2][i]}deg"><p>${t(`${i+1}. Platz`,`${i+1}${['st','nd','rd'][i] ?? 'th'} place`)}</p><strong class="number" style="--long:${String(part.manga ? part.count : Math.max(1,Math.round(part.seconds/3600))).length}">${whole(part.manga ? part.count : Math.max(1,part.seconds/3600))}</strong><p>${part.manga ? t('Kapitel','chapters') : part.seconds<5400 ? t('Stunde','hour') : t('Stunden','hours')}</p><h3>${escape(part.name)}</h3></li>`).join('')}</ol>`,
+    html:`<ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li style="--size:${(1-i*.12).toFixed(2)};--tilt:${[-2,1.5,-1,2.5,-2][i]}deg"><p>${t(`${i+1}. Platz`,`${i+1}${['st','nd','rd'][i] ?? 'th'} place`)}</p><strong class="number" style="--long:${String(part.manga ? part.count : Math.max(1,Math.round(part.seconds/3600))).length}">${whole(part.manga ? part.count : Math.max(1,part.seconds/3600))}</strong><p>${part.manga ? t('Kapitel','chapters') : part.seconds<5400 ? t('Stunde','hour') : t('Stunden','hours')}</p><h3 data-fit>${escape(part.name)}</h3></li>`).join('')}</ol>`,
     start(el) { kit.row(el.querySelectorAll('li'),[{transform:'translateY(-120%) rotate(14deg)'},{transform:'none',offset:.6},{transform:'rotate(3deg)',offset:.8},{transform:'none'}],{gap:130,duration:800}); kit.play(door) }
   },times && {
     id:'year', name:t('Deine Tage','Your days'),
@@ -81,7 +81,7 @@ function scenes(kit) {
     id:'doors', name:t('Rate mal','Take a guess'),
     html:`<svg class="town" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#17325c" d="M-400-300h2000v1000H-400z"/><circle cx="70" cy="96" r="46" fill="#fff3c9"/><g fill="#fff">${Array.from({length:90},(_,i) => { const roll = kit.dice(i+5); return `<circle cx="${(roll()*1600-200).toFixed(0)}" cy="${(roll()*640).toFixed(0)}" r="${(1.5+roll()*3).toFixed(1)}"/>` }).join('')}</g>
         <path fill="#0f2344" d="M-400 520l90-70 90 70v-90h120v-60l70-60 70 60v110h90V350l60-90 60 90v130h110v-80l80-60 80 60v90h120V360l70-70 70 70v130h100v-70l80-70 80 70v80h120v-90l70-60 70 60v300H-400z"/><g fill="#ffcf5c"><path d="M118 420h22v28h-22zM300 380h20v30h-20zM480 470h24v26h-24zM720 410h22v30h-22zM890 440h24v26h-24zM1040 470h20v26h-20zM-20 450h22v28h-22z"/></g><path fill="#f4f8ff" d="M-400 640q300-70 620-30t560-20 820 20v200H-400z"/></svg>
-      <h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right},i) => `<li><button data-option><span class="behind"><em>${right ? '✓' : '✕'}</em>${note}</span><span class="door"><b>${22+i}</b><span>${escape(text)}</span></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Mach ein Türchen auf.','Open one of the doors.')}</p>`,
+      <h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right},i) => `<li><button data-option><span class="behind"><em>${right ? '✓' : '✕'}</em>${note}</span><span class="door"><b>${22+i}</b><span data-fit>${escape(text)}</span></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Mach ein Türchen auf.','Open one of the doors.')}</p>`,
     start(el) { kit.guess(el,quiz,() => kit.play(door)) }
   },best && {
     id:'picture', name:t('Beste Folge','Best episode'),

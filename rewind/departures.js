@@ -14,7 +14,8 @@ function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,times} = f, kind = kit.kind
   const quiz = kit.ask('average','sprint','tens')
   // A row of flaps. Screen readers get the whole text instead of the letters.
-  const flaps = (text, cells = text.length, right) => { const line = text.toUpperCase().slice(0,cells); return `<span class="flaps" role="img" aria-label="${escape(text)}">${[...(right ? line.padStart(cells) : line.padEnd(cells))].map(c => `<i>${escape(c)}</i>`).join('')}</span>` }
+  // A name that is too long ends with a whole word, if only a few letters of the next one fit.
+  const flaps = (text, cells = text.length, right) => { const line = (text.length>cells ? text.slice(0,cells+1).replace(/[\s:,–-]+\S{0,4}$/,'') : text).toUpperCase().slice(0,cells); return `<span class="flaps" role="img" aria-label="${escape(text)}">${[...(right ? line.padStart(cells) : line.padEnd(cells))].map(c => `<i>${escape(c)}</i>`).join('')}</span>` }
   // All flaps of an element rattle through the alphabet until their letter comes.
   function rattle(el, wait = 0) {
     const cells = [...el.querySelectorAll('.flaps i')], goals = cells.map(cell => cell.textContent)
@@ -94,7 +95,7 @@ function scenes(kit) {
     start(el) { if (!kit.still()) el.classList.add('drives'); kit.play(train) }
   },quiz && {
     id:'tracks', name:t('Rate mal','Take a guess'),
-    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="sign"><b>${i+1}</b><span>${escape(text)}</span><i class="lamp"></i></span><span class="rails">${headlights}<em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Auf welchem Gleis kommt der richtige Zug?','On which platform will the right train arrive?')}</p>`,
+    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="sign"><b>${i+1}</b><span data-fit>${escape(text)}</span><i class="lamp"></i></span><span class="rails">${headlights}<em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Auf welchem Gleis kommt der richtige Zug?','On which platform will the right train arrive?')}</p>`,
     start(el) { kit.guess(el,quiz,() => kit.play(train)) }
   },best && {
     id:'seat', name:t('Beste Folge','Best episode'),

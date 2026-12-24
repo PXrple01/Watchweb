@@ -107,7 +107,7 @@ function scenes(kit) {
     start(el) { backdrop(el,3); kit.play(deep) }
   },{
     id:'signs', name:t('Deine Sternbilder','Your constellations'),
-    html:`${sky}<h2>${t('Deine Sternbilder','Your constellations')}</h2><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li style="--big:${(.72+.28*Math.sqrt(part.seconds/list[0].seconds)).toFixed(2)}"><div>${kit.object(part)}<svg viewBox="0 0 100 100" aria-hidden="true"></svg></div><b>${escape(part.name)}</b><span>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</span></li>`).join('')}</ol>`,
+    html:`${sky}<h2>${t('Deine Sternbilder','Your constellations')}</h2><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li style="--big:${(.72+.28*Math.sqrt(part.seconds/list[0].seconds)).toFixed(2)}"><div>${kit.object(part)}<svg viewBox="0 0 100 100" aria-hidden="true"></svg></div><b data-fit>${escape(part.name)}</b><span>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</span></li>`).join('')}</ol>`,
     start(el) {
       backdrop(el,4)
       kit.play(twinkle)
@@ -120,7 +120,7 @@ function scenes(kit) {
     start(el) { backdrop(el,5); kit.play(drift) }
   },quiz && {
     id:'planets', name:t('Rate mal','Take a guess'),
-    html:`${sky}<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="globe g${i}"><i></i></span><b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('Auf einem der drei Planeten brennt noch Licht.','On one of the three planets the light is still on.')}</p>`,
+    html:`${sky}<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="globe g${i}"><i></i></span><b data-fit>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('Auf einem der drei Planeten brennt noch Licht.','On one of the three planets the light is still on.')}</p>`,
     start(el) { backdrop(el,6); kit.guess(el,quiz,right => kit.play(right ? twinkle : drift)) }
   },best && {
     id:'lens', name:t('Beste Folge','Best episode'),

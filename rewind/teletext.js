@@ -34,7 +34,7 @@ function shape(sign) {
   return dots
 }
 const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h${-w}z`
-const letters = text => [...text].map((sign,i) => shape(sign).map(([x,y,w,h]) => box(i*6+x,y,w,h)).join('')).join('')
+const letters = text => [...text.replaceAll('\u00a0',' ')].map((sign,i) => shape(sign).map(([x,y,w,h]) => box(i*6+x,y,w,h)).join('')).join('')
 // Numbers as high as you like, every row of dots has a colour of its own.
 function giant(text, x, y, width, height, colors) {
   const w = width/(text.length*6-1), h = height/7, rows = {}
@@ -198,14 +198,15 @@ function scenes(kit) {
   },quiz && {
     id:'vote', name:t('Rate mal','Take a guess'),
     html:page(333,t('UMFRAGE','VOTE'),'m','w',p => {
-      p.text(1,4,quiz.ask,38,'y',2).raw(`<g class="choice">${giant('?',162,92,60,112,['m','m','m','m','m','m','m'])}</g>`)
+      // The big question mark only stands where no answer reaches it.
+      p.text(1,4,quiz.ask,38,'y',2).raw(quiz.options.every(({text}) => text.length<21) ? `<g class="choice">${giant('?',162,92,60,112,['m','m','m','m','m','m','m'])}</g>` : '')
       quiz.options.forEach(({text,note = '',bar = 0,right},i) => {
-        const y = 8.6+i*4, lines = wrap(text,30), tall = lines.length>1 ? 1 : 2
+        const y = 8.6+i*4, lines = wrap(text,30).slice(0,3), [first,step,high] = [[.5,0,2],[.1,1.4,1.35],[0,1,1]][lines.length-1]
         p.block(1,y,4,3,vote[i]).say(2.5,y+.5,'ABC'[i],vote[i]==='r' ? 'w' : 'k',1,2)
         p.raw(`<path class="${vote[i]} result" style="--part:${Math.max(.06,bar || (right ? 1 : .3))}" d="${box(36,y*10,198,30)}"/><g class="choice">`)
-        lines.slice(0,2).forEach((line,n) => p.say(6.5,y+(tall>1 ? .5 : .1)+n*1.4,line,'w',1,tall>1 ? 2 : 1.35))
+        lines.forEach((line,n) => p.say(6.5,y+first+n*step,line,'w',1,high))
         p.raw(`</g><g class="after ${right ? 'yes' : ''}">`)
-        lines.slice(0,2).forEach((line,n) => p.say(6.5,y+(tall>1 ? .5 : .1)+n*1.4,line,'w',1,tall>1 ? 2 : 1.35))
+        lines.forEach((line,n) => p.say(6.5,y+first+n*step,line,'w',1,high))
         p.right(38,y+.5,note || (right ? t('RICHTIG','RIGHT') : ''),'w',1,2).raw('</g>')
         p.over(`<button data-option style="${p.place(1,y,38,3)}" aria-label="${escape(text)}"></button>`)
       })

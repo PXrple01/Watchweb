@@ -101,7 +101,7 @@ function scenes(kit) {
   },{
     id:'stack', name:t('Daumenkino','Flip book'),
     html:`<svg class="glow" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[430,330,235,150].map((r,i) => `<circle cx="960" cy="420" r="${r}" fill="${['#ffb38a','#ffc48f','#ffd696','#ffe7a3'][i]}"/>`).join('')}</svg>${layers(['#e07a6d'],690,0,60,4)}
-      <ol class="peaks">${row.map(([m,name,,wide,shapes],i) => m===tall ? mine(i) : `<li style="--high:${(m/top).toFixed(4)};--wide:${wide};${spot(i)}"><p><b>${name}</b>${whole(m)} m</p><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${shapes.map((part,i) => i%2 ? `<path fill="${shapes[i-1]}" d="${part}"/>` : '').join('')}</svg></li>`).join('')}</ol>${layers(['#22304f'],846,0,14,7)}
+      <ol class="peaks">${row.map(([m,name,,wide,shapes],i) => m===tall ? mine(i) : `<li style="--high:${(m/top).toFixed(4)};--wide:${wide};${spot(i)}"><p><b>${name}</b>${whole(m)}\u00a0m</p><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${shapes.map((part,i) => i%2 ? `<path fill="${shapes[i-1]}" d="${part}"/>` : '').join('')}</svg></li>`).join('')}</ol>${layers(['#22304f'],846,0,14,7)}
       <div class="words"><h1>${t(`Ein Daumenkino, ${far} hoch`,`A flip book, ${far} high`)}</h1><p class="text">${t(`So dick wäre dein Jahr bei 24 Blatt pro Sekunde, jedes so dünn wie Druckerpapier.`,`That is your year with 24 sheets a second, each as thin as printer paper.`)} ${above.length ? below.length ? t(`Höher als ${below.at(-1)[2]}.`,`Higher than ${below.at(-1)[2]}.`) : '' : t('Damit bist du über alle Berge.','No mountain on earth is higher.')}</p></div>`,
     start(el) {
       kit.play(leaf)
@@ -127,7 +127,7 @@ function scenes(kit) {
     start(el) { kit.play(leaf); el.querySelectorAll('canvas').forEach((canvas,i) => tree(kit,canvas,i,seasons[i].count,rich.count)) }
   },quiz && {
     id:'flaps', name:t('Rate mal','Take a guess'),
-    html:`${layers(['#ffb02e','#ff9a2e'],520,150,60,8)}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="behind" aria-hidden="true">${weather}</span><span class="flap" aria-hidden="true" style="--dye:${[coral,teal,'#6d5bb5'][i]}"></span><b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text memo" role="status">${t('Hinter einer Klappe scheint die Sonne.','The sun is shining behind one of the flaps.')}</p>`,
+    html:`${layers(['#ffb02e','#ff9a2e'],520,150,60,8)}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><span class="behind" aria-hidden="true">${weather}</span><span class="flap" aria-hidden="true" style="--dye:${[coral,teal,'#6d5bb5'][i]}"></span><b data-fit>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text memo" role="status">${t('Hinter einer Klappe scheint die Sonne.','The sun is shining behind one of the flaps.')}</p>`,
     start(el) { kit.guess(el,quiz,right => kit.play(right ? chime : leaf)) }
   },best && {
     id:'popup', name:t('Beste Folge','Best episode'),

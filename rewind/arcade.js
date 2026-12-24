@@ -265,7 +265,7 @@ function scenes(kit) {
     }
   },quiz && {
     id:'crates', name:t('Rate mal','Take a guess'),
-    html:wrap('crates',`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right}) => `<li><button data-option><span class="pop">${vector(right ? 'star' : 'slime')}</span><span class="crate">${vector('crate')}${vector('empty')}</span><b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('In einer Kiste steckt der Stern.','One of the crates holds the star.')}</p>`),
+    html:wrap('crates',`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right}) => `<li><button data-option><span class="pop">${vector(right ? 'star' : 'slime')}</span><span class="crate">${vector('crate')}${vector('empty')}</span><b data-fit>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('In einer Kiste steckt der Stern.','One of the crates holds the star.')}</p>`),
     start(el) {
       level(el,'crates','autumn')
       kit.guess(el,quiz,right => { kit.play(bump); kit.after(el,160,() => kit.play(right ? fanfare : jump)) })

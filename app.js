@@ -229,7 +229,8 @@ async function announce() {
 // Between the years: your year can be rewound now, see recap.js.
 const recap = {
   visit(best) { openAt(active().find(show => show.id===best.id),{n:best.n}) },
-  changed:rerender
+  changed:rerender,
+  pictures:findStills
 }
 async function rewind() {
   const year = await unwatchedYear(active()).catch(() => {})

@@ -137,7 +137,7 @@ function scenes(kit) {
     start(el) { kit.play(ticker) }
   },quiz && {
     id:'coupon', name:t('Preisfrage','Prize question'),
-    html:`${folio(t('Rätsel','Puzzles'))}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><svg class="cutter" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"><circle cx="9" cy="10" r="6"/><circle cx="9" cy="30" r="6"/><path d="M14 13.500L37 27M14 26.500L37 13"/></g></svg><span>${t('Antwort','Answer')} ${'ABC'[i]}</span><b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('Den richtigen Abschnitt bitte ausschneiden.','Please cut out the right coupon.')}</p>`,
+    html:`${folio(t('Rätsel','Puzzles'))}<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option><svg class="cutter" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round"><circle cx="9" cy="10" r="6"/><circle cx="9" cy="30" r="6"/><path d="M14 13.500L37 27M14 26.500L37 13"/></g></svg><span>${t('Antwort','Answer')} ${'ABC'[i]}</span><b data-fit>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('Den richtigen Abschnitt bitte ausschneiden.','Please cut out the right coupon.')}</p>`,
     start(el) { kit.guess(el,quiz,() => kit.play(snip)) }
   },best && {
     id:'review', name:t('Beste Folge','Best episode'),

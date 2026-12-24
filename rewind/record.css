@@ -77,5 +77,5 @@ li:nth-child(2) .sleeve { background:radial-gradient(circle,var(--cream) 0 50%,#
   .wave,.album,.end { grid-template-columns:1fr;align-content:center;justify-items:center;gap:4.4cqh } .year { width:min(86cqw,56cqh) } .words { width:100% }
   .box li { width:27cqw } .cover { width:min(66cqw,48cqh);margin-right:18cqw } .keep { width:min(72cqw,46cqh) } .front strong { font-size:22cqw } .poster .words { grid-template-columns:1fr }
 }
-@container stage (max-width:760px) { .ending .key { min-height:50px;padding:0 18px;font-size:18px } .box ul { gap:9px } .box li { width:29cqw } .start .text { font-size:16px } .dots li { font-size:12px;width:25cqw } }
+@container stage (max-width:760px) { .ending .key { min-height:50px;padding:0 18px;font-size:18px } .box ul { gap:9px } .box li { width:29cqw } .hits strong { max-height:8.5cqh } .start .text { font-size:16px } .dots li { font-size:12px;width:25cqw } }
 @container stage (max-height:720px) { .box ul { margin-top:8cqh } }

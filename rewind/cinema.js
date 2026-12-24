@@ -117,7 +117,7 @@ function scenes(kit) {
     }
   },{
     id:'posters', name:t('Die Hauptrollen','The leading roles'),
-    html:`<h2>${t('Die Hauptrollen','Starring')}</h2><ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li class="${i ? '' : 'first'}"><div class="frame">${i ? '' : bulbs}${kit.art(part)}</div><p><b>${escape(part.name)}</b>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</p></li>`).join('')}</ol>`,
+    html:`<h2>${t('Die Hauptrollen','Starring')}</h2><ol style="--count:${Math.min(5,list.length)}">${list.slice(0,5).map((part,i) => `<li class="${i ? '' : 'first'}"><div class="frame">${i ? '' : bulbs}${kit.art(part)}</div><p><b data-fit>${escape(part.name)}</b>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</p></li>`).join('')}</ol>`,
     start(el) { if (!kit.still()) el.classList.add('lights'); kit.after(el,300,() => kit.play('toggle')) }
   },times && {
     id:'hall', name:t('Deine Wochentage','Your weekdays'),
@@ -128,7 +128,7 @@ function scenes(kit) {
     start(el) { if (!kit.still()) el.classList.add('fills') }
   },quiz && {
     id:'curtains', name:t('Rate mal','Take a guess'),
-    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',item,right},i) => `<li><button data-option><span class="plate">${escape(text)}</span><span class="opening"><span class="behind">${item && right ? kit.photo(item) : ''}<em>${note || (right ? '★' : '✕')}</em></span><i></i><i></i></span></button></li>`).join('')}</ul>
+    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',item,right},i) => `<li><button data-option><span class="plate" data-fit>${escape(text)}</span><span class="opening"><span class="behind">${item && right ? kit.photo(item) : ''}<em>${note || (right ? '★' : '✕')}</em></span><i></i><i></i></span></button></li>`).join('')}</ul>
       <p class="text" role="status">${t('Hinter einem Vorhang steckt die Antwort.','The answer is behind one of the curtains.')}</p>`,
     start(el) { kit.guess(el,quiz,() => kit.play(curtain)) }
   },best && {

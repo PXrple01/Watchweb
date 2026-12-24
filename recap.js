@@ -21,12 +21,22 @@ const editionFor = async year => remembered().editions?.[year] ?? (await load('e
 const count = (n, one, more) => n.toLocaleString(locale())+'\u00a0'+(n===1 ? one : more)
 const spent = ({seconds, hours}) => hours ? count(hours,t('Stunde','hour'),t('Stunden','hours')) : count(Math.round(seconds/60),t('Minute','minute'),t('Minuten','minutes'))
 
-// "visit" opens the place of an episode, "changed" is called when the board has to be drawn
-// again.
-export async function openYear(year, shows, {visit, changed}) {
+// A series you added yourself brings no pictures along. The one of the best episode is looked up
+// here, as it is on the page of the series, but nobody has to wait long for it.
+async function withPicture(numbers, shows, pictures) {
+  const {best} = numbers, show = best && !best.stills && shows.find(({id,userAdded}) => userAdded && id===best.id)
+  if (!show) return numbers
+  await Promise.race([pictures(show),new Promise(done => setTimeout(done,1500))])
+  const {stills} = show.episodes[best.n-1]
+  return stills ? {...numbers,best:{...best,stills}} : numbers
+}
+
+// "visit" opens the place of an episode, "pictures" looks for the pictures of a series, and
+// "changed" is called when the board has to be drawn again.
+export async function openYear(year, shows, {visit, changed, pictures}) {
   try {
-    const {openRewind} = await load('index')
-    await openRewind(await numbersOf(shows,year),{edition:await editionFor(year),visit,keep(year, edition) {
+    const [{openRewind},numbers] = await Promise.all([load('index'),numbersOf(shows,year).then(numbers => withPicture(numbers,shows,pictures))])
+    await openRewind(numbers,{edition:await editionFor(year),visit,keep(year, edition) {
       remember({editions:{...remembered().editions,[year]:edition}})
       landing = year
       if (location.hash==='#verlauf') changed()

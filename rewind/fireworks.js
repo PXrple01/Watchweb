@@ -146,7 +146,7 @@ function scenes(kit) {
     }
   },{
     id:'lanterns', name:t('Deine Serien','Your series'),
-    html:`<h1>${t('So hell war dein Jahr','This is how bright your year was')}</h1><ol>${shown.map((part,i) => `<li style="--big:${(.62+.38*Math.sqrt(part.seconds/list[0].seconds)).toFixed(3)};--late:${-i*1.3}s;--dye:${['#ff5a36','#ffb03a','#ff7ac0','#fff1cf','#ff8a4a'][i]}"><button aria-pressed="true"><b>${escape(part.name)}</b><span>${amount(part)}</span></button></li>`).join('')}</ol><p class="text">${t('Je größer die Laterne, desto länger lief die Serie.','The bigger the lantern, the longer the series was on.')}</p>`,
+    html:`<h1>${t('So hell war dein Jahr','This is how bright your year was')}</h1><ol>${shown.map((part,i) => `<li style="--big:${(.62+.38*Math.sqrt(part.seconds/list[0].seconds)).toFixed(3)};--late:${-i*1.3}s;--dye:${['#ff5a36','#ffb03a','#ff7ac0','#fff1cf','#ff8a4a'][i]}"><button aria-pressed="true"><b data-fit>${escape(part.name)}</b><span>${amount(part)}</span></button></li>`).join('')}</ol><p class="text">${t('Je größer die Laterne, desto länger lief die Serie.','The bigger the lantern, the longer the series was on.')}</p>`,
     start(el) {
       const lamps = [...el.querySelectorAll('button')]
       lamps.forEach((lamp,i) => { lamp.onclick = () => { const on = lamp.getAttribute('aria-pressed')!=='true'; lamp.setAttribute('aria-pressed',on); kit.play('clang',.9+i*.1) } })
@@ -160,7 +160,7 @@ function scenes(kit) {
     start(el) { kit.play(back,.8); wheel(kit,el) }
   },quiz && {
     id:'fans', name:t('Rate mal','Take a guess'),
-    html:`<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option style="--dye:${['#1d2b6b','#0f7a73','#7a1f5c'][i]}">${uchiwa}<span><b>${escape(text)}</b><em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Welcher Fächer hat recht?','Which fan is right?')}</p>`,
+    html:`<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option style="--dye:${['#1d2b6b','#0f7a73','#7a1f5c'][i]}">${uchiwa}<span><b data-fit>${escape(text)}</b><em>${note}</em></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Welcher Fächer hat recht?','Which fan is right?')}</p>`,
     start(el) { kit.guess(el,quiz,right => kit.play(right ? chime : flutter)) }
   },best && {
     id:'grand', name:t('Beste Folge','Best episode'),

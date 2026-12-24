@@ -208,7 +208,7 @@ function scenes(kit) {
     start(el) { kit.play(rattle); pour(kit,el.querySelector('.pour'),vessel,litres<1 ? count : Infinity,upright) }
   },{
     id:'set', name:t('Deine Sammlung','Your collection'),
-    html:`<h1>${t(`Sammlung ${f.year}`,`Collection ${f.year}`)}</h1><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li><button aria-label="${escape(part.name)}">${ball(kit.object(part),i)}</button><b>${escape(part.name)}</b><span>${amount(part)}</span></li>`).join('')}</ol>`,
+    html:`<h1>${t(`Sammlung ${f.year}`,`Collection ${f.year}`)}</h1><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li><button aria-label="${escape(part.name)}">${ball(kit.object(part),i)}</button><b data-fit>${escape(part.name)}</b><span>${amount(part)}</span></li>`).join('')}</ol>`,
     start(el) {
       const buttons = [...el.querySelectorAll('li button')]
       buttons.forEach(button => { button.onclick = () => { kit.play(button.classList.toggle('open') ? pop : plop) } })
@@ -222,11 +222,11 @@ function scenes(kit) {
     start(el) { kit.play(rattle) }
   },quiz && {
     id:'pick', name:t('Rate mal','Take a guess'),
-    html:`<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option>${ball(`<strong class="yes">★</strong><strong class="no">${t('Niete','Blank')}</strong>`,i*2+1)}<b>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('In einer der drei steckt der Hauptgewinn.','One of the three holds the first prize.')}</p>`,
+    html:`<h1>${quiz.ask}</h1><ul>${quiz.options.map(({text,note = ''},i) => `<li><button data-option>${ball(`<strong class="yes">★</strong><strong class="no">${t('Niete','Blank')}</strong>`,i*2+1)}<b data-fit>${escape(text)}</b><em>${note || '&nbsp;'}</em></button></li>`).join('')}</ul><p class="text" role="status">${t('In einer der drei steckt der Hauptgewinn.','One of the three holds the first prize.')}</p>`,
     start(el) { kit.guess(el,quiz,right => { kit.play(right ? pop : empty); if (right) confetti(kit,el,.5,.4) }) }
   },best && {
     id:'card', name:t('Beste Folge','Best episode'),
-    html:`<div class="holo"><div class="sheet"><div class="face">${kit.photo(best,true)}<i class="shine"></i><i class="glitter"></i><span class="rare">${rarity}</span><p><b>${escape(kit.title(best))}</b><span>${escape([best.name,kit.place(best)].join(', '))}</span></p></div><div class="back"><b>K</b></div></div></div>
+    html:`<div class="holo"><div class="sheet"><div class="face">${kit.photo(best,true)}<i class="shine"></i><i class="glitter"></i><span class="rare">${rarity}</span><p><b data-fit>${escape(kit.title(best))}</b><span>${escape([best.name,kit.place(best)].join(', '))}</span></p></div><div class="back"><b>K</b></div></div></div>
       <div class="words"><strong>${point(best.score)}</strong><h1>${t('Dein seltenster Fund','Your rarest find')}</h1><p class="text">${t(`${best.manga ? 'Ein einziges Kapitel' : 'Eine einzige Folge'} war dieses Jahr so gut. ${best.arc ? `${best.manga ? 'Es' : 'Sie'} kommt aus „${kit.titleOf(best.arc)}“.` : ''}`,`Only one ${best.manga ? 'chapter' : 'episode'} was this good this year. ${best.arc ? `It comes from “${kit.titleOf(best.arc)}”.` : ''}`)}</p><button class="key pill open">${best.manga ? t('Noch einmal lesen','Read it again') : t('Noch einmal ansehen','Watch it again')}</button></div>`,
     start(el) {
       const holo = el.querySelector('.holo'), lean = (x, y) => { holo.style.setProperty('--x',x.toFixed(3)); holo.style.setProperty('--y',y.toFixed(3)) }

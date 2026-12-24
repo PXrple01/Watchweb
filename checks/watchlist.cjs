@@ -474,6 +474,29 @@ async function rewindYear(browser) {
   assert.equal(await slip.count(),0)
   await p.context().close()
 
+  // A series you added yourself has no titles and no pictures of its own. It lends the best
+  // episode its name, and the picture is looked up.
+  const own = await open(browser,false,true,'2026-12-28T18:00:00'), asked = []
+  await own.context().route('https://graphql.anilist.co/**',route => {
+    asked.push(route.request().postDataJSON().variables.name)
+    return route.fulfill({headers:{'access-control-allow-origin':'*'},json:{data:{Media:{title:{romaji:'Dandadan'},streamingEpisodes:[{title:'Episode 5 - Golden Ball',site:'Crunchyroll',thumbnail:'https://pictures.test/5.jpg'}]}}}})
+  })
+  await own.context().route('https://pictures.test/**',route => route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"/>'}))
+  await own.evaluate(() => {
+    const time = new Date(2026,11,22,20).getTime(), shows = JSON.parse(localStorage['kassetto-v1'] || '[]')
+    shows.push({id:'s1',name:'Dandadan',total:12,source:{slug:'dandadan',seasons:[12]},seen:Object.fromEntries(Array.from({length:12},(_,i) => [i+1,time])),ratings:{episodes:{3:6.1,5:9.9,8:7.2,9:8.3},arcs:{}}})
+    localStorage['kassetto-v1'] = JSON.stringify(shows)
+  })
+  await own.goto(url+'#verlauf')
+  await own.reload()
+  await own.click('.year')
+  await own.waitForSelector('.stage .scene')
+  while (!await own.locator('.scene .key.open').count()) { await own.keyboard.press('ArrowRight'); await own.waitForTimeout(60) }
+  assert.equal(await own.textContent('.scene h2'),'Dandadan')
+  await own.waitForSelector('.scene img[src="https://pictures.test/5.jpg"]',{state:'attached'})
+  assert.deepEqual(asked,['Dandadan'])
+  await own.context().close()
+
   // On a tablet a swipe turns the page. A turned tablet stays on it.
   const tablet = await open(browser,true,true,'2026-12-28T18:00:00')
   await tablet.setViewportSize({width:834,height:1194})

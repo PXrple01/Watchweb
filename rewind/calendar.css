@@ -79,7 +79,7 @@ h3 { font:800 clamp(20px,2.2cqw,34px)/1.05 var(--small) }
 .behind em { font:400 clamp(44px,7cqw,110px)/1 var(--face);font-style:normal }
 .door { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8% 6% 10%;border-radius:3px;background:linear-gradient(90deg,#0003,#0000 8%),#c3202a;box-shadow:inset 0 0 0 3px #ffffff55,0 10px 20px #0006;transform-origin:0 50%;transition:transform 1s cubic-bezier(.3,.7,.3,1);backface-visibility:visible }
 .door b { font:400 clamp(26px,3.6cqw,56px)/1 var(--face);color:#ffd9a0 }
-.door span { font:800 clamp(22px,min(2.9cqw,4.6cqh),46px)/1 var(--small);text-wrap:balance;overflow-wrap:anywhere;hyphens:auto;text-align:center }
+.door span { max-height:72%;font:800 clamp(22px,min(2.9cqw,4.6cqh),46px)/1 var(--small);text-wrap:balance;overflow-wrap:anywhere;hyphens:auto;text-align:center }
 .doors li:nth-child(2) .door { background:linear-gradient(90deg,#0003,#0000 8%),#1f7a57 } .doors li:nth-child(3) .door { background:linear-gradient(90deg,#0003,#0000 8%),#b86a12 }
 @media(hover:hover) { button:hover .door { transform:rotateY(-16deg) } }
 [data-done] .door { transform:rotateY(-38deg) } [data-done] .right .door { transform:rotateY(-112deg) }

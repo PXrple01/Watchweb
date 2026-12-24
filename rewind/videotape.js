@@ -114,7 +114,7 @@ function scenes(kit) {
     start(el) { kit.row(el.querySelectorAll('.spines i'),[{transform:'translateY(105%)'},{transform:'none'}],{gap:60,duration:650}) }
   },quiz && {
     id:'guess', name:t('Rate mal','Take a guess'),
-    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',bar}) => `<li><button data-option><span class="face" style="--long:${text.length}"><b>${escape(text)}</b></span><span class="tally">${note}</span>${bar ? `<i style="--bar:${Math.min(1,bar)}"></i>` : ''}</button></li>`).join('')}</ul>
+    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',bar}) => `<li><button data-option><span class="face" style="--long:${text.length}"><b data-fit>${escape(text)}</b></span><span class="tally">${note}</span>${bar ? `<i style="--bar:${Math.min(1,bar)}"></i>` : ''}</button></li>`).join('')}</ul>
       <p class="text" role="status">${t('Tipp auf eine Hülle. Erst raten, dann schauen.','Tap a case. Guess first, then look.')}</p>`,
     start(el) {
       // Series are shown with their own tape or book, everything else on a blank one.

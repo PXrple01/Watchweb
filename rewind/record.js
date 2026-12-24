@@ -48,7 +48,7 @@ function scenes(kit) {
     start(el) { kit.count(el.querySelector('.huge'),turns,{time:2600}); if (!kit.still()) el.classList.add('plays'); kit.play(crackle) }
   },{
     id:'hits', name:t('Deine Hitparade','Your charts'),
-    html:`<h2>${t('Deine Hitparade','Your charts')}</h2><ol style="--sum:${list.slice(0,5).reduce((sum,part) => sum+wide(part),0).toFixed(2)}">${list.slice(0,5).map((part,i) => `<li style="--part:${wide(part).toFixed(3)}"><div class="single">${vinyl(`<circle r="122" fill="${['#f7b22f','#0e6e66','#b5371a','#f3a19a','#fdecc9'][i]}"/>`,'small')}<span class="label">${kit.art(part)}</span><b>${i+1}</b></div><p><strong>${escape(part.name)}</strong>${part.manga ? kit.chapters(part.count) : long(part.seconds)}</p></li>`).join('')}</ol><p class="text">${t('Je größer die Platte, desto länger lief sie.','The bigger the record, the longer it played.')}</p>`,
+    html:`<h2>${t('Deine Hitparade','Your charts')}</h2><ol style="--sum:${list.slice(0,5).reduce((sum,part) => sum+wide(part),0).toFixed(2)}">${list.slice(0,5).map((part,i) => `<li style="--part:${wide(part).toFixed(3)}"><div class="single">${vinyl(`<circle r="122" fill="${['#f7b22f','#0e6e66','#b5371a','#f3a19a','#fdecc9'][i]}"/>`,'small')}<span class="label">${kit.art(part)}</span><b>${i+1}</b></div><p><strong data-fit>${escape(part.name)}</strong>${part.manga ? kit.chapters(part.count) : long(part.seconds)}</p></li>`).join('')}</ol><p class="text">${t('Je größer die Platte, desto länger lief sie.','The bigger the record, the longer it played.')}</p>`,
     start(el) { kit.row(el.querySelectorAll('.single'),[{transform:'translateX(100cqw) rotate(540deg)'},{transform:'none'}],{gap:140,duration:1000}); kit.play(bass) }
   },times && {
     id:'wave', name:t('Die Tonspur deines Jahres','The soundtrack of your year'),
@@ -56,8 +56,9 @@ function scenes(kit) {
       <div class="words"><h2>${t(`Am lautesten im ${kit.month(times.strongest)}`,`Loudest in ${kit.month(times.strongest)}`)}</h2><p class="text">${t('Jeder Strahl ist ein Tag. Je länger er ist, desto mehr lief.','Every ray is a day. The longer it is, the more you watched.')} ${times.night ? t(`Die längste Session: ${kit.episodes(times.night.count)} am ${kit.day(times.night.start)}.`,`The longest session: ${kit.episodes(times.night.count)} on ${kit.day(times.night.start)}.`) : ''}</p></div>`,
     start(el) { if (!kit.still()) el.classList.add('plays'); kit.play(crackle) }
   },quiz && {
+    // The fixed space of this typeface is three times as wide as the normal one.
     id:'box', name:t('Rate mal','Take a guess'),
-    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right}) => `<li><button data-option><span class="disc">${vinyl('<circle r="120" fill="#fdecc9"/>','small')}<em>${note || (right ? 'Hit' : 'Flop')}</em></span><span class="sleeve"><b style="--size:${Math.min(20,92/Math.max(...text.split(/[\s-]/).map(word => word.length)),60/Math.sqrt(text.length)).toFixed(1)}cqw">${escape(text)}</b></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Zieh die richtige Platte aus der Hülle.','Pull the right record out of its sleeve.')}</p>`,
+    html:`<h2>${quiz.ask}</h2><ul>${quiz.options.map(({text,note = '',right}) => `<li><button data-option><span class="disc">${vinyl('<circle r="120" fill="#fdecc9"/>','small')}<em>${note || (right ? 'Hit' : 'Flop')}</em></span><span class="sleeve"><b data-fit style="--size:${Math.min(20,92/Math.max(...text.split(/[\s-]/).map(word => word.length)),60/Math.sqrt(text.length)).toFixed(1)}cqw">${escape(text.replace('\u00a0',' '))}</b></span></button></li>`).join('')}</ul><p class="text" role="status">${t('Zieh die richtige Platte aus der Hülle.','Pull the right record out of its sleeve.')}</p>`,
     start(el) { kit.guess(el,quiz,() => kit.play(scratch)) }
   },best && {
     id:'album', name:t('Beste Folge','Best episode'),

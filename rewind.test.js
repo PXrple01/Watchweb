@@ -17,7 +17,7 @@ globalThis.MutationObserver = globalThis.IntersectionObserver = globalThis.Resiz
 globalThis.Path2D = class { moveTo() {} lineTo() {} arc() {} closePath() {} ellipse() {} rect() {} addPath() {} quadraticCurveTo() {} bezierCurveTo() {} }
 
 const { years, yearFacts } = await import('./rewind/facts.js')
-const { question, topics, kinds } = await import('./rewind/words.js')
+const { question, topics, kinds, title } = await import('./rewind/words.js')
 const { editions, editionOf, firstYear } = await import('./rewind/editions.js')
 const { souvenir } = await import('./rewind/souvenirs.js')
 const { toolbox, larger, shot } = await import('./rewind/kit.js')
@@ -123,6 +123,17 @@ test('every question has three different answers, and exactly one is right',() =
     assert.deepEqual(question(f,topic),found)
   }
   assert.deepEqual([...asked].sort(),[...topics].sort())
+})
+
+test('a series you add yourself belongs to your year like every other one',() => {
+  const total = 24, own = prepareRatings(setSource({id:'s1',kind:'custom',userAdded:true,name:'Dandadan',episodes:Array.from({length:total},(_,i) => ({n:i+1,title:'Episode '+(i+1)})),seen:evening(1,total,on(2026,12,23)),filmSeen:{},picks:{},design:[1,2,0]},{slug:'dandadan',seasons:[12,12]}),undefined,{episodes:{3:6.1,5:9.9,8:7.2,9:8.3,10:7.5,11:7.9,12:6.8,14:8.8,15:7.7,16:7},arcs:{}})
+  const f = yearFacts([...shelf({onepiece:bulk(1,20,on(2026,12,22))}),own],2026,{now:on(2027,1,2)})
+  assert.equal(f.list[0].name,'Dandadan')
+  assert.deepEqual([f.best.name,f.best.no,f.best.untitled],['Dandadan',5,true])
+  // It has no titles. So the pages call the episode by the name of the series, never only "Episode 5".
+  assert.equal(title(f.best),'Dandadan')
+  assert.equal(question(f,'worst').id,'worst')
+  assert.ok(question(f,'worst').options.every(({text}) => /^Dandadan, Folge\u00a0\d+$/.test(text)))
 })
 
 test('every kind of viewer has a name and a reason',() => {
