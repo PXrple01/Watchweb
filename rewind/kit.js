@@ -230,6 +230,10 @@ function drag(el, moved, end) {
 
 // --- What every edition can do ----------------------------------------------------------------
 
+// Up to this shape a window gets the pages for an upright screen. The styles ask for the same
+// one: "max-aspect-ratio:6/7". An almost square window shows the wide pages.
+export const isUpright = ({clientWidth,clientHeight}) => clientWidth/clientHeight<=6/7
+
 export function toolbox(facts, player) {
   const f = facts, {hours,episodes,films,chapters,ratings,arcs} = f
 
@@ -321,7 +325,7 @@ export function toolbox(facts, player) {
 
   return {
     ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, still, glide, osd, pixels, barcode, logo, asset,
-    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, shot, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player,
+    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, shot, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player, upright:isUpright(player.stage),
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.
     ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`

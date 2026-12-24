@@ -72,7 +72,7 @@ const field = Array.from({length:18},(_,y) => Array.from({length:76},(_,x) => {
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,times} = f, kind = kit.kind
   const quiz = kit.ask('arcs','latest','opening')
-  const total = Math.round((new Date(f.year+1,0,1)-new Date(f.year,0,1))/864e5), {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const total = Math.round((new Date(f.year+1,0,1)-new Date(f.year,0,1))/864e5), {upright} = kit
 
   // A page has 40 columns and 23 rows. What stands on it is written down for screen readers.
   function page(number, title, band, ink, fill) {

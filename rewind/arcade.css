@@ -59,7 +59,7 @@ dl { display:grid;gap:1.1cqh } dl div { display:grid;grid-template-columns:6.4em
 
 .end { display:grid;grid-template-columns:auto minmax(0,1fr);gap:6cqw;align-items:center } .keep { width:min(32cqw,56cqh);animation:float 1.4s steps(6) infinite alternate } .count { font:400 clamp(28px,min(3cqw,5cqh),52px)/1 var(--text);margin:.7em 0;text-shadow:2px 2px 0 var(--dark);color:#ffd638 } .count b { font-weight:400 } .end h2 { font-size:clamp(26px,min(4.4cqw,7.4cqh),76px);animation:blink 1.4s steps(2,jump-none) infinite } .end .text { margin-bottom:3cqh } .end .ending { gap:18px }
 
-@container stage (max-aspect-ratio:1/1) {
+@container stage (max-aspect-ratio:6/7) {
   .text { font-size:clamp(23px,3.3cqw,40px) }
   .start,.crates { padding-top:15cqh } h1 { font-size:9.500cqw } .time .score { font-size:min(26cqw,30cqh,calc(95cqw/var(--long))) } .time { gap:2.4cqh;padding-top:15cqh }
   .coins .words { width:auto;padding-top:5cqh } .coins .score { font-size:12cqw }

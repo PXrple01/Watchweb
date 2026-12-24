@@ -42,7 +42,7 @@ function page({name, line, headline, picture, seed, dice}) {
   return canvas
 }
 function scenes(kit) {
-  const {f,t,escape,point,whole,head,load,raster} = kit, {best,list,top,times,worst} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,load,raster,upright} = kit, {best,list,top,times,worst} = f, kind = kit.kind
   const quiz = kit.ask('worst','arcs','weekday'), name = t('Das Abendband','The Daily Rewind'), headline = `${whole(head.value)} ${head.unit}`
   const hoursOf = part => Math.round(part.seconds/3600), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,hoursOf(part)))
   let number = 1
@@ -194,7 +194,7 @@ function chart(kit, months, high, upright) {
 
 // Fresh copies hang on a chain and fly from the far end of the hall to the front.
 function conveyor(kit, el, front, top) {
-  const upright = el.clientWidth<el.clientHeight, path = upright ? [[1.1,.12,.5,.04,.0,.06,.12,.24],[.12,.24,.26,.48,.7,.12,1.34,.54]] : [[1.1,.15,.62,.06,.05,.06,.09,.25],[.09,.25,.13,.46,.72,.08,1.24,.42]], table = [], copy = document.createElement('canvas'), half = copy.getContext('2d')
+  const {upright} = kit, path = upright ? [[1.1,.12,.5,.04,.0,.06,.12,.24],[.12,.24,.26,.48,.7,.12,1.34,.54]] : [[1.1,.15,.62,.06,.05,.06,.09,.25],[.09,.25,.13,.46,.72,.08,1.24,.42]], table = [], copy = document.createElement('canvas'), half = copy.getContext('2d')
   const at = t => { const [a,b,c,d,e,g,i,j] = path[t<1 ? 0 : 1], u = t%1, v = 1-u, mix = (p,q,r,s) => p*v*v*v+3*q*v*v*u+3*r*v*u*u+s*u*u*u; return [mix(a,c,e,i),mix(b,d,g,j),.13+.87*(t/2)**2.4] }
   // The front page folded once, with its fold at the bottom
   copy.width = 460

@@ -64,7 +64,7 @@ const inset = (quad, far) => quad.map((_,i) => {
 const outline = (pen, quad) => { pen.beginPath(); quad.forEach(([x,y],i) => pen[i ? 'lineTo' : 'moveTo'](x,y)); pen.closePath() }
 
 function scenes(kit) {
-  const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player
   // On a phone more than four panels would be too narrow for their names.
   const narrow = stage.clientWidth<600, cast = list.slice(0,narrow ? 4 : upright ? 6 : 5)
   const quiz = kit.ask('streak','score','oldest'), rayed = (el, options) => kit.surface(el,(pen,w,h) => { pen.clearRect(0,0,w,h); rays(pen,w,h,{dice:kit.dice,...options}) })
@@ -198,7 +198,7 @@ function scenes(kit) {
     }
   },{
     id:'profile', name:t('Dein Zuschauertyp','Your viewer type'),
-    html:`<svg class="web" viewBox="-34 -22 268 244" role="img" aria-label="${escape(skills.map(([name,value]) => name+' '+grade(value)).join(', '))}"><g class="net">${[82,61.5,41,20.5].map(far => `<path d="${web(far)}"/>`).join('')}${skills.map((_,i) => `<path d="M100 100L${corner(i,82)}"/>`).join('')}</g><path class="shape" d="M${skills.map(([,value],i) => corner(i,value*82)).join('L')}z"/>${skills.map(([name,value],i) => { const [x,y] = corner(i,i%3 ? 90 : 91).split(' ').map(Number); return `<text x="${x}" y="${y+(i===0 ? -14 : i===3 ? 13 : 0)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${name}</text><text class="grade" x="${x}" y="${y+(i===0 ? 1 : i===3 ? 27 : 14)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${grade(value)}</text>` }).join('')}</svg>
+    html:`<svg class="web" viewBox="${stage.clientWidth<=760 ? '-60 -22 320 244' : '-34 -22 268 244'}" role="img" aria-label="${escape(skills.map(([name,value]) => name+' '+grade(value)).join(', '))}"><g class="net">${[82,61.5,41,20.5].map(far => `<path d="${web(far)}"/>`).join('')}${skills.map((_,i) => `<path d="M100 100L${corner(i,82)}"/>`).join('')}</g><path class="shape" d="M${skills.map(([,value],i) => corner(i,value*82)).join('L')}z"/>${skills.map(([name,value],i) => { const [x,y] = corner(i,i%3 ? 90 : 91).split(' ').map(Number); return `<text x="${x}" y="${y+(i===0 ? -14 : i===3 ? 13 : 0)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${name}</text><text class="grade" x="${x}" y="${y+(i===0 ? 1 : i===3 ? 27 : 14)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${grade(value)}</text>` }).join('')}</svg>
       <div class="words"><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p><div class="gear">${kit.object(top)}<p><b>${t('Ausrüstung','Equipment')}</b>${escape(top.name)}</p></div></div>`,
     start(el) { kit.play(nib); kit.move(el.querySelector('.shape'),[{transform:'scale(0) rotate(-40deg)'},{transform:'none'}],{delay:350,duration:900,easing:'cubic-bezier(.2,1.5,.4,1)'}) }
   },{

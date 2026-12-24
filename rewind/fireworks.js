@@ -114,7 +114,7 @@ const hills = `<svg class="shore" viewBox="0 0 1440 900" preserveAspectRatio="xM
 const crowd = `<svg class="crowd" viewBox="0 0 1440 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#0a041b">${Array.from({length:27},(_,i) => { const x = i*56-6+(i*13%17), y = 64+(i*29%31), r = 17+(i*7%6), hand = i%5===2; return `<path d="M${x-31} 172q-2-${106-y+22} 31-${106-y+22}t31 ${106-y+22}z"/><circle cx="${x}" cy="${y}" r="${r}"/>${i%4===1 ? `<circle cx="${x}" cy="${y-r+1}" r="8"/>` : ''}${hand ? `<path d="M${x+22} 130l16-62" stroke="#0a041b" stroke-width="7"/><circle cx="${x+42}" cy="50" r="23"/>` : ''}` }).join('')}</g></svg>`
 
 function scenes(kit) {
-  const {f,t,escape,point,whole,head,many} = kit, {best,list,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,many,upright} = kit, {best,list,times} = f, kind = kit.kind
   const quiz = kit.ask('tens','month','oldest'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
   // One rocket every five seconds. The big show in Sydney takes twelve minutes.
   const rockets = f.episodes+f.films || f.chapters, minutes = rockets*5/60, long = minutes<1 ? many(rockets*5,t('Sekunde','second'),t('Sekunden','seconds')) : minutes<60 ? many(Math.round(minutes),t('Minute','minute'),t('Minuten','minutes')) : `${many(Math.floor(minutes/60),t('Stunde','hour'),t('Stunden','hours'))}${Math.round(minutes%60) ? ` ${t('und','and')} ${many(Math.round(minutes%60),t('Minute','minute'),t('Minuten','minutes'))}` : ''}`

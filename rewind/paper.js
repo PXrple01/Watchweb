@@ -65,7 +65,7 @@ const heights = t => [
 ]
 
 function scenes(kit) {
-  const {f,t,escape,point,whole,head,many} = kit, {best,list,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,many,upright} = kit, {best,list,times} = f, kind = kit.kind, {stage} = kit.player
   const quiz = kit.ask('opening','fillers','tens'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
   stage.style.setProperty('--grain',grain(kit))
   // A flip book with 24 sheets for every second. 500 sheets of copy paper are 5 cm high.

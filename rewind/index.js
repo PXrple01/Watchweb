@@ -3,7 +3,7 @@
 import { $, $$, t, icon, escape } from '../ui.js'
 import { play, soundOn, setSound } from '../sound.js'
 import { still, glide } from '../motion.js'
-import { toolbox, fit, view, shot } from './kit.js'
+import { toolbox, fit, view, shot, isUpright } from './kit.js'
 import { souvenir } from './souvenirs.js'
 import { editions, editionOf } from './editions.js'
 
@@ -175,12 +175,13 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     rolled = e.timeStamp
     if (quiet && Math.abs(far)>3) go(now+Math.sign(far))
   },{passive:true})
-  // A low window shows the stage from further away. Otherwise the lower half would be cut off.
+  // A low window shows the stage from further away, and so does a narrow one that is not
+  // upright. Otherwise the lower half would be cut off.
   function measure() {
-    const {clientWidth:w,clientHeight:h} = dialog
-    view.scale = h<780 ? h/Math.min(780,Math.max(700,590+h*.28)) : 1
+    const {clientWidth:w,clientHeight:h} = dialog, tall = isUpright(dialog)
+    view.scale = Math.min(1,h/Math.min(780,Math.max(700,590+h*.28)),tall ? 1 : w/960)
     stage.style.setProperty('--scale',view.scale.toFixed(4))
-    return w<h
+    return tall
   }
   // Many pages are drawn differently for an upright window. If a tablet is turned, they come anew.
   let upright = measure()

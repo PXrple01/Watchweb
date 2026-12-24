@@ -209,7 +209,7 @@ function scenes(kit) {
     html:wrap('coins',`<div class="words"><h2><b class="score">${whole(coins)}</b> ${coins===1 ? t('Münze','coin') : t('Münzen','coins')}</h2><p class="text">${t(`So viele hättest du in der Spielhalle eingeworfen, wenn eine Münze drei Minuten hält. Als Turm aus Ein-Euro-Stücken wären das ${height}${thing ? `, höher als ${thing[1]}` : ''}.`,`That is what you would have spent at the arcade if one coin lasts three minutes. As a tower of one-euro coins that makes ${height}${thing ? `, higher than ${thing[1]}` : ''}.`)}</p></div>`),
     start(el) {
       level(el,'coins','dusk',({pen,w,h,base,time}) => {
-        const upright = w<h, x = Math.round(upright ? w*.62 : w*.72), rows = Math.floor(Math.min(1,time/2600)**.7*(base-(upright ? h*.42 : 34))/4)
+        const {upright} = kit, x = Math.round(upright ? w*.62 : w*.72), rows = Math.floor(Math.min(1,time/2600)**.7*(base-(upright ? h*.42 : 34))/4)
         for (let i=0; i<rows; i++) for (let n=0; n<3; n++) {
           const left = x+(n-1)*25+Math.round(Math.sin(i*.9+n)*1.2), y = base-4-i*4
           if (n!==1 && i>rows*(n ? .55 : .74)) continue
@@ -242,7 +242,7 @@ function scenes(kit) {
       const taken = new Set(), labels = el.querySelectorAll('li')
       let heard = -1
       level(el,'months','day',({pen,w,h,base,time}) => {
-        const wide = Math.floor((w*.94)/12), room = Math.max(8,Math.floor((wide-2)/8)*8), left = Math.round((w-wide*12)/2), tall = (base)*(w<h ? .38 : .46), tops = times.months.map(({seconds}) => Math.round(seconds/strongest*tall/8)*8)
+        const wide = Math.floor((w*.94)/12), room = Math.max(8,Math.floor((wide-2)/8)*8), left = Math.round((w-wide*12)/2), tall = base*(kit.upright ? .38 : .46), tops = times.months.map(({seconds}) => Math.round(seconds/strongest*tall/8)*8)
         times.months.forEach((_,i) => {
           const x = left+i*wide+Math.floor((wide-room)/2), grown = Math.min(tops[i],Math.max(0,Math.round((time-i*60)/9)))
           for (let y=0; y<grown; y+=8) for (let n=0; n<room; n+=8) {

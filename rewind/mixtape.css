@@ -122,7 +122,7 @@ figcaption { padding:.5em .3em .55em;font-size:clamp(20px,2.1cqw,33px);line-heig
 .end .text { margin:.8em 0 1.1em }
 .ending { gap:14px }
 
-@container stage (max-aspect-ratio:1/1) {
+@container stage (max-aspect-ratio:6/7) {
   .desk { height:74% } .grip { top:12%;width:94cqw;height:44% }
   .time { grid-template-columns:1fr;align-content:center;gap:4cqh }
   .time .huge { font-size:min(56cqw,40cqh,calc(216cqw/var(--long))) }
@@ -140,4 +140,4 @@ figcaption { padding:.5em .3em .55em;font-size:clamp(20px,2.1cqw,33px);line-heig
   .start .text { font-size:18px } .ending .key { min-height:50px;font-size:19px;padding-inline:18px }
   .test .sheet { padding-left:9cqw }
 }
-@container stage (max-height:720px) { .photo figure { width:88% } .side li { height:7.2cqh } .card { padding:2.4cqh 0 } }
+@container stage (max-height:720px) { .grade { right:-1.9em } .photo figure { width:88% } .side li { height:7.2cqh } .card { padding:2.4cqh 0 } }

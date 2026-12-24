@@ -24,7 +24,7 @@ h1,h2 { font:300 clamp(34px,min(5.4cqw,9cqh),92px)/1.04 var(--thin);letter-spaci
 
 .light { padding:0 } .orbits { position:absolute!important;inset:0;width:100%;height:100% } .arcs { fill:none;stroke:#f4efe1;stroke-opacity:.22;stroke-width:1.500 } .arcs .passed { stroke:var(--gold);stroke-opacity:.6 } .arcs .cloud { stroke-width:46;stroke-dasharray:3 13;stroke-opacity:.26 }
 .beam { stroke:#fff3c4;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 1;animation:trace 2.8s .3s cubic-bezier(.3,0,.2,1) backwards;filter:drop-shadow(0 0 8px #ffd977) } .here { fill:#fff;filter:drop-shadow(0 0 14px #ffe9a8);animation:arrive .8s 2.7s cubic-bezier(.3,1.6,.5,1) backwards;transform-box:fill-box;transform-origin:center } @keyframes arrive { from { transform:scale(0) rotate(90deg) } }
-.planet text { font:300 24px var(--thin);fill:#f4efe1 } .planet .long { font-size:18px;fill:var(--gold) } .planet:not(.passed) { opacity:.62 }
+.planet text { font:300 var(--name)/1 var(--thin);fill:#f4efe1 } .planet .long { font-size:.82em;fill:var(--gold) } .planet:not(.passed) { opacity:.62 }
 .light .words { position:absolute;left:30cqw;right:var(--side);bottom:calc(var(--bottom) - 1cqh);display:grid;gap:1cqh;text-shadow:0 0 18px #0c1738,0 0 18px #0c1738 } .light h2 { font-size:clamp(34px,min(4.6cqw,7.6cqh),78px);color:var(--gold) } .light .text { max-width:40em }
 
 /* Antique charts drew the figure behind its stars. */
@@ -53,7 +53,7 @@ h1,h2 { font:300 clamp(34px,min(5.4cqw,9cqh),92px)/1.04 var(--thin);letter-spaci
 .sign h2 { font-size:min(9.4cqw,15cqh);white-space:nowrap;letter-spacing:-.05em;color:var(--gold) } .sign .text { margin:.6em 0 1.3em } dl { display:flex;flex-wrap:wrap;gap:1.6cqh 3cqw;font:300 clamp(18px,1.6cqw,25px)/1.25 var(--thin) } dt { color:var(--gold) }
 .keep { width:min(42cqw,68cqh);border-radius:50%;cursor:grab;filter:drop-shadow(0 18px 30px #0008) } .keep:active { cursor:grabbing } .end .text { margin:.8em 0 1.4em }
 
-@container stage (max-aspect-ratio:1/1) {
+@container stage (max-aspect-ratio:6/7) {
   .text { font-size:clamp(20px,2.7cqw,30px) } .start h1 { font-size:5.4cqw } .date { font-size:14cqw }
   .time { grid-template:minmax(0,1fr) auto auto/1fr } .number { grid-column:1;height:auto;width:100%;max-height:46cqh } .facts { justify-content:flex-start;gap:2cqh 5cqw;font-size:20px } .facts b { font-size:6cqw }
   .light .words { left:var(--side);width:auto;bottom:var(--bottom);gap:1.4cqh } .light h2 { font-size:7cqw }
@@ -61,5 +61,5 @@ h1,h2 { font:300 clamp(34px,min(5.4cqw,9cqh),92px)/1.04 var(--thin);letter-spaci
   .moons ol { position:relative!important;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(4,1fr);gap:3cqh 4cqw;height:auto;width:88cqw } .moons li { position:relative;left:0;top:0;width:auto } .moons { display:grid;align-content:center;justify-items:center;gap:6cqh } .moons .words { position:relative;bottom:0 } .full b { margin-top:2.6cqw } .moons h2 { font-size:8.4cqw }
   .planets li { width:26cqw } .scene.lens,.sign,.end { grid-template-columns:1fr;justify-items:center;align-content:center;gap:4cqh } .lens:not(.scene) { width:min(80cqw,50cqh) } .own,.keep { width:min(74cqw,46cqh) } .words { width:100% } .scene.lens strong { font-size:20cqw }
 }
-@container stage (max-width:760px) { .ending .key { min-height:50px;padding:4px 18px 0 } .planet text { font-size:30px } .planet .long { font-size:23px } .text { font-size:18px } .signs { gap:2cqh } .signs b { max-height:6cqh } }
+@container stage (max-width:760px) { .ending .key { min-height:50px;padding:4px 18px 0 } .text { font-size:18px } .signs { gap:2cqh } .signs b { max-height:6cqh } }
 @container stage (max-height:720px) { .signs { padding-top:5cqh } }

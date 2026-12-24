@@ -44,7 +44,7 @@ function moon(part, id) {
 
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind
-  const quiz = kit.ask('latest','oldest','amount'), {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const quiz = kit.ask('latest','oldest','amount'), {upright} = kit
   const sky = '<canvas class="sky" aria-hidden="true"></canvas>'
 
   // The sky behind everything: thousands of small stars and the milky way
@@ -67,10 +67,30 @@ function scenes(kit) {
   const time = f.seconds/3600, stops = [[.139,t('Erde','Earth'),t('8 Minuten','8 minutes')],[.72,'Jupiter',t('43 Minuten','43 minutes')],[1.33,'Saturn',t('80 Minuten','80 minutes')],[4.17,t('Neptun','Neptune'),t('4 Stunden','4 hours')],
     [24+(f.year-2026)*.5,'Voyager 1',kit.hours(Math.round(24+(f.year-2026)*.5))],[277,t('Oortsche Wolke','Oort cloud'),t('12 Tage','12 days')],[37200,'Proxima Centauri',t('4 Jahre','4 years')]]
   const far = time*1.0792528, passed = stops.filter(([hours]) => hours<=time).length
-  const way = [330,500,690,850,1000,1165,1420], at = passed ? way[passed-1]+(way[passed]-way[passed-1])*.52 : 250, place = (along, side) => upright ? [450+side,along*.7] : [along,450+side]
-  const orbit = (x, i) => { const r = x+420, [cx,cy] = place(-420,0), scale = upright ? .7 : 1; return `<circle cx="${cx}" cy="${cy}" r="${r*scale}" class="${i<passed ? 'passed' : ''} ${i===5 ? 'cloud' : ''}"/>` }
-  const planets = [[-74,p => `<circle r="17" fill="#4aa3d8"/><path d="M-12-9q8-7 13-2t9 3-3 9-12 1-7-11zM2 9q6-3 9 1l-5 6q-6-2-4-7z" fill="#7ccf8d"/>`],[96,p => `<circle r="46" fill="#e8b98a"/><path d="M-44-14h88M-46 2h92M-42 18h84" stroke="#b9714a" stroke-width="7" clip-path="circle(46px)"/><ellipse cx="16" cy="14" rx="10" ry="6" fill="#d9573f"/>`],[-122,p => `<ellipse rx="66" ry="17" fill="none" stroke="#f3d08a" stroke-width="7" opacity=".85" transform="rotate(-18)"/><circle r="36" fill="#edd9a3"/><path d="M-35-6h70M-34 8h68" stroke="#c7a564" stroke-width="4"/><path d="M-63 19.500A66 17-18 0 0 63-19.500" fill="none" stroke="#f3d08a" stroke-width="7"/>`],[70,p => `<circle r="25" fill="#4c7dea"/><path d="M-23-6q20 6 44-2" stroke="#a9c5ff" stroke-width="3" fill="none"/>`],
-    [-64,p => '<g fill="none" stroke="#e6ecff" stroke-width="3"><path d="M-16-10a18 18 0 0 0 32 0z" fill="#e6ecff"/><path d="M0-4v14M0 10l-22 16M0 10l26 12M0-10v-10"/></g>'],[104,p => ''],[-52,p => `<path d="${ray(0,0,26)}" fill="#ff9f7a"/>`]]
+  // Every stop with its distance from the beam, half its height, half its width and its picture
+  const planets = [[-74,17,17,`<circle r="17" fill="#4aa3d8"/><path d="M-12-9q8-7 13-2t9 3-3 9-12 1-7-11zM2 9q6-3 9 1l-5 6q-6-2-4-7z" fill="#7ccf8d"/>`],[96,46,46,`<circle r="46" fill="#e8b98a"/><path d="M-44-14h88M-46 2h92M-42 18h84" stroke="#b9714a" stroke-width="7" clip-path="circle(46px)"/><ellipse cx="16" cy="14" rx="10" ry="6" fill="#d9573f"/>`],[-122,38,65,`<ellipse rx="66" ry="17" fill="none" stroke="#f3d08a" stroke-width="7" opacity=".85" transform="rotate(-18)"/><circle r="36" fill="#edd9a3"/><path d="M-35-6h70M-34 8h68" stroke="#c7a564" stroke-width="4"/><path d="M-63 19.500A66 17-18 0 0 63-19.500" fill="none" stroke="#f3d08a" stroke-width="7"/>`],[70,25,25,`<circle r="25" fill="#4c7dea"/><path d="M-23-6q20 6 44-2" stroke="#a9c5ff" stroke-width="3" fill="none"/>`],
+    [-64,24,28,'<g fill="none" stroke="#e6ecff" stroke-width="3"><path d="M-16-10a18 18 0 0 0 32 0z" fill="#e6ecff"/><path d="M0-4v14M0 10l-22 16M0 10l26 12M0-10v-10"/></g>'],[70,0,0,''],[-52,26,20,`<path d="${ray(0,0,26)}" fill="#ff9f7a"/>`]]
+  // The way of the light goes into the room that the words leave free. So all stops are in view in every window.
+  function journey(el) {
+    const svg = el.querySelector('.orbits'), {clientWidth:w,clientHeight:h} = kit.player.stage, free = el.querySelector('.words').offsetTop
+    const size = upright ? Math.max(.62,Math.min(1,w/900)) : Math.min(w/1440,(free-152)/300), aside = upright ? w/900 : size, name = upright ? Math.min(26,Math.max(19,w*.027)) : Math.min(30,Math.max(19,w*.017))
+    const axis = upright ? w/2 : 86+158*size+Math.max(0,free-152-300*size)*.45, place = (along, side) => upright ? [axis+side,along] : [along,axis+side]
+    const from = upright ? Math.max(free*.2,176*size) : 330*size, to = upright ? free-46 : w*.93, way = [0,.156,.33,.477,.615,.766,1].map(part => from+(to-from)*part)
+    const behind = (upright ? 294 : 420)*size, sun = (upright ? 156 : 210)*size, wide = (upright ? 240 : 330)*size, at = passed ? way[passed-1]+((way[passed] ?? to)-way[passed-1])*.52 : (sun+from)/2, [cx,cy] = place(-behind,0), [sx,sy] = place(sun-wide,0)
+    svg.setAttribute('viewBox',`0 0 ${w} ${h}`)
+    svg.style.setProperty('--name',`${name}px`)
+    svg.innerHTML = `<defs><radialGradient id="sun"><stop offset=".6" stop-color="#ffe9a8"/><stop offset=".78" stop-color="#ffb84d"/><stop offset="1" stop-color="#ff8a3d00"/></radialGradient></defs>
+      <g class="arcs">${way.map((along,i) => `<circle cx="${cx}" cy="${cy}" r="${along+behind}" class="${i<passed ? 'passed' : ''} ${i===5 ? 'cloud' : ''}"/>`).join('')}</g><circle cx="${sx}" cy="${sy}" r="${wide}" fill="url(#sun)"/>
+      <path class="beam" pathLength="1" d="M${place(sun*.7,0).join(' ')}L${place(at,0).join(' ')}"/><path class="here" d="${ray(...place(at,0),34*size)}"/>
+      ${stops.map(([,title,long],i) => {
+        const [off,high,broad,picture] = planets[i], side = Math.sign(off), r = way[i]+behind, turn = off*aside/r, [x,y] = place(r*Math.cos(turn)-behind,r*Math.sin(turn)), cloud = i===5
+        // Beside the stop, above or below it, and at the cloud behind its edge
+        const [tx,ty,anchor] = upright ? cloud ? [0,32*size+name*.8,'start'] : [side*(broad*size+12),-name*.05,side>0 ? 'start' : 'end'] : cloud ? [32*size,0,'start'] : [0,side<0 ? -high*size-name*1.25-8 : high*size+name+6,'middle']
+        return `<g class="planet ${i<passed ? 'passed' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g transform="scale(${size.toFixed(3)})">${picture}</g><text x="${tx}" y="${ty}" text-anchor="${anchor}">${title}<tspan x="${tx}" dy="1.25em" class="long">${long}</tspan></text></g>`
+      }).join('')}`
+    // A long name stays inside the window.
+    for (const text of svg.querySelectorAll('text')) { const {x,width} = text.getBBox(), left = text.parentNode.transform.baseVal[0].matrix.e+x, over = Math.max(0,10-left)-Math.max(0,left+width-w+10); if (over) text.setAttribute('transform',`translate(${over} 0)`) }
+  }
   const goal = !passed ? t('Bis zur Erde braucht es acht Minuten.','It takes eight minutes to reach the Earth.') : passed===6 ? t('Angekommen ist es am Rand des Sonnensystems, wo die Kometen herkommen.','By now it is at the edge of the solar system, where the comets come from.') : passed===7 ? t('Es hat längst einen anderen Stern erreicht.','It reached another star long ago.') :
     t(`Jetzt ist es zwischen ${stops[passed-1][1]} und ${passed===5 ? 'der Oortschen Wolke' : stops[passed][1]}.`,`Now it is between ${stops[passed-1][1]} and ${passed===5 ? 'the ' : ''}${stops[passed][1]}.`)
   const most = times && times.months[times.strongest].seconds
@@ -99,12 +119,9 @@ function scenes(kit) {
     start(el) { backdrop(el,2); kit.play(twinkle) }
   },{
     id:'light', name:t('Eine Reise mit dem Licht','A journey with the light'),
-    html:`${sky}<svg class="orbits" viewBox="${upright ? '0 0 900 1290' : '0 62 1440 900'}" preserveAspectRatio="${upright ? 'xMidYMin' : 'xMinYMid'} slice" aria-hidden="true"><defs><radialGradient id="sun"><stop offset=".6" stop-color="#ffe9a8"/><stop offset=".78" stop-color="#ffb84d"/><stop offset="1" stop-color="#ff8a3d00"/></radialGradient></defs>
-        <g class="arcs">${way.map(orbit).join('')}</g><circle cx="${place(-120,0)[0]}" cy="${place(-120,0)[1]}" r="${upright ? 240 : 330}" fill="url(#sun)"/>
-        <path class="beam" pathLength="1" d="M${place(150,0).join(' ')}L${place(at,0).join(' ')}"/><path class="here" d="${ray(...place(at,0),34)}"/>
-        ${stops.map(([,name,long],i) => { const side = planets[i][0], turn = side/(way[i]+420), [x,y] = place((way[i]+420)*Math.cos(turn)-420,(way[i]+420)*Math.sin(turn)); return `<g class="planet ${i<passed ? 'passed' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${planets[i][1]()}<text ${upright ? `x="${side>0 ? 62 : -62}" y="0" text-anchor="${side>0 ? 'start' : 'end'}"` : `y="${side<0 ? -78 : 86}" text-anchor="middle"`}>${name}<tspan ${upright ? `x="${side>0 ? 62 : -62}"` : 'x="0"'} dy="25" class="long">${long}</tspan></text></g>` }).join('')}</svg>
+    html:`${sky}<svg class="orbits" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
       <div class="words"><h2>${far<1 ? kit.many(Math.max(1,Math.round(far*1000)),t('Million Kilometer','million kilometres'),t('Millionen Kilometer','million kilometres')) : kit.many(Math.round(far),t('Milliarde Kilometer','billion kilometres'),t('Milliarden Kilometer','billion kilometres'))}</h2><p class="text">${t('So weit fliegt das Licht der Sonne, während du schaust.','This is how far the light of the sun travels while you are watching.')} ${goal}</p></div>`,
-    start(el) { backdrop(el,3); kit.play(deep) }
+    start(el) { backdrop(el,3); journey(el); kit.play(deep) }
   },{
     id:'signs', name:t('Deine Sternbilder','Your constellations'),
     html:`${sky}<h2>${t('Deine Sternbilder','Your constellations')}</h2><ol data-count="${Math.min(6,list.length)}">${list.slice(0,6).map((part,i) => `<li style="--big:${(.72+.28*Math.sqrt(part.seconds/list[0].seconds)).toFixed(2)}"><div>${kit.object(part)}<svg viewBox="0 0 100 100" aria-hidden="true"></svg></div><b data-fit>${escape(part.name)}</b><span>${part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))}</span></li>`).join('')}</ol>`,

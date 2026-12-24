@@ -42,7 +42,7 @@ table { width:100%;border-collapse:collapse;border-top:5px solid;font:400 min(4.
 
 .end { flex-direction:row;align-items:center;justify-content:center;gap:6cqw;background:var(--ink);color:#fff } .keep { width:min(48cqw,82cqh);rotate:0deg;transform:rotate(-5deg);filter:drop-shadow(0 24px 40px #000) } .end .words { flex:1 1 0!important } .end h1 { font-size:clamp(48px,min(8.6cqw,16cqh),170px) } .end .text { margin:.8em 0 1.4em } .ending .key { background:#0000;box-shadow:inset 0 0 0 2px #fff } .ending .key:first-child { background:var(--yellow);color:var(--ink);box-shadow:none } @media(hover:hover) { .ending .key:hover { background:#fff;color:var(--ink) } }
 
-@container stage (max-aspect-ratio:1/1) {
+@container stage (max-aspect-ratio:6/7) {
   .band { grid-template:auto/1fr;gap:1.6cqh } .band h1 { grid-column:1;font-size:6.4cqw } .date { font-size:26cqw } .band .key { justify-self:start }
   .news { grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto } .front h2 { font-size:9.6cqw } .front header p { font-size:16px } .front header p b { font-size:26px;white-space:nowrap } .reports { grid-template-columns:repeat(2,1fr) } .reports>:nth-child(n) { padding:0 0 0 2cqw;border-left:1px solid #1c1a1980 } .reports>:nth-child(2n+1) { padding:0 2cqw 0 0;border:0 } .reports { font-size:clamp(18px,2.3cqw,24px) } .reports h3 { font-size:4.6cqw }
   .text { font-size:clamp(20px,2.7cqw,30px) } .league { grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) } table { font-size:clamp(24px,min(calc(40cqh/(var(--rows) + 1.500)),4.7cqw),46px) } .cup { justify-self:end;height:100%;min-height:0;margin:0 } .cup img { height:100%;width:auto }

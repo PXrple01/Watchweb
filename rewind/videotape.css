@@ -76,7 +76,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 .guess { background:#241330;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3.4cqh,38px) }
 .guess h2 { align-self:center;text-align:center;font-size:clamp(34px,min(4.6cqw,8cqh),76px);max-width:15em }
 .guess ul { display:flex;justify-content:center;gap:clamp(14px,6cqw,96px) }
-.guess li { width:min(25cqw,30cqh,290px) }
+.guess li { width:min(25cqw,26cqh,290px) }
 .guess button { display:grid;gap:8px;width:100%;text-align:center;border-radius:8px;transition:opacity .5s,transform .6s var(--glide) }
 .guess .face { display:block }
 .blank { container-type:inline-size;aspect-ratio:3/4.6;display:grid!important;place-items:center;border-radius:6px;padding:8%;background:linear-gradient(90deg,#fff4,#fff0 7% 94%,#0005),linear-gradient(#ffb52e 0 0) 0 76%/100% 5% no-repeat,linear-gradient(#fc802f 0 0) 0 84%/100% 5% no-repeat,linear-gradient(#ee402b 0 0) 0 92%/100% 5% no-repeat,#4a2b63;box-shadow:0 16px 26px #0006 }
@@ -134,7 +134,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 .case .kt-spine strong { font-size:15cqw }
 .place { width:calc(var(--b)*.24);height:calc(var(--b)*1.5);border:2px dashed #8a7f6c;border-radius:6px;display:grid;place-items:center;font:800 clamp(20px,2.4cqw,34px)/1 var(--heading);color:#6b6252;writing-mode:vertical-rl }
 
-@container stage (max-aspect-ratio:1/1) {
+@container stage (max-aspect-ratio:6/7) {
   .start h1 { font-size:min(25cqw,24cqh) }
   .time .huge { font-size:min(50cqw,46cqh,calc(195cqw/var(--long))) }
   .wheel { top:27%;right:-16cqw;width:min(82cqw,60cqh);translate:0 -50% }
@@ -149,16 +149,18 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
   .till { align-items:end } .till .left { width:auto }
   .printer { width:min(66cqw,46cqh);right:50%;translate:50% 0 }
   .end .left { max-width:none }
-  .years { --b:min(40cqw,31cqh) }
+  .years { --b:min(40cqw,26cqh) }
 }
+/* A phone that lies on its side */
+@container stage (max-height:720px) { .tower { right:7cqw } .guess h2 { max-width:none } .guess li { width:min(25cqw,20cqh) } }
 @container stage (max-width:760px) {
   .stack .quiet { display:none }
   .spines { gap:4px } .spines b { font-size:15px }
-  .ending .key { min-height:50px;padding:0 16px;font-size:15px }
+  .ending { gap:18px 10px } .ending .key { min-height:50px;padding:0 12px;font-size:15px }
   .till .left .text { display:none }
 }
-@container stage (max-aspect-ratio:1/1) and (max-width:560px) {
+@container stage (max-aspect-ratio:6/7) and (max-width:560px) {
   .stack .text { max-width:36cqw;font-size:15px }
   .till h2 { font-size:34px }
 }
-@container stage (max-aspect-ratio:1/1) and (max-height:760px) { .till h2 { display:none } .paper ul { margin:7px 0;padding:6px 0 } }
+@container stage (max-aspect-ratio:6/7) and (max-height:760px) { .till h2 { display:none } .paper ul { margin:7px 0;padding:6px 0 } }

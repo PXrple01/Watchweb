@@ -25,7 +25,7 @@ const towers = t => [
 const crown = 'M12 300V118H20V92Q22 54 44 38L49 2H51L56 38Q78 54 80 92V118H88V300z'
 
 function scenes(kit) {
-  const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind
   const quiz = kit.ask('oldest','opening','most'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
   let level = 0
   const plate = name => `<p class="plate"><b>${++level}</b>${name}</p>`
@@ -112,7 +112,8 @@ const sunburst = () => `<svg class="burst" viewBox="0 0 1440 900" preserveAspect
 
 // The view through the gate: floor after floor, each with a thing from one of your series
 function shaft(kit, canvas, upright) {
-  const {f} = kit, w = upright ? 700 : 1200, h = upright ? 1000 : 750, floors = []
+  // Every floor has the shape of the window, so nothing on it is cut off at the sides.
+  const {f} = kit, {clientWidth,clientHeight} = kit.player.stage, h = upright ? 1000 : 750, w = Math.round(h*Math.min(1.6,clientWidth/clientHeight)), floors = []
   let pen, size, at = 0, fast = 0, opened = 0
   const floor = (n, img) => {
     const el = document.createElement('canvas'), on = el.getContext('2d'), wall = walls[n-1]
@@ -132,12 +133,13 @@ function shaft(kit, canvas, upright) {
     on.fillRect(0,h*.86+18,w,3)
     on.fillStyle = '#fff3d6'
     on.textAlign = 'center'
-    on.font = `${h*(upright ? .28 : .46)}px Federo`
-    on.fillText(n,w*(upright ? .3 : .2),h*(upright ? .5 : .5))
-    on.font = `${h*(upright ? .058 : .085)}px Federo`
-    on.fillText(kit.month(n-1),w*(upright ? .3 : .2),h*(upright ? .57 : .62))
+    const left = upright ? w*.3 : Math.max(w*.2,h*.22)
+    on.font = `${upright ? Math.min(h*.28,w*.4) : Math.min(h*.46,w*.34)}px Federo`
+    on.fillText(n,left,h*.5)
+    on.font = `${upright ? Math.min(h*.058,w*.1) : Math.min(h*.085,w*.07)}px Federo`
+    on.fillText(kit.month(n-1),left,h*(upright ? .57 : .62))
     if (img) {
-      const big = h*(upright ? .34 : .5), x = w*(upright ? .7 : .78)
+      const big = upright ? Math.min(h*.34,w*.5) : Math.min(h*.5,w*.42), x = w*(upright ? .7 : .78)
       on.fillStyle = '#0a2a23'
       on.fillRect(x-big*.36,h*.7,big*.72,h*.16)
       on.fillStyle = brass

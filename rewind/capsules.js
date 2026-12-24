@@ -153,7 +153,7 @@ const figure = type => `<svg viewBox="-10 0 240 262" aria-hidden="true"><ellipse
   <rect x="36" y="72" width="128" height="130" rx="17" fill="#2c1b47"/><rect x="46" y="142" width="108" height="48" rx="8" fill="#fff8e8"/><circle cx="72" cy="104" r="22" fill="#fff"/><circle cx="128" cy="104" r="22" fill="#fff"/><g class="eyes" fill="#2c1b47"><circle cx="76" cy="106" r="11"/><circle cx="124" cy="106" r="11"/><g fill="#fff"><circle cx="80" cy="101" r="4"/><circle cx="128" cy="101" r="4"/></g></g><path d="M84 160q16 17 32 0" fill="none" stroke="#2c1b47" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="162" r="7" fill="#ff9fb4"/><circle cx="138" cy="162" r="7" fill="#ff9fb4"/>${gear[type]}</svg>`
 
 function scenes(kit) {
-  const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player, upright = stage.clientWidth<stage.clientHeight
+  const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind
   const quiz = kit.ask('most','score','fillers'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
   // Capsules measure 5 cm. Poured into something, about 109 cubic centimetres each.
   const count = f.episodes+f.films || f.chapters, litres = count*.109, vessel = vessels(t).filter(([size]) => size<=litres).at(-1) ?? vessels(t)[0], filled = Math.max(1,Math.floor(litres/vessel[0]))
