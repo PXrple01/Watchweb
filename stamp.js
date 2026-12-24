@@ -269,12 +269,15 @@ function build() {
       gl.uniform3fv(uniform.view,view)
       gl.uniform4fv(uniform.edge,edge)
       gl.uniform1f(uniform.press,press)
-      gl.enable(gl.BLEND)
-      gl.depthMask(false)
-      gl.uniform1i(uniform.scene,2)
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
-      gl.disable(gl.BLEND)
-      gl.depthMask(true)
+      // High above the paper it has no shadow, see the fragment shader.
+      if (place[13]<2.4) {
+        gl.enable(gl.BLEND)
+        gl.depthMask(false)
+        gl.uniform1i(uniform.scene,2)
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+        gl.disable(gl.BLEND)
+        gl.depthMask(true)
+      }
       gl.uniform1i(uniform.scene,0)
       gl.drawArrays(gl.TRIANGLES,0,mesh.length/8)
       gl.uniform1i(uniform.scene,1)

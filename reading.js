@@ -126,14 +126,17 @@ function bind({copy}, {unit}, stamps, extra = '') {
       animate(node.lastChild,frames(duration/4,x => ({opacity:shadeOf(side,from+(to-from)*turning(x),under)})),{duration,...options})
     }
   }
+  // The open cover rests on the desk. When the book comes up it is level with the pages.
+  // The first leaf has the card in front and an ordinary page behind it.
+  const boards = [[front,level.cover],[inside,level.cover,flip,true]], leaves = [[first,level.card],[back,level.back,'',true]]
+  // Their places as long as nothing turns
+  for (const [node,height,more] of [...boards,...leaves]) node.style.transform = at(0,height,more)
   // Without its cover the book ends with its first page. The case on the shelf has one edge for all.
   const cuts = $$('.kt-base,.kt-edge',tape).map(edge => edge.appendChild(element('kt-cut')))
   return {
     copy, jacket, side, first, ground, tape, cuts,
-    // The open cover rests on the desk. When the book comes up it is level with the pages.
-    cover(animate, from, to, options) { turn(animate,[[front,level.cover],[inside,level.cover,flip,true]],[from,to],options) },
-    // The leaf has the card in front and an ordinary page behind it.
-    leaf(animate, opening, options) { turn(animate,[[first,level.card],[back,level.back,'',true]],opening ? [0,180] : [180,0],options) }
+    cover(animate, from, to, options) { turn(animate,boards,[from,to],options) },
+    leaf(animate, opening, options) { turn(animate,leaves,opening ? [0,180] : [180,0],options) }
   }
 }
 
@@ -233,7 +236,8 @@ function press({layer,animate}, book, place, row, text, before, hit) {
     // A canvas that nobody sees needs no memory.
     if (!canvas.isConnected) return void Object.assign(canvas,{width:1,height:1})
     const time = (clock.currentTime ?? 0)-hit
-    if (time>=-stamping.before && time<=stamping.after) draw(time)
+    // Once it is gone the clock stands still. Drawing on would hold up the turning pages.
+    if (time>=-stamping.before && time<stamping.after) draw(time)
     requestAnimationFrame(tick)
   }
   draw(-stamping.before)
@@ -242,11 +246,19 @@ function press({layer,animate}, book, place, row, text, before, hit) {
   for (const node of [book,canvas]) animate(node,[{translate:'0 0'},{translate:'0 3px'},{translate:'0 0'}],{duration:240,delay:hit,easing:'ease-out',fill:'none'})
 }
 
-// Building the stamp takes a moment. It happens while you quietly look at the shelf.
+// Building the stamp and mixing its colours takes a moment. It happens while you quietly
+// look at the shelf.
 let warming
+function warmUp() {
+  const stamp = readyStamp()
+  if (!stamp || stamp.canvas.isConnected) return
+  document.body.append(stamp.canvas)
+  stamp.dye()
+  stamp.canvas.remove()
+}
 export function prepareStamp() {
   clearTimeout(warming)
-  if (usesRecorder() && !still()) warming = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(readyStamp),900)
+  if (usesRecorder() && !still()) warming = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(warmUp),900)
 }
 
 const today = () => stampDate(Date.now())
@@ -327,7 +339,8 @@ export function closeBook(tape, picture, show) {
   time.sheet = time.wings+(visible ? unfolding-60 : 0)
   time.leaf = time.sheet+(visible ? follow : 0)
   const lies = time.leaf+(visible ? leafs : 140)
-  time.hit = stamped ? lies+stamping.before-240 : 0
+  // The stamp may already be on its way while the last page settles, but not before the book.
+  time.hit = stamped ? Math.max(lies+stamping.before-240,stamping.before+100) : 0
   time.cover = stamped ? time.hit+210 : lies-60
   time.fly = time.cover+covering-170
   time.end = time.fly+flight

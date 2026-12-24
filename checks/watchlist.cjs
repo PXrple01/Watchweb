@@ -468,7 +468,9 @@ async function lendingLibrary(browser) {
   await p.emulateMedia({reducedMotion:'no-preference'})
   await p.tap('.shelves a[href="#manga"]')
   await p.waitForSelector('.shelf .kt-book')
-  for (const [button,mark] of [['.kt-overgeared','.fresh'],['.crumbs a','.kt-return']]) {
+  for (const [button,mark,far] of [['.kt-overgeared','.fresh'],['.crumbs a','.kt-return'],['.kt-bluelock','.fresh'],['.crumbs a','.kt-return',true]]) {
+    // From far down in the list no page turns. The card has to be there all the same.
+    if (far) await p.evaluate(()=>scrollTo(0,2600))
     const found = await p.evaluate(([button,mark]) => new Promise(done => {
       document.querySelector(button).click()
       const start = () => {
@@ -496,15 +498,24 @@ async function lendingLibrary(browser) {
             const x = (i>>2)%width
             left = Math.min(left,x); right = Math.max(right,x); low = Math.floor(i/4/width)
           }
-          const scale = box.width/width
-          for (const animation of moving) animation.play()
-          done({free:top-header, across:box.left+(left+right)/2*scale-(aim.left+aim.right)/2, wide:(right-left)*scale, below:box.top+low*scale-(aim.top+aim.bottom)/2})
+          const scale = box.width/width, found = {free:top-header, across:box.left+(left+right)/2*scale-(aim.left+aim.right)/2,
+            wide:(right-left)*scale, below:box.top+low*scale-(aim.top+aim.bottom)/2, late:0}
+          // When its time is over the clock of the stamp stands still, and nothing may be drawn any more.
+          const gl = stamp.getContext('webgl2'), drawArrays = gl.drawArrays
+          for (const animation of moving) animation.currentTime = animation.effect.getComputedTiming().endTime
+          gl.drawArrays = (...rest) => { found.late++; return drawArrays.apply(gl,rest) }
+          setTimeout(() => {
+            delete gl.drawArrays
+            for (const animation of moving) animation.play()
+            done(found)
+          },100)
         }),100)
       }
       start()
     }),[button,mark])
     assert.ok(found.free>=0,'the book touches the header: '+JSON.stringify(found))
     // Its foot stands around the middle of the print. You see the near edge a little below.
+    assert.equal(found.late,0,'the stamp is still drawn after it left')
     assert.ok(found.wide>60 && Math.abs(found.across/found.wide)<.1 && Math.abs(found.below/found.wide-.22)<.05,'the stamp misses its place: '+JSON.stringify(found))
     await p.waitForFunction(()=>!document.querySelector('.ritual'))
   }
