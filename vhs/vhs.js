@@ -29,9 +29,12 @@
   };
   const file = path => window.kassettoAssets?.[path] ?? path;
   // A real image that is decoded at once. Safari unpacks backgrounds later on its own
-  // schedule and showed empty covers until then.
-  window.coverArt = (id, variant = 0) =>
-    `<img class="kt-art" src="${file(`vhs/${art[id][variant] ?? art[id][0]}.webp`)}" alt="" decoding="sync" draggable="false">`;
+  // schedule and showed empty covers until then. A new series without a drawing of its
+  // own gets the ones for series you add yourself.
+  window.coverArt = (id, variant = 0) => {
+    const drawings = art[id] ?? art.custom;
+    return `<img class="kt-art" src="${file(`vhs/${drawings[variant] ?? drawings[0]}.webp`)}" alt="" decoding="sync" draggable="false">`;
+  };
 
   // Fit long handwritten labels without depending on the tape's eventual size.
   // Split near word boundaries, then stretch each line to its print width.

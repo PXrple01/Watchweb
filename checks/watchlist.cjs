@@ -495,6 +495,8 @@ async function rewindYear(browser) {
   assert.equal(await own.textContent('.scene h2'),'Dandadan')
   await own.waitForSelector('.scene img[src="https://pictures.test/5.jpg"]',{state:'attached'})
   assert.deepEqual(asked,['Dandadan'])
+  // A series that has no drawn cover yet must not stop an edition.
+  assert.ok(await own.evaluate(() => window.coverArt('brand-new',1)===window.coverArt('custom',1)))
   await own.context().close()
 
   // On a tablet a swipe turns the page. A turned tablet stays on it.

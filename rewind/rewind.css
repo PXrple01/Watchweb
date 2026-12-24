@@ -48,9 +48,10 @@ img,svg,canvas { display:block }
 .bar li [aria-current]::before { background:var(--bar-now,#ff5a41) }
 .close { position:absolute;z-index:20;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);border-radius:var(--radius,14px) }
 .close svg { width:22px;height:22px }
-.stage>.note { position:absolute;z-index:19;top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 12px;border-radius:6px;background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);font:700 13px/1.45 Manrope,sans-serif;white-space:nowrap;pointer-events:none }
+/* A sign for sample numbers. In this corner it covers no words in any edition. */
+.stage>.note { position:absolute;z-index:19;bottom:max(31px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));padding:4px 12px;border-radius:6px;background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);font:700 13px/1.45 Manrope,sans-serif;white-space:nowrap;pointer-events:none }
 @media(hover:hover) { .bar>button:not(:disabled):hover,.close:hover { background:var(--bar-hover,#ffffff30) } .close:hover { background:var(--bar-now,#ff5a41) } }
-@media(max-width:760px) { .bar { gap:4px;padding:6px } .bar ol { gap:2px;margin:0 2px } .bar li button { width:15px } }
+@media(max-width:760px) { .stage>.note { bottom:86px;left:50%;transform:translateX(-50%) } .bar { gap:4px;padding:6px } .bar ol { gap:2px;margin:0 2px } .bar li button { width:15px } }
 @media(max-width:380px) { .bar li button { width:12px } }
 @media(max-height:560px) { .bar { bottom:max(4px,env(safe-area-inset-bottom));padding:3px 7px } .stage { --bottom:calc(66px/var(--scale,1)) } }
 

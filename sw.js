@@ -186,7 +186,7 @@ const files = {
   'rewind/press-start-2p.woff2':'afec86997f',
   'rewind/record.css':'300c86471c',
   'rewind/record.js':'24503c0ba0',
-  'rewind/rewind.css':'5d8a808277',
+  'rewind/rewind.css':'6264da3246',
   'rewind/rocknroll-one.woff2':'87c6df082d',
   'rewind/shrikhand.woff2':'ae958e0da5',
   'rewind/souvenirs.js':'928e1163b1',
@@ -239,7 +239,7 @@ const files = {
   'vhs/stethoscope.webp':'cf0d1c08b8',
   'vhs/straw-hat.webp':'f85449473a',
   'vhs/vhs.css':'2909876adf',
-  'vhs/vhs.js':'cb1c6e92cd',
+  'vhs/vhs.js':'ae9442b878',
   'vhs/watch.webp':'b78387cec7',
   'vhs/zangetsu.webp':'f5bac483f6'
 }
