@@ -57,6 +57,7 @@ Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3
 - **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
+- **Liefertag:** Auf der Rückseite steckt neben der Leihkarte ein Kalenderblatt mit dem Tag, an dem das nächste Kapitel voraussichtlich kommt. Kassetto rechnet ihn aus den letzten Erscheinungstagen aus. Bei einer Pause kann er falsch sein. Bis zu drei Tage danach steht dort „überfällig“, dann der nächste mögliche Tag. Nach etwa fünf Wochen ohne neues Kapitel steht dort „Pause“.
 - Bewertungen, Sticker, Suche, Verlauf, Statistik, Gestaltung und Abgleich funktionieren wie bei den Serien. Den Marathon gibt es nur für Folgen.
 
 ## Suche
@@ -226,7 +227,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ### Weitere Manga im Projekt ergänzen
 
-1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben.
+1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben, in `dates` die Erscheinungstage der letzten Kapitel. Daraus entsteht der Liefertag. Ab vier Tagen zeigt ihn das Buch, spätere Tage liefert der Helfer.
 2. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
 3. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
 4. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `app.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.

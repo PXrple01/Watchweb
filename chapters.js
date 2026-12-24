@@ -24,7 +24,7 @@ export function continued(entry, fresh = []) {
   const end = lastNumber(entry), later = fresh.filter(({no}) => no>end)
   if (!later.length) return entry
   const pick = name => Object.fromEntries(later.filter(chapter => chapter[name]).map(chapter => [chapter.no,chapter[name]]))
-  return {...entry, chapters:[entry.chapters,...later.map(({no}) => no)].join(), titles:{...entry.titles,...pick('title')}, dates:pick('date')}
+  return {...entry, chapters:[entry.chapters,...later.map(({no}) => no)].join(), titles:{...entry.titles,...pick('title')}, dates:{...entry.dates,...pick('date')}}
 }
 
 export async function requestChapters(request = (...args) => fetch(...args)) {

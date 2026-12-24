@@ -7,7 +7,7 @@ import { localizeTheme, wear } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
-import { words, lines, caseOf, stampDate, extend, highest, upTo, parts, page as pageTile, alone } from './manga.js'
+import { words, lines, caseOf, stampDate, extend, highest, upTo, parts, page as pageTile, alone, leaflet } from './manga.js'
 import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
 import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
@@ -187,8 +187,12 @@ async function checkChapters() {
   await quiet()
   let changed = false
   for (const show of all.filter(isManga)) {
-    const fresh = lists[show.id] ?? []
-    if (JSON.stringify(fresh)===JSON.stringify(show.fresh)) continue
+    const fresh = lists[show.id] ?? [], due = JSON.stringify(leaflet(show))
+    show.looked = Date.now()
+    if (JSON.stringify(fresh)===JSON.stringify(show.fresh)) {
+      changed ||= due!==JSON.stringify(leaflet(show))
+      continue
+    }
     show.fresh = fresh
     // Chapters that were added by hand keep their places.
     extend(show,show.episodes.length)
@@ -380,7 +384,7 @@ function decorate(tape, show) {
   tape.loosen = () => { if (picture.isConnected) picture.outerHTML = markup }
   photograph(show.id,markup).then(url => { picture.src = url },tape.loosen)
   $('.kt-meta',back).firstChild.textContent = done+' / '+collectable(show).length+' STICKER'+(english && done!==1 ? 'S' : '')
-  tape.setAttribute('aria-description',tape.getAttribute('aria-description')+' · '+done+' Sticker')
+  tape.setAttribute('aria-description',tape.getAttribute('aria-description')+' · '+done+' Sticker'+(english && done!==1 ? 's' : ''))
 }
 
 function shelfItem(show) {
@@ -1590,10 +1594,10 @@ async function start() {
     return prepareRatings(show,guides[source.slug],saved?.ratings)
   }))
   all.push(...catalog)
-  const {lists = {}} = remembered(chaptersKey)
+  const {lists = {}, checked:looked = 0} = remembered(chaptersKey)
   for (const [id,entry] of Object.entries(books)) {
     const saved = state.find(s => s.id === id), {kind,name,minutes} = entry
-    const show = extend({id, kind, name, minutes, media:'manga', entry, fresh:lists[id] ?? [], ...restore(saved)},saved?.total)
+    const show = extend({id, kind, name, minutes, media:'manga', entry, looked, fresh:lists[id] ?? [], ...restore(saved)},saved?.total)
     show.seen = Object.fromEntries(Object.entries(show.seen).filter(([n])=>show.episodes[n-1]))
     all.push(prepareRatings(show,guides[entry.slug],saved?.ratings))
   }

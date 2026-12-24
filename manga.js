@@ -36,7 +36,48 @@ export function bookState(show) {
   const {count,total,next,status} = tracker(show)
   const [line,headline] = status==='planned' ? [t('Neu im Regal','New on the shelf'),counted(show,total)] :
     status==='done' ? [t('Alles gelesen','All caught up'),label(show,total)] : [t('Weiter bei','Continue at'),label(show,next)]
-  return {count,total,line,headline,stamps:readingLog(show)}
+  return {count,total,line,headline,stamps:readingLog(show),due:leaflet(show)}
+}
+
+// Most manga have their day of the week. The last releases tell when the next chapter will
+// probably come. Nobody promises it, and a break may come in between. Days are counted
+// since 1970, which began with a Thursday.
+const weekday = day => (day+4)%7
+export function delivery(show, now = new Date()) {
+  const dated = show.episodes.filter(({date}) => date)
+  const days = [...new Set(dated.map(({date}) => Date.parse(date)/864e5))].slice(-10), last = days.at(-1)
+  if (days.length<4) return null
+  const gap = days.slice(1).map((day,i) => day-days[i]).sort((a,b) => a-b)[(days.length-1)>>1], weeks = Math.max(1,Math.round(gap/7))
+  const often = one => days.filter(day => weekday(day)===weekday(one)).length, usual = days.reduceRight((best,day) => often(day)>often(best) ? day : best)
+  const regular = often(usual)*2>=days.length, step = regular ? weeks*7 : Math.max(1,gap)
+  // A chapter that came late does not move the next one.
+  let day = regular ? last+step-5 : last+step
+  while (regular && weekday(day)!==weekday(usual)) day++
+  // Chapters that you added yourself have no date yet.
+  day += step*(show.episodes.length-dated.at(-1).n)
+  const today = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5
+  const no = Math.floor(show.episodes.at(-1).no)+1, date = () => new Date(day*864e5)
+  if (day>=today) return {no,date:date(),state:day>today ? 'soon' : 'today'}
+  // The day is over. Without a fresh look nobody knows whether the chapter came.
+  if (!(now-show.looked<2*864e5)) return null
+  if (today-day<=3) return {no,date:date(),state:'late'}
+  if (today-last>Math.max(35,step*3)) return {no,state:'break'}
+  while (day<today) day += step
+  return {no,date:date(),state:day>today ? 'soon' : 'today'}
+}
+
+// The leaf of a tear-off calendar beside the lending card
+export function leaflet(show, now) {
+  const {no,date,state} = delivery(show,now) ?? {}
+  if (!state) return null
+  const say = options => date.toLocaleDateString(locale(),{timeZone:'UTC',...options}), chapter = t('Kapitel ','Chapter ')+no
+  if (!date) return {state,chapter,word:t('Pause','On break'),note:t('noch kein Termin','no date yet'),
+    text:t('Das nächste Kapitel hat noch keinen Termin','The next chapter has no date yet')}
+  const day = say({weekday:'long',day:'numeric',month:'long'})
+  return {state,chapter,month:say({month:'long'}),day:say({day:'numeric'}),word:say({weekday:'long'}),sunday:!date.getUTCDay(),
+    note:{soon:t('voraussichtlich','expected'),today:t('heute erwartet','expected today'),late:t('überfällig','overdue')}[state],
+    text:state==='late' ? t(chapter+' war für '+day+' erwartet',chapter+' was expected on '+day) :
+      t(chapter+' kommt voraussichtlich am '+day,chapter+' is expected on '+day)}
 }
 
 // The thing on the shelf: a tape for a series, a book for a manga.

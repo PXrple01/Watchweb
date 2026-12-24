@@ -94,7 +94,7 @@ Die Motive sind getrennt von Episodenbildern gespeichert. Quellen sind Netflix, 
 
 ## Manga
 
-`manga.json` enthält je Manga den Pfadnamen bei MangaKatana, das Land, das Erscheinungsjahr, die Kapitelnummern und die Titel der Kapitel, die dort einen haben. Der Link zu einem Kapitel lautet `/manga/{slug}/c{nummer}`. Es werden keine Seiten, Cover oder Vorschaubilder von dort übernommen.
+`manga.json` enthält je Manga den Pfadnamen bei MangaKatana, das Land, das Erscheinungsjahr, die Kapitelnummern, die Titel der Kapitel, die dort einen haben, und die Erscheinungstage der letzten Kapitel. Der Link zu einem Kapitel lautet `/manga/{slug}/c{nummer}`. Es werden keine Seiten, Cover oder Vorschaubilder von dort übernommen.
 
 - Die Kapitelnummern und Titel stammen aus den Verzeichnissen von [Blue Lock](https://mangakatana.com/manga/blue-lock.22750), [Pick Me Up](https://mangakatana.com/manga/pick-me-up.26669) und [Overgeared](https://mangakatana.com/manga/overgeared-team-argo.24404), Stand 23. Dezember 2026. Zwischenkapitel wie 58.5 stehen an ihrer Stelle. Blue Lock 288 gibt es nur geteilt als 288.1 und 288.2.
 - Spätere Kapitel findet ein kleiner Helfer auf GitHub. Er öffnet alle drei Stunden die drei Verzeichnisse und notiert Nummer, Titel und Datum im Zweig `chapters`, siehe [README](../README.md#neue-folgen-und-kapitel). Die [Regeln für Programme](https://mangakatana.com/robots.txt) der Seite erlauben das (Stand 23. Dezember 2026).
