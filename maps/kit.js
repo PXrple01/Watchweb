@@ -151,7 +151,7 @@ export const DOT = 4.5
 export const fineness = (wanted, size = 1) => Math.max(4,Math.min(Math.round(wanted*DOT),Math.floor(Math.sqrt(16e6/size)*DOT)))/DOT
 
 export function hand(pen, {ink = '#1a1216', paper = '#f8edd4', colors = {}, fine = 1, seed = 1, wobble = .7} = {}) {
-  let matrix = [1,0,0,1,0,0], tone = 1, dark = ink, room, cut = 0, stage = ''
+  let matrix = [1,0,0,1,0,0], tone = 1, dark = ink, room, cut = 0, stage = '', turns = 0
   const waveX = hills(seed), waveY = hills(seed+91), swell = hills(seed+7), patterns = new Map()
 
   // A place that is still unknown stays as white as the paper, with a pale line around it.
@@ -331,16 +331,21 @@ export function hand(pen, {ink = '#1a1216', paper = '#f8edd4', colors = {}, fine
     // A figure that stands up when the map lies open, see figures.js. It is printed on a sheet of
     // its own. On the map its place stays white, with a pale line around it. "draw" runs several
     // times, so it only uses what "k" gives it. "stands" tells who stands, all others are flat.
+    // A place can have several figures: with "on" one is a second layer of another one and moves
+    // with it, with "late" it stands up after the others, because it stands on them.
     figures:[], stands:() => false,
     stand(id, draw, more) {
-      if (!k.stands(id)) return draw()
-      const own = tone, figure = {id,draw,tone,matrix,roll:k.roll.twin(),...more}
+      // The number does not depend on who stands, so the layers of two prints fit together.
+      const order = turns++
+      if (!k.stands(id)) { draw(); return }
+      const own = tone, figure = {id,order,draw,tone,matrix,roll:k.roll.twin(),...more}
       stage = {tone,room}
       k.tone = 0
       figure.box = k.bounds(draw)
       k.tone = own
       stage = ''
       k.figures.push(figure)
+      return figure
     },
     // What lies on the ground between the figures, such as water or a path, stays on the map.
     ground(draw) {
@@ -351,6 +356,14 @@ export function hand(pen, {ink = '#1a1216', paper = '#f8edd4', colors = {}, fine
       draw()
       k.tone = before[0]
       ;[,room,k.roll] = before
+    },
+    // Thin things without a white edge, such as rain. They stand up with the figure, but nobody
+    // cuts them out of paper.
+    loose(draw) {
+      const before = k.roll
+      k.roll = before.twin()
+      if (!cut) draw()
+      k.roll = before
     },
     // Draws a figure on another canvas. With "wide" it is only the silhouette, that much wider.
     again({draw, tone:own, matrix:place, roll}, other, sharp, wide = 0) {

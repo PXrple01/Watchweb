@@ -59,7 +59,7 @@ const places = [
     k.form('M10 -44C2 -34 34 -26 10 -14C-22 0 -30 10 -14 28L22 26C10 12 24 4 44 -10C62 -24 24 -34 18 -45Z','slate',{line:1.500}); k.strokes(['M14 -42Q12 -34 24 -28','M28 -20Q14 -8 4 -4','M-4 2Q-8 10 0 24'],1.900,'cloud')
     gable(k,-74,2,50,40,{roof:'roof',beams:true,rows:2,cols:3,lit:[0,2,4]}); k.form('M-49 2V-36L-12 -40V-4Z','wall',{line:1.300,dots:.32}); k.form('M-74 -70L-45 -38L-10 -42L-38 -72Z','roof',{line:1.400}); k.dots('M-60 -71L-38 -72L-10 -42L-30 -40Z',.22); k.flat('M-42 -10V-24l8 -1v14Z M-28 -11V-25l8 -1v14Z','ink'); k.strokes(['M-100 -30V-42H-112'],1.700); k.form(box(-116,-40,14,15),'gold',{line:1.200})
     car(k,34,12,1.150,{fill:'red',flip:true,light:'gold'}); k.strokes(['M100 22V-10'],2.200); k.form('M88 -22H108L114 -15L108 -8H88Z','gold',{line:1.300}); for (const [x,h] of [[-20,60],[62,52]]) { k.strokes([`M${x} -18V${-18-h}`,`M${x-9} ${-12-h}H${x+9}`],1.700) } k.strokes(['M-29 -72Q12 -58 53 -64','M-11 -72Q34 -56 71 -64'],.9)
-    const sky = puffs(28,-116,60,15,12,k.roll,.2); k.form(sky,'rain',{line:1.500}); k.shade(sky,(u,v) => v*.7); const drops = []; for (let i=0; i<15; i++) { const x = -20+k.roll()*98, y = -98+k.roll()*30; drops.push(`M${x} ${y}l-5 12`) } k.strokes(drops,1.400,'deep')
+    const sky = puffs(28,-116,60,15,12,k.roll,.2); k.form(sky,'rain',{line:1.500}); k.shade(sky,(u,v) => v*.7); const drops = []; for (let i=0; i<15; i++) { const x = -20+k.roll()*98, y = -98+k.roll()*30; drops.push(`M${x} ${y}l-5 12`) } k.loose(() => k.strokes(drops,1.400,'deep'))
   }},
   // Two towers and a library
   {id:25, x:880, y:1512, top:'paving', draw(k) {
@@ -102,27 +102,28 @@ const places = [
     k.form('M-8 0V-44H12V0Z','cloud',{line:1.400}); k.dots('M4 0V-44H12V0Z',.36); k.form('M-11 -43L2 -84L15 -43Z','slate',{line:1.500}); k.dots('M2 -84L15 -43H5Z',.42); k.strokes(['M2 -84V-94','M-1.500 -90H5.500'],1.500); k.form(oval(2,-33,4.500),'cloud',{line:1})
     for (const [x,y,w,h,roof,lit] of [[-80,6,40,30,'roof',[1]],[-40,2,36,28,'slate',[2]],[46,2,38,30,'roof',[0]],[86,6,36,28,'slate',[3]]]) gable(k,x,y,w,h,{roof,beams:true,rows:2,cols:2,lit}); gable(k,-14,20,40,30,{roof:'roof',beams:true,rows:2,cols:3,lit:[0,4]}); gable(k,64,24,38,28,{roof:'roof',beams:true,lit:[1]})
     k.form('M16 -2C30 8 14 16 28 30L42 29C28 18 40 8 24 -3Z','water',{line:1.200}); k.form('M16 12Q29 4 42 11V16Q29 9 16 17Z','stone',{line:1.200}); tree(k,-60,26,.95); tree(k,102,22,.95); streetlamp(k,-94,26,26)
-    const sky = puffs(-26,-142,58,13,12,k.roll,.2); k.form(sky,'rain',{line:1.500}); k.shade(sky,(u,v) => v*.7); const drops = []; for (let i=0; i<13; i++) { const x = -72+k.roll()*92, y = -126+k.roll()*24; drops.push(`M${x} ${y}l-5 12`) } k.strokes(drops,1.400,'deep')
+    const sky = puffs(-26,-142,58,13,12,k.roll,.2); k.form(sky,'rain',{line:1.500}); k.shade(sky,(u,v) => v*.7); const drops = []; for (let i=0; i<13; i++) { const x = -72+k.roll()*92, y = -126+k.roll()*24; drops.push(`M${x} ${y}l-5 12`) } k.loose(() => k.strokes(drops,1.400,'deep'))
   }}
 ]
 const radius = 124, edge = 44
 // The corners of the rails between two places
 const corners = {
-  5:[[255,1140],[405,1290]], 9:[[530,1306],[1255,581]], 14:[[930,596],[648,878]], 18:[[790,1196],[830,1236]], 25:[[880,1400]], 40:[[1020,1556],[1452,1124]], 52:[[1390,1096],[1260,1226]], 58:[[1150,1290],[1306,1446]], 68:[[1562,1580],[1488,1654],[560,1654]]
+  5:[[255,1148],[405,1298]], 9:[[530,1314],[1255,589]], 14:[[930,604],[648,886]], 18:[[790,1204],[830,1244]], 25:[[880,1408]], 40:[[1020,1564],[1452,1132]], 52:[[1390,1104],[1260,1234]], 58:[[1150,1298],[1306,1454]], 68:[[1562,1588],[1488,1662],[560,1662]]
 }
 // Other lines and other stations
 const net = [[[255,856],[255,760],[392,622],[690,622]],[[690,622],[690,830],[648,872]],[[720,398],[720,592],[690,622]],[[520,506],[636,622],[690,622]],[[720,398],[800,398],[996,594],[1255,594]],[[960,452],[1102,594]],[[1255,596],[1310,651],[1310,960],[1452,1096]],[[1255,596],[1060,820],[1060,960],[1150,1050],[1150,1226]],[[1060,830],[1310,876]],[[1060,900],[880,1080],[880,1236]],[[405,1306],[405,1346],[630,1392],[772,1534],[794,1556],[880,1556]],[[880,1556],[1010,1590],[1190,1590],[1270,1510],[1500,1510],[1562,1446]],[[1452,1096],[1452,1200],[1562,1310],[1562,1446]],[[1562,1446],[1690,1530]],[[1310,651],[1430,651],[1560,781],[1764,781]]]
 const towns = [['Bremen',520,506],['Hamburg',720,398],['Rostock',960,452],['Hannover',690,622,1],['Leipzig',1060,830],['Dresden',1310,876,0],['Stuttgart',630,1392,0],['Salzburg',1190,1590,1],['Wien',1690,1530,0,'Vienna']]
 const rivers = [
   {name:'Rhein', en:'Rhine', at:[398,934], wide:15, d:[[330,1800],[322,1700],[296,1590],[312,1470],[300,1370],[372,1250],[470,1130],[500,1070],[420,1010],[336,964],[298,900],[170,812],[128,720],[64,664],[20,650]]},
-  {name:'Main', at:[772,1108], wide:9, d:[[980,1010],[900,1050],[850,1112],[770,1084],[700,1090],[600,1076],[500,1070]]},
+  {name:'Main', at:[566,1108], wide:9, d:[[980,1010],[900,1050],[850,1112],[770,1084],[700,1090],[600,1076],[500,1070]]},
   {name:'Elbe', at:[1056,712], wide:12, d:[[1700,900],[1560,930],[1400,948],[1300,914],[1200,860],[1120,760],[960,700],[900,590],[800,470],[700,430],[600,380],[540,330]]},
   {name:'Moldau', en:'Vltava', at:[1438,1272], wide:9, d:[[1330,1420],[1392,1300],[1352,1180],[1450,1086],[1420,1010],[1400,948]]},
   {name:'Donau', en:'Danube', at:[1420,1590], wide:14, d:[[420,1520],[560,1470],[700,1450],[860,1360],[1040,1350],[1180,1430],[1330,1566],[1500,1580],[1650,1556],[1820,1590]]}
 ]
 const shore = [[-20,610],[60,640],[110,590],[190,560],[250,500],[330,470],[430,452],[486,404],[560,360],[590,300],[560,210],[580,100],[560,-20]], coast = [[720,-20],[700,120],[730,230],[700,300],[780,330],[860,372],[960,392],[1050,376],[1120,410],[1230,400],[1340,430],[1460,400],[1600,430],[1700,396],[1830,420]]
 
-const foot = p => [p.x,p.y+edge]
+// The discs with the numbers lie on the lower rim of the places, in front of the figures.
+const foot = p => [p.x,p.y+edge+8]
 export function plan(arcs) {
   const list = arcs.map(({id}) => places.find(p => p.id===id)).filter(Boolean).map(p => ({r:radius,...p}))
   return {size, folds:[4,2], zoom:.6, places:list, way:stops => stops.map((p,i) => i ? track([foot(stops[i-1]),...(corners[p.id] ?? []),foot(p)]) : [foot(p)])}
@@ -233,7 +234,7 @@ export async function draw(k, sheet) {
     k.tone = tone(p.id)
     k.seed(p.id)
     const own = m.coast(dice(p.id+500),radius,edge*.8,{n:11,rough:.045})
-    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,own,{top:p.top,cliff:'wood',high:10,beach:null,lines:false}); k.at(0,-6,1,() => p.draw(k)) })))
+    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,own,{top:p.top,cliff:'wood',high:10,beach:null,lines:false}); k.at(0,-14,1,() => k.stand(p.id,() => p.draw(k))) })))
     await pause()
   }
   // The stations of the story

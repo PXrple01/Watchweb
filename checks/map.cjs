@@ -4,9 +4,9 @@
 //   node checks/map.cjs onepiece 322    the sheet after 322 episodes, and the real view on three devices
 //   node checks/map.cjs all             all sheets at the end
 //
-// Options: --names writes the names on the sheet, --en is English, --crop=x,y,width,height and
-// --fine=2 show a part of it larger. The pictures lie in dist/karten/. It needs Playwright and
-// Chromium like the other check, but no running server.
+// Options: --names writes the names on the sheet, --flat leaves out the figures that stand up,
+// --en is English, --crop=x,y,width,height and --fine=2 show a part of it larger. The pictures lie
+// in dist/karten/. It needs Playwright and Chromium like the other check, but no running server.
 const { chromium } = require('playwright')
 const { createServer } = require('node:http')
 const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs')
@@ -27,7 +27,7 @@ const server = createServer((request, response) => {
 })
 
 // Runs inside the page. It prints with the same press as the map view.
-async function print({kind, seen, fine, crop, names}) {
+async function print({kind, seen, fine, crop, names, flat}) {
   const [{prepareRatings},{survey},{prepare,press},{brief},{hand},{extend},{titleOf}] = await Promise.all(['ratings','atlas','maps/press','maps/paper','maps/kit','manga','ui'].map(name => import(`/${name}.js`)))
   const data = async name => (await fetch(`/data/${name}.json`)).json(), [catalog,books,guides] = await Promise.all(['aniworld','manga','guides'].map(data))
   const entry = catalog[kind] ?? books[kind], show = {id:kind,kind,name:entry.name,minutes:entry.minutes,entry,source:entry,seen:{},filmSeen:{},films:[],picks:{}}
@@ -36,9 +36,11 @@ async function print({kind, seen, fine, crop, names}) {
   prepareRatings(show,guides[entry.slug])
   const count = seen==='all' ? show.episodes.length : seen<1 ? Math.round(show.episodes.length*seen) : Number(seen)
   for (const {n} of show.episodes.slice(0,count)) show.seen[n] = 1
-  const ready = await prepare(show), {sheet, look, arcs, colors} = ready, began = performance.now(), {canvas, boxes} = await press(ready,survey(show),fine), pen = canvas.getContext('2d')
+  const ready = await prepare(show), {sheet, look, arcs, colors} = ready, began = performance.now(), {canvas, boxes, figures, cut} = await press(ready,survey(show),fine), pen = canvas.getContext('2d')
+  const scale = canvas.width/sheet.size[0], cast = flat ? [] : figures.map(figure => cut(figure))
+  for (const {canvas:figure, left, top} of cast) pen.drawImage(figure,left*scale,top*scale)
   pen.getImageData(0,0,1,1)
-  const time = Math.round(performance.now()-began), scale = canvas.width/sheet.size[0]
+  const time = Math.round(performance.now()-began)
   if (names) {
     const k = hand(pen,{fine:scale,colors,...look.hand}), titles = show.arcs.map(titleOf)
     k.face = look.face
@@ -57,7 +59,7 @@ async function print({kind, seen, fine, crop, names}) {
   // Places whose pictures cover each other by more than a sixth
   const list = [...boxes], close = []
   list.forEach(([a,p],i) => { for (const [b,q] of list.slice(i+1)) { const wide = Math.min(p[2],q[2])-Math.max(p[0],q[0]), high = Math.min(p[3],q[3])-Math.max(p[1],q[1]); if (wide>0 && high>0 && wide*high>Math.min((p[2]-p[0])*(p[3]-p[1]),(q[2]-q[0])*(q[3]-q[1]))/6) close.push(`${a}+${b}`) } })
-  return {picture:part.toDataURL('image/png').split(',')[1],report:`${sheet.size.join(' x ')}, ${sheet.places.length} places, ${time} ms${close.length ? `, close together: ${close.join(' ')}` : ''}`}
+  return {picture:part.toDataURL('image/png').split(',')[1],report:`${sheet.size.join(' x ')}, ${sheet.places.length} places, ${figures.length} figures, ${time} ms${close.length ? `, close together: ${close.join(' ')}` : ''}`}
 }
 
 const watch = page => { page.on('pageerror',error => console.log('ERROR',error.message)); page.on('console',message => { if (message.type()==='error' && !/Failed to load resource/.test(message.text())) console.log('ERROR',message.text()) }) }
@@ -68,7 +70,7 @@ async function sheets(browser, port, jobs) {
     watch(page)
     if (option('en')) await page.addInitScript(() => localStorage.setItem('kassetto-language','en'))
     await page.goto(`http://127.0.0.1:${port}/blatt.html`)
-    const {picture,report} = await page.evaluate(print,{kind,seen,fine:Number(option('fine') ?? (option('crop') ? 2 : 1)),crop:option('crop')?.split(',').map(Number),names:Boolean(option('names'))})
+    const {picture,report} = await page.evaluate(print,{kind,seen,fine:Number(option('fine') ?? (option('crop') ? 2 : 1)),crop:option('crop')?.split(',').map(Number),names:Boolean(option('names')),flat:Boolean(option('flat'))})
     writeFileSync(join(folder,name+'.png'),Buffer.from(picture,'base64'))
     console.log(`${name}.png  ${report}`)
     await context.close()

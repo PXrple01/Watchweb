@@ -305,7 +305,7 @@ export async function draw(k, sheet) {
     k.tone = own===.5 ? .8 : own
     k.seed(p.id+3)
     k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,1,() => {
-      if (p.ground!==null) { k.at(0,8,1,() => m.land(k,m.coast(dice(p.id+700),p.r,p.r*.34,{n:12,rough:.05}),{top:p.ground ?? 'court',cliff:'stone',high:6,beach:null,lines:false})); k.at(0,4,1,() => p.draw(k)) } else p.draw(k)
+      if (p.ground!==null) { k.at(0,8,1,() => m.land(k,m.coast(dice(p.id+700),p.r,p.r*.34,{n:12,rough:.05}),{top:p.ground ?? 'court',cliff:'stone',high:6,beach:null,lines:false})); k.at(0,4,1,() => k.stand(p.id,() => p.draw(k))) } else k.stand(p.id,() => p.draw(k))
     })))
     await pause()
   }

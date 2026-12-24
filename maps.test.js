@@ -22,6 +22,7 @@ const { sheets, survey } = await import('./atlas.js')
 const { extend } = await import('./manga.js')
 const { hand } = await import('./maps/kit.js')
 const { way:ways, brief } = await import('./maps/paper.js')
+const { cutOut } = await import('./maps/figures.js')
 const data = name => JSON.parse(readFileSync('data/'+name+'.json','utf8'))
 const catalog = data('aniworld'), books = data('manga'), guides = data('guides')
 
@@ -38,6 +39,7 @@ function check(show, map) {
   assert.deepEqual(sheet.places.map(({id}) => id).toSorted((a,b) => a-b),ids,'one place for every arc')
   for (const {id,x,y} of sheet.places) assert.ok(x>0 && x<w && y>0 && y<h,`place ${id} lies on the sheet`)
   assert.ok(sheet.scroll || sheet.folds?.every(n => n>0),'a map has folds, a scroll has rollers')
+  if (sheet.tall) assert.ok(h>w,'the eye only rides along on a tall sheet')
   return sheet
 }
 
@@ -49,16 +51,39 @@ for (const id of Object.keys(sheets)) {
     assert.deepEqual(story.map(({id}) => id),storyArcs(show).map(({id}) => id),'the way follows the story')
     assert.equal(way.length,story.length)
     way.flat().forEach(point => real('the way',point))
+    let throws
+    const owners = new Map()
     for (const seen of [0,Math.round(show.episodes.length*.4),show.episodes.length]) {
       const state = survey(see(show,seen)), k = hand(tool(),{fine:4/4.5,colors:map.colors,seed:3,...map.look.hand})
       k.face = map.look.face
       k.style = map.look.style ?? ''
+      k.stands = id => state.tones[id]>0 && !arcs.get(id).extra
+      // Whatever you know, the same dice fall. Otherwise trees would jump after the next episode.
+      const {seed, roll} = k, thrown = [], note = dice => thrown.push(dice.twin()())
+      k.seed = n => { note(k.roll); seed(n) }
       const here = story.findIndex(({id}) => id===state.here), last = story.findLastIndex(({id}) => state.tones[id]>0)
       await map.draw(k,{...sheet,t:de => de,pause:async () => {},way,tone:id => state.tones[id] ?? 0,count:Math.max(here,last,0)+1,arcs:show.arcs,state,words:['0 von 0 Orten bereist']})
       for (const {id} of sheet.places) {
         const [left,top,right,bottom] = k.boxes.get(id) ?? []
         assert.ok(right-left>20 && bottom-top>20,`place ${id} has a box`)
         assert.ok(left>-20 && top>-20 && right<w+20 && bottom<h+20,`place ${id} stays on the sheet`)
+      }
+      note(roll)
+      note(k.roll)
+      assert.deepEqual(thrown,throws ??= thrown,'the dice do not depend on what you know')
+      // Every place of the story that you know stands up, all others stay flat.
+      assert.deepEqual([...new Set(k.figures.map(({id}) => id))].toSorted((a,b) => a-b),story.map(({id}) => id).filter(id => state.tones[id]>0).toSorted((a,b) => a-b),'who stands up')
+      const cut = new Map()
+      for (const figure of k.figures) {
+        const {id, order, box:[left,top,right,bottom], on} = figure
+        assert.ok(left>-20 && top>-20 && right<w+20 && bottom<h+20,`the figure of place ${id} stays on the sheet`)
+        assert.ok(!owners.has(order) || owners.get(order)===id,'a layer always has the same number')
+        owners.set(order,id)
+        const piece = cutOut(k,figure,2,'#fff')
+        assert.ok(piece.canvas.width*piece.canvas.height<16e6)
+        real('the hinge',piece.hinge)
+        if (on) assert.deepEqual([piece.hinge,piece.tall],[cut.get(on).hinge,cut.get(on).tall],'a second layer moves with the first one')
+        cut.set(figure,piece)
       }
     }
   })

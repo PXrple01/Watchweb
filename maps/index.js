@@ -44,7 +44,17 @@ const reel = `<svg viewBox="0 0 44 56" aria-hidden="true"><path class="pin" d="M
 // comes to rest. The eye is this many heights away from it.
 const angles = Array.from({length:19},(_,i) => { const u = (i/18)**1.300-1; return -90*(2.100*u*u*u+1.100*u*u) }), distance = 4.500
 // How high it looks on the way, as a part of its height. The reel rides on top of it.
-const tall = angle => { const a = angle*Math.PI/180; return Math.cos(a)*distance/(distance+Math.sin(a)) }
+const grown = angle => { const a = angle*Math.PI/180; return Math.cos(a)*distance/(distance+Math.sin(a)) }
+// What stands on another figure waits so long.
+const patience = 240
+// When a movement with this easing has come so far. Both are parts between 0 and 1.
+const moment = ([x1,y1,x2,y2], part) => {
+  const curve = (a, b, u) => 3*a*u*(1-u)**2+3*b*u*u*(1-u)+u**3
+  let low = 0, high = 1
+  for (let i=0; i<20; i++) { const u = (low+high)/2; curve(y1,y2,u)<part ? low = u : high = u }
+  return curve(x1,x2,low)
+}
+const roll = [.45,.05,.3,1], ride = [.42,.06,.42,1], bezier = curve => `cubic-bezier(${curve})`
 
 // --- The view -----------------------------------------------------------------------------
 
@@ -115,9 +125,9 @@ export async function openMap(show, outside, {from, visit, rate}) {
   // Prints the figures of a sheet. "which" chooses some of them.
   async function mould({figures, cut}, sharp, which = () => true) {
     const pause = breaks(), list = []
-    for (const [order,figure] of figures.entries()) {
+    for (const figure of figures) {
       if (!which(figure)) continue
-      list.push({...cut(figure,sharp),order})
+      list.push(cut(figure,sharp))
       await pause()
     }
     return list
@@ -216,11 +226,13 @@ export async function openMap(show, outside, {from, visit, rate}) {
 
   // They lie between the print and the names, the front ones on top. A place can have several.
   let cast = []
-  function enter(figure) {
-    const {canvas:el, left, top, width, height, foot, order} = figure
+  function lay(el, {left, top, width, height, hinge:[x,y], order}) {
     el.className = 'map-figure'
-    Object.assign(el.style,{left:left/w*100+'%',top:top/h*100+'%',width:width/w*100+'%',height:height/h*100+'%',transformOrigin:`50% ${foot*100}%`,zIndex:order})
-    stage.append(el)
+    Object.assign(el.style,{left:left/w*100+'%',top:top/h*100+'%',width:width/w*100+'%',height:height/h*100+'%',transformOrigin:`${(x-left)/width*100}% ${(y-top)/height*100}%`,zIndex:order})
+    return el
+  }
+  function enter(figure) {
+    stage.append(lay(figure.canvas,figure))
     cast.push(figure)
   }
   function leaveStage(figure) {
@@ -229,16 +241,33 @@ export async function openMap(show, outside, {from, visit, rate}) {
     cast = cast.filter(other => other!==figure)
   }
   const visible = ({left, top, width, height}) => { const [a,b] = at(0,0), [c,d] = at(wide(),high()); return left<c && left+width>a && top<d && top+height>b }
-  const pose = ({height}, angle) => ({transform:`perspective(${Math.max(320,height*zoom*distance)}px) rotateX(${angle}deg)`})
-  const rise = (figure, delay = 0, duration = 640) => move(figure.canvas,angles.map(angle => pose(figure,angle)),{delay,duration})
-  // One after the other in the order of the story. What you cannot see just stands there.
-  // The answer is the time when the last one begins.
+  const pose = ({tall}, angle) => ({transform:`perspective(${Math.max(320,tall*zoom*distance)}px) rotateX(${angle}deg)`})
+  const rise = (figure, delay = 0, duration = 640, el = figure.canvas) => move(el,angles.map(angle => pose(figure,angle)),{delay:delay+(figure.late ? patience : 0),duration})
+  // One place after the other in the order of the story. What you cannot see just stands there.
+  // The answer is the time when the next one can begin.
   function wave(list, limit, most = 150) {
-    const turn = ({id}) => story.findIndex(place => place.id===id), seen = list.filter(visible).sort((a,b) => turn(a)-turn(b) || a.order-b.order)
-    const step = Math.min(most,limit/Math.max(1,seen.length-1))
-    seen.forEach((figure,i) => rise(figure,i*step))
-    if (seen.length) play('raise',seen.map((_,i) => i*step/1000))
-    return seen.length*step
+    const seen = list.filter(visible), turns = story.map(({id}) => id).filter(id => seen.some(figure => figure.id===id)), step = Math.min(most,limit/Math.max(1,turns.length-1))
+    for (const figure of seen) rise(figure,turns.indexOf(figure.id)*step)
+    if (turns.length) play('raise',turns.map((_,i) => i*step/1000))
+    return turns.length*step
+  }
+  // On a tall sheet the eye begins where the story begins. It goes along while one place after the
+  // other stands up, and comes to rest at yours. There is no answer if the way is too short.
+  function trip(list, end, most) {
+    const known = story.filter(({id}) => id!==end && list.some(figure => figure.id===id)), room = [scroll.scrollWidth-wide(),scroll.scrollHeight-high()]
+    if (!sheet.tall || !known.length) return
+    const gaze = ({x,y}) => goal_for([x,y],[wide()/2,high()*.47],true).map((n,i) => clamp(n,0,room[i])), start = gaze(known[0]), goal = [scroll.scrollLeft,scroll.scrollTop], far = goal[1]-start[1]
+    if (Math.abs(far)<90) return
+    const duration = clamp(900+known.length*330,1600,most), cues = new Map(), [top,bottom] = [Math.min(start[1],goal[1])-pad[1],Math.max(start[1],goal[1])-pad[1]+high()]
+    let cue = -140
+    for (const place of known) cues.set(place.id,cue = Math.max(cue+140,duration*moment(ride,clamp((gaze(place)[1]-start[1])/far,0,1))-280))
+    return {from:[pad[0]-start[0],pad[1]-start[1],zoom],play() {
+      move(paper,[{transform:seat(this.from)},{transform:'none'}],{duration,easing:bezier(ride)})
+      const seen = list.filter(figure => cues.has(figure.id) && figure.top*zoom<bottom && (figure.top+figure.height)*zoom>top)
+      for (const figure of seen) rise(figure,cues.get(figure.id))
+      play('raise',[...cues.values()].map(n => n/1000))
+      return Math.max(cue+200,duration*.8)
+    }}
   }
 
   // --- The reel stands above your place ---
@@ -257,27 +286,25 @@ export async function openMap(show, outside, {from, visit, rate}) {
     if (!list.length) return move(marker,[{opacity:0,transform:'translateY(-46px)'},{opacity:1,offset:.4},{opacity:1,transform:'none'}],{delay,duration:760,easing:'cubic-bezier(.3,1.500,.5,1)'})
     for (const figure of list) rise(figure,delay,duration)
     play('raise',[delay/1000])
-    return move(marker,angles.map((angle,i) => { const up = tall(angle); return {opacity:appear ? Math.min(1,i/5) : 1,transform:`translate(${(fx-x)*zoom*(1-Math.min(1,up))}px,${(fy-y)*zoom*(1-up)}px)`} }),{delay,duration})
+    return move(marker,angles.map((angle,i) => { const up = grown(angle); return {opacity:appear ? Math.min(1,i/5) : 1,transform:`translate(${(fx-x)*zoom*(1-Math.min(1,up))}px,${(fy-y)*zoom*(1-up)}px)`} }),{delay:delay+(list.some(({late}) => late) ? patience : 0),duration})
   }
-  // The reel runs along the way to the foot of your place.
-  function travel(old) {
+  // The reel runs along the way to your place. It waits at the foot of figures that have yet to
+  // stand up. If it comes from far away it only takes the last two parts of the way.
+  function travel(old, wait) {
     const goal = tip(now.here), from = story.findIndex(({id}) => id===old), to = story.findIndex(({id}) => id===now.here)
-    const steps = from>=0 && to>from ? way.slice(Math.max(from,to-2)+1,to+1).flat() : []
-    if (!steps.length) return 0
-    // Up from the old place, along the way and up again to a place that is flat
-    const start = from>=to-2 ? tip(old) : steps[0], path = [start,...steps,...mine(now.here).length ? [] : [goal]], far = path.map(([x,y],i) => i ? Math.hypot(x-path[i-1][0],y-path[i-1][1]) : 0)
+    const steps = from>=0 && to>from ? way.slice(Math.max(from,to-2)+1,to+1).flat() : [], jump = !steps.length || from<to-2
+    const path = [tip(old),...steps,...wait && steps.length ? [] : [wait ? foot(now.here) : goal]], far = path.map(([x,y],i) => i ? Math.hypot(x-path[i-1][0],y-path[i-1][1]) : 0)
     // Where the way goes on behind something, the reel vanishes and comes out on the other side.
-    const leaps = far.map((n,i) => i>1 && i<path.length-1 && n>gap), marks = [0], frames = []
+    const leaps = far.map((n,i) => i===1 ? jump : i>1 && i<path.length-1 && n>gap), marks = [0], frames = []
     far.forEach((n,i) => { if (i) marks.push(marks[i-1]+(leaps[i] ? 110 : n)) })
     const total = marks.at(-1), put = ([x,y], mark, opacity = 1) => frames.push({transform:`translate(${(x-goal[0])*zoom}px,${(y-goal[1])*zoom}px)`,opacity,offset:mark/total})
     path.forEach((point,i) => {
       if (leaps[i]) { put(path[i-1],marks[i-1]); for (const end of [path[i-1],point]) put(end,(marks[i-1]+marks[i])/2,0) }
       if (!i || i===path.length-1 || leaps[i] || marks[i]-frames.at(-1).offset*total>total/90) put(point,marks[i])
     })
-    const duration = clamp(700+total*3.200,1300,3600)
+    const duration = clamp(700+total*3.200,steps.length ? 1300 : 900,3600)
     move(marker,frames,{duration,easing:'cubic-bezier(.45,.05,.3,1)'})
-    move($('.disc',marker),[{rotate:'0deg'},{rotate:total/26*57+'deg'}],{duration,easing:'cubic-bezier(.45,.05,.3,1)'})
-    return duration
+    if (steps.length) move($('.disc',marker),[{rotate:'0deg'},{rotate:total/26*57+'deg'}],{duration,easing:'cubic-bezier(.45,.05,.3,1)'})
   }
 
   // --- The folds ---
@@ -341,6 +368,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
     fold.style.cssText = `left:${middle-wide}px;top:${y-end}px;width:${wide*2}px;height:${tall+end*2}px`
     fold.replaceChildren()
     const {silk,light} = roller(wide/z,h,end/z,z*density,{colors,look,outside}), pattern = `url(${silk.toDataURL()}) 0 0/${36*z}px ${18*z}px`
+    const duration = clamp(820+Math.max(middle-left,right-middle)*1.150,1050,1750)
     const sides = [[left,middle-left,-1],[middle,right-middle,1]].map(([from,way,sign]) => {
       const window = make('map-window',fold,`left:${from-middle+wide}px;top:${end}px;width:${way}px;height:${tall}px`), slide = make('',window,''), still = make('',slide,''), inside = document.createElement('canvas')
       inside.width = Math.ceil(way*density)
@@ -361,8 +389,25 @@ export async function openMap(show, outside, {from, visit, rate}) {
         const fine = picture.width/w
         for (const {from,way,inside} of sides) { const pen = inside.getContext('2d'); pen.imageSmoothingQuality = 'high'; pen.drawImage(picture,(from-x)/z*fine,0,way/z*fine,picture.height,0,0,inside.width,inside.height) }
       },
+      // The figures stand up behind the rollers, as soon as their part of the picture lies free.
+      raise(list) {
+        const cues = new Map()
+        for (const {from,way,still} of sides) {
+          const room = make('map-figures',still,`left:${x-from}px;top:0;width:${w*z}px;height:${tall}px`)
+          for (const figure of list) {
+            const a = x+figure.left*z, b = a+figure.width*z
+            if (b<from || a>from+way) continue
+            const {width,height} = figure.canvas, copy = Object.assign(document.createElement('canvas'),{width,height}), free = Math.max(...sides.map(({way,sign}) => clamp((sign<0 ? middle-a : b-middle)/way,0,1)))
+            copy.getContext('2d').drawImage(figure.canvas,0,0)
+            room.append(lay(copy,figure))
+            cues.set(figure.id,duration*moment(roll,free)+40)
+            rise(figure,cues.get(figure.id),640,copy)
+          }
+        }
+        if (cues.size) play('raise',[...cues.values()].map(n => n/1000))
+      },
       play(opening) {
-        const options = {duration:clamp(820+Math.max(middle-left,right-middle)*1.150,1050,1750)*(opening ? 1 : .72),easing:'cubic-bezier(.45,.05,.3,1)',direction:opening ? 'normal' : 'reverse'}
+        const options = {duration:duration*(opening ? 1 : .72),easing:bezier(roll),direction:opening ? 'normal' : 'reverse'}
         const shift = n => ({transform:`translateX(${n}px)`})
         for (const {way,sign,slide,still,roller,silk} of sides) {
           const far = way*sign
@@ -490,9 +535,9 @@ export async function openMap(show, outside, {from, visit, rate}) {
     if (e.key==='-') zoomTo(zoom/1.450)
     if (e.key==='0' || e.key==='Home') $('.map-home',view).click()
   })
-  // A tap during a movement finishes it. While the sheet unfolds it opens nothing.
-  view.addEventListener('pointerdown',() => { if (view.matches('.map-opening,.map-rising')) { hurry = true; finish() } },true)
-  let dragged = false
+  // A tap during a movement finishes it and does nothing else.
+  let tapped = false, dragged = false
+  view.addEventListener('pointerdown',() => { tapped = view.matches('.map-opening,.map-rising'); if (tapped) { hurry = true; finish() } },true)
   scroll.addEventListener('pointerdown',e => {
     dragged = false
     if (e.pointerType!=='mouse' || e.button) return
@@ -511,7 +556,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   })
   scroll.addEventListener('dragstart',e => e.preventDefault())
   scroll.onclick = e => {
-    if (dragged || view.classList.contains('map-opening')) return
+    if (dragged || tapped && e.detail || view.classList.contains('map-opening')) return
     const place = e.target.closest('.map-place')
     if (place) { play('toggle'); choose(Number(place.dataset.place)) }
     else put()
@@ -559,10 +604,10 @@ export async function openMap(show, outside, {from, visit, rate}) {
   const here = sheet.places.find(({id}) => id===now.here), unfolds = !quick, place = table([here.x,here.y]), sharp = fineness(clamp(usual()*dense,4/3,16/9),w*h)
   // The first look is as it was the last time. Then your progress is printed on it.
   const last = arcs.has(before?.here) ? before.here : now.here, tones = before?.tones ?? {}
-  const old = fresh && !quick ? print({tones,here:last},Math.max(.7,place[2]*Math.min(dense,2))) : null
+  const old = fresh && !quick ? print({tones,here:last},Math.max(.7,place[2]*Math.min(dense,2))) : null, begin = old ? last : now.here
   const later = (old ?? Promise.resolve()).then(() => print(now,sharp))
   // The figures of the first look, and those that are new or look different now
-  const team = (old ?? later).then(print => mould(print,sharp)), news = old ? later.then(print => mould(print,sharp,({id,tone}) => tone!==tones[id])) : null
+  const team = (old ?? later).then(print => mould(print,sharp)), news = old ? later.then(print => mould(print,sharp,({id}) => now.tones[id]!==tones[id])) : null
   if (unfolds) {
     play('swing',[.04])
     const parts = bundle(place)
@@ -573,13 +618,14 @@ export async function openMap(show, outside, {from, visit, rate}) {
     fold.classList.add('ready')
     move(desk,[{opacity:0},{opacity:1}],{duration:460})
     move(carrier,...fly(parts.size))
-    const [first] = await Promise.all([old ?? later,settle()])
+    const [first,figures] = await Promise.all([old ?? later,sheet.scroll && team,settle()])
     if (!open) return
     parts.fill(first.canvas)
     await frame()
     play(sheet.scroll ? 'swing' : 'flip',[.02,.4])
     running = folds
     for (const animation of folds) hurry ? animation.finish() : animation.play()
+    if (figures) parts.raise(figures.filter(({id}) => id!==begin))
     await settle()
   }
   picture = await later
@@ -590,16 +636,20 @@ export async function openMap(show, outside, {from, visit, rate}) {
   nameThem(picture.boxes)
   aim(usual(),...home(),true)
   label()
-  const worn = await old
+  const worn = await old, [own,others] = [true,false].map(yours => first.filter(({id}) => yours===(id===begin)))
   if (worn) { worn.canvas.className = 'map-print map-old'; picture.canvas.after(worn.canvas) }
+  const tour = unfolds && trip(others,begin,worn ? 2600 : 4200)
   if (unfolds) {
-    const glideIn = move(paper,[{transform:seat(place)},{transform:'none'}],{duration:sheet.scroll ? 260 : 860,easing:'cubic-bezier(.45,.05,.2,1)'})
+    // Behind the rollers they already stand.
+    if (sheet.scroll) others.forEach(enter)
+    const glideIn = move(paper,[{transform:seat(place)},{transform:tour ? seat(tour.from) : 'none'}],{duration:sheet.scroll ? 260 : 860,easing:'cubic-bezier(.45,.05,.2,1)'})
     glideIn.pause()
     view.classList.add('map-laid')
     await frame()
     await frame()
     if (!open) return
     fold.classList.remove('ready')
+    for (const canvas of $$('canvas',fold)) canvas.width = 0
     fold.replaceChildren()
     hurry ? glideIn.finish() : glideIn.play()
     ;(await settle())()
@@ -609,13 +659,13 @@ export async function openMap(show, outside, {from, visit, rate}) {
   view.classList.remove('map-opening')
   scroll.focus({preventScroll:true})
   remember(show.id,now)
-  first.forEach(enter)
-  const start = worn ? last : now.here
-  stand(start)
+  if (!unfolds || !sheet.scroll) others.forEach(enter)
+  own.forEach(enter)
+  stand(begin)
   if (quick) return
   // The sheet lies flat. Now everything you know stands up, and your place lifts the reel.
   view.classList.add('map-rising')
-  lift(start,wave(first.filter(({id}) => id!==start),worn ? 1100 : 1900),760,true)
+  lift(begin,sheet.scroll ? 0 : tour ? tour.play() : wave(others,worn ? 1100 : 1900),760,true)
   ;(await settle())()
   if (worn && open) await renew(worn,await news)
   view.classList.remove('map-rising')
@@ -632,10 +682,10 @@ export async function openMap(show, outside, {from, visit, rate}) {
     for (const figure of cast) if (!now.tones[figure.id]) drop(figure)
     news.forEach(enter)
     for (const figure of news) if (had.has(figure.id)) move(figure.canvas,[{opacity:0},{opacity:1}],fade)
-    const moved = start!==now.here, waiting = moved ? added.filter(({id}) => id===now.here) : []
+    const moved = begin!==now.here, waiting = moved ? added.filter(({id}) => id===now.here) : []
     for (const {canvas} of waiting) canvas.style.visibility = 'hidden'
     stand()
-    if (moved && !travel(start) && !waiting.length) lift(now.here,0)
+    if (moved) travel(begin,waiting.length>0)
     wave(added.filter(figure => !waiting.includes(figure)),900)
     ;(await settle())()
     olds.forEach(leaveStage)

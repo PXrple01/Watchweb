@@ -11,7 +11,8 @@ const near = [3,3.5], lean = .08
 let mask
 
 // "k" is the hand that has drawn the map, "fine" the number of pixels for one unit of it. The
-// answer is the picture, its place on the map and the part of its height where the foot is.
+// answer is the picture and its place on the map. It turns around its foot, the "hinge". All
+// layers of a figure have the same one, and they are as "tall" as the figure itself.
 export function cutOut(k, figure, fine, speckle) {
   const [l,t,r,b] = figure.box, foot = b+edge, far = (foot-t)*lean
   const left = Math.floor((l-edge-1)*fine), top = Math.floor((t-edge-1)*fine), w = Math.ceil((r+edge+near[0]+far+1)*fine)-left, h = Math.ceil((foot+near[1]+1)*fine)-top
@@ -37,5 +38,6 @@ export function cutOut(k, figure, fine, speckle) {
   pen.drawImage(mask,0,0)
   onMap(pen,() => k.again(figure,pen,fine))
   dye(pen,'source-atop',speckle)
-  return {id:figure.id,tone:figure.tone,canvas,left:left/fine,top:top/fine,width:w/fine,height:h/fine,foot:line/h}
+  const {id, order, tone, late, on} = figure, body = (on ?? figure).box
+  return {id,order,tone,late,canvas,left:left/fine,top:top/fine,width:w/fine,height:h/fine,hinge:[(body[0]+body[2])/2,body[3]+edge],tall:body[3]-body[1]}
 }

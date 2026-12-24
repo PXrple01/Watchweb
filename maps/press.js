@@ -50,6 +50,6 @@ export async function press({draw, colors, look, sheet, arcs, story, way}, state
   if (sheet.folds) creases(k,w,h,sheet.folds)
   const speckle = grain(k,w,h,look.grain)
   // The white edge belongs to the place.
-  for (const {id} of k.figures) { const box = k.boxes.get(id); if (box) k.boxes.set(id,box.map((n,i) => i<2 ? n-edge : n+edge)) }
+  for (const id of new Set(k.figures.map(({id}) => id))) { const box = k.boxes.get(id); if (box) k.boxes.set(id,box.map((n,i) => i<2 ? n-edge : n+edge)) }
   return {canvas,boxes:k.boxes,figures:k.figures,fine,cut:(figure, sharp = fine) => cutOut(k,figure,sharp,speckle)}
 }

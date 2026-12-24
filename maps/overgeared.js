@@ -79,29 +79,30 @@ const galleries = [
   }},
   // The way in: beams, lanterns, the first cart
   {fill:'glow', draw(k, w, h) {
-    props(k,-w+120,0,h-52,150); props(k,w-160,0,h-46,150); props(k,20,0,h-50,170); lantern(k,-130,-h+74,1.500); lantern(k,214,-h+82,1.500)
+    props(k,-w+120,0,h-52,150); props(k,w-160,0,h-46,150); props(k,20,0,h-50,170); k.ground(() => { lantern(k,-130,-h+74,1.500); lantern(k,214,-h+82,1.500) })
     cart(k,-250,-8,1.900,'gold'); miner(k,-90,0,2.100); miner(k,250,0,2,true)
     for (const [x,y,s,fill] of [[-w+40,-20,1.500,'gold'],[320,-6,1.700,'stone'],[90,-2,1.300,'stone']]) m.rock(k,x,y,s,fill); pick(k,70,-4,1.700,.4)
   }},
   // Veins of crystal
   {fill:'violet', draw(k, w, h, roof) {
     for (const [x,s,fill] of [[-w+90,4.200,'violet'],[-w+170,2.700,'pink'],[-120,2.300,'ice'],[60,5,'violet'],[150,3,'ice'],[w-130,4.400,'pink'],[w-60,2.700,'violet']]) m.crystal(k,x,-2,s,fill)
-    for (const [x,s,fill] of [[-210,2.400,'pink'],[-20,2.800,'ice'],[230,2.500,'violet'],[330,1.900,'pink']]) k.at(x,roof(x)-4,1,() => m.crystal(k,0,0,s,fill),{turn:Math.PI})
-    miner(k,-40,0,2.100,true); k.strokes(['M-190 -96l8 8M-186 -98l0 12','M300 -130l9 9M309 -130l-9 9'],1.700,'cloud')
+    // What hangs from the roof belongs to the rock.
+    k.ground(() => { for (const [x,s,fill] of [[-210,2.400,'pink'],[-20,2.800,'ice'],[230,2.500,'violet'],[330,1.900,'pink']]) k.at(x,roof(x)-4,1,() => m.crystal(k,0,0,s,fill),{turn:Math.PI}) })
+    miner(k,-40,0,2.100,true); k.ground(() => k.strokes(['M-190 -96l8 8M-186 -98l0 12','M300 -130l9 9M309 -130l-9 9'],1.700,'cloud'))
   }},
   // A lake under the ground
   {fill:'water', wet:true, draw(k, w, h, roof) {
-    k.form(`M${-w+120} 0Q${-w*.5} -10 0 -8T${w-120} 0Q${w-150} 34 ${w-200} 36H${-w+200}Q${-w+150} 34 ${-w+120} 0Z`,'water',{line:1.700}); k.strokes(['M-330 6Q-300 -1 -270 6T-210 6','M-150 9Q-120 2 -90 9T-30 9','M210 5Q240 -2 270 5T330 5','M-250 29Q-230 23 -210 29','M110 30Q130 24 150 30'],2,'cloud')
+    k.ground(() => { k.form(`M${-w+120} 0Q${-w*.5} -10 0 -8T${w-120} 0Q${w-150} 34 ${w-200} 36H${-w+200}Q${-w+150} 34 ${-w+120} 0Z`,'water',{line:1.700}); k.strokes(['M-330 6Q-300 -1 -270 6T-210 6','M-150 9Q-120 2 -90 9T-30 9','M210 5Q240 -2 270 5T330 5','M-250 29Q-230 23 -210 29','M110 30Q130 24 150 30'],2,'cloud') })
     for (const [x,s,cap] of [[-w+90,3.300,'pink'],[-w+150,2.200,'violet'],[w-100,3,'green'],[w-160,1.900,'pink'],[-w+40,1.600,'green']]) m.mushroom(k,x,-2,s*1.100,cap)
-    m.boat(k,64,2,3.100,{sail:'cloud'}); lantern(k,-w*.42,-h+72,1.500)
-    const drops = []; for (const [x,l] of [[-300,54],[-250,34],[-60,46],[-20,68],[30,40],[270,60],[330,36]]) drops.push(`M${x-13} ${roof(x-13)-5}L${x} ${roof(x)+l}L${x+13} ${roof(x+13)-5}Z`); for (const d of drops) { k.form(d,'rock',{line:1.400}); k.shade(d,u => (u-.4)*1.200) }
+    m.boat(k,64,2,3.100,{sail:'cloud'}); k.ground(() => lantern(k,-w*.42,-h+72,1.500))
+    const drops = []; for (const [x,l] of [[-300,54],[-250,34],[-60,46],[-20,68],[30,40],[270,60],[330,36]]) drops.push(`M${x-13} ${roof(x-13)-5}L${x} ${roof(x)+l}L${x+13} ${roof(x+13)-5}Z`); k.ground(() => { for (const d of drops) { k.form(d,'rock',{line:1.400}); k.shade(d,u => (u-.4)*1.200) } })
   }},
   // Workshop with fire, bellows and swords
   {fill:'glow', draw(k, w, h) {
     k.form('M-300 0V-104Q-300 -150 -236 -150Q-172 -150 -172 -104V0Z','stone',{line:2}); k.dots('M-216 0V-150Q-172 -148 -172 -104V0Z',.4); k.strokes(['M-300 -36H-268','M-204 -36H-172','M-300 -76H-272','M-200 -76H-172','M-286 -112H-262','M-212 -112H-186'],1.300); k.form('M-270 0V-60A34 34 0 0 1 -202 -60V0Z','cave',{line:1.700}); fire(k,-236,-2,1.500); k.form(`M-262 -148L-252 ${-h+10}H-220L-210 -148Z`,'stone',{line:1.700}); k.dots(`M-236 -148V${-h+10}H-220L-210 -148Z`,.4)
-    anvil(k,-70,0,2.350); hammer(k,-26,-72,1.800,-1.150); sword(k,-92,-76,1.500,1.450,'fire'); k.strokes(['M-60 -88L-52 -106','M-44 -84L-30 -98','M-78 -88L-82 -108','M-36 -74L-18 -78'],2.400,'fire')
+    anvil(k,-70,0,2.350); hammer(k,-26,-72,1.800,-1.150); sword(k,-92,-76,1.500,1.450,'fire'); k.loose(() => k.strokes(['M-60 -88L-52 -106','M-44 -84L-30 -98','M-78 -88L-82 -108','M-36 -74L-18 -78'],2.400,'fire'))
     k.form('M70 -8V-20H360V-8Z','beam',{line:1.500}); k.form('M84 -8V-150H98V-8Z M332 -8V-150H346V-8Z','beam',{line:1.500}); k.form('M70 -150H360V-138H70Z','beam',{line:1.500})
-    sword(k,130,-34,2,0); sword(k,168,-34,2,0,'ice'); sword(k,206,-34,2,0,'gold'); shield(k,252,-60,1.900,'red'); shield(k,304,-60,1.900,'leaf'); lantern(k,30,-h+76,1.600)
+    sword(k,130,-34,2,0); sword(k,168,-34,2,0,'ice'); sword(k,206,-34,2,0,'gold'); shield(k,252,-60,1.900,'red'); shield(k,304,-60,1.900,'leaf'); k.ground(() => lantern(k,30,-h+76,1.600))
   }},
   // Something old sleeps here
   {fill:'green', draw(k, w, h) {
@@ -112,13 +113,13 @@ const galleries = [
       for (let i=0; i<8; i++) { const u = i/7, x = -30+u*136, y = -48-Math.sin(u*Math.PI)*8+Math.max(0,u-.6)*90; k.form(`M${x-9} ${y+7}L${x+2} ${y-13}L${x+9} ${y+6}Z`,'red',{line:1.200}) }
       k.form('M6 -44C-4 -84 40 -112 84 -104C70 -96 72 -88 78 -80C62 -82 56 -74 60 -64C46 -66 38 -60 40 -48Z','pine',{line:1.700}); k.strokes(['M10 -46Q24 -82 82 -103','M20 -48Q40 -74 76 -81','M30 -48Q44 -62 60 -65'],1.300)
     })
-    k.write('z',-226,-118,34,{tint:'cloud'}); k.write('z',-250,-146,26,{tint:'cloud'}); k.write('z',-268,-168,19,{tint:'cloud'}); chest(k,256,-30,2); lantern(k,150,-h+72,1.500)
+    k.loose(() => { k.write('z',-226,-118,34,{tint:'cloud'}); k.write('z',-250,-146,26,{tint:'cloud'}); k.write('z',-268,-168,19,{tint:'cloud'}) }); chest(k,256,-30,2); k.ground(() => lantern(k,150,-h+72,1.500))
   }},
   // A hall that somebody built down here
   {fill:'gold', draw(k, w, h) {
     for (const x of [-300,-180,180,300]) { m.pillar(k,x,0,30,h-64,{fill:'stone'}) }
     k.form('M-70 0V-14H70V0Z M-52 -14V-28H52V-14Z','stone',{line:1.600}); k.form('M-34 -28V-112L-22 -132L0 -120L22 -132L34 -112V-28Z','red',{line:1.700}); k.form('M-34 -28V-56H-22V-46H22V-56H34V-28Z','gold',{line:1.400}); k.shade('M-34 -28V-112L-22 -132L0 -120L22 -132L34 -112V-28Z',u => (u-.5)); hammer(k,0,-52,1.300,0)
-    for (const [x,fill] of [[-240,'leaf'],[240,'leaf'],[-120,'red'],[120,'red']]) k.form(`M${x-19} ${-h+20}H${x+19}V${-h+112}L${x} ${-h+94}L${x-19} ${-h+112}Z`,fill,{line:1.500}); chest(k,-112,-2,1.700); chest(k,116,-2,1.700)
+    k.ground(() => { for (const [x,fill] of [[-240,'leaf'],[240,'leaf'],[-120,'red'],[120,'red']]) k.form(`M${x-19} ${-h+20}H${x+19}V${-h+112}L${x} ${-h+94}L${x-19} ${-h+112}Z`,fill,{line:1.500}) }); chest(k,-112,-2,1.700); chest(k,116,-2,1.700)
   }},
   // Machines
   {fill:'glow', draw(k, w, h) {
@@ -128,8 +129,9 @@ const galleries = [
   }},
   // The deepest place so far: a light in the stone
   {fill:'ice', draw(k, w, h) {
-    const rays = []; for (let i=0; i<30; i++) { const a = Math.PI+(i+.5)/30*Math.PI, far = i%2 ? 250 : 190; rays.push(`M${Math.cos(a)*88} ${-62+Math.sin(a)*88}L${Math.cos(a)*far} ${-62+Math.sin(a)*far*.6}`) } k.strokes(rays,3.400,'cloud')
-    k.flat(oval(0,-62,82),'ice',.5); k.form('M-150 0L-96 -34H96L150 0Z','stone',{line:1.800}); k.dots('M20 0V-34H96L150 0Z',.42); k.form('M-46 -34V-52H46V-34Z','stone',{line:1.500}); sword(k,0,-74,2.300,Math.PI,'ice')
+    const rays = []; for (let i=0; i<30; i++) { const a = Math.PI+(i+.5)/30*Math.PI, far = i%2 ? 250 : 190; rays.push(`M${Math.cos(a)*88} ${-82+Math.sin(a)*88}L${Math.cos(a)*far} ${-82+Math.sin(a)*far*.6}`) } k.ground(() => { k.strokes(rays,3.400,'cloud'); k.flat(oval(0,-82,82),'ice',.5) })
+    // The blade is stuck in the stone.
+    sword(k,0,-116,2.300,Math.PI,'ice'); k.form('M-150 0L-96 -34H96L150 0Z','stone',{line:1.800}); k.dots('M20 0V-34H96L150 0Z',.42); k.form('M-46 -34V-52H46V-34Z','stone',{line:1.500}); k.dots('M10 -34V-52H46V-34Z',.42)
     for (const [x,s,fill] of [[-w+80,3.700,'ice'],[-w+150,2.300,'violet'],[w-90,4,'violet'],[w-160,2.300,'ice']]) m.crystal(k,x,-2,s,fill)
     for (const x of [-196,196]) { m.pillar(k,x,0,26,118,{fill:'stone',broken:x>0}) } miner(k,-250,0,2); miner(k,268,0,2,true)
   }}
@@ -147,7 +149,7 @@ export function plan(arcs) {
     const line = (a, b) => Array.from({length:20},(_,s) => [between(a[0],b[0],(s+1)/20),between(a[1],b[1],(s+1)/20)])
     return [[q.x,from],...line([q.x,from],[side,from]),...line([side,from],[side,to]),...line([side,to],[p.x,to])]
   })
-  return {size:[wide,h], folds:[2,2], zoom:.56, places, way}
+  return {size:[wide,h], folds:[2,2], zoom:.56, tall:true, places, way}
 }
 
 export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, words, arcs}) {
@@ -185,8 +187,9 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   if (last) k.clip(cut,() => {
     k.flat(box(0,ground-20,w,Math.max(0,level-170-ground)),'earth')
     k.shade(box(0,ground-20,w,level-ground+20),(u,v,x,y) => y<level-190 ? 0 : (level-y)/190,{tint:'earth'})
-    // Layers of stone
-    for (let y=ground+70, i=0; y<Math.min(h,level-60); y+=roll.of(80,130), i++) { const wave = flow(Array.from({length:9},(_,j) => [j*w/8,y+roll.of(-18,18)])); k.shade([...wave,...wave.toReversed().map(([a,b]) => [a,b+roll.of(24,30)])],() => .3,{tint:i%2 ? 'deep' : 'rock'}) }
+    // Layers of stone. They have their own dice, because there are more of them the deeper you are.
+    const own = roll.twin()
+    for (let y=ground+70, i=0; y<Math.min(h,level-60); y+=own.of(80,130), i++) { const wave = flow(Array.from({length:9},(_,j) => [j*w/8,y+own.of(-18,18)])); k.shade([...wave,...wave.toReversed().map(([a,b]) => [a,b+own.of(24,30)])],() => .3,{tint:i%2 ? 'deep' : 'rock'}) }
   })
   k.tone = last ? 1 : 0
   k.line(open(line),4)
@@ -232,13 +235,13 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
     k.clip(room,() => { const ground = flow([[left-30,p.y+3],[left+250,p.y-3],[p.x,p.y+2],[right-250,p.y-3],[right+30,p.y+3]]); k.form([...ground,[right+30,p.y+70],[left-30,p.y+70]],'rock',{line:1.900}); k.shade([...ground,[right+30,p.y+70],[left-30,p.y+70]],(u,v) => v*.8-.05); if (!g.wet) rails(k,left-20,right+20,p.y+21) })
     k.boxes.set(p.id,[p.x-190,p.y-high+110,p.x+190,p.y+36])
     k.tone = shown(p.id)
-    k.at(p.x,p.y+3,1,() => g.draw(k,half-10,high-86,roofs[i]))
+    k.at(p.x,p.y+3,1,() => k.stand(p.id,() => g.draw(k,half-10,high-86,roofs[i])))
     k.shade(room,(u,v) => (v<.2 ? .5-v*2.500 : 0)+(Math.abs(u-.5)>.44 ? (Math.abs(u-.5)-.44)*9 : 0))
     await pause()
   }
   k.tone = shown(places[0].id)
   k.seed(1)
-  k.at(places[0].x,places[0].y,1,() => galleries[0].draw(k))
+  k.at(places[0].x,places[0].y,1,() => k.stand(places[0].id,() => galleries[0].draw(k)))
   k.boxes.set(places[0].id,[places[0].x-330,places[0].y-190,places[0].x+60,places[0].y+40])
   // The mouth of the shaft: a tower with a wheel
   k.tone = known(1) ? 1 : 0

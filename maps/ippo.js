@@ -50,7 +50,7 @@ const places = [
   // The gym at the river
   {id:1, x:238, y:1132, top:'grass', draw(k, lot) {
     k.form('M-36 0V-84H92V0Z','wall',{line:1.800}); k.dots('M52 0V-84H92V0Z',.34); k.form('M-42 -84H98V-93H-42Z','slate',{line:1.500}); k.form('M-26 0V-44H34V0Z','gold',{line:1.500}); k.strokes(['M4 0V-44','M-26 -22H34'],1.500); k.strokes(['M-10 -44V-36','M20 -44V-36'],1.700); k.form('M-15 -36H-5V-14Q-10 -10 -15 -14Z M15 -36H25V-14Q20 -10 15 -14Z','red',{line:1.300})
-    k.form(box(48,-40,26,40),'wood',{line:1.500}); k.flat(box(-24,-74,18,16)+box(2,-74,18,16)+box(52,-74,18,16),'ink'); plate(k,28,-96,92,26,'BOX-GYM'); k.strokes(['M-18 -116H-62'],3); gloves(k,-44,-88,1.050); blossom(k,-90,6,2.200); k.clip(lot,() => { k.form('M-140 20C-90 10 -40 15 -10 24C30 33 70 28 140 16V70H-140Z','water',{line:1.600}); k.strokes(['M-84 27q7 -5 14 0t14 0','M44 36q7 -5 14 0t14 0','M-20 38q7 -5 14 0'],1.500,'cloud') })
+    k.form(box(48,-40,26,40),'wood',{line:1.500}); k.flat(box(-24,-74,18,16)+box(2,-74,18,16)+box(52,-74,18,16),'ink'); plate(k,28,-96,92,26,'BOX-GYM'); k.strokes(['M-18 -116H-62'],3); gloves(k,-44,-88,1.050); blossom(k,-90,6,2.200); k.ground(() => k.clip(lot,() => { k.form('M-140 20C-90 10 -40 15 -10 24C30 33 70 28 140 16V70H-140Z','water',{line:1.600}); k.strokes(['M-84 27q7 -5 14 0t14 0','M44 36q7 -5 14 0t14 0','M-20 38q7 -5 14 0'],1.500,'cloud') }))
     k.form(box(-72,4,36,4),'wood',{line:1.200}); k.strokes(['M-68 8V14','M-40 8V14'],2); m.boat(k,72,34,1.150); runner(k,6,15,1)
   }},
   // A small hall with posters
@@ -67,7 +67,7 @@ const places = [
   }},
   // Training at the sea
   {id:35, x:1590, y:1136, top:'sand', draw(k, lot) {
-    k.clip(lot,() => { k.form('M-140 12C-70 25 -10 8 50 20C80 26 104 18 140 10V70H-140Z','water',{line:1.500}); k.strokes(['M-86 27q8 -6 16 0t16 0','M20 32q8 -6 16 0t16 0','M76 28q8 -6 16 0','M-30 36q8 -6 16 0'],1.600,'cloud') }); gable(k,-62,-4,64,42,{roof:'slate',beams:true,rows:2,cols:3,lit:[1,3]}); k.form('M-30 -4V-36H18V-4Z','wall',{line:1.500,dots:.2}); k.form('M-36 -34L-26 -48H14L24 -34Z','slate',{line:1.500}); k.form(box(-14,-26,18,22),'gold',{line:1.200}); for (const [x,y,s] of [[-108,0,1.600],[40,-6,1.500],[58,0,1.300]]) pine(k,x,y,s); m.palm(k,100,4,1.500)
+    k.ground(() => k.clip(lot,() => { k.form('M-140 12C-70 25 -10 8 50 20C80 26 104 18 140 10V70H-140Z','water',{line:1.500}); k.strokes(['M-86 27q8 -6 16 0t16 0','M20 32q8 -6 16 0t16 0','M76 28q8 -6 16 0','M-30 36q8 -6 16 0'],1.600,'cloud') })); gable(k,-62,-4,64,42,{roof:'slate',beams:true,rows:2,cols:3,lit:[1,3]}); k.form('M-30 -4V-36H18V-4Z','wall',{line:1.500,dots:.2}); k.form('M-36 -34L-26 -48H14L24 -34Z','slate',{line:1.500}); k.form(box(-14,-26,18,22),'gold',{line:1.200}); for (const [x,y,s] of [[-108,0,1.600],[40,-6,1.500],[58,0,1.300]]) pine(k,x,y,s); m.palm(k,100,4,1.500)
     k.strokes(['M10 8L52 0'],1.500); for (const [x,y] of [[0,9],[-13,11]]) { k.form(oval(x,y,9,7),'ink',{line:0}); k.form(oval(x,y,3.800,3),'sand',{line:1}) } runner(k,60,8,1.050,'orange'); k.strokes(['M-84 14V-4'],2); k.form('M-102 0Q-84 -22 -66 0Z','red',{line:1.400}); k.form('M-93 0Q-90 -16 -84 -17Q-78 -16 -75 0Z','cloud',{line:1.100})
   }},
   // Many steps to class A
@@ -81,24 +81,26 @@ const places = [
   // Back on your feet
   {id:59, x:1604, y:812, top:'grass', draw(k) {
     block(k,-22,0,120,74,{rows:3,cols:6,wall:'wall',cap:'teal',lit:[2,9,10]}); k.form(box(-42,-106,40,28),'cloud',{line:1.600}); k.form('M-26 -102H-18V-96H-12V-88H-18V-82H-26V-88H-32V-96H-26Z','teal',{line:1.200}); k.form('M-40 0V-26H-2V0Z','gold',{line:1.400}); k.strokes(['M-21 0V-26'],1.500); k.form('M-46 -26H4L-2 -34H-40Z','teal',{line:1.400}); tree(k,58,2,1.700); k.form(box(66,6,40,4),'wood',{line:1.200}); k.strokes(['M70 10V18','M102 10V18'],2)
-    k.at(88,2,1.200,() => k.strokes(['M-8 5L-2 -34','M-13 -30L6 -35','M-7 -14L2 -16','M4 5L8 -34'],2.600,'wood')); runner(k,-56,28,1.200,'red',true); k.strokes(['M-26 24h14','M-22 30h16','M-28 18h10'],1.500); bush(k,-96,6,1.400); bush(k,-104,22,1.200)
+    k.at(88,2,1.200,() => k.strokes(['M-8 5L-2 -34','M-13 -30L6 -35','M-7 -14L2 -16','M4 5L8 -34'],2.600,'wood')); runner(k,-56,28,1.200,'red',true); k.loose(() => k.strokes(['M-26 24h14','M-22 30h16','M-28 18h10'],1.500)); bush(k,-96,6,1.400); bush(k,-104,22,1.200)
   }},
   // Fireworks over the stadium
   {id:69, x:1258, y:744, draw(k) {
+    k.at(0,-9,1,() => {
     bang(k,-66,-112,31,'gold'); bang(k,60,-122,36,'red'); bang(k,2,-150,24,'pink'); bang(k,-108,-74,18,'blue'); bang(k,110,-76,20,'orange'); const wall = 'M-112 -10C-112 -50 112 -50 112 -10V22C70 52 -70 52 -112 22Z'; k.form(wall,'violet',{line:1.800}); k.shade(wall,u => (u-.4)); k.form(oval(0,-10,112,32),'wall',{line:1.700}); k.form(oval(0,-8,84,22),'night',{line:1.400}); k.shade(oval(0,-8,84,22),(u,v) => .7-Math.hypot(u-.5,v-.5)*1.500,{tint:'gold'}); ring(k,0,-14,.52); const arches = []; for (let i=0; i<11; i++) { const a = (i+.5)/11*Math.PI, x = -Math.cos(a)*112, y = Math.sin(a)*30; arches.push(`M${x-5} ${y+18}V${y+4}A5 5 0 0 1 ${x+5} ${y+4}V${y+18}Z`) } k.form(arches.join(''),'gold',{line:1})
+    })
   }},
   // Somebody comes home
   {id:76, x:900, y:812, top:'stone', draw(k) {
     k.form('M-112 2V-34Q-30 -58 52 -34V2Z','wall',{line:1.800}); k.form('M-104 -2V-27Q-30 -46 44 -27V-2Z','blue',{line:1.300}); k.strokes(['M-84 -2V-32','M-62 -2V-36','M-40 -2V-38','M-18 -2V-38','M4 -2V-36','M24 -2V-32'],1.500,'cloud'); k.form('M-120 -34Q-30 -68 60 -34L56 -28Q-30 -58 -116 -28Z','slate',{line:1.500}); k.form('M76 2L80 -84H94L98 2Z','wall',{line:1.700}); k.dots('M88 2V-84H94L98 2Z',.42); k.form('M66 -84L72 -106H102L108 -84Z','teal',{line:1.600}); k.form('M68 -106H106V-112H68Z','slate',{line:1.300}); k.strokes(['M87 -112V-128'],2)
-    k.at(-34,-112,1.350,() => { k.form('M-58 6C-62 0 -56 -5 -46 -6L30 -8C46 -8 58 -4 62 2C56 7 44 8 32 8H-40Z','cloud',{line:1.700}); k.dots('M-52 4L60 3C54 7 44 8 32 8H-40Z',.4); k.form('M-56 -4L-66 -26H-54L-38 -6Z','red',{line:1.400}); k.form('M8 3L-22 28H-10L26 4Z','steel',{line:1.500}); k.form('M4 -7L-12 -22H-3L20 -8Z','steel',{line:1.300}); k.flat([-32,-22,-12,-2,8,18,28].map(x => oval(x,-2,1.900)).join('')+'M46 -5L55 -1H44Z','ink') },{turn:.1}); k.strokes(['M-128 -132H-156','M-120 -118H-140'],1.600); for (let i=0; i<6; i++) k.form(box(-100+i*36,20,20,4),'cloud',{line:1}); car(k,26,20,1,{fill:'gold'})
+    k.at(-34,-112,1.350,() => { k.form('M-58 6C-62 0 -56 -5 -46 -6L30 -8C46 -8 58 -4 62 2C56 7 44 8 32 8H-40Z','cloud',{line:1.700}); k.dots('M-52 4L60 3C54 7 44 8 32 8H-40Z',.4); k.form('M-56 -4L-66 -26H-54L-38 -6Z','red',{line:1.400}); k.form('M8 3L-22 28H-10L26 4Z','steel',{line:1.500}); k.form('M4 -7L-12 -22H-3L20 -8Z','steel',{line:1.300}); k.flat([-32,-22,-12,-2,8,18,28].map(x => oval(x,-2,1.900)).join('')+'M46 -5L55 -1H44Z','ink') },{turn:.1}); k.loose(() => k.strokes(['M-128 -132H-156','M-120 -118H-140'],1.600)); k.ground(() => { for (let i=0; i<6; i++) k.form(box(-100+i*36,20,20,4),'cloud',{line:1}) }); car(k,26,20,1,{fill:'gold'})
   }},
   // The ring is yours, now keep it
   {id:80, x:566, y:760, draw(k) {
-    beams(k,-74,-84,[[2.560,104,24]]); beams(k,74,-84,[[-2.560,104,24]]); for (const x of [-88,88]) { k.strokes([`M${x} 18V-84`],3.600); k.form(box(x-12,-98,24,15),'iron',{line:1.500}); k.form(oval(x,-90,5),'glow',{line:1.200}) } k.line(open([[-88,-84],[88,-84]]),4,'ink',true); ring(k,0,-6,1.400); const shield = 'M-24 -128Q0 -138 24 -128V-104Q22 -84 0 -72Q-22 -84 -24 -104Z'; k.form(shield,'red',{line:1.800}); k.shade(shield,u => u-.4); k.form('M0 -124L5 -112L18 -111L8 -103L11 -90L0 -97L-11 -90L-8 -103L-18 -111L-5 -112Z','gold',{line:1.300})
+    beams(k,-74,-84,[[2.560,104,24]]); beams(k,74,-84,[[-2.560,104,24]]); for (const x of [-88,88]) { k.strokes([`M${x} 18V-84`],3.600); k.form(box(x-12,-98,24,15),'iron',{line:1.500}); k.form(oval(x,-90,5),'glow',{line:1.200}) } k.line(open([[-88,-84],[88,-84]]),4,'ink',true); ring(k,0,-15,1.300); const shield = 'M-24 -128Q0 -138 24 -128V-104Q22 -84 0 -72Q-22 -84 -24 -104Z'; k.form(shield,'red',{line:1.800}); k.shade(shield,u => u-.4); k.form('M0 -124L5 -112L18 -111L8 -103L11 -90L0 -97L-11 -90L-8 -103L-18 -111L-5 -112Z','gold',{line:1.300})
   }},
   // The sports ground of the school
   {id:87, x:236, y:782, top:'grass', draw(k) {
-    k.form('M-104 -14V-62H72V-14Z','wall',{line:1.700}); k.dots('M36 -14V-62H72V-14Z',.34); k.flat(Array.from({length:14},(_,i) => box(-98+(i%7)*24,-56+Math.floor(i/7)*21,16,12)).join(''),'ink'); k.form('M-30 -62V-92H-2V-62Z','wall',{line:1.500}); k.form('M-35 -92L-16 -107L3 -92Z','red',{line:1.500}); k.form(oval(-16,-78,9),'cloud',{line:1.400}); k.strokes(['M-16 -78V-84','M-16 -78H-11'],1.300); k.form('M-110 -62H78V-68H-110Z','slate',{line:1.300}); k.form(oval(-6,16,106,24),'track',{line:1.700}); k.line(oval(-6,16,94,19.500),1.300,'cloud'); k.form(oval(-6,16,80,15),'grass',{line:1.400}); k.strokes(['M30 -4V-32H62V-4','M30 -32L36 -26V-6'],2,'cloud'); runner(k,-60,30,1.050,'gold'); runner(k,-24,36,1.050,'blue'); blossom(k,98,-2,2); m.banner(k,94,40,1.500,{fill:'orange'})
+    k.form('M-104 -14V-62H72V-14Z','wall',{line:1.700}); k.dots('M36 -14V-62H72V-14Z',.34); k.flat(Array.from({length:14},(_,i) => box(-98+(i%7)*24,-56+Math.floor(i/7)*21,16,12)).join(''),'ink'); k.form('M-30 -62V-92H-2V-62Z','wall',{line:1.500}); k.form('M-35 -92L-16 -107L3 -92Z','red',{line:1.500}); k.form(oval(-16,-78,9),'cloud',{line:1.400}); k.strokes(['M-16 -78V-84','M-16 -78H-11'],1.300); k.form('M-110 -62H78V-68H-110Z','slate',{line:1.300}); k.ground(() => { k.form(oval(-6,16,106,24),'track',{line:1.700}); k.line(oval(-6,16,94,19.500),1.300,'cloud'); k.form(oval(-6,16,80,15),'grass',{line:1.400}) }); k.strokes(['M30 -4V-32H62V-4','M30 -32L36 -26V-6'],2,'cloud'); runner(k,-60,30,1.050,'gold'); runner(k,-24,36,1.050,'blue'); blossom(k,98,-2,2); m.banner(k,94,40,1.500,{fill:'orange'})
   }},
   // A hawk over the dome
   {id:91, x:392, y:468, draw(k) {
@@ -247,7 +249,7 @@ export async function draw(k, sheet) {
   for (const p of list.toSorted((a,b) => a.y-b.y)) {
     k.tone = tone(p.id)
     k.seed(p.id+3)
-    const ground = lot(p), [left,top,right] = k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,ground,{top:p.top ?? 'lot',cliff:'stone',high:6,beach:null,lines:false}); k.at(0,-4,1,() => p.draw(k,m.shifted(ground,0,4))) }))
+    const ground = lot(p), [left,top,right] = k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,ground,{top:p.top ?? 'lot',cliff:'stone',high:6,beach:null,lines:false}); k.at(0,-4,1,() => k.stand(p.id,() => p.draw(k,m.shifted(ground,0,4)))) }))
     // The names begin below the signs with the kilometres.
     k.boxes.set(p.id,[left,top,right,p.y+edge+22+18])
     await pause()

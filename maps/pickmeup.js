@@ -121,7 +121,7 @@ const storeys = [
     const [,y] = on(R,0,4)
     for (const side of [-1,1]) { turret(k,side*122,y-8,38,214,{windows:3,flag:'teal'}); m.tree(k,side*182,y+2,1.500,{leaf:side<0 ? 'coral' : 'teal'}); m.bush(k,side*152,y+10,1.700,side<0 ? 'teal' : 'coral') }
     for (let i=0; i<5; i++) k.form(`M${-78-i*15} ${y+4+i*11}H${78+i*15}V${y+16+i*11}H${-78-i*15}Z`,i%2 ? 'floor' : 'pale',{line:1.200})
-    traveller(k,-30,y+22,.95,'shield'); traveller(k,8,y+30,1,'staff'); traveller(k,38,y+44,1.050,'bow')
+    traveller(k,-34,y+24,.95,'shield'); traveller(k,30,y+34,1,'staff'); traveller(k,58,y+52,1.050,'bow')
   }},
   // A garden over an arcade
   {wall(k, R) {
@@ -270,10 +270,10 @@ export function plan(arcs) {
     if (!i) return [[middle,h-46],[middle,h-150],[middle,base(0)+radius(0)*bend+8]]
     return [...line(floor-1,floor===1 ? 34 : 2,90),...line(floor,-90,2)]
   })
-  return {size:[wide,h], folds:[2,2], zoom:.56, places, way}
+  return {size:[wide,h], folds:[2,2], zoom:.56, tall:true, places, way}
 }
 
-function storey(k, i, {last, unfinished}) {
+function storey(k, i) {
   const R = radius(i), up = -high, plan = storeys[i%storeys.length], body = band(R,up,0), r = k.roll
   k.form(body,'wall',{line:1.900})
   // Stones
@@ -288,7 +288,8 @@ function storey(k, i, {last, unfinished}) {
   k.form(band(out,up+2,up+17),'pale',{line:1.500})
   k.strokes(Array.from({length:23},(_,j) => { const a = -85+j*170/22; return open([on(out,a,up+17),on(out,a,up+27)]) }),3.200)
   k.dots(band(out,up+2,up+17,24,90),.36)
-  k.form([...ring(out,up+2),...ring(out,up+2,90,270)],'floor',{line:1.500})
+  // The floor of the terrace lies flat on the map. What comes above stands on it.
+  k.ground(() => k.form([...ring(out,up+2),...ring(out,up+2,90,270)],'floor',{line:1.500}))
 }
 function stairs(k, i, crowd) {
   if (!i) return
@@ -304,6 +305,9 @@ function stairs(k, i, crowd) {
   k.strokes(posts,1.300)
   k.line(open(rail),2.200)
 }
+
+// "trail" draws straight on the sheet, so it needs the pen at the right place.
+const penAt = ({pen}, x, y, draw) => { pen.save(); pen.translate(x,y); draw(); pen.restore() }
 
 export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, words, arcs}) {
   const {pen, roll} = k, top = places.at(-1), seen = places.filter(p => tone(p.id)>0), all = seen.length===places.length, last = seen.at(-1)
@@ -355,33 +359,43 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
     const R = radius(top.floor+1), d = band(R,-240,0)
     k.form(d,'wall',{line:1.300}); arcade(k,R,-120,74,9,{from:-84,to:84}); k.shade(d,u => (u-.5)*.6)
   })
+  // The way lies on the paper and on what stands up there. It needs no white edge.
+  const steps = (points, here, base) => k.loose(() => {
+    const own = k.tone
+    k.tone = here<count ? 1 : 0
+    penAt(k,middle,base,() => trail(k,points,{done:here<count,width:5}))
+    k.tone = own
+  })
+  const bodies = []
   for (const p of places) {
-    const {floor:i} = p, crowd = storeys[i%storeys.length].crowd
+    const {floor:i} = p, R = radius(i), {crowd, front, after} = storeys[i%storeys.length]
     k.tone = tone(p.id)
     k.seed(p.id+9)
-    k.at(middle,p.base,1,() => storey(k,i,{}))
-    await pause()
-    // The place itself: what stands in front of the storey and its stairs
-    k.at(middle,p.base,1,() => {
-      stairs(k,i,crowd)
-      // The way lies on the stairs, behind the trees. Two parts of it belong to every storey.
-      const shade = k.tone
-      for (const [part,here] of [[way[i],i],[way[i+1],i+1]]) {
-        const steps = part?.filter(([,y]) => y>p.base-high*.56 && y<p.base+radius(i)*bend+40).map(([x,y]) => [x-middle,y-p.base])
-        if (!steps?.length || !i && here===i) continue
-        k.tone = here<count ? 1 : 0
-        k.pen.save(); k.pen.translate(middle,p.base); trail(k,steps,{done:here<count,width:5}); k.pen.restore()
-      }
-      k.tone = shade
-      storeys[i%storeys.length].front?.(k,radius(i))
-    })
-    if (i) { k.tone = tone(places[i-1].id); k.at(middle,p.base,1,() => { fence(k,radius(i-1)+13,2); for (const [angle,wide,long,fill] of storeys[(i-1)%storeys.length].edge ?? []) vine(k,radius(i-1)+13,angle,2,wide,long,fill) }) }
-    k.tone = tone(p.id)
-    k.at(middle,p.base,1,() => storeys[i%storeys.length].after?.(k,radius(i)))
     k.boxes.set(p.id,[middle-150,p.base-(i ? 230 : 250),middle+150,p.base+(i ? 30 : 96)])
-    // Little towers grow out of the wall on both sides.
-    k.tone = tone(p.id)
-    k.at(middle,p.base,1,() => { for (const side of [-1,1]) bay(k,side*(radius(i)+5),-high*.66+(side>0 ? 20 : 0),34,92+(i%2 ? 18 : 0),{windows:2,flag:i%3===1 && side>0 ? 'teal' : undefined}) })
+    // The storey with its stairs and the little towers that grow out of the wall on both sides
+    k.at(middle,p.base,1,() => bodies.push(k.stand(p.id,() => {
+      storey(k,i)
+      stairs(k,i,crowd)
+      // Two parts of the way belong to every storey.
+      for (const here of i ? [i,i+1] : [1]) {
+        const part = way[here]?.filter(([,y]) => y>p.base-high*.56 && y<p.base+R*bend+40).map(([x,y]) => [x-middle,y-p.base])
+        if (part?.length) steps(part,here,p.base)
+      }
+      for (const side of [-1,1]) bay(k,side*(R+5),-high*.66+(side>0 ? 20 : 0),34,92+(i%2 ? 18 : 0),{windows:2,flag:i%3===1 && side>0 ? 'teal' : undefined})
+    })))
+    await pause()
+    // The place itself: what stands in front of it. Its foot is hidden behind the edge of the
+    // storey below.
+    const out = i ? radius(i-1)+13 : 0, above = [...ring(out,-5),[out+90,-high-90],[-out-90,-high-90]]
+    if (front) k.at(middle,p.base,1,() => k.stand(p.id,() => i ? k.clip(above,() => front(k,R)) : (front(k,R), steps([[0,R*bend+58],[0,R*bend+8]],0,p.base)),{late:true}))
+    // That edge belongs in front of all this.
+    if (i) {
+      const below = places[i-1]
+      k.tone = tone(below.id)
+      k.at(middle,p.base,1,() => k.stand(below.id,() => { fence(k,out,2); for (const [angle,wide,long,fill] of storeys[(i-1)%storeys.length].edge ?? []) vine(k,out,angle,2,wide,long,fill) },{on:bodies[i-1]}))
+      k.tone = tone(p.id)
+    }
+    if (after) k.at(middle,p.base,1,() => k.stand(p.id,() => after(k,R),{on:bodies[i]}))
     await pause()
   }
   // The first steps, up to the gate

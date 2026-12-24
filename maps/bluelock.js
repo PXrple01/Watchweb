@@ -33,7 +33,7 @@ const goal = (k, u, back = 1) => {
   const [ax,ay] = at(u,-.26), [bx,by] = at(u,.26), dx = 9*back, tall = 27, net = []
   for (let i=1; i<6; i++) { const x = between(ax,bx,i/6), y = between(ay,by,i/6); net.push(open([[x,y-tall],[x+dx,y-tall+7],[x+dx,y+4]])) }
   for (let j=1; j<4; j++) net.push(open([[ax+dx,ay+4-j*6],[bx+dx,by+4-j*6]]))
-  k.strokes(net,.9)
+  k.loose(() => k.strokes(net,.9))
   k.line(open([[ax,ay],[ax,ay-tall],[bx,by-tall],[bx,by]]),4.200,'ink',true)
   k.line(open([[ax,ay],[ax,ay-tall],[bx,by-tall],[bx,by]]),2.300,'cloud',true)
 }
@@ -90,7 +90,7 @@ const rounds = [
     for (const [x,y,s] of [[-104,-22,1.500],[-82,-38,1.900],[-54,-52,2.100],[56,-52,2.200],[84,-36,1.800],[106,-20,1.500]]) m.pine(k,x,y,s)
     k.form('M-58 -16V-84L-46 -92H46L58 -84V-16Z','blue',{line:1.800}); k.dots('M20 -16V-92H46L58 -84V-16Z',.42); k.form('M-48 -74H48V-66H-48Z','neon',{line:1.200})
     k.form('M-27 -14V-58H27V-14Z','light',{line:1.500}); k.form('M-27 -14V-58L-41 -52V-4Z','steel',{line:1.400}); k.form('M27 -14V-58L41 -52V-4Z','steel',{line:1.400}); k.dots('M27 -14V-58L41 -52V-4Z',.42)
-    beam(k,'M-27 -14H27L62 36H-62Z',.9); k.strokes(['M-27 -14L-62 36','M27 -14L62 36'],1.200); player(k,2,18,1.600); k.flat('M-1 24L8 24L24 46H4Z','ink',.75); ball(k,17,16,5)
+    k.loose(() => { beam(k,'M-27 -14H27L62 36H-62Z',.9); k.strokes(['M-27 -14L-62 36','M27 -14L62 36'],1.200) }); player(k,2,18,1.600); k.flat('M-1 24L8 24L24 46H4Z','ink',.75); ball(k,17,16,5)
   },
   // Five teams in one house
   k => {
@@ -107,7 +107,7 @@ const rounds = [
       k.line(open([[-37,24],[-37,-38],[37,-72],[37,-10]]),5.500,'ink',true); k.line(open([[-37,24],[-37,-38],[37,-72],[37,-10]]),3.200,'cloud',true)
     })
     for (let i=0; i<4; i++) { const [px,py] = at(-.05,-.5+i*.29); k.at(px,py,1.450,() => { k.form('M-5 1V-14Q-5 -18 -3 -19Q-5 -26 0 -26.500Q5 -26 3 -19Q5 -18 5 -14V1Z','orange',{line:1.200}); k.dots('M1 1V-26Q5 -26 3 -19Q5 -18 5 -14V1Z',.42) }) }
-    k.strokes(['M74 26Q34 -52 -38 -40'],1.700); k.strokes(['M86 22l9 -2','M82 30l10 3'],1.500); ball(k,74,26,8.500)
+    k.loose(() => { k.strokes(['M74 26Q34 -52 -38 -40'],1.700); k.strokes(['M86 22l9 -2','M82 30l10 3'],1.500) }); ball(k,74,26,8.500)
   },
   // The board with the plan
   k => {
@@ -122,13 +122,13 @@ const rounds = [
   // Five houses play against each other
   k => {
     const homes = [[0,-40,'red'],[-76,-12,'gold'],[76,-12,'water'],[-46,28,'neon'],[46,28,'orange']]
-    k.strokes(homes.flatMap(([a,b],i) => homes.slice(i+1).map(([c,d]) => `M${a} ${b-6}L${c} ${d-6}`)),2.600,'cloud')
+    k.loose(() => k.strokes(homes.flatMap(([a,b],i) => homes.slice(i+1).map(([c,d]) => `M${a} ${b-6}L${c} ${d-6}`)),2.600,'cloud'))
     for (const [x,y,fill] of homes) { bowl(k,x,y,36,17,{tall:13,roof:'blue',stand:fill,lamps:false,windows:7}); flag(k,x+(x<0 ? -30 : 30),y-14,30,fill) }
     ball(k,0,-4,9)
   },
   // The whole world
   k => {
-    for (const [x,y,r,fill] of [[-88,-118,24,'gold'],[92,-128,28,'neon'],[-52,-162,17,'pink'],[54,-172,16,'water']]) { const rays = []; for (let i=0; i<12; i++) { const a = i*TAU/12+.2; rays.push(`M${x+Math.cos(a)*r*.35} ${y+Math.sin(a)*r*.35}L${x+Math.cos(a)*r} ${y+Math.sin(a)*r}`) } k.strokes(rays,3.400); k.strokes(rays,2,fill) }
+    for (const [x,y,r,fill] of [[-88,-118,24,'gold'],[92,-128,28,'neon'],[-52,-162,17,'pink'],[54,-172,16,'water']]) { const rays = []; for (let i=0; i<12; i++) { const a = i*TAU/12+.2; rays.push(`M${x+Math.cos(a)*r*.35} ${y+Math.sin(a)*r*.35}L${x+Math.cos(a)*r} ${y+Math.sin(a)*r}`) } k.strokes(rays,5); k.strokes(rays,3.400,fill) }
     bowl(k,0,6,116,55,{tall:28,roof:'blue',stand:'gold',lamps:false})
     k.at(0,-66,1,() => {
       k.form('M-24 48Q0 56 24 48L15 34H-15Z','gold',{line:1.600}); k.form(oval(0,0,44),'water',{line:1.900})
@@ -168,7 +168,7 @@ export function plan(arcs) {
     const q = list[i-1], half = q.y-step*.6
     return [[q.knot,q.y],[q.knot,half],[p.knot,half],[p.knot,p.y]].flatMap(([x,y],j,l) => j ? Array.from({length:12},(_,s) => [between(l[j-1][0],x,(s+1)/12),between(l[j-1][1],y,(s+1)/12)]) : [[x,y]])
   })
-  return {size:[wide,h], folds:[4,2], zoom:.6, places, way}
+  return {size:[wide,h], folds:[4,2], zoom:.6, tall:true, places, way}
 }
 
 export async function draw(k, {size:[w,h], places, tone, count, pause, t, words, arcs}) {
@@ -262,10 +262,11 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
   ball(k,places[0].knot,h-86,31)
   await pause()
 
+  // First the pitch folds up at the tree, then everything on it.
   for (const p of places.toReversed()) {
     k.tone = tone(p.id)===.5 ? .74 : tone(p.id)
     k.seed(p.id+4)
-    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,p.x===p.knot ? 1.560 : 1.420,() => { pitch(k); (rounds[p.round] ?? unknown)(k) })))
+    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,p.x===p.knot ? 1.560 : 1.420,() => { k.stand(p.id,() => pitch(k)); k.stand(p.id,() => (rounds[p.round] ?? unknown)(k),{late:true}) })))
     await pause()
   }
   k.tone = 0

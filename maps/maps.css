@@ -92,6 +92,7 @@
 /* The picture scroll: a window for each side and a roller at its edge */
 .map-window { position:absolute;overflow:hidden }
 .map-window div { position:absolute;inset:0;overflow:hidden }
+.map-window .map-figures { overflow:visible;right:auto;bottom:auto }
 .map-window canvas,.map-roller>canvas { position:absolute;inset:0;width:100%;height:100% }
 .map-roller { position:absolute;top:0;height:100% }
 .map-silk { position:absolute;left:1px;right:1px;overflow:hidden;box-shadow:0 0 18px #0008 }
