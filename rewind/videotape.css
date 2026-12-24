@@ -39,8 +39,10 @@ h1,h2 { font:900 clamp(38px,min(6.4cqw,11cqh),104px)/.92 var(--heading);letter-s
 .start .wide>* { position:relative }
 
 /* The reel gets fuller. */
-.time { background:#cb2c19 }
-.wheel { position:absolute;right:-9cqh;top:50%;width:min(94cqh,74cqw);aspect-ratio:1;translate:0 -52%;overflow:visible }
+.time { background:#cb2c19;--wheel:min(94cqh,74cqw) }
+/* A long number ends before the light middle of the reel. --wide is its width in em. */
+.time .huge { font-size:min(36cqw,58cqh,calc((90.5cqw + 9cqh - .654*var(--wheel))/(var(--wide) + .09))) }
+.wheel { position:absolute;right:-9cqh;top:50%;width:var(--wheel);aspect-ratio:1;translate:0 -52%;overflow:visible }
 .coil,.turning { transform-origin:300px 300px }
 .coil { animation:coil 2.6s .15s var(--glide) backwards }
 @keyframes coil { from { transform:scale(.36) } }
@@ -54,7 +56,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 
 .stack { background:#9be2f7;color:#071535;--focus:#071535 }
 .stack .left { position:absolute;z-index:1;left:var(--side);bottom:var(--bottom);width:39cqw }
-.stack .huge { font-size:min(17cqw,33cqh);line-height:.86;white-space:nowrap }
+.stack .huge { font-size:min(17cqw,33cqh,calc(91cqw/var(--letters)));line-height:.86;white-space:nowrap }
 .stack h2 { margin-top:.24em }
 .tower { position:absolute;right:0;bottom:0;height:100%;width:56%;overflow:visible }
 .tower text { font-family:Manrope,sans-serif;font-weight:750;fill:#071535;paint-order:stroke;stroke:#9be2f7;stroke-width:.3em;stroke-linejoin:round }
@@ -136,10 +138,10 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
 
 @container stage (max-aspect-ratio:6/7) {
   .start h1 { font-size:min(25cqw,24cqh) }
-  .time .huge { font-size:min(50cqw,46cqh,calc(195cqw/var(--long))) }
+  .time .huge { font-size:min(50cqw,46cqh,calc(82cqw/var(--wide))) }
   .wheel { top:27%;right:-16cqw;width:min(82cqw,60cqh);translate:0 -50% }
-  .stack .left { top:var(--top);bottom:auto;width:38cqw;padding-top:3cqh }
-  .stack .huge { font-size:14cqw } .stack h2 { font-size:6cqw }
+  .stack .left { top:var(--top);bottom:auto;width:36cqw;padding-top:3cqh }
+  .stack .huge { font-size:min(14cqw,calc(84cqw/var(--letters))) } .stack h2 { font-size:6cqw }
   .tower { width:100% }
   .guess ul { gap:4cqw } .guess li { width:min(27cqw,30cqh) }
   .guess h2 { font-size:clamp(34px,8cqw,78px) }
@@ -152,7 +154,7 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
   .years { --b:min(40cqw,26cqh) }
 }
 /* A phone that lies on its side */
-@container stage (max-height:720px) { .tower { right:7cqw } .guess h2 { max-width:none } .guess li { width:min(25cqw,20cqh) } }
+@container stage (max-height:720px) { .guess h2 { max-width:none } .guess li { width:min(25cqw,20cqh) } }
 @container stage (max-width:760px) {
   .stack .quiet { display:none }
   .spines { gap:4px } .spines b { font-size:15px }
@@ -163,4 +165,5 @@ dd { font:900 clamp(30px,3.4cqw,50px)/1 var(--heading) }
   .stack .text { max-width:36cqw;font-size:15px }
   .till h2 { font-size:34px }
 }
+@container stage (max-aspect-ratio:6/7) and (min-width:561px) and (max-height:940px) { .till h2 { display:none } }
 @container stage (max-aspect-ratio:6/7) and (max-height:760px) { .till h2 { display:none } .paper ul { margin:7px 0;padding:6px 0 } }

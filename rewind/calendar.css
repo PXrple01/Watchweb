@@ -83,6 +83,8 @@ h3 { font:800 clamp(20px,2.2cqw,34px)/1.05 var(--small) }
 .doors li:nth-child(2) .door { background:linear-gradient(90deg,#0003,#0000 8%),#1f7a57 } .doors li:nth-child(3) .door { background:linear-gradient(90deg,#0003,#0000 8%),#b86a12 }
 @media(hover:hover) { button:hover .door { transform:rotateY(-16deg) } }
 [data-done] .door { transform:rotateY(-38deg) } [data-done] .right .door { transform:rotateY(-112deg) }
+/* Once the door shows its back, there is nothing written on it. */
+[data-done] .right .door>* { opacity:0;transition:opacity 0s .38s }
 .doors [role=status] { min-height:1.6em;padding:.2em .8em;background:#0b1c38cc;border-radius:4px;text-align:center }
 
 .picture { padding:0;display:flex;flex-direction:column }

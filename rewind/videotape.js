@@ -8,19 +8,34 @@ const arrows = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M14 0v20L0 
 const triangle = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M7 0v20L25 10Z"/></svg>'
 
 function scenes(kit) {
-  const {f,t,osd,escape,point,whole,head} = kit, {list,top,best,times} = f
+  const {f,t,osd,escape,point,whole,head,upright} = kit, {list,top,best,times} = f
   const quiz = kit.ask('score','amount'), short = date => date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}).replace(/(\d{4})$/,'$1').toUpperCase().replace(/\.(?= \d{4})/,'')
 
   // An E-180 holds three hours and is 25 millimetres thick.
   const tapes = Math.max(1,Math.round(f.seconds/10800)), high = tapes*.025
-  const reach = high<.5 ? t('Das passt noch in eine Umzugskiste.','That still fits into a moving box.') : high<1.2 ? t('Der Stapel reicht dir bis zur Hüfte.','The pile comes up to your hips.') :
+  // The pile counts up in the unit it ends in.
+  const [unit,pileOf] = high<1 ? ['cm',count => whole(count*2.5)] : ['m',count => point(count*.025,2)]
+  const reach = high<.5 ? t('Das passt noch in eine Umzugskiste.','That still fits into a moving box.') : high<.8 ? t('Der Stapel reicht dir bis übers Knie.','The pile comes up past your knees.') : high<1.2 ? t('Der Stapel reicht dir bis zur Hüfte.','The pile comes up to your hips.') :
     high<1.9 ? t('Der Stapel sieht dir direkt in die Augen.','The pile looks you straight in the eye.') : high<2.5 ? t('Höher als jede Tür in deiner Wohnung.','Taller than any door in your home.') :
     high<5 ? t('Er geht glatt durch die Zimmerdecke.','It goes right through the ceiling.') : high<9 ? t('Er geht glatt durch zwei Zimmerdecken.','It goes right through two ceilings.') :
     t('Er überragt jedes Einfamilienhaus.','It towers over any family home.')
   const price = Math.round(tapes*50/10**Math.floor(Math.log10(tapes*50)-1))*10**Math.floor(Math.log10(tapes*50)-1)
 
-  function tower() {
-    const inks = ['#0b5cc0','#eb3b19','#ffb52e','#9c1230','#1f8f6b','#6a3fa8'], view = Math.max(230,high*100*1.1), k = view/640
+  // All lengths are centimetres, apart from the ones the window gives in pixels. The figure
+  // stands beside the words, on an upright window below them. A tall pile grows past both.
+  function tower(el) {
+    const inks = ['#0b5cc0','#eb3b19','#ffb52e','#9c1230','#1f8f6b','#6a3fa8'], {clientWidth:w,clientHeight:h} = kit.player.stage, words = el.querySelector('.left')
+    const {paddingTop,paddingBottom} = getComputedStyle(el), ground = parseFloat(paddingBottom)*.88, rim = words.offsetLeft+words.offsetWidth, starts = words.offsetTop+words.firstChild.offsetTop, ends = words.offsetTop+words.offsetHeight
+    let view = Math.max(230,high*110), k, left, wide, pixels, small, room
+    const measure = () => {
+      k = view/640
+      left = Math.max(128,190*k+40)
+      wide = left+view*.7-190*k
+      pixels = Math.min(w*(upright ? 1 : .56)/wide,(h-ground)/view)
+      small = Math.max(12.5*k,14/pixels)
+      room = view*.7-218*k-20-8/pixels
+    }
+    for (measure(); upright && view<2000 && ((190+28*k)*pixels>h-ground-ends || room<small*9.5); measure()) view *= 1.03
     const shown = list.slice(0,6), all = shown.reduce((sum,part) => sum+part.seconds,0)
     let level = 0
     const piles = [], marks = []
@@ -32,16 +47,27 @@ function scenes(kit) {
       }
       if (amount>0) marks.push({at:-2.5*(from+amount/2),name:part.name,amount})
     })
-    // The labels of small parts move apart.
-    marks.forEach((mark,i) => { mark.y = i ? Math.min(mark.at,marks[i-1].y-40*k) : mark.at })
-    const line = (y, name) => y<high*100+60 ? `<path d="M${-150*k-60} ${-y}H34"/>` : ''
-    return `<svg class="tower" viewBox="${-190*k-40} ${-view} ${view*.7+40} ${view+75*k}" preserveAspectRatio="xMaxYMax meet" role="img" aria-label="${escape(marks.map(({name,amount}) => amount+' '+name).join(', '))}">
-      <path d="M-1900 0H1900V400H-1900Z" fill="#3f7383"/>
+    // The labels of small parts move apart. All of them stay between the ground and the cross.
+    marks.forEach((mark,i) => { mark.y = Math.min(mark.at,i ? marks[i-1].y-40*k : -20*k) })
+    marks.reduceRight((least,mark) => (mark.y = Math.max(mark.y,least))+40*k,parseFloat(paddingTop)/pixels-view+small)
+    // A ceiling at the height of the words begins behind them.
+    const line = y => {
+      const at = h-ground-y*pixels, beside = at>starts-14 && at<ends+14, from = Math.max(-150*k-60,beside ? (rim+14-w)/pixels+wide-left : -Infinity)
+      return y<high*100+(beside ? 0 : 60) && from<-12 ? `<path d="M${from} ${-y}H34"/>` : ''
+    }
+    const svg = el.querySelector('.tower')
+    svg.setAttribute('viewBox',`${-left} ${-view} ${wide} ${view+ground/pixels}`)
+    svg.setAttribute('aria-label',marks.map(({name,amount}) => amount+' '+name).join(', '))
+    svg.innerHTML = `<path d="M${-w/pixels} 0H${w/pixels}V${h/pixels}H${-w/pixels}Z" fill="#3f7383"/>
       <g stroke="#071535" stroke-width="${1.6*k}" stroke-dasharray="${7*k} ${6*k}" opacity=".55">${line(250)}${line(500)}</g>
-      <g fill="#071535" stroke="#071535" stroke-linecap="round"><circle cx="-92" cy="-163" r="11.500" stroke="none"/><path d="M-92-134v38" stroke-width="27"/><path d="M-99-92v86M-85-92v86" stroke-width="12.500"/><path d="M-109-137l-5 48M-75-137l5 48" stroke-width="8.500"/></g>
-      <text x="-92" y="${-180-6*k}" text-anchor="middle" font-size="${14.5*k}">${point(1.75,2)} m</text>
+      <g class="body" fill="#071535" stroke="#071535" stroke-linecap="round"><circle cx="-92" cy="-163" r="11.500" stroke="none"/><path d="M-92-134v38" stroke-width="27"/><path d="M-99-92v86M-85-92v86" stroke-width="12.500"/><path d="M-109-137l-5 48M-75-137l5 48" stroke-width="8.500"/></g>
+      <text x="-92" y="${-180-6*k}" text-anchor="middle" font-size="${Math.max(14.5*k,small)}">${point(1.75,2)} m</text>
       <g class="pile"><rect x="-22" y="${-high*100-4}" width="44" height="${high*100+4}" fill="#0000"/>${piles.join('')}</g>
-      ${marks.map(({at,y,name,amount}) => `<path d="M14 ${at}L${20+14*k} ${y}h${8*k}" fill="none" stroke="#071535" stroke-width="${1.3*k}"/><text x="${20+28*k}" y="${y-3*k}" font-size="${12.5*k}">${escape(name.length>22 ? name.slice(0,21)+'…' : name)}</text><text class="amount" x="${20+28*k}" y="${y+17*k}" font-size="${22*k}">${amount}</text>`).join('')}</svg>`
+      ${marks.map(({at,y,name,amount}) => `<path d="M14 ${at}L${20+14*k} ${y}h${8*k}" fill="none" stroke="#071535" stroke-width="${1.3*k}"/><text class="name" x="${20+28*k}" y="${y-3*k}" font-size="${small}">${escape(name)}</text><text class="amount" x="${20+28*k}" y="${y+17*k}" font-size="${22*k}">${amount}</text>`).join('')}`
+    for (const label of svg.querySelectorAll('.name')) {
+      const name = label.textContent, fits = () => label.textContent.length<25 && label.getComputedTextLength()<=room
+      for (let n = Math.min(24,name.length); n>5 && !fits(); n--) label.textContent = name.slice(0,n-1).replace(/\s\S{0,4}$/,'').replace(/[\s:,.-]+$/,'')+'…'
+    }
   }
 
   const teeth = 30, edge = Array.from({length:teeth*2},(_,i) => {
@@ -86,17 +112,18 @@ function scenes(kit) {
     id:'time', name:t('Deine Zeit','Your time'),
     html:`<svg class="wheel" viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="296" fill="#a81f10"/><g class="turning"><g class="coil">
         ${Array.from({length:24},(_,i) => `<circle cx="300" cy="300" r="${276-i*7.6}" fill="none" stroke="${i%2 ? '#33161a' : '#3f1d20'}" stroke-width="7.700"/>`).join('')}</g>
-        <circle cx="300" cy="300" r="92" fill="#fff2cf"/><circle cx="300" cy="300" r="52" fill="#a81f10"/>
+        <circle class="middle" cx="300" cy="300" r="92" fill="#fff2cf"/><circle cx="300" cy="300" r="52" fill="#a81f10"/>
         <path d="M300 236v30M300 334v30M236 300h30M334 300h30M254.700 254.700l21 21M324 324l21 21M254.700 345.300l21-21M324 276l21-21" stroke="#fff2cf" stroke-width="17"/></g></svg>
-      <div class="low"><strong class="huge" style="--long:${whole(head.value).length}">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p>
+      <div class="low"><strong class="huge" style="--wide:${[...whole(head.value)].reduce((sum,sign) => sum+(/\d/.test(sign) ? .475 : .19),0).toFixed(3)}">${whole(head.value)}</strong><h2>${head.unit}</h2><p class="text">${head.line} ${kit.aside}</p>
         <dl>${kit.totals.slice(0,5).map(({value,label}) => `<div><dt>${label}</dt><dd>${whole(value)}</dd></div>`).join('')}</dl></div>`,
     start(el) { kit.count(el.querySelector('.huge'),head.value,{time:2300}) }
   },{
     id:'stack', name:t('Der Turm','The tower'),
-    html:`<div class="left"><strong class="huge">${high<1 ? `<span>${whole(high*100)}</span> cm` : `<span>${point(high,2)}</span> m`}</strong><h2>${kit.many(tapes,t('Kassette','tape'),t('Kassetten','tapes'))}</h2>
+    html:`<div class="left"><strong class="huge" style="--letters:${pileOf(tapes).length+unit.length+1}"><span>${pileOf(tapes)}</span> ${unit}</strong><h2>${kit.many(tapes,t('Kassette','tape'),t('Kassetten','tapes'))}</h2>
         <p class="text">${t('So hoch wäre dein Stapel, wenn du alles auf VHS aufgenommen hättest.','This is how high your pile would be if you had recorded everything on VHS.')} ${reach}</p>
-        <p class="text quiet">${t(`Ende der Siebziger hätten dich die leeren Kassetten rund ${whole(price)} Mark gekostet.`,`In the late seventies, the blank tapes alone would have cost you about ${whole(price)} marks.`)}</p></div>${tower()}`,
+        <p class="text quiet">${t(`Ende der Siebziger hätten dich die leeren Kassetten rund ${whole(price)} Mark gekostet.`,`In the late seventies, the blank tapes alone would have cost you about ${whole(price)} marks.`)}</p></div><svg class="tower" preserveAspectRatio="xMaxYMax meet" role="img"></svg>`,
     start(el) {
+      tower(el)
       const pile = el.querySelector('.pile'), all = [...pile.querySelectorAll('path')], label = el.querySelector('.huge span')
       pile.onclick = () => { pile.classList.remove('shakes'); void pile.getBoundingClientRect(); pile.classList.add('shakes'); kit.play('hop') }
       if (kit.still()) return
@@ -105,7 +132,7 @@ function scenes(kit) {
       kit.frame(el,time => {
         const part = Math.min(1,time/2600), next = Math.round((1-(1-part)**3)*all.length)
         while (ready<next) all[ready++].style.visibility = ''
-        label.textContent = point(ready*.025,2)
+        label.textContent = pileOf(ready)
         return part<1
       })
     }
