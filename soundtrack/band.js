@@ -161,10 +161,13 @@ export class Band {
     end.connect(glue).connect(this.out).connect(stop).connect(context.destination)
   }
 
-  static async load(context, style) {
+  // Everything is fetched at once, the band only sets up when "ready" is over.
+  static async load(context, style, ready) {
     const [table,file] = await kit(style.kit)
     // Decoding empties what it gets, so it gets a copy.
-    return new Band(context,style,table,await context.decodeAudioData(file.slice(0)))
+    const sound = await context.decodeAudioData(file.slice(0))
+    await ready
+    return new Band(context,style,table,sound)
   }
 
   strip(name) {

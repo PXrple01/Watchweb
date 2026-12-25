@@ -74,7 +74,9 @@ export class Player {
     // A call or a voice assistant takes the sound away from the page.
     sound().onstatechange = () => { if (context.state==='interrupted') this.pause() }
     // Nobody has to wait for the instruments, and if they are missing, the play button says so.
-    this.load().catch(() => {})
+    // Setting them up would be a jolt in the flight of the picture, so that waits for "settle".
+    this.settled = new Promise(done => { this.settle = done })
+    this.load(false).catch(() => {})
   }
 
   // Hangs up the picture and draws the first frame.
@@ -193,8 +195,10 @@ export class Player {
 
   // --- Playing ---
 
-  load() {
-    return this.loading ??= Band.load(sound(),this.song.style).then(band => {
+  // Whoever wants to hear something does not wait for the window.
+  load(now = true) {
+    if (now) this.settle()
+    return this.loading ??= Band.load(sound(),this.song.style,this.settled).then(band => {
       if (this.gone) band.close()
       return this.band = band
     },error => {
