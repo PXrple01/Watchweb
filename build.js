@@ -10,7 +10,7 @@ for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.
 // The service worker compares the fingerprints and only loads what changed. GitHub Pages
 // publishes the files as they are, so the list belongs into the source as well.
 const pages = ['index.html', 'style.css', ...modules, 'manifest.webmanifest']
-const folders = ['icons', 'assets', 'depth', 'props', 'vhs', 'books', 'capsules', 'data', 'rewind', 'maps']
+const folders = ['icons', 'assets', 'depth', 'props', 'vhs', 'books', 'capsules', 'data', 'rewind', 'maps', 'soundtrack']
 const shipped = [...pages, ...folders.flatMap(dir => readdirSync(dir).filter(name => !/\.(txt|md)$/.test(name)).map(name => dir + '/' + name))].sort()
 const print = path => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 10)
 writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
@@ -25,7 +25,7 @@ for (const path of [...pages, 'sw.js', ...folders]) {
 // works without running a server or relaxing browser security.
 const types = {
   '.woff2':'font/woff2', '.webp':'image/webp', '.png':'image/png',
-  '.svg':'image/svg+xml', '.json':'application/json'
+  '.svg':'image/svg+xml', '.json':'application/json', '.mp3':'audio/mpeg'
 }
 const url = path => 'data:' + types[extname(path)] + ';base64,' + readFileSync(path).toString('base64')
 const resolve = (path, rel) => posix.join(dirname(path), rel)
@@ -69,8 +69,12 @@ for (const name of readdirSync('maps')) {
 // And the capsule machine.
 assets['capsules/index.js'] = text('javascript', inlineImports('capsules/index.js'))
 assets['capsules/room.css'] = text('css', styles('capsules/room.css'))
+// The same for the songs: their window, and the instruments of every band.
+assets['soundtrack/index.js'] = text('javascript', inlineImports('soundtrack/index.js'))
+assets['soundtrack/soundtrack.css'] = text('css', read('soundtrack/soundtrack.css'))
+for (const name of readdirSync('soundtrack')) if (/\.(mp3|json)$/.test(name)) assets['soundtrack/' + name] = url('soundtrack/' + name)
 const sprite = read('assets/icons.svg').replace('<svg ', '<svg hidden style="display:none" ')
-const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','maps/licenses.txt','data/SOURCES.md']
+const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','maps/licenses.txt','soundtrack/licenses.txt','data/SOURCES.md']
   .map(read).join('\n')
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))

@@ -534,6 +534,286 @@ async function rewindYear(browser) {
   await tablet.context().close()
 }
 
+// The window of a song: its player, how far it is, and how to get there.
+const player = 'dialog.soundtrack main', overview = player+' .overview'
+const reach = (page, state) => page.waitForSelector(`${player}[data-state=${state}]`,{timeout:15000})
+const time = page => page.getAttribute(overview,'aria-valuenow').then(Number)
+const place = page => page.getAttribute(overview,'aria-valuetext')
+const gone = page => page.waitForSelector('dialog.soundtrack',{state:'detached'})
+async function listen(page) {
+  await page.click('.song')
+  await reach(page,'start')
+}
+// Opens a series of which you have seen this many episodes.
+async function watched(page, id, count, more = {}) {
+  await page.evaluate(([id,count,more]) => {
+    const shows = JSON.parse(localStorage['kassetto-v1'] || '[]'), show = shows.find(show => show.id===id) ?? shows[shows.push({id})-1]
+    Object.assign(show,{seen:Object.fromEntries(Array.from({length:count},(_,i) => [i+1,1000+i]))},more)
+    localStorage['kassetto-v1'] = JSON.stringify(shows)
+    location.hash = 'serie/'+id
+  },[id,count,more])
+  // Without a graphics card the song keeps the computer busy, so everything here gets more time.
+  await page.reload({timeout:20000})
+  await page.waitForSelector('.series .scene',{timeout:20000})
+}
+
+// The song of a series: the button with its name, the first note, the open end, and the way back
+// to the page.
+async function soundtrack(browser) {
+  const p = await open(browser,false,false), loaded = []
+  // Without a check mark there is no song. The first one brings the button.
+  p.on('request',request => { if (request.url().includes('/soundtrack/')) loaded.push(request.url()) })
+  await watched(p,'monster',0)
+  assert.ok(await p.isHidden('.song'))
+  await p.click('.ep[data-n="1"] .mark')
+  assert.equal(await p.innerText('.song'),'Spieluhr')
+  await checkWidths(p)
+  await p.setViewportSize({width:1000,height:660})
+  assert.deepEqual(loaded,[])
+  await p.focus('.song')
+  await p.keyboard.press('Enter')
+  await reach(p,'start')
+  assert.equal(await p.innerText('.panel h1'),'Spieluhr')
+  assert.match(await p.innerText('.panel p'),/^Monster, 1 Folge\. Jede Folge ist ein Ton,/)
+  assert.equal(await p.locator('.panel .less').count(),0)
+  // The space bar plays and pauses, whatever has the focus.
+  await p.keyboard.press('Space')
+  await reach(p,'play')
+  await p.waitForFunction(() => Number(document.querySelector('dialog.soundtrack>div').shadowRoot.querySelector('.overview').ariaValueNow)>=2)
+  await p.keyboard.press('Space')
+  await reach(p,'pause')
+  const stopped = await time(p)
+  await p.waitForTimeout(1200)
+  assert.equal(await time(p),stopped)
+  await p.keyboard.press('Space')
+  // It stops in the middle of a sentence, and you can try out how it might go on.
+  await reach(p,'end')
+  assert.equal(await p.innerText('.panel h2'),'Hier bist du')
+  assert.match(await p.innerText('.panel p'),/^Folge 2 bringt den nächsten Ton\./)
+  await p.click('.rate [data-score="10"]')
+  await p.waitForSelector('.rate [data-score="10"][aria-pressed=true]')
+  assert.equal(await p.locator('.rate [aria-pressed=true]').count(),1)
+  await p.keyboard.press('Escape')
+  await gone(p)
+  assert.equal(await p.evaluate(() => location.hash+' '+document.activeElement.classList[0]),'#serie/monster song')
+  // Trying out is no rating.
+  assert.equal(await p.innerText('.ep[data-n="2"] .rate-ep'),'')
+  // Two episodes later only the new notes are offered.
+  for (const n of [2,3]) await p.click(`.ep[data-n="${n}"] .mark`)
+  await listen(p)
+  assert.equal(await p.innerText('.panel .less'),'Nur die 2 neuen Töne hören')
+  await p.click('.panel .less')
+  await reach(p,'play')
+  await p.click('dialog.soundtrack .close')
+  await gone(p)
+  await p.context().close()
+}
+
+// A long song: from arc to arc with the arrow keys, by hand, with the wheel and on the overview.
+async function longSong(browser) {
+  const p = await open(browser,false,false)
+  await p.setViewportSize({width:1000,height:660})
+  await watched(p,'onepiece',300,{ratings:{episodes:{19:9.8,20:6},arcs:{}}})
+  await listen(p)
+  assert.equal(await p.innerText('.panel .less'),'Nur die letzten Folgen hören')
+  await p.keyboard.press('ArrowRight')
+  await reach(p,'play')
+  await p.keyboard.press('Space')
+  await reach(p,'pause')
+  const box = await p.locator(overview).boundingBox()
+  await p.mouse.click(box.x+2,box.y+box.height/2)
+  assert.equal(await time(p)+await place(p),'0Anfang')
+  for (const _ of [1,2]) await p.keyboard.press('ArrowRight')
+  assert.equal(await place(p),'Orange Town, Folge 4')
+  await p.keyboard.press('ArrowLeft')
+  assert.equal(await place(p),'Romance Dawn, Folge 1')
+  const {width,height} = p.viewportSize(), before = await time(p)
+  await p.mouse.move(width/2,height*.6)
+  await p.mouse.down()
+  await p.mouse.move(width/2,height*.9,{steps:12})
+  await reach(p,'hold')
+  await p.mouse.up()
+  await reach(p,'pause')
+  const pulled = await time(p)
+  assert.ok(pulled>before)
+  await p.mouse.wheel(0,400)
+  await p.waitForFunction(then => Number(document.querySelector('dialog.soundtrack>div').shadowRoot.querySelector('.overview').ariaValueNow)>then,pulled)
+  // A click on the empty rest of the tape leads to the last note.
+  await p.mouse.click(box.x+box.width-3,box.y+box.height/2)
+  assert.match(await place(p),/Folge 300$/)
+  // The back button of the browser closes the song, not the series.
+  await p.goBack()
+  await gone(p)
+  assert.equal(await p.evaluate(() => location.hash),'#serie/onepiece')
+
+  // A finished series has a last chord. The words follow the language of the page.
+  await p.evaluate(() => localStorage.setItem('kassetto-language','en'))
+  await watched(p,'fmab',64)
+  assert.equal(await p.innerText('.song'),'Clockwork')
+  await listen(p)
+  // Slide along the overview to its end.
+  const strip = await p.locator(overview).boundingBox(), right = strip.x+strip.width-2, middle = strip.y+strip.height/2
+  await p.mouse.move(right-300,middle)
+  await p.mouse.down()
+  await reach(p,'play')
+  await p.mouse.move(right,middle,{steps:4})
+  await p.mouse.up()
+  await reach(p,'end')
+  assert.equal(await p.innerText('.panel h2'),'The song is finished')
+  assert.match(await p.innerText('.panel p'),/^All 64 episodes are in it\.$/)
+  await p.click('.panel .less')
+  await reach(p,'play')
+  await p.waitForFunction(() => Number(document.querySelector('dialog.soundtrack>div').shadowRoot.querySelector('.overview').ariaValueNow)<9)
+  await p.keyboard.press('Escape')
+  await gone(p)
+  await p.context().close()
+}
+
+// Playing along: the levels, a round with the keys and with your fingers, a rest, and the result.
+const points = page => page.innerText(player+' .points b').then(text => Number(text.replace(/\D/g,'')))
+async function playAlong(browser) {
+  const p = await open(browser,false,false)
+  await p.setViewportSize({width:1000,height:660})
+  await watched(p,'ippo',5)
+  await listen(p)
+  await p.click('.panel .join')
+  await reach(p,'choose')
+  assert.equal(await p.innerText('.panel h2'),'Mitspielen')
+  assert.match(await p.innerText('.panel p'),/^Drück die Taste, sobald der Ton in seinem Rahmen liegt: D F J K/)
+  assert.deepEqual(await p.locator('.levels b').allInnerTexts(),['Leicht','Mittel','Schwer'])
+  assert.match(await p.innerText('.panel .ways'),/^Das ganze Lied, 0:\d\d/)
+  // Escape goes back to the song, and from there back to the page.
+  await p.keyboard.press('Escape')
+  await reach(p,'start')
+  await p.click('.panel .join')
+  await p.keyboard.press('Enter')
+  await reach(p,'game')
+  // During a round there is one button in the corner, and it is not the one that closes everything.
+  assert.deepEqual([await p.isVisible('.halt'),await p.isVisible('dialog.soundtrack .close')],[true,false])
+  assert.equal(await p.locator('.caps kbd:visible').count(),4)
+  // Pressing everything all the time hits the notes, however slow this computer is. Nobody waits
+  // for an answer: what counts is when a key was pressed, not when the page finds out.
+  const drum = async (page, press) => {
+    const session = await page.context().newCDPSession(page), sent = []
+    for (const until = Date.now()+15000; Date.now()<until && !await points(page);) for (let i=0; i<8; i++) {
+      sent.push(...press((what,event) => session.send('Input.dispatch'+what+'Event',event)))
+      await page.waitForTimeout(90)
+    }
+    await Promise.all(sent)
+    assert.ok(await points(page)>0,'no note was hit')
+  }
+  await drum(p,send => [...'DFJK'].flatMap(key => ['rawKeyDown','keyUp'].map(type => send('Key',{type,code:'Key'+key,key:key.toLowerCase(),windowsVirtualKeyCode:key.charCodeAt(0)}))))
+  await p.keyboard.press('Escape')
+  await reach(p,'rest')
+  const [stopped,earned] = [await time(p),await points(p)]
+  assert.ok(await p.isVisible('dialog.soundtrack .close'))
+  await p.waitForTimeout(600)
+  assert.equal(await time(p),stopped)
+  // It goes on a little earlier, and what you have earned stays.
+  await p.keyboard.press('Escape')
+  await reach(p,'game')
+  assert.ok(await points(p)>=earned)
+  await p.click('.halt')
+  await reach(p,'rest')
+  await p.click('.panel .less >> nth=1')
+  await reach(p,'choose')
+  // A round without a single press ends as well, but it is nothing to remember.
+  await p.click('.levels [data-level=medium]')
+  await reach(p,'game')
+  await reach(p,'score')
+  assert.equal(await p.innerText('.panel h2'),'Das wird noch')
+  assert.match(await p.innerText('.panel .sums'),/^0 %/)
+  assert.deepEqual(await p.evaluate(() => { const {level,best} = JSON.parse(localStorage['kassetto-soundtrack']); return [level,best] }),['medium',undefined])
+  await p.click('.panel .less')
+  await reach(p,'start')
+  await p.keyboard.press('Escape')
+  await gone(p)
+
+  // You may begin with any arc, and come back to the whole song.
+  await watched(p,'onepiece',300,{ratings:{episodes:{19:9.8,20:6},arcs:{}}})
+  await listen(p)
+  await p.click('.panel .join')
+  const whole = await p.innerText('.levels [data-level=easy]'), box = await p.locator(overview).boundingBox()
+  await p.mouse.click(box.x+box.width*.3,box.y+box.height/2)
+  await p.waitForSelector('.panel .whole')
+  assert.match(await p.innerText('.panel .ways'),/^Ab /)
+  assert.notEqual(await p.innerText('.levels [data-level=easy]'),whole)
+  await p.click('.panel .whole')
+  assert.equal(await p.innerText('.levels [data-level=easy]'),whole)
+  await p.context().close()
+
+  // On a tablet you tap the tracks, with two fingers if you like.
+  const tablet = await open(browser,true,false)
+  await tablet.setViewportSize({width:500,height:700})
+  await watched(tablet,'bluelock',12,{media:'manga'})
+  await tablet.tap('.song')
+  await reach(tablet,'start')
+  await tablet.tap('.panel .join')
+  assert.match(await tablet.innerText('.panel p'),/^Tipp auf die Spur,/)
+  await tablet.tap('.levels [data-level=easy]')
+  await reach(tablet,'game')
+  assert.equal(await tablet.locator('.caps kbd:visible').count(),0)
+  await drum(tablet,send => [[108,203],[297,392]].flatMap(pair => [send('Touch',{type:'touchStart',touchPoints:pair.map((x,id) => ({x,y:590,id}))}),send('Touch',{type:'touchEnd',touchPoints:[]})]))
+  await tablet.tap('.halt')
+  await reach(tablet,'rest')
+  await tablet.tap('dialog.soundtrack .close')
+  await gone(tablet)
+  await tablet.context().close()
+}
+
+// Offline before the first time: the page says so. Without WebGL the picture itself stays.
+async function songOffline(browser) {
+  const plain = await open(browser,false,true)
+  await watched(plain,'naruto',30)
+  await plain.evaluate(() => {
+    const real = window.fetch
+    window.fetch = (address,...rest) => window.away?.test(address) ? Promise.reject(new TypeError('offline')) : real(address,...rest)
+    window.away = /./
+  })
+  await plain.click('.song')
+  await plain.waitForSelector('#notice.show')
+  assert.equal(await plain.innerText('#notice'),'Für die Tonspur brauchst du beim ersten Mal Internet.')
+  assert.equal(await plain.locator('dialog.soundtrack').count(),0)
+  await plain.evaluate(() => { window.away = /mp3|audio/ })
+  await listen(plain)
+  await plain.click('.panel .big')
+  await plain.waitForFunction(() => /braucht beim ersten Mal Internet/.test(document.querySelector('dialog.soundtrack>div').shadowRoot.querySelector('.panel p').textContent))
+  await plain.evaluate(() => { window.away = null })
+  await plain.click('.panel .big')
+  await reach(plain,'play')
+  assert.equal(await plain.locator(player+'.flat').count(),1)
+  // Without the tape there is nothing to play along with.
+  assert.equal(await plain.locator('.join:visible').count(),0)
+  await plain.keyboard.press('Escape')
+  await gone(plain)
+  await plain.context().close()
+
+  // On a tablet you pull the tape with your finger. A turned tablet stays in the song.
+  const tablet = await open(browser,true,false)
+  await tablet.setViewportSize({width:834,height:1194})
+  await watched(tablet,'bluelock',90,{media:'manga'})
+  await tablet.tap('.song')
+  await reach(tablet,'start')
+  assert.match(await tablet.innerText('.panel p'),/90 Kapitel\. Jedes Kapitel ist ein Ton,/)
+  await tablet.tap('.panel .big')
+  await reach(tablet,'play')
+  await tablet.tap('.deck .play')
+  await reach(tablet,'pause')
+  const session = await tablet.context().newCDPSession(tablet), start = await time(tablet)
+  for (const [type,y] of [['touchStart',700],['touchMove',780],['touchMove',880],['touchMove',1000]]) await session.send('Input.dispatchTouchEvent',{type,touchPoints:[{x:417,y}]})
+  await reach(tablet,'hold')
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await reach(tablet,'pause')
+  assert.ok(await time(tablet)>start)
+  await tablet.setViewportSize({width:1194,height:834})
+  await tablet.waitForTimeout(300)
+  assert.deepEqual(await tablet.locator(player+' .stage').evaluate(({clientWidth,clientHeight}) => [clientWidth,clientHeight]),[1194,834])
+  assert.equal(await tablet.evaluate(() => document.documentElement.scrollWidth),1194)
+  await tablet.tap('dialog.soundtrack .close')
+  await gone(tablet)
+  await tablet.context().close()
+}
+
 async function mangaShelf(browser) {
   const p = await open(browser,true,true), search = '.episode-header input', page = 'https://mangakatana.com/manga/blue-lock.22750/c'
   const stand = async number => { await p.tap('.position'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
@@ -1054,7 +1334,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {

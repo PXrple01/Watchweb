@@ -164,6 +164,55 @@ Es gibt **15 Ausgaben**. Jedes Jahr kommt von selbst die nächste, dafür muss n
 4. Die ID mit ihrem Namen in `rewind/editions.js` am Ende anhängen. Der Platz in der Liste bestimmt das Jahr.
 5. Mit `npm run build` und `npm test` prüfen. Die Tests schreiben jede Ausgabe mit vielen, wenigen und ganz ohne Zeiten in beiden Sprachen und melden sich, wenn etwas fehlt.
 
+## Tonspur
+
+Aus dem, was du geschaut hast, wird **Musik**. Oben rechts im Banner jeder Serie steht der Name ihres Liedes, zum Beispiel „Seemannslied“ bei One Piece. Der Knopf erscheint mit deinem ersten Haken. Ein Tipp darauf öffnet das Lied im ganzen Fenster: Das Banner hängt am Horizont, und auf einem Tonband kommen dir die Töne entgegen.
+
+- **Jede Folge ist ein Ton.** Je besser deine Bewertung, desto höher klingt er. Ab 9,0 leuchtet er golden, und ihr Titel wird eingeblendet. Filler klingen leiser. Beim Manga ist jedes Kapitel ein Ton.
+- **Jeder Arc ist eine Strophe.** Bei deinen liebsten Arcs spielt die ganze Band, bei den anderen nur ein Teil davon.
+- **Das Lied hört auf, wo du gerade bist,** und zwar mitten im Satz. Erst die nächste Folge bringt den nächsten Ton. Am Ende kannst du ausprobieren, wie er mit einer 5, einer 8 oder einer 10 klingen würde. Dabei wird nichts eingetragen.
+- Unten siehst du das ganze Lied als Leiste, ein Block für jeden Arc. Die Punkte dahinter sind der Teil, der noch leer ist. Ein Tipp springt zu einem Arc.
+- Zieh am Band, dann spulst du mit der Hand. Am PC geht das auch mit dem Mausrad. Die Leertaste hält an, die Pfeiltasten springen von Arc zu Arc, Esc schließt das Fenster.
+- Sind seit dem letzten Hören Folgen dazugekommen, kannst du nur die neuen Töne hören. Das merkt sich nur das Gerät, auf dem du zugehört hast.
+- **Neue Anime** bekommen automatisch ein Lied. Welche Melodie, welche Tonart und welches Instrument, bestimmt der Name der Serie. So bleibt es immer dasselbe.
+- Das Lied entsteht in deinem Browser aus deinen Haken und Bewertungen. Nichts davon wird verschickt. Die Instrumente lädt die Seite erst, wenn du ein Lied öffnest, für jede Serie etwa ein halbes Megabyte. Danach spielt es auch ohne Internet.
+
+| Serie | Lied | Klang |
+| --- | --- | --- |
+| One Piece | Seemannslied | Pfiff, Akkordeon, Ukulele und eine singende Mannschaft |
+| Naruto Shippuden | Blätterwind | Bambusflöte, Koto und Festtrommeln |
+| Bleach | Klingentanz | Zwei Gitarren und klatschende Hände |
+| Hajime no Ippo | Noch eine Runde | Springseil, Marimba, Trompete und Ringglocke |
+| Monster | Spieluhr | Eine Spieluhr, die langsam abläuft |
+| Fullmetal Alchemist: Brotherhood | Uhrwerk | Harfe, Celesta, Chor und eine tickende Taschenuhr |
+| Blue Lock | Flutlicht | Elektronische Musik und ein Stadion bei Nacht |
+| Pick Me Up, Infinite Gacha | Highscore | Der Klang einer alten Spielkonsole |
+| Overgeared | Schmiedelied | Laute, Flöte und ein Hammer auf dem Amboss |
+| Alle anderen | Abendrunde | Ein ruhiger Abend mit Kalimba oder Vibrafon |
+
+Alle Melodien sind neu erfunden, keine stammt aus einem Anime.
+
+### Mitspielen
+
+Der Knopf **„Mitspielen“** macht aus jedem Lied ein Spiel. Das Band bekommt vier Spuren, und auf ihnen kommen dir die Töne der Melodie entgegen. Liegt einer in seinem Rahmen, drückst du die passende Taste: **D, F, J und K** oder die vier Pfeiltasten. Auf dem iPad tippst du auf die Spur, auch mit zwei Fingern zugleich.
+
+- **Solange du triffst, spielt die Melodie.** Verpasst du einen Ton, verstummt sie, und das Bild wird unruhig wie eine abgenutzte Kassette. Der nächste Treffer holt sie zurück. Die Band spielt immer weiter.
+- **Drei Stufen:** Leicht nimmt nur die wichtigsten Töne. Mittel nimmt fast alle, aber nie mehr, als man gut schafft. Schwer ist die ganze Melodie auf einem schnelleren Band, und bei den Höhepunkten brauchst du beide Hände.
+- Lange Töne hältst du gedrückt. Goldene Töne sind deine Lieblingsfolgen und zählen doppelt. Nach zehn Treffern am Stück ist jeder weitere doppelt so viel wert, nach dreißig viermal so viel.
+- Am Ende gibt es bis zu fünf Sterne. Dein bestes Ergebnis merkt sich das Gerät, auf dem du gespielt hast.
+- Tippst du vorher unten in der Leiste auf einen Arc, beginnt die Runde dort. Als Rekord zählt nur das ganze Lied.
+- Drückst du immer ein wenig zu früh oder zu spät, gewöhnt sich das Spiel daran. Das gleicht auch Kopfhörer aus, die etwas hinterherhinken.
+- Esc oder der Knopf oben rechts macht eine Pause. Danach geht es ein kleines Stück früher weiter.
+- **Jeder neue Anime** hat sofort sein Spiel. Geht die Melodie nach oben, liegt der nächste Ton weiter rechts, geht sie nach unten, weiter links.
+
+### Eigenes Lied für eine weitere Serie ergänzen
+
+1. In `soundtrack/styles.js` einen Stil unter der ID der Serie anlegen: Tempo, Tonart, die Melodie in drei Teilen und was die Band dazu spielt. Am besten einen vorhandenen als Vorlage nehmen.
+2. Bei `kit` die Instrumente eines vorhandenen Stils eintragen. In `soundtrack/` liegen sie als eine Tondatei mit einer Tabelle, die sagt, wo welcher Ton steht. `soundtrack/mix.js` regelt, wie laut jedes ist.
+3. Den Namen des Liedes auf Deutsch und Englisch in `song.js` eintragen.
+4. Für jedes Banner der Serie in `soundtrack/looks.js` festlegen, wo der Horizont liegt und welche Farben die Töne haben.
+5. Mit `npm run build` und `npm test` prüfen. Die Tests schreiben jedes Lied mit wenigen und vielen Folgen und melden sich, wenn ein Instrument, ein Name oder ein Banner fehlt.
+
 ## Neue Folgen und Kapitel
 
 Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **„Neu erschienen“** herein. „Ansehen“ springt direkt zur neuen Folge oder zum neuen Kapitel. Jede Veröffentlichung wird auf jedem Gerät nur einmal gemeldet. Was du schon auf einem anderen Gerät abgehakt hast, steht nicht darauf. Der Zettel verschwindet nach 14 Sekunden, mit dem Kreuz oder mit einem Wisch nach oben.
@@ -174,6 +223,7 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 
 - Der Helfer kennt jeden Manga aus `data/manga.json`. Ein neuer Manga braucht hier keinen weiteren Eintrag.
 - Die Liste wächst nur am Ende, damit kein Haken verrutscht. Ein Zwischenkapitel, das erst nach dem nächsten Kapitel hochgeladen wird, fehlt deshalb.
+- Auch das Widget für iPhone und iPad liest diese Liste. Adresse und Aufbau der `chapters.json` sollen deshalb so bleiben.
 - Nachsehen, ob er arbeitet: im Repository unter **Actions** → **New chapters**. Mit **Run workflow** sieht er sofort nach. Erreicht er MangaKatana drei Tage lang nicht, schickt GitHub eine E-Mail.
 
 ## Regal und Animationen
@@ -286,6 +336,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
 - [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt). Die Schriftzüge der Manga sind aus Anton, Lilita One, Kanit, Grenze Gotisch, Dela Gothic One und Black Han Sans gezeichnet, alle unter der SIL Open Font License 1.1. Die [Schriften des Rückblicks](rewind/licenses.txt) stehen unter derselben Lizenz.
+- Die Instrumente der Tonspur stammen aus den freien Sammlungen MuseScore General und Fluid R3 GM, beide unter der [MIT-Lizenz](soundtrack/licenses.txt). Melodien und Geräusche sind für diese Seite gemacht.
 
 ## Welche Datei macht was?
 
@@ -317,6 +368,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `news.js` | Der Zettel „Neu erschienen“ |
 | `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
 | `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften |
+| `song.js` | Die Tonspur auf der Seite: der Knopf mit dem Namen des Liedes |
+| `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. Dazu die Instrumente |
 | `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
@@ -328,7 +381,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln des Kapselautomaten und den Jahresrückblick mit allen 15 Ausgaben.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln des Kapselautomaten, den Jahresrückblick mit allen 15 Ausgaben und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 
