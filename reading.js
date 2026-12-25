@@ -238,7 +238,7 @@ const follow = leafs/2
 export function openBook(flying, scene, show) {
   const {copy} = flying, stamped = usesRecorder() && !!readyStamp(), view = scene.getBoundingClientRect()
   // Only what is on the screen fades in. The whole list would be a layer of immense size.
-  const cards = $$('.crumbs,.episode-header,.grid>*').filter(el => {
+  const cards = $$('.crumbs,.episode-header,.volumes,.grid>*').filter(el => {
     const {top,height} = el.getBoundingClientRect()
     return height && top<innerHeight
   })

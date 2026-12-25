@@ -9,12 +9,13 @@ import { createIndex, search } from './search.js'
 // The words come from ui.js, which expects a page while it loads. This one is empty.
 globalThis.window = {}
 globalThis.document = {querySelector:() => null, addEventListener() {}}
-const { alone, delivery, extend, highest, leaflet, lines, parts, readingLog, upTo } = await import('./manga.js')
+globalThis.matchMedia = () => ({matches:true})
+const { alone, delivery, extend, highest, leaflet, lines, readingLog, upTo } = await import('./manga.js')
+const { choices, covers, heading, volumeRow, within } = await import('./volumes.js')
 
 const data = name => JSON.parse(readFileSync('data/'+name+'.json','utf8'))
 const catalog = data('manga'), guides = data('guides')
-function load(id, length = 0) {
-  const entry = catalog[id]
+function load(id, length = 0, entry = catalog[id]) {
   const show = extend({id,kind:id,name:entry.name,media:'manga',minutes:entry.minutes,entry,seen:{},filmSeen:{},films:[]},length)
   return prepareRatings(show,guides[entry.slug])
 }
@@ -104,12 +105,49 @@ test('the last releases tell the day of the next chapter', () => {
   assert.equal(leaf.text,'Kapitel 233 kommt voraussichtlich am Donnerstag, 24. Dezember')
 })
 
-test('chapters without a title show their arc, and the choice next to the search has hundreds', () => {
+test('chapters without a title show their arc', () => {
   const show = load('bluelock'), other = load('pickmeup')
   assert.deepEqual(lines(show,show.episodes[0]),['Kapitel 1','Dream'])
   assert.deepEqual(lines(other,other.episodes[44]),['Etappe 2','Kapitel 45'])
-  assert.deepEqual(parts(other).map(part => part.name),['1–100','101–200','201–232'])
-  assert.equal(parts(load('overgeared'))[0].name.split('–')[0],'0')
+})
+
+test('one printed volume goes on where the one before it ends', () => {
+  const least = {bluelock:41,pickmeup:6,overgeared:3}
+  for (const id in catalog) {
+    const show = load(id), {volumes,episodes} = show, ids = covers(show)
+    assert.ok(volumes.length>=least[id],id)
+    volumes.forEach(({from,to},i) => assert.ok(from<=to && from===(i ? volumes[i-1].to+1 : episodes[0].no),id+' volume '+(i+1)))
+    for (const {no,season} of episodes) {
+      const at = volumes.findIndex(({from,to}) => Math.floor(no)>=from && Math.floor(no)<=to)+1
+      assert.ok(at ? season===at : season>volumes.length && no>volumes.at(-1).to,id+' '+no)
+    }
+    // A cover for every volume or for none, and none of them twice
+    assert.ok([0,volumes.length].includes(ids.length),id)
+    assert.equal(new Set(ids).size,ids.length)
+    for (const one of ids) assert.match(one,/^[\w-]{12}$/)
+  }
+  // An extra belongs to the chapter before it.
+  const show = load('bluelock'), volume = number => show.episodes[placeOf(show,number)-1].season
+  assert.deepEqual([50,58,58.5,59,288.1,288.2,362].map(volume),[7,7,7,8,33,33,41])
+  assert.ok(volume(363)>41)
+})
+
+test('the list has a heading for every volume, and the choice next to the search has them all', () => {
+  const show = load('bluelock',381), [volumes,later] = choices(show), all = show.episodes
+  assert.deepEqual(volumes.list.slice(0,2).map(({value,name}) => value+' '+name),['1 Band 1 · 1–4','2 Band 2 · 5–13'])
+  // Chapters that are newer than the last volume stand behind it.
+  assert.deepEqual([later.label,...later.list.map(({value,name}) => value+' '+name)],['Nach Band '+volumes.list.length,`rest ${show.volumes.at(-1).to+1}–373`])
+  assert.equal(all.filter(within(show,'rest')).length+volumes.list.reduce((sum,{value}) => sum+all.filter(within(show,value)).length,0),all.length)
+  show.seen[1] = 1
+  const lines = all.map(ep => heading(show,ep,'all')).filter(Boolean)
+  assert.equal(lines.length,show.volumes.length+1)
+  assert.match(lines[0],/Band 01.*Kapitel 1–4.*1 \/ 4/s)
+  // Many chapters without a volume are split into hundreds as well.
+  assert.deepEqual(choices(load('overgeared'))[1].list.map(({name}) => name),['39–352','39–100','101–200','201–300','301–352'])
+  // A manga that was never printed has only those.
+  const plain = load('pickmeup',0,{...catalog.pickmeup,volumes:undefined})
+  assert.deepEqual(choices(plain).map(({label,list}) => [label,...list.map(({name}) => name)]),[[undefined,'1–100','101–200','201–232']])
+  assert.equal(volumeRow(plain)+heading(plain,plain.episodes[0],'all'),'')
 })
 
 test('the search finds chapters by their own number', () => {

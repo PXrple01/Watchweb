@@ -55,6 +55,8 @@ Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
 - Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
 - **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
+- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. In der Liste hat jeder Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten.
+- Die **Cover der Bände** sind die echten. Sie kommen direkt von [Google Books](https://books.google.com) und liegen nicht in diesem Projekt. Ohne Internet, und bei Pick Me Up immer, trägt ein Band einen eigenen Entwurf.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
 - **Liefertag:** Auf der Rückseite steckt neben der Leihkarte ein Kalenderblatt mit dem Tag, an dem das nächste Kapitel voraussichtlich kommt. Kassetto rechnet ihn aus den letzten Erscheinungstagen aus. Bei einer Pause kann er falsch sein. Bis zu drei Tage danach steht dort „überfällig“, dann der nächste mögliche Tag. Nach etwa fünf Wochen ohne neues Kapitel steht dort „Pause“.
@@ -75,7 +77,7 @@ Mit den Pfeiltasten wählst du einen Treffer aus, Enter öffnet ihn.
 
 Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App installieren“ im Zahnrad oben rechts. Auf iPhone und iPad geht es in Safari über Teilen und „Zum Home-Bildschirm“. Dort hat die App einen eigenen Speicher und muss einmal im Zahnrad unter „Geräte abgleichen“ verbunden werden.
 
-`sw.js` hält eine Kopie der Seite auf dem Gerät. Kassetto öffnet sich dadurch sofort und auch ohne Internet. Eine neue Fassung wird im Hintergrund geladen, danach erscheint „Eine neue Version ist da“ mit dem Knopf „Neu laden“. Folgenbilder und AniWorld brauchen Internet.
+`sw.js` hält eine Kopie der Seite auf dem Gerät. Kassetto öffnet sich dadurch sofort und auch ohne Internet. Eine neue Fassung wird im Hintergrund geladen, danach erscheint „Eine neue Version ist da“ mit dem Knopf „Neu laden“. Folgenbilder, Bandcover, AniWorld und MangaKatana brauchen Internet.
 
 **Wichtig nach jeder Änderung:** `npm run build` ausführen und auch `sw.js` einchecken. Der Build trägt dort von jeder Datei einen Fingerabdruck ein. Nur so merken die Geräte, dass es etwas Neues gibt. `npm test` meldet sich, wenn das vergessen wurde.
 
@@ -334,18 +336,28 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 ### Weitere Manga im Projekt ergänzen
 
 1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben, in `dates` die Erscheinungstage der letzten Kapitel. Daraus entsteht der Liefertag. Ab vier Tagen zeigt ihn das Buch, spätere Tage liefert der Helfer.
-2. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
-3. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
-4. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `banners.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. Jedes Banner braucht dazu seine Ebenen in `depth/`, siehe [artwork/tiefe.md](artwork/tiefe.md). `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
-5. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/choices.js`. `node artwork/figures.cjs` macht daraus die Figuren für die Vitrine. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
-6. Die ID und die Zahl der Kapitel in `manga.test.js` ergänzen, dann mit `npm run build` und `npm test` prüfen.
+2. Gibt es gedruckte Bände, kommen sie dort in das Feld `volumes`: das Land der Ausgabe in `edition` (`JP`, `KR` oder `EN`), die Kapitel jedes Bandes der Reihe nach in `chapters`, zum Beispiel `"1-4,5-13"`, und bei Google Books die Kennungen der Cover in `covers`, siehe [Neuer Band](#neuer-band). Ohne `covers` zeichnet Kassetto eigene Cover. `"more": true` heißt: Es gibt weitere Bände, aber ihre Kapitel sind nicht belegt.
+3. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
+4. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
+5. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `banners.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. Jedes Banner braucht dazu seine Ebenen in `depth/`, siehe [artwork/tiefe.md](artwork/tiefe.md). `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
+6. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/choices.js`. `node artwork/figures.cjs` macht daraus die Figuren für die Vitrine. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
+7. Die ID und die Zahl der Kapitel in `manga.test.js` ergänzen, dann mit `npm run build` und `npm test` prüfen.
 
 **Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber. Von Hand ist das kaum noch nötig, der [Helfer](#neue-folgen-und-kapitel) übernimmt es. Wer den Katalog trotzdem verlängert, nimmt genau die Nummern aus der `chapters.json` im Zweig `chapters`.
+
+### Neuer Band
+
+Ist ein neuer Band erschienen, bekommt er in `data/manga.json` unter `volumes` zwei Einträge am Ende:
+
+1. In `chapters` die Kapitel, die darin sind, zum Beispiel `,363-371`. Nur eintragen, was eine verlässliche Quelle nennt. Welche das bisher sind, steht in [data/SOURCES.md](data/SOURCES.md#manga).
+2. In `covers` die Kennung bei Google Books. Such das Buch auf [books.google.com](https://books.google.com) mit seiner ISBN und öffne es. Die Kennung sind die zwölf Zeichen hinter `id=` in der Adresse. Sieh nach, ob dort wirklich das richtige Cover steht.
+
+`npm test` prüft, ob die Bände lückenlos sind und zu jedem ein Cover gehört.
 
 ## Gestaltung und Quellen
 
 - Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 27 3D-Objekte sind frei entworfen.
-- Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
+- Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Nur die Cover der gedruckten Bände sind die echten, sie kommen direkt von Google Books. Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
 - [Manrope](assets/manrope-license.txt), [Barlow Condensed](assets/barlowcondensed-license.txt), [Lucide](assets/lucide-license.txt). Die Schriftzüge der Manga sind aus Anton, Lilita One, Kanit, Grenze Gotisch, Dela Gothic One und Black Han Sans gezeichnet, alle unter der SIL Open Font License 1.1. Die [Schriften des Rückblicks](rewind/licenses.txt) stehen unter derselben Lizenz.
@@ -357,6 +369,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | --- | --- |
 | `app.js` | Verbindet alles: Regale, Serienseite, Verlauf und Einstellungen |
 | `manga.js` | Was bei Manga anders ist: Wörter, Kapitel und die Leihkarte |
+| `volumes.js` | Die Reihe der gedruckten Bände und ihre Überschriften in der Kapitelliste |
 | `ui.js`, `icons.js` | Kleine Helfer für Texte, Dialoge und Meldungen, und die Symbole auf den Knöpfen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
@@ -396,7 +409,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

@@ -133,17 +133,22 @@ export function setSource(show, {slug, seasons}) {
 // at the end. "length" says how many chapters there are if the catalog is older than that.
 export const isManga = show => show.media==='manga'
 export const numberOf = (show, n) => show.episodes[n-1]?.no ?? n
-export function setChapters(show, {slug, chapters, titles = {}, dates = {}}, length = 0) {
-  const numbers = chapters.split(',').flatMap(range => {
-    const [start,end = start] = range.split('-').map(Number)
-    if (!(start>=0) || !(end>=start)) throw new Error('Ungültiger Kapitelbereich '+range)
-    return Array.from({length:Math.floor(end-start)+1},(_,i) => start+i)
-  })
+const ranges = text => text.split(',').map(range => {
+  const [from,to = from] = range.split('-').map(Number)
+  if (!(from>=0) || !(to>=from)) throw new Error('Ungültiger Kapitelbereich '+range)
+  return {from,to}
+})
+const hundred = no => Math.max(1,Math.ceil(no/100))
+export function setChapters(show, {slug, chapters, volumes, titles = {}, dates = {}}, length = 0) {
+  const numbers = ranges(chapters).flatMap(({from,to}) => Array.from({length:Math.floor(to-from)+1},(_,i) => from+i))
   while (numbers.length<length) numbers.push(Math.floor(numbers.at(-1))+1)
-  // Every hundred chapters are a part of the list, like the seasons of a series.
-  const parts = []
+  // Every printed volume is a part of the list, like the seasons of a series. After the last
+  // one, and in a manga without volumes, every hundred chapters are a part. An extra such as
+  // 58.5 stands in the volume of chapter 58.
+  show.volumes = volumes ? ranges(volumes.chapters) : []
+  const printed = show.volumes.length, open = printed ? hundred(show.volumes.at(-1).to+1) : 1, parts = []
   show.episodes = numbers.map((no,i) => {
-    const season = Math.max(1,Math.ceil(no/100))
+    const season = show.volumes.findIndex(({to}) => no<to+1)+1 || printed+hundred(no)-open+1
     parts[season-1] = (parts[season-1] ?? 0)+1
     return {n:i+1, no, season, url:`https://mangakatana.com/manga/${slug}/c${no}`,
       ...(titles[no] ? {title:titles[no]} : {title:'Kapitel '+no, en:'Chapter '+no, untitled:true}),

@@ -18,6 +18,17 @@ export function setEnglish(on) {
   try { localStorage.setItem('kassetto-language',t('de','en')) } catch {}
 }
 
+// Pictures arrive one by one. They appear in small groups, so that the list is painted
+// a few times and not for every single one.
+let arrived = []
+export function appear(el) {
+  if (arrived.push(el)>1) return
+  setTimeout(() => {
+    for (const el of arrived) el.classList.add('loaded')
+    arrived = []
+  },90)
+}
+
 // Names in the chosen language
 export const epLabel = n => t('Folge ','Episode ')+n
 // The same for both kinds. A chapter can have a number such as 58.5.

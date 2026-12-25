@@ -6,8 +6,9 @@ import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear, prepareColors } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
-import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
-import { words, lines, caseOf, stampDate, extend, highest, upTo, parts, page as pageTile, alone, leaflet } from './manga.js'
+import { $, $$, asset, appear, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
+import { words, lines, caseOf, stampDate, extend, highest, upTo, page as pageTile, alone, leaflet } from './manga.js'
+import { choices, heading, tendVolumes, volumeRow, within } from './volumes.js'
 import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
 import { deepen, prepareDepth } from './depth.js'
 import { createIndex, search } from './search.js'
@@ -789,7 +790,10 @@ function renderDetail(show, brief) {
         <label class="field">${icon('search')}<input type="search" aria-label="${manga ? t('Kapitel suchen','Find a chapter') : t('Folge suchen','Find an episode')}" placeholder="${one}${t(' oder Titel',' or title')}"></label>
         <select aria-label="${manga ? t('Kapitel eingrenzen','Narrow down the chapters') : t('Staffel wählen','Select season')}">
           <option value="all">${manga ? t('Alle Kapitel','All chapters') : t('Alle Staffeln','All seasons')}</option>
-          ${manga ? parts(show).map(({value,name})=>`<option value="${value}">${name}</option>`).join('') :
+          ${manga ? choices(show).map(({label,list})=>{
+            const options = list.map(({value,name})=>`<option value="${value}">${name}</option>`).join('')
+            return label ? `<optgroup label="${label}">${options}</optgroup>` : options
+          }).join('') :
             source.seasons.map((length,i)=>`<option value="${i+1}">${t('Staffel','Season')} ${i+1} · ${length}</option>`).join('')}
         </select>
         <label class="filler-mode" ${episodes.some(ep=>ep.tag==='filler')?'':'hidden'}><span></span>${icon('chevron-down')}
@@ -808,6 +812,7 @@ function renderDetail(show, brief) {
         <p>${t('Empfohlene Reihenfolge. Filme und Specials verändern die Nummerierung der Serie nicht.','Suggested order. Movies and specials do not change the episode numbers.')}</p>
         <div class="film-list"></div>
       </section>
+      ${manga ? volumeRow(show) : ''}
       <div class="grid${manga ? ` pages kt-${kind}" data-print="${show.design[0]}` : ''}"></div>
       ${manga ? `<button class="add-chapter">${icon('plus')}<span></span></button>` : ''}
     </section>`
@@ -825,7 +830,7 @@ function renderDetail(show, brief) {
   let key = 'episodes', mode = 'all'
   // Episodes without a card, cards in the list, and cards that come into the list a moment later
   let waiting = [], shown = [], held = [], rolling
-  const watch = new AbortController(), stop = destroyScene
+  const watch = new AbortController(), stop = destroyScene, volumes = tendVolumes(show,$('.volumes'),watch.signal)
   addEventListener('scroll',() => passing(),{passive:true,signal:watch.signal})
   addEventListener('resize',() => nearby(),{passive:true,signal:watch.signal})
   destroyScene = () => { watch.abort(); stop(); depth?.destroy() }
@@ -836,6 +841,7 @@ function renderDetail(show, brief) {
     if (view==='episodes' && rows.hidden) hold()
     if (view==='arcs' && mapButton) prepareMap(show)
     rows.hidden = select.hidden = input.parentElement.hidden = view!=='episodes'
+    if (volumes) $('.volumes').hidden = rows.hidden || !!input.value
     offerNext()
     arcSection.hidden = view!=='arcs'
     filmSection.hidden = view!=='films'
@@ -934,6 +940,7 @@ function renderDetail(show, brief) {
     if (key==='arcs') arcRows(show,$('.arc-list'),update)
     if (key==='arcs' && mapButton) mapButton.innerHTML = folded(show)
     if (key==='films') $('.film-list').innerHTML = show.films.map(filmCard).join('')
+    volumes?.update()
     flag()
   }
   function flag() {
@@ -982,8 +989,9 @@ function renderDetail(show, brief) {
 
   // Keep the entire sequence addressable. Only nearby cards request their images.
   function draw(count) {
-    waiting = episodes.filter(ep=>select.value==='all' || ep.season===Number(select.value))
+    waiting = episodes.filter(within(show,select.value))
     rows.replaceChildren()
+    volumes?.mark(select.value)
     more(count)
     mode = select.value
     hint(onlyFillers())
@@ -995,7 +1003,7 @@ function renderDetail(show, brief) {
     const button = $('.add-chapter')
     if (!button) return
     const number = Math.floor(episodes.at(-1).no)+1
-    button.hidden = rows.hidden || !!input.value || !['all',String(source.seasons.length)].includes(select.value)
+    button.hidden = rows.hidden || !!input.value || !within(show,select.value)(episodes.at(-1))
     $('span',button).textContent = t(`Kapitel ${number} ist schon erschienen? Hier eintragen`,`Is chapter ${number} out already? Add it here`)
     button.onclick = () => {
       const length = episodes.length, resize = size => {
@@ -1015,7 +1023,7 @@ function renderDetail(show, brief) {
   function more(count = waiting.length) {
     if (!waiting.length) return
     const first = !shown.length
-    rows.insertAdjacentHTML('beforeend',waiting.splice(0,count).map(ep=>episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join(''))
+    rows.insertAdjacentHTML('beforeend',waiting.splice(0,count).map(ep=>(manga ? heading(show,ep,select.value) : '')+episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join(''))
     shown = [...rows.children].filter(card=>!card.hidden)
     // At first only what you see right away. The rows below follow with the rest of the list.
     nearby(first && brief ? 150 : undefined)
@@ -1023,7 +1031,13 @@ function renderDetail(show, brief) {
   // Which cards are in the list: all of them, all but the fillers, or the matches of a search.
   // "gently" is for the start of the list: what you do not see yet may follow.
   function sift(match = item => !veiled(show,item), gently) {
-    shown = [...rows.children].filter(card => match(card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film))))
+    // The heading of a volume stays as long as one of its chapters does.
+    let below = false
+    shown = [...rows.children].reverse().filter(card => {
+      const line = !!card.dataset.group, stays = line ? below : match(card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film)))
+      below = line ? false : below || stays
+      return stays
+    }).reverse()
     held = []
     if (gently) hold()
     const visible = new Set(shown)
@@ -1076,6 +1090,7 @@ function renderDetail(show, brief) {
     if (key!=='episodes') switchView('episodes')
     select.value = 'all'
     input.value = ''
+    if (volumes) $('.volumes').hidden = false
     if (mode!=='all') draw()
     more()
     sift()
@@ -1087,6 +1102,7 @@ function renderDetail(show, brief) {
   refreshDetail = () => {
     for (const card of $$('.ep',rows)) updateCard(card)
     update()
+    volumes?.reveal()
     jump()
   }
   input.oninput = () => {
@@ -1097,6 +1113,7 @@ function renderDetail(show, brief) {
     const numeric=isNumber(q)
     const n=numeric ? placeOf(show,toNumber(q)) : 0
     $('.jump-target',rows)?.classList.remove('jump-target')
+    if (volumes) $('.volumes').hidden = !!q
     if (!q || numeric) sift(undefined,!q)
     else sift(item => [item.name,item.title,item.en].some(title=>title?.toLowerCase().includes(q)))
     hint((numeric ? !n : !shown.length) && (manga ? t('Kein passendes Kapitel gefunden.','No matching chapter.') : t('Keine passende Folge gefunden.','No matching episode.')))
@@ -1110,8 +1127,19 @@ function renderDetail(show, brief) {
   }
   select.onchange = () => {
     input.value=''
+    if (volumes) $('.volumes').hidden = false
     draw()
+    volumes?.reveal()
     $('.chapters').scrollIntoView({block:'start'})
+  }
+  // A tap on a volume leaves only its chapters in the list. A second one puts all of them back.
+  function choose(part) {
+    select.value = select.value===part ? 'all' : part
+    play('raise',[0])
+    draw()
+    // On a small screen the list begins too far down to see that it changed.
+    if (rows.getBoundingClientRect().top>innerHeight*.66) $('.chapters').scrollIntoView({block:'start',behavior:still() ? 'auto' : 'smooth'})
+    nearby()
   }
   const choice = $('select',fillers)
   choice.value = !show.skipFiller ? 'show' : show.hideFiller ? 'hide' : 'skip'
@@ -1138,8 +1166,9 @@ function renderDetail(show, brief) {
       hide:t('Filler sind ausgeblendet und zählen nicht mit.','Fillers are hidden and do not count.')}[choice.value])
   }
   $('.chapters').onclick = e=>{
-    const film = e.target.closest('[data-film]'), goal = e.target.closest('[data-jump]')
+    const film = e.target.closest('[data-film]'), goal = e.target.closest('[data-jump]'), part = e.target.closest('[data-part]')
     if (goal) return visit({n:Number(goal.dataset.jump)})
+    if (part) return choose(part.dataset.part)
     if (film && e.target.closest('.film-info')) return unfold(film)
     if (film && e.target.closest('.mark')) {
       const id = film.dataset.film
@@ -1174,7 +1203,8 @@ function renderDetail(show, brief) {
   setupMenu(show, banner)
   rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
-  // It asks where things are. By now everything is there, so the browser works it out once.
+  // Both ask where things are. By now everything is there, so the browser works it out once.
+  volumes?.reveal()
   depth = deepen($('.scene'),banner[0])
   showStreak()
   if (show.userAdded) findStills(show).then(() => {
@@ -1185,17 +1215,6 @@ function renderDetail(show, brief) {
 // Extra chapters have numbers such as 58.5. In German you may write 58,5.
 const isNumber = text => /^\d+(?:[.,]\d+)?$/.test(text)
 const toNumber = text => Number(text.trim().replace(',','.'))
-
-// Pictures arrive one by one. They appear in small groups, so that the list is painted
-// a few times and not for every single one.
-let arrived = []
-function appear(el) {
-  if (arrived.push(el)>1) return
-  setTimeout(() => {
-    for (const still of arrived) still.classList.add('loaded')
-    arrived = []
-  },90)
-}
 
 function loadStill(el, sources = []) {
   if (!sources.length || el.dataset.source === sources[0]) return
@@ -1725,18 +1744,21 @@ function rerender() {
   const view = $('.view-switch [aria-pressed="true"]')?.dataset.view
   const query = $('.episode-header input')?.value
   const season = $('.episode-header select')?.value
-  const y = window.scrollY
+  const y = window.scrollY, books = $('.volumes-row')?.scrollLeft, allBooks = $('.volumes.open')
   render()
   if (view && $('.view-switch')) {
-    if (season!=='all') {
-      $('.episode-header select').value = season
-      $('.episode-header select').onchange()
+    const select = $('.episode-header select')
+    if (season!=='all' && [...select.options].some(({value}) => value===season)) {
+      select.value = season
+      select.onchange()
     } else if (query) {
       $('.episode-header input').value = query
       $('.episode-header input').oninput()
     }
     if (view!=='episodes') $(`[data-view="${view}"]`).click()
   }
+  if (allBooks) $('.volumes-all')?.click()
+  else if (books) $('.volumes-row')?.scrollTo(books,0)
   window.scrollTo(0,y)
 }
 

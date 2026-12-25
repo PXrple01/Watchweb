@@ -1019,8 +1019,24 @@ async function mangaShelf(browser) {
   await p.tap('.ep[data-n="216"] .mark')
   assert.match(await p.innerText('.ep[data-n="216"] .date-stamp'),/GELESEN\s+\d\d\.\d\d\.\d\d/i)
   assert.match(await p.innerText('.next'),/Kapitel 214$/)
+  // The printed volumes: the ribbon hangs out of the one you are at, and a tap leaves only its
+  // chapters in the list. No picture comes from outside here, so every book wears our own cover.
+  assert.equal(await p.locator('.volume.here').getAttribute('aria-label'),'Band 25, Kapitel 213–221, 1 von 9 gelesen')
+  assert.equal(await p.locator('.volume .ribbon').count(),1)
+  assert.equal(await p.innerText('.volume-line[data-group="25"]').then(text => text.replace(/\s+/g,' ').toLowerCase()),'band 25 kapitel 213–221 1 / 9')
+  await p.waitForSelector('.volume.here .tome-figure')
+  await p.tap('.volume.here')
+  assert.equal(await p.locator('.ep:not([hidden])').count(),9)
+  assert.equal(await p.getAttribute('.volume.here','aria-pressed'),'true')
+  await p.tap('.volume-line [data-part="all"]')
+  assert.equal(await p.locator('.volume-line').count(),42)
+  await p.tap('.volumes-all')
+  assert.equal(await p.locator('.volumes-row').evaluate(row => row.scrollWidth<=row.clientWidth),true)
+  await checkWidths(p)
+  await p.setViewportSize({width:390,height:844})
+  await p.tap('.volumes-all')
   // A new chapter is out. It joins the list, and you can take it back.
-  await p.selectOption('.episode-header select','4')
+  await p.selectOption('.episode-header select','rest')
   await p.tap('.add-chapter')
   await p.waitForSelector('.jump-target[data-n="380"]')
   assert.equal(await p.getAttribute('.jump-target a','href'),page+'372')
@@ -1075,6 +1091,11 @@ async function lendingLibrary(browser) {
           for (const page of document.querySelectorAll('.ritual :is(.kt-front,.kt-leaf)')) top = Math.min(top,page.getBoundingClientRect().top)
         }
         go(hit)
+        // The page below comes later, all of it.
+        const early = mark==='.fresh' ? [...document.querySelectorAll('.crumbs,.chapters>:not(.grid),.grid>*')].filter(el => {
+          const {top,height} = el.getBoundingClientRect()
+          return height && top<innerHeight && getComputedStyle(el).opacity!=='0'
+        }).map(el => el.className) : []
         // The stamp is only drawn from the moment when it comes. Its picture can only be read right
         // after that: later in the same frame.
         setTimeout(() => requestAnimationFrame(() => {
@@ -1088,7 +1109,7 @@ async function lendingLibrary(browser) {
             left = Math.min(left,x); right = Math.max(right,x); low = Math.floor(i/4/width)
           }
           const scale = box.width/width, found = {free:top-header, across:box.left+(left+right)/2*scale-(aim.left+aim.right)/2,
-            wide:(right-left)*scale, below:box.top+low*scale-(aim.top+aim.bottom)/2, late:0}
+            wide:(right-left)*scale, below:box.top+low*scale-(aim.top+aim.bottom)/2, early, late:0}
           // When its time is over the clock of the stamp stands still, and nothing may be drawn any more.
           const gl = stamp.getContext('webgl2'), drawArrays = gl.drawArrays
           for (const animation of moving) animation.currentTime = animation.effect.getComputedTiming().endTime
@@ -1105,6 +1126,7 @@ async function lendingLibrary(browser) {
     assert.ok(found.free>=0,'the book touches the header: '+JSON.stringify(found))
     // Its foot stands around the middle of the print. You see the near edge a little below.
     assert.equal(found.late,0,'the stamp is still drawn after it left')
+    assert.deepEqual(found.early,[],'a part of the page does not wait for the book')
     assert.ok(found.wide>60 && Math.abs(found.across/found.wide)<.1 && Math.abs(found.below/found.wide-.22)<.05,'the stamp misses its place: '+JSON.stringify(found))
     await p.waitForFunction(()=>!document.querySelector('.ritual'))
   }

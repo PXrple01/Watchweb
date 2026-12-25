@@ -108,12 +108,6 @@ export function upTo(show, number) {
     last.n+Math.min(spare,Math.floor(number)-Math.floor(last.no)))
 }
 
-// A hundred chapters each, for the choice next to the search
-export const parts = show => show.source.seasons.map((length,i) => {
-  const all = show.episodes.filter(({season}) => season===i+1)
-  return {value:i+1, name:all.length>1 ? all[0].no+'–'+all.at(-1).no : String(all[0]?.no)}
-})
-
 // There are no pictures of the chapters here. Each one is a page of its own instead: black
 // and white as long as it waits for you, in the colours of the cover once you have read it.
 export const page = (show, ep) => `<span class="panel"><b>${ep.no}</b></span><span class="panel">

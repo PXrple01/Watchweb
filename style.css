@@ -71,7 +71,7 @@
 @property --sub { syntax:"<color>";inherits:true;initial-value:#615f59 }
 @property --accent { syntax:"<color>";inherits:true;initial-value:#e93924 }
 @property --stripe-1 { syntax:"<color>";inherits:true;initial-value:#ee402b }
-.blending body { transition:background-color .6s }
+.blending body,.blending .episode-header::before { transition:background-color .6s }
 .blending header { transition:--ink .6s,--sub .6s,--accent .6s,--stripe-1 .6s }
 * { box-sizing:border-box }
 body,.ritual { color:var(--ink);font:600 15px/1.45 Manrope,sans-serif }
@@ -82,8 +82,8 @@ body {
   min-height:100vh;
   isolation:isolate;
 }
-body,.tube { background:url(vhs/ground.webp) 0 0/160px var(--bg) }
-:root[data-tone=dark] :is(body,.tube) { background-image:url(vhs/ground-dark.webp) }
+body,.tube,.episode-header::before { background:url(vhs/ground.webp) 0 0/160px var(--bg) }
+:root[data-tone=dark] :is(body,.tube),:root[data-tone=dark] .episode-header::before { background-image:url(vhs/ground-dark.webp) }
 button, select, input, a { color:inherit;font:inherit }
 button, input, select { background:none;border:0;padding:0 }
 button, a, select { cursor:pointer;touch-action:manipulation }
@@ -340,7 +340,9 @@ dialog.finder { width:min(560px,94vw) }
 .episode-actions { gap:10px }
 .episode-actions .next { min-width:13cqw }
 .chapters { scroll-margin-block:24px }
-.episode-header { display:flex;align-items:center;gap:12px;margin:20px 0 8px;padding:12px 0;position:sticky;top:0;background:var(--bg);z-index:3 }
+.episode-header { display:flex;align-items:center;gap:12px;margin:20px 0 8px;padding:12px 0;position:sticky;top:0;z-index:3 }
+/* The same paper as the page. It reaches a little further than the list, where the books of a row look out. */
+.episode-header::before { content:"";position:absolute;inset:0 -14px;z-index:-1 }
 .episode-header .field { max-width:225px }
 .episode-header input,.episode-header select {
   display:block;
@@ -1574,6 +1576,105 @@ dialog.till { width:min(360px,92vw) }
 .add-chapter { width:100%;min-height:58px;margin-top:26px;padding:10px 16px;border:2px dashed var(--line);border-radius:14px;color:var(--sub);font-weight:800;line-height:1.3 }
 .add-chapter:hover { border-color:var(--accent);color:var(--accent-text);background:var(--wash) }
 .set-progress>p:first-child { margin:-6px 0 14px;color:var(--sub) }
+/* The printed volumes of a manga: a row of small books that you can leaf through. */
+.volumes { --fit:9;--space:20px;--book:calc((100cqw - (var(--fit) - 1)*var(--space))/var(--fit));margin:2px 0 16px }
+.volumes-top { display:flex;align-items:center;gap:10px;min-height:44px }
+.volumes-top h3,.volume-line h3 { margin:0;font:800 italic 28px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap }
+.volumes-top h3 { display:flex;align-items:center;gap:10px }
+.volumes-top h3 span { padding:3px 7px;border:1.5px solid;border-radius:5px;font-size:15px;font-style:normal;font-variant-numeric:tabular-nums }
+.volumes-top small { color:var(--sub);font-size:13px;font-weight:700 }
+.volumes-all { display:flex;align-items:center;gap:7px;min-height:40px;margin-left:auto;padding:0 10px;border-radius:9px;font-size:14px;font-weight:750;white-space:nowrap }
+.volumes-all .icon { width:17px;height:17px }
+.volumes-turn { display:grid;place-items:center;flex:none;width:38px;height:38px;border:1.5px solid var(--line);border-radius:50% }
+.volumes-turn .icon { width:18px;height:18px }
+.volumes-turn:disabled { opacity:.35;cursor:default }
+.volumes-turn:not(:disabled):hover,.volumes-all:hover { background:var(--wash) }
+.open .volumes-turn,.volumes.fits :is(.volumes-all,.volumes-turn) { display:none }
+.volumes-row { display:grid;grid-auto-flow:column;grid-auto-columns:var(--book);gap:24px var(--space);margin:0 -10px;padding:10px 10px 12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:10px;scrollbar-width:none }
+.volumes-row::-webkit-scrollbar { display:none }
+.open .volumes-row { grid-auto-flow:row;grid-template-columns:repeat(var(--fit),var(--book));overflow:visible }
+.volume { display:block;min-width:0;scroll-snap-align:start;text-align:center;line-height:1.3;-webkit-tap-highlight-color:transparent }
+.volume strong { display:flex;align-items:center;justify-content:center;gap:4px;margin-top:15px;font-size:14px;font-weight:800;white-space:nowrap }
+.volume strong .icon { display:none;width:14px;height:14px;stroke-width:3.4;color:var(--accent-text) }
+.volume.read strong .icon { display:block }
+.volume small { display:block;margin-inline:-8px;color:var(--sub);font-size:12.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap }
+.volume[aria-pressed=true] strong { color:var(--accent-text) }
+.volume[aria-pressed=true] .lying { outline:2.5px solid var(--accent);outline-offset:4px }
+.lying { position:relative;display:block;border-radius:2px;isolation:isolate }
+/* A cover has the colours of the big book: its dye with white letters or its bright ink with dark ones. */
+.tome { --ground:var(--kt-dye);--letter:#fff;--ray:color-mix(in srgb,var(--kt-dye) 72%,var(--kt-ink));position:relative;display:block;overflow:hidden;aspect-ratio:var(--width);border-radius:2px;color:var(--letter);
+  background:radial-gradient(circle at 50% 50%,var(--ground) 18%,transparent 62%),repeating-conic-gradient(from 4deg at 50% 50%,var(--ray) 0 5deg,transparent 0 15deg),var(--ground);
+  box-shadow:1px 1px 0 #f3e8cd,2px 2px 0 #cdbf9f,3px 3px 0 var(--kt-ink),2px 9px 14px -4px #0006 }
+.tome[data-light] { --ground:var(--kt-glint);--letter:var(--kt-ink);--ray:color-mix(in srgb,var(--kt-glint) 62%,#fff) }
+[data-bind=right] .tome { box-shadow:-1px 1px 0 #f3e8cd,-2px 2px 0 #cdbf9f,-3px 3px 0 var(--kt-ink),-2px 9px 14px -4px #0006 }
+/* A rim in the colour of the cover keeps the number apart from the picture. */
+.tome b { --rim:.045em;position:absolute;z-index:1;left:7%;top:5%;font:800 italic calc(var(--book)*.34)/.8 "Barlow Condensed",sans-serif;letter-spacing:-.02em;font-variant-numeric:lining-nums;text-shadow:var(--rim) 0 var(--ground),calc(-1*var(--rim)) 0 var(--ground),0 var(--rim) var(--ground),0 calc(-1*var(--rim)) var(--ground),var(--rim) var(--rim) var(--ground),calc(-1*var(--rim)) var(--rim) var(--ground),var(--rim) calc(-1*var(--rim)) var(--ground),calc(-1*var(--rim)) calc(-1*var(--rim)) var(--ground) }
+.tome-figure { position:absolute;left:4%;top:19%;width:92%;height:auto;aspect-ratio:1 }
+.volume:nth-child(5n+2) .tome-figure { transform:translate(10%,3%) scale(1.2) rotate(-9deg) }
+.volume:nth-child(5n+3) .tome-figure { transform:rotate(8deg) }
+.volume:nth-child(5n+4) .tome-figure { transform:translate(-7%,7%) scale(1.24) rotate(11deg) }
+.volume:nth-child(5n) .tome-figure { transform:translate(4%,4%) scale(1.06) rotate(-5deg) }
+.tome-title { position:absolute;left:6%;bottom:4.5%;width:88%;height:auto }
+/* The fold beside the spine and a soft light over the laminated cover */
+.tome::after { content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0004,#fff4 2.5%,transparent 5%,#0002 8%,#fff3 9.5%,transparent 13%),linear-gradient(115deg,#ffffff2e,transparent 32% 74%,#0000001f) }
+[data-bind=right] .tome::after { transform:scaleX(-1) }
+/* A real cover stays as it is. Until it is there the book has a plain, quiet colour. */
+.tome.real { background:color-mix(in srgb,var(--ink) 12%,var(--bg)) }
+.tome.real::after { content:none }
+.tome-cover { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s }
+.tome-cover.loaded { opacity:1 }
+/* A ribbon marks the volume you are at. Under the book it is in the shade. */
+.ribbon { position:absolute;z-index:-1;right:10%;bottom:-16px;width:12px;height:40px;fill:var(--accent) }
+.ribbon path+path { fill:#0003 }
+.sheets { position:relative;display:block;aspect-ratio:var(--width);border-radius:2px }
+.sheets i { position:absolute;inset:2% 4%;border-radius:2px;background:#fbf4e4 url(books/page.svg) 0 0/100% 100%;box-shadow:0 1px 5px #0005;transform:rotate(-5deg) }
+.sheets i:nth-child(2) { transform:rotate(4deg) }
+.sheets i:nth-child(3) { transform:rotate(-1deg) }
+.sheets b { position:absolute;left:50%;top:50%;padding:.14em .38em .1em;border:2px solid;border-radius:.2em;background:#fffaf0;color:#1a1620;font:800 italic calc(var(--book)*.24)/1 "Barlow Condensed",sans-serif;transform:translate(-50%,-50%) rotate(-3deg) }
+.volumes small a,.volume-line a { display:inline-flex;align-items:center;gap:3px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:nowrap }
+.volumes small a .icon,.volume-line a .icon { width:13px;height:13px }
+:is(.volumes,.volume-line) a:hover { color:var(--accent-text) }
+/* In the list every volume begins with its name and its chapters. */
+.volume-line { grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:14px;padding-bottom:9px;border-bottom:1px solid var(--line) }
+.volume-line:first-child { margin-top:2px }
+.volume-line span,.volume-line a { color:var(--sub);font-size:15px;font-weight:750 }
+.volume-line b { margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums }
+.volume-line button { min-height:36px;margin-block:-9px;padding:0 11px;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:750 }
+.volume-line button:hover { background:var(--wash) }
+.volume-line small { flex-basis:100%;color:var(--sub);font-size:13px;font-weight:650 }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .lying { transition:transform .35s cubic-bezier(.22,.74,.24,1) }
+  .volume:hover .lying { transform:translateY(-5px) }
+}
+/* On a tablet and a phone the row runs out of the page on both sides. */
+@media(max-width:980px) {
+  .volumes { --fit:6.5;--space:18px }
+  .volumes.open { --fit:6 }
+  .volumes-row { --side:4.34cqw;margin-inline:calc(-1*var(--side));padding-inline:var(--side);scroll-padding-inline:var(--side) }
+  .episode-header::before { inset-inline:-4.34cqw }
+}
+@media(max-width:760px) {
+  .volumes { --fit:5.4;--space:16px }
+  .volumes.open { --fit:5 }
+  .volumes-top { display:grid;grid-template-columns:1fr repeat(3,auto);row-gap:0 }
+  .volumes-top small { order:1;grid-column:1/-1;margin-top:-2px }
+}
+@media(max-width:520px) {
+  .volumes { --fit:3.4;--space:15px }
+  .volumes.open { --fit:3 }
+  .volumes-all { padding:0 6px }
+  .volume-line h3 { font-size:25px }
+  .volume-line.alone { display:grid;grid-template-columns:1fr auto auto;align-items:center }
+  .volume-line.alone :is(span,a,small) { order:1 }
+  .volume-line.alone a { grid-column:2/-1;justify-self:end }
+  .volume-line.alone small { grid-column:1/-1 }
+}
+@media(max-width:380px) {
+  .volumes-top { column-gap:6px }
+  .volumes-top h3 { gap:7px;font-size:25px }
+  .volumes-all { padding:0 3px }
+}
+@media(max-width:350px) { .volumes { --fit:2.6 } .volumes-turn { display:none } }
 @media(max-width:980px) { .pages { --tile:31cqw } }
 @media(max-width:760px) { .pages { --tile:47cqw } }
 @media(max-width:680px) { .change span { display:none } .crumbs .change { width:41px;padding:0 } .detail-tools { gap:7px } }
