@@ -16,8 +16,9 @@ import { renderCard, memberName, setMemberName } from './card.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime, osd } from './osd.js'
 import { compass, filmDetails, flashInfo } from './films.js'
-import { note, settle, receipts, setReceipts, unprinted, printed } from './marathon.js'
-import { printReceipt, renderReceipts } from './receipt.js'
+import { note, settle, nights, receipts, setNights, setReceipts, unprinted, printed } from './marathon.js'
+import { deliver, renderReceipts } from './receipt.js'
+import { ribbon } from './night.js'
 import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
@@ -84,7 +85,7 @@ function updateRecorder() {
 }
 
 // Finds, receipts and the name on the card travel together with the watched episodes.
-const personal = () => ({finds:finds(), name:memberName(), receipts:receipts()})
+const personal = () => ({finds:finds(), name:memberName(), receipts:receipts(), nights:nights()})
 
 // Special stickers are not stored. Remember the ones you had, so that only a new
 // one is celebrated.
@@ -109,15 +110,16 @@ function save() {
   checkMarathon()
 }
 
-// --- Marathon, see marathon.js and receipt.js ---------------------------------------
+// --- Marathon and reading night, see marathon.js, receipt.js and night.js ------------
 
-let marathonEnd, streak = 0, printing = false
+let marathonEnd, streak = 0, reading = 0, printing = false
 // Runs after every change. Closes a marathon that is over, shows the one that is running and
 // prints what is waiting.
 function checkMarathon() {
   if (!all.length) return
-  const {count,ends,finished} = settle(active())
+  const {count,chapters,ends,finished} = settle(active())
   streak = count
+  reading = chapters
   clearTimeout(marathonEnd)
   if (ends) marathonEnd = setTimeout(checkMarathon,ends-Date.now()+100)
   showStreak()
@@ -130,10 +132,13 @@ function receiptsChanged() {
   if (modal.open) renderLater = true
   else rerender()
 }
-// The sign of a running marathon in the corner of the picture
+// The sign of a running marathon in the corner of the picture. In a manga a ribbon hangs
+// out of the page instead.
 function showStreak() {
   $('.onair')?.remove()
-  if (streak) $('.scene')?.insertAdjacentHTML('beforeend',`<div class="onair" aria-hidden="true">${osd('●')}${osd('MARATHON '+streak)}</div>`)
+  const scene = $('.scene'), manga = scene?.closest('article').matches('.reads')
+  if (manga ? reading : streak) scene?.insertAdjacentHTML('beforeend',manga ? ribbon(reading) :
+    `<div class="onair" aria-hidden="true">${osd('●')}${osd('MARATHON '+streak)}</div>`)
 }
 // Nobody is interrupted: the receipt waits until the page is at rest. In a hidden page it
 // waits for your return.
@@ -147,7 +152,7 @@ async function printNext() {
   const id = !document.hidden && unprinted()
   if (!id) return
   printed()
-  printReceipt(id,receipts()[id],all,{changed:receiptsChanged})
+  deliver(id,all,{changed:receiptsChanged})
 }
 
 // --- New episodes and chapters, see episodes.js, chapters.js and news.js -----------
@@ -339,16 +344,17 @@ function markSeen(show, n, refresh) {
   const previous = show.seen[n]
   if (previous) delete show.seen[n]
   else {
-    // The only place where one episode is checked off by itself.
+    // The only place where one episode or chapter is checked off by itself.
     show.seen[n] = Date.now()
-    if (!isManga(show)) note(show.id,n,show.seen[n])
+    note(show.id,n,show.seen[n])
   }
   play(previous ? 'unmark' : 'mark')
   save()
   refresh()
   const moment = !previous && secrets.find(({episode})=>episode?.[0]===show.id && episode[1]===n)
   if (moment) reveal(moment.id)
-  notify(label(show,n)+' · '+(previous ? t('Haken entfernt','Unchecked') : streak && !isManga(show) ? 'Marathon: '+streak+t(' Folgen',' episodes') : words(show).seen), () => {
+  notify(label(show,n)+' · '+(previous ? t('Haken entfernt','Unchecked') : isManga(show) ? (reading ? t('Lesenacht: ','Reading night: ')+reading+t(' Kapitel',' chapters') : words(show).seen) :
+    streak ? 'Marathon: '+streak+t(' Folgen',' episodes') : words(show).seen), () => {
     if (previous) show.seen[n] = previous
     else delete show.seen[n]
     play(previous ? 'mark' : 'unmark')
@@ -615,10 +621,10 @@ function calendar() {
 
 function renderHistory() {
   const rows = historyRows(active())
-  if (!rows.length && !Object.keys(receipts()).length) return blank(t('Noch nichts abgehakt','Nothing checked off yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
+  if (!rows.length && !Object.keys({...receipts(),...nights()}).length) return blank(t('Noch nichts abgehakt','Nothing checked off yet'), t('Zur Watchlist','Go to watchlist'), () => { location.hash='watchlist' })
   library.innerHTML = calendar()+'<section class="years"></section><section class="bons"></section><div class="history-list"></div>'
   renderYears($('.years'),active(),recap)
-  renderReceipts($('.bons'),all,{running:streak,changed:receiptsChanged})
+  renderReceipts($('.bons'),all,{running:streak,reading,changed:receiptsChanged})
   const list = $('.history-list')
   let index = 0
   function more() {
@@ -697,7 +703,7 @@ function renderDetail(show, brief) {
         <button class="btn muted change" aria-label="${t('Gestaltung','Customize')}" title="${t('Gestaltung','Customize')}">${icon('sliders-horizontal')}<span>${t('Gestaltung','Customize')}</span></button>
       </div>
     </div>
-    <article class="${kind}" aria-label="${escape(show.name)}">
+    <article class="${kind}${manga ? ' reads' : ''}" aria-label="${escape(show.name)}">
       <div class="scene">
         <img class="art" style="object-position:50% ${bannerFocus[banner[0]]??50}%" src="${imageFor(banner)}" alt="${bannerName(banner)}">
         <div class="scene-actions">
@@ -1466,6 +1472,7 @@ function applyDocument(doc) {
   saveFinds()
   if (typeof doc.name==='string') setMemberName(doc.name)
   if (doc.receipts) setReceipts(doc.receipts)
+  if (doc.nights) setNights(doc.nights)
   checkMarathon()
   localizeTheme()
   all.forEach(rememberStickers)

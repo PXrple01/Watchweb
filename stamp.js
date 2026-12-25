@@ -1,7 +1,9 @@
 // The number stamp of the lending library, a model like the objects in the pictures. Its
-// shape is in props/library.js. This file gives it light and colours, reading.js moves it.
-// Its colours are those of the video recorder and follow the design of the page.
+// shape is in props/library.js. This file gives it light and colours and lets it come down
+// on a paper: the lending card in reading.js and the slip in night.js. Its colours are those
+// of the video recorder and follow the design of the page.
 import { geometry } from './props/geometry.js'
+import { pitch, project, roll, shift, steps } from './space.js'
 
 // In the space of the stamp x points right, y up from the paper and z down the page.
 const vertex = `#version 300 es
@@ -320,4 +322,55 @@ export function numberWheels(text, before = '') {
       return [middle,width/2-.008,from+way*(1-(1-own)**3),kind]
     }
   })
+}
+
+// The stamp comes down from the upper edge. On its way it sets the number, then it presses
+// and leaves again. Its measures are half widths of its own foot, see props/library.js, and
+// its time begins when it hits the paper.
+//   paper: from the paper around the stamp to the window, turn: how the paper lies in space
+//   top: where the free part of the window begins, side: where the stamp comes from
+export const striking = {before:570,after:420}
+const mix = (a, b, x) => a+(b-a)*x, part = (time, from, to) => Math.max(0,Math.min(1,(time-from)/(to-from)))
+export const soft = x => x*x*(3-2*x)
+const arriving = x => 1-(1-x)**2.2
+export function strike({layer,animate}, {paper,turn,depth,top,side,edge,text,before,hit}) {
+  const stamp = readyStamp(), {canvas} = stamp
+  // The picture is as large as the space in which it moves, but never larger than the window.
+  const reach = [[-3.4,0,1.6],[4,0,1.2],[-3.4,0,-2.4],[4,0,-2.4],[-3.4,4,-1],[3.4,4,-1]].map(point => project(paper,point))
+  const [xs,ys] = [0,1].map(i => reach.map(point => point[i]))
+  const left = Math.max(0,Math.floor(Math.min(...xs))), right = Math.min(innerWidth,Math.ceil(Math.max(...xs)))
+  const bottom = Math.min(innerHeight,Math.ceil(Math.max(...ys)))
+  const width = right-left, height = bottom-top, sharp = Math.min(3,Math.max(2,devicePixelRatio))
+  Object.assign(canvas,{width:Math.round(width*sharp),height:Math.round(height*sharp)})
+  Object.assign(canvas.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+  layer.append(canvas)
+  stamp.dye()
+  const screen = steps([2/width,0,0,0, 0,-2/height,0,0, 0,0,-1/depth,0, -1,1,0,1],shift(-left,-top),paper)
+  const wheels = numberWheels(text,before), {before:early,after} = striking, duration = early+after
+  // The way you look at the paper
+  const view = [turn[2],turn[10],turn[6]]
+  // How far it has to go until nothing of it is left on the screen
+  const [x,y] = project(paper,[0,0,0]), size = Math.abs(project(paper,[1,0,0])[0]-x), far = Math.min(8,((y-top)/size+.6)/.9)
+  const clock = animate(canvas,[{opacity:0},{opacity:1,offset:50/duration},{opacity:1,offset:1-50/duration},{opacity:0}],{duration,delay:hit-early})
+  const draw = time => {
+    const away = 1-arriving(part(time,-early,-150)), down = part(time,-140,0)**2, up = part(time,95,after)**2
+    const gone = Math.max(away,up), lean = -side*(9*away+5*up)
+    const spot = steps(shift(-side*gone*1.7,mix(.5,far,away)*(1-down)+far*up,-gone*far*.33),roll(lean),pitch(-8*gone))
+    const give = soft(part(time,-14,40))*(1-soft(part(time,85,190)))
+    stamp.draw({place:spot,screen,view,edge,press:give*.2,wheels:wheels.map(wheel => wheel(part(time,-430,-120)))})
+  }
+  // Somebody who taps quickly may already be at the next paper, with the same stamp.
+  const mine = stamp.busy = {}
+  const tick = () => {
+    if (stamp.busy!==mine) return
+    // A canvas that nobody sees needs no memory.
+    if (!canvas.isConnected) return void Object.assign(canvas,{width:1,height:1})
+    const time = (clock.currentTime ?? 0)-hit
+    // Once it is gone the clock stands still. Drawing on would hold up whatever moves next.
+    if (time>=-early && time<after) draw(time)
+    requestAnimationFrame(tick)
+  }
+  draw(-early)
+  requestAnimationFrame(tick)
+  return canvas
 }

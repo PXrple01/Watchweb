@@ -3,6 +3,8 @@
 const file = 'kassetto.json'
 const maps = [['seen'],['filmSeen'],['picks'],['ratings','episodes'],['ratings','arcs']]
 const leaves = ['meta','design','skipFiller','hideFiller','removed']
+// Whatever is only added or thrown away as a whole: receipts of marathons and reading nights
+const piles = ['receipts','nights']
 const custom = id => /^s\d+$/.test(id)
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 const same = (a,b) => stable(a) === stable(b)
@@ -16,12 +18,12 @@ function stable(value) {
 }
 export const sameShows = (a,b) => same(a?.shows,b?.shows)
 const sameState = (a,b) => sameShows(a,b) && same(object(a.finds),object(b.finds)) && (a.name ?? '')===(b.name ?? '') &&
-  same(object(a.receipts),object(b.receipts))
+  piles.every(pile => same(object(a[pile]),object(b[pile])))
 // Older files and older page versions know neither finds nor a name nor receipts.
-const extras = (finds, name, receipts) => ({...(Object.keys(finds).length && {finds}), ...(name !== undefined && {name}),
-  ...(receipts && {receipts})})
+const extras = (finds, name, list) => ({...(Object.keys(finds).length && {finds}), ...(name !== undefined && {name}),
+  ...Object.fromEntries(piles.flatMap((pile,i) => list[i] ? [[pile,list[i]]] : []))})
 
-export function snapshot(shows, base, {finds, name = base?.name, receipts = base?.receipts} = {}) {
+export function snapshot(shows, base, {finds, name = base?.name, ...own} = {}) {
   // Keep entries that an older page version does not know yet.
   const result = {...object(base?.shows)}
   for (const show of shows) {
@@ -37,8 +39,11 @@ export function snapshot(shows, base, {finds, name = base?.name, receipts = base
     result[id] = item
   }
   // An empty list says that the last receipt was thrown away. Without any it stays out.
-  if (!base?.receipts && !Object.keys(object(receipts)).length) receipts = undefined
-  return structuredClone({version:1, shows:result, ...extras({...object(base?.finds),...finds},name,receipts)})
+  const list = piles.map(pile => {
+    const mine = own[pile] ?? base?.[pile]
+    return base?.[pile] || Object.keys(object(mine)).length ? mine : undefined
+  })
+  return structuredClone({version:1, shows:result, ...extras({...object(base?.finds),...finds},name,list)})
 }
 
 function choose(base, local, remote, hasBase, newest) {
@@ -81,16 +86,13 @@ export function merge(base, local, remote) {
   }
   const name = remote.name === undefined ? local.name : choose(base?.name,local.name,remote.name,!!base)
   // Receipts never change, they only come and go. Who knows none cannot have deleted any.
-  let receipts = local.receipts ?? remote.receipts
-  if (local.receipts && remote.receipts) {
-    const [mb,ml,mr] = [base,local,remote].map(doc => object(doc?.receipts))
-    receipts = {}
-    for (const id of new Set([...Object.keys(ml),...Object.keys(mr)])) {
-      const value = choose(mb[id],ml[id],mr[id],!!base?.receipts)
-      if (value !== undefined) receipts[id] = value
-    }
-  }
-  return structuredClone({version:1, shows, ...extras(finds,name,receipts)})
+  const list = piles.map(pile => {
+    if (!local[pile] || !remote[pile]) return local[pile] ?? remote[pile]
+    const [mb,ml,mr] = [base,local,remote].map(doc => object(doc?.[pile]))
+    return Object.fromEntries([...new Set([...Object.keys(ml),...Object.keys(mr)])]
+      .map(id => [id,choose(mb[id],ml[id],mr[id],!!base?.[pile])]).filter(([,value]) => value !== undefined))
+  })
+  return structuredClone({version:1, shows, ...extras(finds,name,list)})
 }
 
 export function readDocument(text) {

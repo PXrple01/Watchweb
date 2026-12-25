@@ -58,7 +58,7 @@ Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
 - **Liefertag:** Auf der Rückseite steckt neben der Leihkarte ein Kalenderblatt mit dem Tag, an dem das nächste Kapitel voraussichtlich kommt. Kassetto rechnet ihn aus den letzten Erscheinungstagen aus. Bei einer Pause kann er falsch sein. Bis zu drei Tage danach steht dort „überfällig“, dann der nächste mögliche Tag. Nach etwa fünf Wochen ohne neues Kapitel steht dort „Pause“.
-- Bewertungen, Sticker, Suche, Verlauf, Statistik, Gestaltung und Abgleich funktionieren wie bei den Serien. Den Marathon gibt es nur für Folgen.
+- Bewertungen, Sticker, Suche, Verlauf, Statistik, Gestaltung und Abgleich funktionieren wie bei den Serien. Statt des Marathons gibt es die [Lesenacht](#lesenacht).
 
 ## Suche
 
@@ -88,6 +88,14 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 - Gezählt werden nur Folgen, die du einzeln abhakst. Sammelmarkierungen, geladene Dateien und Haken von anderen Geräten zählen nicht. Ein Marathon gilt deshalb immer für das Gerät, auf dem du abhakst.
 - Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
 - Ein Bon ändert sich nicht mehr. Bewertungen, die du später abgibst, stehen nicht darauf. Filme zählen nicht mit.
+
+## Lesenacht
+
+Liest du mindestens **zehn Kapitel am Stück** und hakst jedes einzeln ab, ist das eine Lesenacht. Im Banner des Manga hängt dann ein Lesebändchen mit der Anzahl der Kapitel. 45 Minuten nach dem letzten Haken legt die Leihbücherei ihren Zettel auf den Tisch: Jedes Kapitel hat einen Stempel mit seiner Uhrzeit, und der Zahlenstempel druckt auf, wie viele es waren.
+
+- Oben steht eine Stadt aus Büchern. Für jedes gelesene Kapitel brennt ein Licht, und der Mond sieht so aus wie in dieser Nacht.
+- Die Zettel liegen mit den Kassenbons unter „Verlauf“. Dort lassen sie sich ansehen und wegwerfen. Solange es noch keinen gibt, zeigt ein Probezettel, wie er aussieht.
+- Es gelten die gleichen Regeln wie beim Marathon: „Stand eintragen“, Importe und der Abgleich lösen nichts aus, und schnell nachgetragene Kapitel zählen nicht mit. Folgen und Kapitel werden getrennt gezählt.
 
 ## Landkarten
 
@@ -184,7 +192,7 @@ Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskar
 
 ## Geräte abgleichen
 
-„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs, Marathon-Bons und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs, Marathon-Bons, Zetteln der Lesenächte und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
@@ -258,7 +266,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `sound.js` | Alle Geräusche |
 | `search.js` | Die Suche |
 | `films.js` | Film-Kompass und Einzelheiten der Filme |
-| `marathon.js`, `receipt.js` | Marathon erkennen, Kassenbon drucken und aufheben |
+| `marathon.js`, `receipt.js`, `night.js`, `slip.js` | Marathon und Lesenacht erkennen, Kassenbon drucken, Leihzettel stempeln und beide aufheben |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |

@@ -221,6 +221,16 @@ export const sounds = {
     for (let i=0; i<9; i++) noise(out,at('rise',500+i*(24+i*5)),.012,2600+i*60,2200,.026,{q:3})
     tunes[kind]?.(out,at('rise',640))
   },
+  // The slip of a reading night slides onto the desk, is stamped and stands up.
+  night(out, t, {hit, rise}) {
+    sheet(out,t+.02,.42,.07)
+    if (hit) {
+      for (let i=0; i<8; i++) noise(out,t+(hit-400+i*38)/1000,.014,3200-i*70,2500,.065,{q:3})
+      thump(out,t+hit/1000,.5)
+      spring(out,t+(hit+90)/1000,.12,330,.025)
+    }
+    sheet(out,t+(rise+60)/1000,.4,.06)
+  },
   // The picture folds up, the stamp says "returned", the cover claps shut.
   unbook(out, t, time, picture) {
     const at = (name, more = 0) => t+(time[name]+more)/1000
