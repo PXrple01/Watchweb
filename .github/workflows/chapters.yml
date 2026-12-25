@@ -35,6 +35,12 @@ jobs:
           [ -s volumes.txt ] || exit 0
           cat volumes.txt
           { echo; cat volumes.txt; } >> message.txt
+      # Outside of main the whole way is tried with a manga that is not in the catalog.
+      - name: Try another manga
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node robot/volumes.js 'Frieren' JP
       - name: Save them
         if: github.ref == 'refs/heads/main'
         run: |

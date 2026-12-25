@@ -73,7 +73,7 @@ test('a new manga gets its volumes and covers by itself', async () => {
   const covers = {'9784000000018':{id:'aaaaaaaaaaaa',width:.64}}, cover = async isbn => covers[isbn], purse = {left:9}
   const first = await renew(entry,undefined,9,'2026-01-01',purse,{find,cover})
   assert.deepEqual(asked,['https://en.wikipedia.org/wiki/List_of_The_Lamp_chapters','https://en.wikipedia.org/wiki/The_Lamp'])
-  assert.deepEqual(first,{edition:'JP',width:.64,chapters:'1-2,3-4',covers:'aaaaaaaaaaaa',source:asked[1],tally:{JP:1},asked:{2:'2026-01-01'},day:'2026-01-01'})
+  assert.deepEqual(first,{edition:'JP',width:.64,chapters:'1-2,3-4',covers:'aaaaaaaaaaaa',source:asked[1],tally:{JP:{width:.64,covers:1}},asked:{2:'2026-01-01'},day:'2026-01-01'})
   // Too early to ask again. Later the second cover is there, and the first is not looked up a second time.
   covers['9784000000025'] = {id:'bbbbbbbbbbbb',width:.7}
   assert.equal((await renew(entry,first,9,'2026-01-05',purse,{find,cover})).covers,'aaaaaaaaaaaa')
@@ -82,6 +82,15 @@ test('a new manga gets its volumes and covers by itself', async () => {
   // The page is broken today. What is known stays.
   assert.deepEqual((await renew(entry,later,9,'2026-02-01',purse,{find:async () => null,cover})).covers,later.covers)
   assert.equal((await renew(entry,later,9,'2026-02-01',purse,{find:async () => ({volumes:[{no:1,isbn:[],numbers:[]}]}),cover})).chapters,later.chapters)
+})
+
+test('the edition with the most covers gives its name and its shape', async () => {
+  const entry = {name:'The Lamp',origin:'JP',chapters:'1-99'}
+  const find = async () => ({source:'x',volumes:[1,2,3].map(no => ({no,isbn:['978400000000'+no,'978000000000'+no],numbers:[]}))})
+  // Only the English edition has a cover for the first volume.
+  const cover = async isbn => isbn==='9784000000001' ? null : {id:isbn.slice(-12),width:isbn.startsWith('9784') ? .63 : .67}
+  const books = await renew(entry,undefined,99,'2026-01-01',{left:9},{find,cover})
+  assert.deepEqual([books.edition,books.width,books.covers],['JP',.63,'780000000001,784000000002,784000000003'])
 })
 
 test('the robot does not ask for too much at once, and not for books that are not out yet', async () => {

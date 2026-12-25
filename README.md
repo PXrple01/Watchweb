@@ -55,8 +55,8 @@ Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
 - Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
 - **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
-- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. In der Liste hat jeder Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten.
-- Die **Cover der Bände** sind die echten. Sie kommen direkt von [Google Books](https://books.google.com) und liegen nicht in diesem Projekt. Ohne Internet, und bei Pick Me Up immer, trägt ein Band einen eigenen Entwurf.
+- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. Weiß noch niemand, welche Kapitel in einem Band sind, steht „Kapitel offen“ darunter. In der Liste hat jeder andere Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten.
+- Die **Cover der Bände** sind die echten. Sie kommen direkt von [Google Books](https://books.google.com) und liegen nicht in diesem Projekt. Bei neuen Manga und neuen Bänden kommen sie [von selbst dazu](#neue-folgen-und-kapitel). Ohne Internet, und wenn es kein Cover gibt wie bei Pick Me Up, trägt ein Band einen eigenen Entwurf.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
 - **Liefertag:** Auf der Rückseite steckt neben der Leihkarte ein Kalenderblatt mit dem Tag, an dem das nächste Kapitel voraussichtlich kommt. Kassetto rechnet ihn aus den letzten Erscheinungstagen aus. Bei einer Pause kann er falsch sein. Bis zu drei Tage danach steht dort „überfällig“, dann der nächste mögliche Tag. Nach etwa fünf Wochen ohne neues Kapitel steht dort „Pause“.
@@ -241,6 +241,17 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 - Auch das Widget für iPhone und iPad liest diese Liste. Adresse und Aufbau der `chapters.json` sollen deshalb so bleiben.
 - Nachsehen, ob er arbeitet: im Repository unter **Actions** → **New chapters**. Mit **Run workflow** sieht er sofort nach. Erreicht er MangaKatana drei Tage lang nicht, schickt GitHub eine E-Mail.
 
+**Bände und Cover:** Derselbe Helfer sucht auch die gedruckten Bände (`robot/volumes.js`), für jeden Manga etwa alle zwei Tage. Eintragen muss man dafür nichts.
+
+1. Welche Bände gibt es, und welche Kapitel sind darin? Das steht meistens in einer Tabelle bei [Wikipedia](https://en.wikipedia.org). Fehlt sie, nimmt er die Seite der Serie beim Verlag [Yen Press](https://yenpress.com), der viele Serien aus Korea druckt. Kapitel stehen dort keine.
+2. Beide nennen zu jedem Band die ISBN. Damit findet er das Buch bei [Google Books](https://books.google.com) und notiert dessen Kennung. Das Bild selbst lädt erst dein Browser.
+
+- Er rät nie. Ein Band muss genau dort weitergehen, wo der letzte aufhört. Sonst bleiben seine Kapitel offen.
+- Was in `data/manga.json` steht, wurde von Hand geprüft und geht vor.
+- Bände, die noch nicht erschienen sind, lässt er weg. Hat ein Buch noch kein Cover, fragt er nach zehn Tagen wieder.
+- Nicht jeder Manga ist an einem dieser Orte zu finden, und zu Büchern, die es nur auf Koreanisch gibt, hat Google fast nie ein Cover. Dann zeichnet Kassetto eigene Cover, oder die Reihe der Bände fehlt.
+- Klappt die Suche einmal nicht, kommen die neuen Kapitel trotzdem an.
+
 ## Regal und Animationen
 
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
@@ -336,7 +347,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 ### Weitere Manga im Projekt ergänzen
 
 1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben, in `dates` die Erscheinungstage der letzten Kapitel. Daraus entsteht der Liefertag. Ab vier Tagen zeigt ihn das Buch, spätere Tage liefert der Helfer.
-2. Gibt es gedruckte Bände, kommen sie dort in das Feld `volumes`: das Land der Ausgabe in `edition` (`JP`, `KR` oder `EN`), die Kapitel jedes Bandes der Reihe nach in `chapters`, zum Beispiel `"1-4,5-13"`, und bei Google Books die Kennungen der Cover in `covers`, siehe [Neuer Band](#neuer-band). Ohne `covers` zeichnet Kassetto eigene Cover. `"more": true` heißt: Es gibt weitere Bände, aber ihre Kapitel sind nicht belegt.
+2. Die gedruckten Bände und ihre Cover sucht der [Helfer](#neue-folgen-und-kapitel) von selbst, sobald der Manga auf `main` liegt. `node robot/volumes.js "Name" JP` zeigt schon vorher, was er findet, bei einem Manga aus Korea mit `KR`. Findet er nichts, heißt die Seite bei Wikipedia vielleicht anders. Dann kommt ihr genauer Name in das Feld `wiki`. Von Hand geht es auch, siehe [Bände und Cover eintragen](#bände-und-cover-eintragen).
 3. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
 4. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
 5. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `banners.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. Jedes Banner braucht dazu seine Ebenen in `depth/`, siehe [artwork/tiefe.md](artwork/tiefe.md). `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
@@ -345,14 +356,15 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 **Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber. Von Hand ist das kaum noch nötig, der [Helfer](#neue-folgen-und-kapitel) übernimmt es. Wer den Katalog trotzdem verlängert, nimmt genau die Nummern aus der `chapters.json` im Zweig `chapters`.
 
-### Neuer Band
+### Bände und Cover eintragen
 
-Ist ein neuer Band erschienen, bekommt er in `data/manga.json` unter `volumes` zwei Einträge am Ende:
+Neue Bände findet der [Helfer](#neue-folgen-und-kapitel) von selbst. Von Hand ist nur etwas zu tun, wenn er falsch liegt oder eine andere Quelle mehr weiß. Dafür gibt es in `data/manga.json` das Feld `volumes`:
 
-1. In `chapters` die Kapitel, die darin sind, zum Beispiel `,363-371`. Nur eintragen, was eine verlässliche Quelle nennt. Welche das bisher sind, steht in [data/SOURCES.md](data/SOURCES.md#manga).
-2. In `covers` die Kennung bei Google Books. Such das Buch auf [books.google.com](https://books.google.com) mit seiner ISBN und öffne es. Die Kennung sind die zwölf Zeichen hinter `id=` in der Adresse. Sieh nach, ob dort wirklich das richtige Cover steht.
+1. In `edition` das Land der Ausgabe: `JP`, `KR` oder `EN`.
+2. In `chapters` die Kapitel jedes Bandes der Reihe nach, zum Beispiel `"1-4,5-13"`. Nur eintragen, was eine verlässliche Quelle nennt. Welche das bisher sind, steht in [data/SOURCES.md](data/SOURCES.md#manga).
+3. In `covers` die Kennungen bei Google Books, in derselben Reihenfolge. Such das Buch auf [books.google.com](https://books.google.com) mit seiner ISBN und öffne es. Die Kennung sind die zwölf Zeichen hinter `id=` in der Adresse. Sieh nach, ob dort wirklich das richtige Cover steht. Es dürfen mehr Cover sein als Bände mit bekannten Kapiteln.
 
-`npm test` prüft, ob die Bände lückenlos sind und zu jedem ein Cover gehört.
+Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind und jeder ein Cover hat, wenn es überhaupt welche gibt.
 
 ## Gestaltung und Quellen
 
@@ -392,13 +404,13 @@ Ist ein neuer Band erschienen, bekommt er in `data/manga.json` unter `volumes` z
 | `maps/` | Die Landkarten: `index.js` faltet auf, zoomt und stellt die Orte auf, `press.js` druckt, `figures.js` schneidet die Papierfiguren aus, `kit.js`, `motifs.js` und `paper.js` sind Feder und Papier. Dazu eine Zeichnung und ein Plan je Serie |
 | `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |
 | `sync.js` | Geräte abgleichen |
-| `episodes.js`, `chapters.js` | Neue Folgen und Kapitel laufender Serien und Manga |
+| `episodes.js`, `chapters.js` | Neue Folgen, Kapitel und Bände laufender Serien und Manga |
 | `news.js` | Der Zettel „Neu erschienen“ |
 | `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
 | `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften. `tape.js` spielt das Lied des Jahres, `road.js` und `ink.js` zeichnen das Band |
 | `song.js` | Die Tonspur auf der Seite: der Knopf mit der Note und die Namen der Lieder |
 | `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. `year.js` setzt das Lied des Jahres zusammen. Dazu die Instrumente |
-| `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
+| `robot/`, `.github/workflows/` | Der Helfer auf GitHub: `chapters.js` sieht nach neuen Kapiteln, `volumes.js` nach Bänden und Covern |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |
@@ -409,7 +421,7 @@ Ist ein neuer Band erschienen, bekommt er in `data/manga.json` unter `volumes` z
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, die Suche des Helfers, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

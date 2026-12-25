@@ -3,6 +3,7 @@
 // .github/workflows/chapters.yml. It adds what it finds to the same file, and the page reads
 // it from there, see chapters.js. A new manga in the catalog needs nothing else.
 //   node robot/volumes.js old.json new.json
+//   node robot/volumes.js "Name of a manga" JP     only shows what it would find, KR for Korea
 //
 // No site has a list for all manga, so this one asks at two places. Wikipedia has a table of
 // the volumes of most manga, often with their chapters. The publisher Yen Press has a page for
@@ -194,8 +195,8 @@ export async function renew(entry, memory, last, today, purse, {find = findVolum
   // A longer list wins. Someone can have broken the page just now.
   const list = chaptersIn(volumes,Math.floor(parseFloat(entry.chapters)),last), old = before?.chapters ?? []
   const {chapters, covers} = together(own,{covers:before?.covers ?? [],chapters:list.length>=old.length ? list : old})
-  const tally = {...memory?.tally}, asked = {}, pictures = [...covers]
-  let {width} = memory ?? {}, open = false
+  const tally = structuredClone(memory?.tally ?? {}), asked = {}, pictures = [...covers]
+  let open = false
   for (const {no,isbn} of volumes) {
     if (pictures[no-1]) continue
     pictures[no-1] = ''
@@ -208,20 +209,32 @@ export async function renew(entry, memory, last, today, purse, {find = findVolum
         const number = isbn.find(one => country(one)===nation), hit = number && purse.left-- && await cover(number,today)
         if (!hit) continue
         pictures[no-1] = hit.id
-        tally[nation] = (tally[nation] ?? 0)+1
-        width ??= hit.width
+        tally[nation] ??= {width:hit.width,covers:0}
+        tally[nation].covers++
         break
       }
       if (!pictures[no-1]) asked[no] = today
     }
   }
-  // Most covers decide on the name of the edition. Without any it is the one of its country.
-  const [nation = entry.origin] = Object.keys(tally).sort((a,b) => tally[b]-tally[a])
+  // The edition with the most covers gives its name and its shape. Without any it is the one of
+  // the country of the manga.
+  const [nation = entry.origin] = Object.keys(tally).sort((a,b) => tally[b].covers-tally[a].covers), {width} = tally[nation] ?? {}
   return {edition:own?.edition ?? nation, ...(width && {width}), chapters:chapters.join(), covers:Array.from(pictures,id => id ?? '').join().replace(/,+$/,''),
     source:found.source, tally, asked, ...(!open && {day:today})}
 }
 
+// Before a manga gets into the catalog: does the robot find it with this name? A few covers are
+// enough to see it.
+async function attempt(name, origin = 'JP') {
+  const today = new Date().toISOString().slice(0,10), next = await renew({name,origin,chapters:'1-9999'},undefined,9999,today,{left:8}), books = readBooks(next)
+  if (!next.source) return console.log(name+': nothing found. Does it have another name at Wikipedia?')
+  console.log(`${name}: ${next.source}\n  chapters of ${books?.chapters.length ?? 0} volumes: ${books?.chapters.join(', ') || 'unknown'}`)
+  for (const [i,id] of (books?.covers ?? []).entries()) if (id) console.log(`  cover ${i+1}: https://books.google.com/books?id=${id}`)
+  if (!books?.covers.length) console.log('  no covers')
+}
+
 async function main([before, after]) {
+  if (!/\.json$/.test(before)) return attempt(before,after)
   // chapters.js may have written the new file already. Then this one goes on with it.
   const file = [after,before].find(name => name && existsSync(name)), data = file ? JSON.parse(readFileSync(file,'utf8')) : {}
   const catalog = JSON.parse(readFileSync(new URL('../data/manga.json',import.meta.url),'utf8')), lists = readChapters(data)
