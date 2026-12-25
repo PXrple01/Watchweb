@@ -19,7 +19,7 @@ export const designs = () => ({light:t('Hell','Light'),dark:t('Dunkel','Dark'),g
 
 // A cover brings its own ink and dye. They are written in vhs/vhs.css and books/books.css.
 const covers = new Map()
-function coverColors({kind, design:[print]}) {
+export function coverColors({kind, design:[print]}) {
   const key = kind+print
   if (!covers.has(key)) {
     const probe = document.createElement('i')
@@ -28,7 +28,7 @@ function coverColors({kind, design:[print]}) {
     probe.hidden = true
     document.body.append(probe)
     const style = getComputedStyle(probe)
-    covers.set(key,['ink','dye'].map(name => style.getPropertyValue('--kt-'+name).trim()))
+    covers.set(key,['ink','dye','glint'].map(name => style.getPropertyValue('--kt-'+name).trim()))
     probe.remove()
   }
   return covers.get(key)

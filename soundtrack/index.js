@@ -43,7 +43,8 @@ export async function openSoundtrack(show, name, memory) {
   root.innerHTML = `<div class="dark"></div><img class="copy" alt=""><main tabindex="-1"></main>
     <button class="close" aria-label="${t('Schließen','Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>`
   const [dark,copy,main,close] = root.children
-  host.style.visibility = 'hidden'
+  // Not "visibility": the panel sets its own, so its words would already show.
+  host.style.opacity = 0
   dialog.append(host)
 
   // --- Going away. The back button of the browser does it as well. ---
@@ -60,7 +61,7 @@ export async function openSoundtrack(show, name, memory) {
         history.back()
       })
       // Some browsers have already moved the whole page aside when you swipe back.
-      if (dialog.open && host.style.visibility!=='hidden' && !event?.hasUAVisualTransition) await home().catch(() => {})
+      if (dialog.open && host.style.opacity!=='0' && !event?.hasUAVisualTransition) await home().catch(() => {})
       present(true)
       await back
       dialog.close()
@@ -90,7 +91,7 @@ export async function openSoundtrack(show, name, memory) {
     if (art) await copy.decode().catch(() => {})
     if (left) return
     // Only now may the window show itself, otherwise the finished stage would flash up before.
-    host.style.visibility = ''
+    host.style.opacity = ''
     $('.big',main).focus({preventScroll:true})
     if (!art) return move(host,appear,240)
     move(copy,appear,130).then(() => { if (!left) present(false) })

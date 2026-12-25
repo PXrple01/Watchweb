@@ -167,16 +167,15 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
   background:#023b67;
   box-shadow:0 4px 10px #20150813,0 1px 2px #20150812;
 }
-.art,.scene::before {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  z-index:-2;
-}
+/* The picture and the figures in front of it lie on planes that shift a little, see depth.js.
+   They are larger than the frame. "--room" says how much more they have below than above. */
+.plane { position:absolute;inset:-1.5% -1% -4%;--room:2.670;z-index:-2;will-change:transform }
+.plane img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus);user-select:none;-webkit-user-drag:none }
+.scene { touch-action:pan-y pinch-zoom }
 .scene::before {
   content:"";
+  position:absolute;
+  inset:0;
   background:linear-gradient(90deg,rgba(0,20,50,.86),rgba(2,27,64,.55) 22%,transparent 46%),
     linear-gradient(-90deg,#02163430,transparent 23%);
   z-index:-1;
@@ -204,16 +203,16 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
 .progress:hover .rail::before { background:#ffffff75 }
 .episode-actions { gap:.85cqw }
 .episode-actions :is(a,button) { height:clamp(38px,3.85cqw,47px);border-radius:.8cqw;letter-spacing:-.01em }
-.next { padding:0 1.7cqw;min-width:12cqw;background:#fffdf9;color:#17181b;font-size:clamp(14px,1.35cqw,17px);font-weight:800 }
+.next { flex:none;padding:0 1.7cqw;min-width:12cqw;white-space:nowrap;background:#fffdf9;color:#17181b;font-size:clamp(14px,1.35cqw,17px);font-weight:800 }
 .next:hover { background:color-mix(in srgb,var(--stripe-2) 20%,white) }
 .next .icon { width:1em;height:1em;fill:currentColor;stroke-width:2.8 }
 .next .icon-check-check { fill:none }
 .glass { background:#111625a6;color:white;border:1px solid #ffffff50 }
-.episodes { aspect-ratio:1;background:#ffffff40 }
+.episodes,.onward { aspect-ratio:1;background:#ffffff40 }
 /* Frosted glass is redrawn whenever something moves behind it. Only computers get it. */
 @media(hover:hover) and (pointer:fine) {
   .glass { background:#11162568;backdrop-filter:blur(12px) }
-  .episodes { background:#ffffff28 }
+  .episodes,.onward { background:#ffffff28 }
   dialog::backdrop { background:#0b0c13aa;backdrop-filter:blur(4px) }
 }
 .glass:hover { background:#0d0e18b0 }
@@ -458,7 +457,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .scene { height:34cqw;border-radius:13px }
   .episode-actions :is(a,button) { height:36px;border-radius:8px }
   .episode-actions .next { padding-inline:12px }
-  .episode-actions .episodes { width:36px }
+  .episode-actions :is(.episodes,.onward) { width:36px }
   .details { width:29cqw }
   .logo { height:11cqw }
   .crumbs { margin-block:14px }
@@ -473,7 +472,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .crumbs .btn { min-height:38px }
   .scene { --shade:#091e37;height:calc(44cqw + 100px);background:var(--shade) }
   .naruto .scene { --shade:#321520 }
-  .art { height:47cqw;object-position:52% 50% }
+  .plane { inset:-1cqw -2.600cqw auto;height:50cqw;--room:1.400 }
   .scene::before,.naruto .scene::before {
     background:linear-gradient(to bottom,transparent 28cqw,var(--shade) 47cqw),
                linear-gradient(90deg,#09081770,transparent 38%);
@@ -490,7 +489,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .progress { margin:0 0 12px;gap:7px }
   .episode-actions :is(a,button) { height:40px }
   .episode-actions .next { flex:1 }
-  .episode-actions .episodes { width:46px }
+  .episode-actions :is(.episodes,.onward) { width:46px }
   .menu { right:3cqw;top:52px }
   .episode-header { margin:23px 0 16px }
   .view-switch { width:100%;margin-bottom:4px }
@@ -559,6 +558,36 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
 .rate-ep.rated { padding:0 10px }
 .rate-ep:hover .icon-star,.rated .icon-star { fill:currentColor }
 .arcs p { margin-bottom:13px;color:var(--sub);font-size:14px }
+.map-button { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:20px;width:100%;margin-bottom:22px;padding:14px 20px 14px 18px;border:1px solid var(--line);border-radius:15px;background:var(--paper);text-align:left }
+.map-picture { display:block;width:66px;height:88px;filter:drop-shadow(0 4px 5px #0000002e);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.22,.74,.24,1) }
+.map-picture svg { display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:#1a1216;stroke-width:1.500;stroke-linejoin:round;stroke-linecap:round }
+.map-picture .fold { fill:#f3e6ca;transition:transform .35s cubic-bezier(.22,.74,.24,1);transform-origin:44px 44px }
+.map-picture .front { fill:var(--fill) }
+.map-picture .coast { stroke:var(--line);stroke-width:1.100 }
+.map-picture .edge { stroke:var(--letters);stroke-width:1.300 }
+.map-picture .star { fill:var(--star) }
+.map-picture circle { fill:#fffaf0 }
+.map-picture .hub { fill:#1a1216 }
+.map-picture .words { stroke:var(--letters);stroke-width:3 }
+.map-picture .sign path { stroke-width:4 }
+.map-picture .roll { transition:transform .35s cubic-bezier(.22,.74,.24,1) }
+.map-picture .rod { fill:#8f5c3c }
+.map-picture .knob { fill:#c93b2c }
+.map-picture .band { fill:var(--line) }
+.map-picture .slip { fill:var(--letters);stroke-width:1 }
+.map-picture .writing { stroke-width:1.300 }
+.map-picture .shade { fill:#0b1a1859;stroke:none }
+.map-text { display:grid;gap:3px;font-size:14px;line-height:1.450;color:var(--sub);font-weight:600 }
+.map-text small { font-size:13px;font-weight:700 }
+.map-text b { font-size:19px;line-height:1.250;color:var(--ink);font-weight:800;letter-spacing:-.015em }
+.map-button>.icon { width:21px;height:21px;color:var(--sub) }
+@media(hover:hover) and (pointer:fine) {
+  .map-button:hover { background:color-mix(in srgb,var(--ink) 4%,var(--paper)) }
+  .map-button:hover .map-picture { transform:rotate(-3deg) translateY(-3px) }
+  .map-button:hover .fold { transform:translateX(4px) }
+  .map-button:hover .roll { transform:translateX(calc(var(--way)*4px)) }
+  .map-button:hover .fold:has(+.roll) { transform:scaleX(1.500) }
+}
 .arc-row { display:grid;align-items:center;grid-template-columns:42px minmax(0,1fr) auto;gap:18px;border-top:1px solid var(--line);padding:17px 0 }
 .arc-index { font:800 26px/1 "Barlow Condensed",sans-serif;color:var(--sub);text-align:center }
 .arc-info { display:grid;gap:5px }
@@ -916,23 +945,23 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 #settings .row:nth-child(6) { --i:5 } #settings .row:nth-child(7) { --i:6 }
 
 /* Video recorder, drawn in recorder.js. One em is a fiftieth of the slot. The number stamp in
-   stamp.js is a model and takes the same colours from here. */
-.vcr,.stamper {
+   stamp.js and the capsule machine are models and take the same colours from here. */
+.vcr,.stamper,.gacha {
   --top-1:#aaa498;--top-2:#ebe6da;--case-1:#f8f4eb;--case-2:#e4dfd3;--case-3:#cfc9bc;--case-4:#a8a295;
   --edge:#fff;--rim:#3d372c59;--slit:#6a6458;--print:#2b292d;--ground:#33291c;
   --key-1:#57545e;--key-2:#2c2a31;--sign:#f1ece2;
   --lamp:#6dffc9;--lamp-ground:#07130f;--eject-1:#ff6a4d;--eject-2:#cf2b18;--eject-sign:#fff;
-  position:absolute;
 }
+.vcr,.stamper { position:absolute }
 .vcr { width:92em;height:30em;margin:-15.5em 0 0 -46em }
-:root[data-tone=dark] :is(.vcr,.stamper) {
+:root[data-tone=dark] :is(.vcr,.stamper,.gacha) {
   --top-1:color-mix(in srgb,var(--ink) 7%,var(--bg));--top-2:color-mix(in srgb,var(--ink) 21%,var(--paper));
   --case-1:color-mix(in srgb,var(--ink) 28%,var(--paper));--case-2:color-mix(in srgb,var(--ink) 15%,var(--paper));
   --case-3:color-mix(in srgb,var(--ink) 9%,var(--paper));--case-4:color-mix(in srgb,var(--ink) 3%,var(--bg));
   --edge:color-mix(in srgb,var(--ink) 50%,transparent);--rim:#000a;--slit:var(--bg);--print:color-mix(in srgb,var(--ink) 80%,var(--paper));--ground:#000;
   --key-1:color-mix(in srgb,var(--ink) 36%,var(--paper));--key-2:color-mix(in srgb,var(--ink) 19%,var(--paper));--sign:var(--ink);
 }
-:root[data-mixed] :is(.vcr,.stamper) {
+:root[data-mixed] :is(.vcr,.stamper,.gacha) {
   --lamp:color-mix(in srgb,var(--accent-bright) 84%,white);--lamp-ground:color-mix(in srgb,var(--accent) 7%,#070708);
   --eject-1:color-mix(in srgb,var(--accent) 88%,white);--eject-2:color-mix(in srgb,var(--accent) 78%,black);--eject-sign:var(--on-accent);
 }
@@ -984,6 +1013,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .fold { top:0;overflow:hidden;backface-visibility:hidden }
 .fold .screen { top:0 }
 .fold .scene { box-shadow:none }
+.fold .plane { will-change:auto }
 .dim { position:absolute;inset:0;z-index:3;background:#07050a;opacity:0 }
 /* Paper bends into the middle of the book. */
 .fold.left .dim { background:linear-gradient(-90deg,#07050a99,#07050a33 5%,transparent 15%) }
@@ -1117,6 +1147,7 @@ dialog.mixer { width:min(460px,94vw) }
 .egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
 nav a[aria-current] .icon-id-card { fill:none }
+nav .icon-id-card { overflow:visible } nav .token-dot { fill:#eaa51d;stroke:var(--bg);stroke-width:2.200 }
 @media(max-width:900px) {
   .member { grid-template-columns:minmax(0,1fr) }
   .card-stand { width:min(100%,560px);margin-inline:auto }
@@ -1130,6 +1161,62 @@ nav a[aria-current] .icon-id-card { fill:none }
   .egg-box { padding:10px }
 }
 
+/* The capsule machine and the cabinet with its figures, see cabinet.js. The machine is a model
+   and draws itself, see capsules/. The inside of the cabinet is dark in every design. */
+.cabinet { padding-top:30px }
+.cabinet h2 span { margin-left:8px;color:var(--sub);font-size:.72em;letter-spacing:-.01em }
+.shop { display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);align-items:center;gap:clamp(20px,3.500cqw,44px);margin-top:18px }
+.vend { position:relative;display:block;width:100%;aspect-ratio:7/10;padding:0;border:0;border-radius:24px;background:none;color:inherit }
+.vend:disabled { cursor:default;opacity:1 }
+.vend::before { content:"";position:absolute;inset:auto 12% 1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#00000052,#0000) }
+.vend .gacha { position:absolute;inset:0;width:100%;height:100% }
+.vendor-words { display:grid;justify-items:center;gap:8px;margin-top:6px;text-align:center }
+.vendor-words p { margin:0;font-weight:700;text-wrap:balance }
+.vendor-words small { max-width:250px;color:var(--sub);font-size:12.500px;line-height:1.4;text-wrap:balance }
+.tokens { display:flex;justify-content:center;min-height:30px }
+.tokens:empty { display:none }
+.coin { width:30px;height:30px;fill:#f0b93c;filter:none }
+.coin+.coin { margin-left:-11px }
+.coin circle { stroke:#8a5a12;stroke-width:1.200 } .coin .edge { fill:none;stroke:#fff1c4;stroke-width:1 } .coin path { fill:#7a4d0c }
+.showcase { position:relative;padding:12px;border-radius:20px;background:linear-gradient(var(--frame-1),var(--frame-2));box-shadow:inset 0 0 0 1px #ffffff59,inset 0 -1px 0 1px #00000026,0 18px 34px -14px #0000006b;--frame-1:#f4eee2;--frame-2:#c9c2b4 }
+:root[data-tone=dark] .showcase { --frame-1:color-mix(in srgb,var(--ink) 30%,var(--paper));--frame-2:color-mix(in srgb,var(--ink) 11%,var(--paper));box-shadow:inset 0 0 0 1px #ffffff24,0 18px 34px -14px #000 }
+.tiers { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:11px;overflow:hidden;background:#120f17;box-shadow:0 0 0 2px #0a080d }
+/* Light from a small lamp above, the wall behind and the front edge of the glass shelf */
+.tier { position:relative;padding:18px 8px 34px;background:linear-gradient(#0000,#0008 92%),color-mix(in srgb,var(--back) 34%,#15111b) }
+.tier-light { position:absolute;inset:0;opacity:0;background:radial-gradient(90% 82% at 50% 0,#ffe3ad5c,#ffd89a1f 55%,#0000 80%),linear-gradient(#0000 40%,#0007),color-mix(in srgb,var(--back) 62%,#1d1723);transition:opacity .9s }
+.tier.lit .tier-light { opacity:1 }
+.tier-light::before { content:"";position:absolute;inset:0 22% auto;height:3px;border-radius:0 0 3px 3px;background:#fff3d4;box-shadow:0 0 9px 1px #ffdf9c }
+.tier::after { content:"";position:absolute;inset:auto 0 24px;height:9px;background:linear-gradient(#f2fbffb0,#b9d6dd4d 18%,#7fa3ac33);box-shadow:0 5px 9px #0008 }
+.tier:nth-child(3n+2) { box-shadow:inset 1px 0 #ffffff12,inset -1px 0 #ffffff12 }
+.tier-name { position:absolute;inset:auto 0 5px;z-index:1;display:flex;justify-content:center;padding-inline:10px }
+.tier-name b { overflow:hidden;padding:1px 9px 2px;border-radius:3px;background:#f3ead6;color:#2a2230;box-shadow:0 1px 2px #0009;font-size:11px;font-weight:800;line-height:1.500;letter-spacing:.01em;white-space:nowrap;text-overflow:ellipsis }
+.figurines { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px }
+.figurine { position:relative;z-index:1;display:block;aspect-ratio:1/1.200;padding:0;border:0;background:none }
+.figurine img,.figurine-shape { position:absolute;left:5%;top:0;width:90%;aspect-ratio:1 }
+.figurine img { user-select:none;-webkit-user-drag:none }
+.figurine-foot { position:absolute;left:15%;bottom:0;width:70%;overflow:visible;--top:color-mix(in srgb,var(--paint) 88%,#fff);--side:color-mix(in srgb,var(--paint) 62%,#0c0a10) }
+.figurine-foot .side { fill:var(--side) } .figurine-foot .top { fill:var(--top) }
+.figurine-foot .ring,.figurine-foot .glint { fill:none;stroke:#ffffff59;stroke-width:1.500 } .figurine-foot .glint { stroke:#ffffff4d;stroke-width:3;stroke-linecap:round }
+.figurine.gold .figurine-foot { --top:#f4c247;--side:#8f5b10 } .figurine.print .figurine-foot { --top:#f6eedd;--side:#231d2b }
+.figurine.print .figurine-foot .ring { stroke:#231d2b80 }
+.figurine-rod { position:absolute;left:calc(50% - 1.500px);top:40%;bottom:13%;width:3px;background:linear-gradient(90deg,#f4f5f8,#8b8e99 60%,#4c4e59) }
+/* What you do not have yet is only a shape of dark paper. */
+.missing .figurine-shape { background:#ffffff17;-webkit-mask:var(--shape) center/contain no-repeat;mask:var(--shape) center/contain no-repeat }
+.missing .figurine-foot { --top:#3b3542;--side:#241f2b } .missing .figurine-foot :is(.ring,.glint) { stroke:#ffffff1f } .missing .figurine-rod { opacity:.28 }
+.figurine.away>* { visibility:hidden }
+.also { position:absolute;left:50%;bottom:1%;display:flex;gap:4px;padding:3px 5px;border-radius:9px;background:#120f17d9;transform:translateX(-50%) }
+.also i { width:6px;height:6px;border-radius:50%;background:#ffffff38 } .also .colour.got { background:#ff7a4d } .also .print.got { background:linear-gradient(90deg,#17121c 50%,#fff 50%) } .also .gold.got { background:#ffd257 }
+@media (hover:hover) { .figurine:not(.missing) img { transition:transform .25s } .figurine:hover img { transform:translateY(-3%) } }
+@media (max-width:1000px) {
+  .shop { grid-template-columns:minmax(0,1fr) }
+  .vendor { display:grid;grid-template-columns:minmax(0,1.250fr) minmax(0,1fr);align-items:center;gap:14px } .vend { max-width:240px;justify-self:center }
+  .vendor-words { justify-items:start;text-align:left } .tokens { justify-content:start }
+}
+@media (max-width:680px) {
+  .tiers { grid-template-columns:minmax(0,1fr) } .tier { padding-inline:14px } .tier:nth-child(n) { box-shadow:none } .tier+.tier { border-top:2px solid #0a080d }
+  .showcase { padding:9px;border-radius:17px }
+}
+
 /* A card for rewards. It lies above everything and leads to the member card. */
 .toast {
   position:fixed;z-index:30;inset:92px max(20px,6vw) auto auto;margin:0;width:max-content;max-width:min(380px,calc(100vw - 24px));padding:10px 16px 10px 12px;gap:13px;
@@ -1140,7 +1227,7 @@ nav a[aria-current] .icon-id-card { fill:none }
 .toast b { display:block;font-size:16px;line-height:1.3 }
 .toast .icon { width:17px;height:17px;color:var(--sub) }
 .toast-art { flex:none }
-.toast-art :is(.egg,.sticker) { display:block;width:50px;height:54px }
+.toast-art :is(.egg,.sticker,.coin) { display:block;width:50px;height:54px }
 .leaving { opacity:0;transition:opacity .25s,translate .25s;translate:0 -14px }
 @media(prefers-reduced-motion:no-preference) {
   .toast { animation:arrive .5s cubic-bezier(.2,1.3,.4,1) }
@@ -1312,12 +1399,80 @@ dialog.till { width:min(360px,92vw) }
 .years-offline { align-self:center;color:var(--sub);font-size:14px }
 @media(hover:hover) { .year:hover>svg { transform:translateY(-6px) rotate(-1.500deg) } }
 
+/* The slip of a reading night, see night.js: a card from the lending library */
+.loan { position:relative;display:block;border-radius:7px;overflow:hidden;background:#fff6e0;color:#2a2230;font:600 13px/1.5 Manrope,sans-serif;
+  -webkit-mask:radial-gradient(circle at 50% calc(100% - 17px),#0000 7.500px,#000 8px);mask:radial-gradient(circle at 50% calc(100% - 17px),#0000 7.500px,#000 8px);padding:0 16px 34px }
+.loan-town { display:block;width:calc(100% + 32px);margin:0 -16px }
+.loan-town text { fill:#fff6e0;font:italic 900 37px "Barlow Condensed",sans-serif;letter-spacing:-.01em;text-transform:uppercase }
+.loan-town .small { font:700 11.500px "Barlow Condensed",sans-serif;letter-spacing:.09em }
+.loan-head { position:relative;display:grid;align-content:center;min-height:88px }
+.loan-head p { font-size:14px;font-weight:700 }
+.loan-mark { position:absolute;right:0;top:7px;display:grid;justify-items:center;align-content:center;width:104px;height:74px;border:4px solid;border-radius:9px;color:#a81c28;
+  font:700 17px/1 "Barlow Condensed",sans-serif;letter-spacing:.07em;text-transform:uppercase;transform:rotate(-7deg) }
+.loan-mark b { font-size:45px;line-height:.86;font-weight:900;letter-spacing:0 }
+.bon .loan h3 { margin:0;padding:8px 0 0;border-top:2px solid #2a2230;font:700 17px/1.15 "Barlow Condensed",sans-serif;letter-spacing:.03em }
+.loan h3~h3 { margin-top:10px }
+.bon .loan-stamps { display:grid;grid-template-columns:repeat(4,1fr);margin:5px 0 4px;padding:0;list-style:none }
+.bon .loan-stamps li { display:grid;place-content:center;justify-items:center;gap:0;min-height:43px;padding:2px 0;border-bottom:1px solid #2a223038;line-height:1.1 }
+.loan-stamps li+li:not(:nth-child(4n+1)) { border-left:1px solid #2a223038 }
+.bon .loan-stamps b { min-width:0;color:#a81c28;font:900 23px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em }
+.bon .loan-stamps i { min-width:0;color:#33409b;font:700 11.500px/1.2 ui-monospace,Consolas,monospace;letter-spacing:-.03em }
+.loan-stamps small { color:inherit;font:700 11.500px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.03em }
+.loan-stamps li:nth-child(3n+1) :is(b,i) { transform:rotate(-4deg) } .loan-stamps li:nth-child(5n+2) :is(b,i) { transform:rotate(3deg) translateY(1px) } .loan-stamps li:nth-child(7n+3) :is(b,i) { transform:rotate(-2deg) translateX(3px) }
+.bon .loan-stamps .more :is(b,i) { color:inherit;transform:none }
+.loan .bon-sums { margin:6px 0 8px;padding:7px 0;border-block:1px solid #2a223038 }
+.loan .bon-end { margin-top:12px;font-size:12.500px;line-height:1.45 }
+.loan .bon-sample { bottom:84px;border-color:#a81c28;color:#a81c28;background:#fff6e0d9 }
+.receipt.of-night { padding:0;border-radius:7px;background:none;overflow:visible }
+.receipt.of-night::before { display:none }
+.stub .loan { display:flex;flex-direction:column;width:100%;height:100%;padding:0 12px 34px;font-size:12px;line-height:1.45 }
+.stub .loan-town { width:calc(100% + 24px);margin:0 -12px 8px }
+.stub .loan-town .small { display:none }
+.stub .loan-town text { font-size:47px }
+.stub .loan>span { margin-top:7px;padding-top:7px;border-top:1px solid #2a223038;font-weight:800;overflow-wrap:anywhere }
+@media(max-height:560px) { .slip .loan :is(h3,.loan-stamps) { display:none } }
+/* The ribbon in the picture of a manga while a reading night is running */
+.onair.ribbon { top:-1px;display:grid;justify-items:center;gap:.05em;width:46px;padding:9px 0 17px;color:#fff6e0;background:linear-gradient(90deg,#0000 4px,#fff6e066 4px 5px,#0000 5px calc(100% - 5px),#fff6e066 calc(100% - 5px) calc(100% - 4px),#0000 calc(100% - 4px)),#27317a;font:900 23px/1 "Barlow Condensed",sans-serif;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%) }
+.ribbon svg { width:16px;height:16px;fill:#ffd76b }
+
+/* The ticket after the last episode, see onward.js. One em is ten pixels. */
+.slip.of-pass { font-size:clamp(9px,3vw,10px) }
+.of-pass .slip-bon { width:31.600em;margin-left:-15.800em;transform-origin:50% 0 }
+.slip-gate { position:absolute;inset:0;overflow:hidden }
+.slip-gate .slip-bon { transform:none }
+.slip-gate :is(.slip-bon>i,.slip-close) { display:none } .slip-gate .pass-dot { opacity:1 }
+.of-pass .slip-machine { z-index:0;isolation:isolate } .of-pass .slip-gate,.of-pass>.slip-bon { z-index:1 }
+.pass { position:relative;display:block;height:19.600em;overflow:hidden;background:#f8f0dd;color:#1f1b26;font:600 1.250em/1.35 Manrope,sans-serif;font-size:1em;
+  -webkit-mask:var(--cut) 0 0/100% 100%;mask:var(--cut) 0 0/100% 100% }
+.pass-ground { position:absolute;inset:0;width:100%;height:100% }
+.pass-top { position:relative;display:flex;align-items:center;justify-content:space-between;height:3.700em;padding:0 3.600em 0 1.600em;background:var(--dye);color:#fff8e8 }
+.pass-top strong { font:italic 900 2.500em/1 "Barlow Condensed",sans-serif;letter-spacing:-.005em;text-transform:uppercase }
+.pass-top i { width:4.200em;height:1.700em;transform:skew(-16deg);background:linear-gradient(to right,#fff8e8 25%,#0000 25% 37.5%,var(--glint) 37.5% 62.5%,#0000 62.5% 75%,var(--dark) 75%) }
+.pass-ends { position:relative;display:flex;justify-content:space-between;padding:1.100em 1.600em 0 }
+.pass-ends>div:last-child { text-align:right }
+.pass-ends small,.pass-ends span { display:block }
+.pass-ends small { font:700 1.300em/1 "Barlow Condensed",sans-serif;letter-spacing:.11em;text-transform:uppercase }
+.pass-ends span { font:700 1.900em/1.05 "Barlow Condensed",sans-serif }
+.pass-ends b { font-size:1.900em;font-weight:900;letter-spacing:-.01em }
+.pass-ends>div:first-child b,.pass.end .pass-ends b { color:var(--dye) }
+.pass.change .pass-ends>div:first-child b,.pass.epilogue .pass-ends>div:first-child b { font-size:1.450em }
+.pass.end .pass-ends b { font-size:1.600em }
+.pass-ends>div { display:flex;flex-direction:column;justify-content:space-between;min-height:5.100em }
+.pass-line { position:relative;display:block;width:28.400em;height:2.600em;margin:.500em 0 0 1.600em;fill:none }
+.pass-foot { position:relative;padding:.700em 6.500em 0 1.600em }
+.pass-foot>* { display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.pass-foot b { font:900 1.700em/1.2 "Barlow Condensed",sans-serif;letter-spacing:.01em }
+.pass-foot span { font-size:1.250em;font-weight:700 }
+.pass-foot small { font-size:1.150em }
+.pass-dot { position:absolute;left:calc(100%*263/316);top:14.500em;width:calc(100%*26/316);opacity:0;pointer-events:none }
+
 /* All receipts in the history */
 .bons { margin:30px 0 22px }
 .bons h2 { display:flex;align-items:baseline;gap:9px;margin-bottom:12px;font-size:21px;letter-spacing:-.03em }
 .bons h2 span { color:var(--sub);font-size:15px;letter-spacing:0 }
 .bons-live { display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;font-weight:700 }
 .bons-live i { width:10px;height:10px;border-radius:50%;background:var(--danger) }
+.bons-hints { display:grid;gap:10px }
 .bons-empty { display:flex;align-items:center;justify-content:space-between;gap:16px 40px;padding:18px 24px;border:1px dashed var(--line);border-radius:16px }
 .bons-empty p { max-width:70ch;color:var(--sub);font-size:14px;line-height:1.55;text-wrap:pretty }
 .bons-empty .btn { flex:none }
@@ -1407,7 +1562,7 @@ dialog.till { width:min(360px,92vw) }
 .bluelock .scene { --shade:#0a1539 }
 .pickmeup .scene { --shade:#1c0b3d }
 .overgeared .scene { --shade:#2d0d08 }
-:is(.bluelock,.pickmeup,.overgeared) .scene::before { background:linear-gradient(90deg,var(--shade),transparent 44%),linear-gradient(-90deg,#0b081838,transparent 24%) }
+@media(min-width:681px) { :is(.bluelock,.pickmeup,.overgeared) .scene::before { background:linear-gradient(90deg,var(--shade),transparent 44%),linear-gradient(-90deg,#0b081838,transparent 24%) } }
 :is(.bluelock,.pickmeup,.overgeared) .logo { filter:drop-shadow(0 1px 3px #000a) }
 .position .icon { fill:color-mix(in srgb,currentColor 18%,transparent) }
 

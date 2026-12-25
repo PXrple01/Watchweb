@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GOAL, PAUSE, sessions, watched, review, receipt, cleanReceipts, note, settle, receipts, setReceipts, unprinted, printed } from './marathon.js'
+import { GOAL, NIGHT, PAUSE, sessions, watched, review, receipt, cleanReceipts, note, settle, nights, receipts, setNights, setReceipts, unprinted, printed } from './marathon.js'
 import { prepareRatings } from './ratings.js'
 import { markThrough } from './tracker.js'
 import { merge, snapshot, readDocument } from './sync.js'
@@ -122,7 +122,7 @@ test('notes and receipts stay in the browser until they are printed',()=>{
       assert.equal(settle([show],time).count,i<4 ? 0 : 5)
     })
     assert.equal(unprinted(),undefined)
-    assert.deepEqual(settle([show],last+PAUSE),{count:0,ends:0,finished:true})
+    assert.deepEqual(settle([show],last+PAUSE),{count:0,chapters:0,ends:0,finished:true})
     assert.equal(unprinted(),String(evening))
     assert.deepEqual(Object.keys(receipts()),[String(evening)])
     // Closed and opened again: there is one receipt and it still waits.
@@ -133,8 +133,53 @@ test('notes and receipts stay in the browser until they are printed',()=>{
     setReceipts({})
     assert.deepEqual(receipts(),{})
     saved['kassetto-marathon'] = '{"notes":[null,{"id":4}],"fresh":7}'
-    assert.deepEqual(settle([show],last),{count:0,ends:0,finished:false})
+    assert.deepEqual(settle([show],last),{count:0,chapters:0,ends:0,finished:false})
   } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:before}) }
+})
+
+test('ten chapters in one go are a reading night, apart from the episodes of the same evening',()=>{
+  const saved = {}, before = globalThis.localStorage
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>saved[key] ?? null,setItem:(key,value)=>{ saved[key] = value }}})
+  try {
+    const book = series('book',{media:'manga',minutes:5}), tape = series('tape'), list = numbers => numbers.map(n => n+1)
+    const read = watch(book,list([...Array(NIGHT).keys()]),7), seen = watch(tape,[1,2,3,4],24,evening+minute), all = [...read,...seen].sort((a,b) => a.time-b.time)
+    for (const {id,n,time} of all) note(id,n,time)
+    const last = all.at(-1).time, state = settle([book,tape],last)
+    // Four episodes and ten chapters are not a marathon of fourteen.
+    assert.deepEqual(state,{count:0,chapters:NIGHT,ends:read.at(-1).time+PAUSE,finished:false})
+    assert.deepEqual(settle([book,tape],last+PAUSE),{count:0,chapters:0,ends:0,finished:true})
+    assert.deepEqual(receipts(),{})
+    const [[id,night]] = Object.entries(nights()), [part] = night.shows
+    assert.equal(unprinted(),id)
+    assert.equal(night.seconds,NIGHT*300)
+    assert.deepEqual(part.episodes,read.map(({n}) => n))
+    assert.deepEqual(part.times,read.map(({time}) => time))
+    // A file with a damaged list of times keeps the chapters.
+    assert.ok(!('times' in cleanReceipts({5:{...night,shows:[{...part,times:[1]}]}})[5].shows[0]))
+    printed()
+    setNights({})
+    assert.equal(unprinted(),undefined)
+    // Nine are not enough, and ten that were checked off within a minute were not read.
+    for (const [start,gap,count] of [[1,7,NIGHT-1],[20,.1,NIGHT]]) for (const {id,n,time} of watch(book,list([...Array(count).keys()]).map(n => n+start),gap,evening+start*600*minute)) note(id,n,time)
+    settle([book,tape],evening+90000*minute)
+    assert.deepEqual(nights(),{})
+  } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:before}) }
+})
+
+test('the slip of a night shows a light for every chapter and the moon of that night',async()=>{
+  globalThis.window = {}
+  globalThis.document = {querySelector:()=>null,addEventListener() {}}
+  globalThis.matchMedia = () => ({matches:true})
+  const {moonPhase,nightPaper} = await import('./night.js')
+  const near = (time, phase) => assert.ok(Math.abs((moonPhase(Date.parse(time))-phase+1.5)%1-.5)<.02,time)
+  near('2026-12-24T01:28Z',.5); near('2027-01-07T20:24Z',0); near('2026-08-12T17:37Z',0); near('2027-01-15T20:34Z',.25)
+  const book = series('book',{media:'manga',minutes:5}), night = receipt(watch(book,[1,2,3,4,5,6,7,8,9,10,11,12],7),[book])
+  const lights = html => html.split('fill="#ffd76b" d="')[1].split('"')[0].split('M').length-1
+  assert.equal(lights(nightPaper('1766600000000',night,[book])),12)
+  assert.equal(nightPaper('1766600000000',night,[book]),nightPaper('1766600000000',night,[book]))
+  // The short one has room for all of them, or it says how many are missing.
+  assert.equal(nightPaper('1',night,[book],{limit:12}).match(/<li/g).length,12)
+  assert.match(nightPaper('1',night,[book],{limit:8}),/<b>\+5<\/b>/)
 })
 
 test('receipts travel between devices, and a deleted one stays deleted',()=>{
@@ -147,6 +192,11 @@ test('receipts travel between devices, and a deleted one stays deleted',()=>{
   const emptied = snapshot([show],one,{receipts:{}})
   assert.deepEqual(merge(one,emptied,one).receipts,{})
   assert.deepEqual(merge(one,one,emptied).receipts,{})
+  // The slips of the nights have a list of their own.
+  const slip = snapshot([show],undefined,{nights:{9:bon}})
+  assert.deepEqual(Object.keys(merge(null,one,slip)).sort(),['nights','receipts','shows','version'])
+  assert.deepEqual(merge(slip,snapshot([show],slip,{nights:{}}),slip).nights,{})
+  assert.deepEqual(merge(slip,slip,snapshot([show])).nights,{9:bon})
   // An older page version does not know receipts and cannot delete them.
   assert.deepEqual(Object.keys(merge(one,one,none).receipts),['1'])
   assert.deepEqual(Object.keys(merge(none,none,one).receipts),['1'])

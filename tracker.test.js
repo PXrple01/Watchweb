@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { tracker, markThrough, historyRows } from './tracker.js'
+import { connection, tracker, markThrough, historyRows } from './tracker.js'
 
 for (const [id, length] of [['onepiece', 1180], ['naruto', 500]]) {
   const episodes = JSON.parse(readFileSync('data/' + id + '.json', 'utf8'))
@@ -42,6 +42,31 @@ test('most recently watched episodes come first even across series', () => {
 })
 
 import { setSource, parseSource, slugFor, addProviderStills } from './tracker.js'
+test('after the last episode there is a ticket to the manga, but only with numbers that are right', () => {
+  const sources = JSON.parse(readFileSync('data/aniworld.json','utf8')), guides = JSON.parse(readFileSync('data/guides.json','utf8'))
+  const expected = {onepiece:['change',1151],naruto:['epilogue',700],bleach:['end',undefined,686],ippo:['change',558],monster:['end',undefined,162],fmab:['end',undefined,108]}
+  for (const [id,{slug,seasons}] of Object.entries(sources)) {
+    const total = seasons.reduce((sum,n) => sum+n,0)
+    const show = {episodes:Array.from({length:total},(_,i) => ({n:i+1,...(i===2 && {tag:'filler'})})),seen:{},onward:guides[slug].manga}
+    assert.equal(connection(show),null)
+    markThrough(show,total-1)
+    assert.equal(connection(show),null,id)
+    show.seen[total] = 1
+    const {kind,next,last} = connection(show), [wanted,chapter,end = last] = expected[id]
+    assert.deepEqual([kind,next,last],[wanted,chapter,end],id)
+    // A filler that you skip is not missing.
+    delete show.seen[3]
+    assert.equal(connection(show),null)
+    show.skipFiller = true
+    assert.equal(connection(show).kind,kind)
+    // One more episode, and nobody has looked where it ends.
+    show.episodes.push({n:total+1})
+    show.seen[total+1] = 1
+    assert.equal(connection(show),null)
+  }
+  assert.equal(connection({episodes:[{n:1}],seen:{1:1}}),null)
+})
+
 const sources = JSON.parse(readFileSync('data/aniworld.json','utf8'))
 for (const [id, source] of Object.entries(sources)) {
   test(id + ' has unique episode links and stills for every catalog entry', () => {

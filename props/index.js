@@ -1,33 +1,11 @@
 import { faces, motion } from './motion.js'
 import { geometry } from './geometry.js'
 import { vertex, fragment, makePrint } from './materials.js'
+import { names, propChoices } from './choices.js'
 
-const names = {
-  onepiece: 'Schatztruhe', naruto: 'Schriftrolle',
-  compass: 'Kompass', hat: 'Strohhut', ramen: 'Ramen', headband: 'Stirnband',
-  zangetsu: 'Zangetsu', phone: 'Seelenruf-Handy', badge: 'Ersatzabzeichen',
-  glove: 'Boxhandschuh', bell: 'Ringglocke', timer: 'Stoppuhr',
-  casebag: 'Arztkoffer', book: 'Bilderbuch', tape: 'Audiokassette',
-  watch: 'Taschenuhr', journal: 'Notizbuch', circle: 'Transmutationskreis',
-  football: 'Fußball', board: 'Auswechseltafel', padlock: 'Zahlenschloss',
-  capsule: 'Kapselautomat', herocard: 'Heldenkarte', tower: 'Turm',
-  anvil: 'Amboss', helmet: 'Ritterhelm', headset: 'VR-Brille'
-}
-const choices = (...keys) => keys.map(key => ({name:names[key], image:`props/${key}.png`, key}))
-export const propChoices = {
-  onepiece: choices('onepiece','compass','hat'),
-  naruto: choices('naruto','ramen','headband'),
-  bleach: choices('zangetsu','phone','badge'),
-  ippo: choices('glove','bell','timer'),
-  monster: choices('casebag','book','tape'),
-  fmab: choices('watch','journal','circle'),
-  bluelock: choices('football','board','padlock'),
-  pickmeup: choices('capsule','herocard','tower'),
-  overgeared: choices('anvil','helmet','headset'),
-  custom: choices('compass','ramen','onepiece')
-}
+export { propChoices }
 
-function build(gl,key) {
+function build(gl,key,{edition=0,space=1}) {
   const program=gl.createProgram()
   const buffer=gl.createBuffer()
   const texture=gl.createTexture()
@@ -70,7 +48,9 @@ function build(gl,key) {
     gl.uniform4fv(gl.getUniformLocation(program,'faceA'),faces[key][0])
     gl.uniform4fv(gl.getUniformLocation(program,'faceB'),faces[key][1])
   }
-  const [phase,figure,border]=['phase','figure','border'].map(name=>gl.getUniformLocation(program,name))
+  const [phase,figure,border,turn]=['phase','figure','border','turn'].map(name=>gl.getUniformLocation(program,name))
+  gl.uniform1f(gl.getUniformLocation(program,'edition'),edition)
+  gl.uniform1f(gl.getUniformLocation(program,'space'),space)
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
   for(const [index,offset] of [0,3,6,7].entries()){
@@ -87,11 +67,20 @@ function build(gl,key) {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page)
       gl.generateMipmap(gl.TEXTURE_2D)
     },
-    render(time,progress,risen=1){
+    // "unpacked" is a figure out of a capsule. It is solid from the beginning and only gets its
+    // colours. "angle" is how far it is turned.
+    render(time,progress,risen=1,{unpacked=false,angle=0}={}){
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-      if(risen<=0)return
+      if(risen<=0 && !unpacked)return
       gl.uniform3f(phase,time,smooth(progress/.73),smooth((progress-.2)/.8))
+      gl.uniform1f(turn,angle)
+      if(unpacked){
+        gl.uniform4f(figure,0,0,1,risen)
+        gl.uniform1f(border,0)
+        gl.drawArrays(gl.TRIANGLES,0,count)
+        return
+      }
       // The paper figure stands up first. Then it takes its colours and its depth, turns
       // out of the page and back again.
       const full=risen<1?smooth((risen-.24)/.76):1
@@ -122,15 +111,19 @@ function smooth(p) {
 
 // Behind a dialog or the recorder nobody sees the idle motion.
 const dialogs=document.getElementsByTagName('dialog'), rituals=document.getElementsByClassName('ritual')
-const covered=()=>rituals.length>0 || [...dialogs].some(dialog=>dialog.open)
+const covered=canvas=>rituals.length>0 || [...dialogs].some(dialog=>dialog.open && !dialog.contains(canvas))
 
-export function createProp(canvas,id,variant=0) {
+// The figures out of the capsules need two more details. "edition" is 0 for the object itself,
+// 1 for a print in black and 2 for gold. "space" is how much larger the canvas is than the
+// object needs, so nothing is cut off when you turn it.
+export function createProp(canvas,id,variant=0,look={}) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
   if(!gl)return null
   const options=Object.hasOwn(propChoices,id)?propChoices[id]:propChoices.custom
   const key=(options[variant] || options[0]).key
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let episode, active=false, frame, rest, last, progress=0, time=0, target=0, riser, drawn, pace=1
+  const pose={unpacked:false,angle:0,fresh:false}
   let model
   let print=makePrint(key)
 
@@ -148,7 +141,7 @@ export function createProp(canvas,id,variant=0) {
     if(!model || !active || document.hidden)return
     const lift=risen()
     if(lift<1){
-      if(lift!==drawn)model.render(time,progress,drawn=lift)
+      if(lift!==drawn || pose.unpacked)model.render(time,progress,drawn=lift,pose)
       last=now
       pace=0
       frame=requestAnimationFrame(redraw)
@@ -157,7 +150,7 @@ export function createProp(canvas,id,variant=0) {
     drawn=lift
     // Idle motion only needs 30 Hz. Respond at full frame rate during interaction.
     const dt=Math.max(0,Math.min(.09,(now-last)/1000))
-    if(dt>0 && dt<.032 && !target && progress===0 && !reduced.matches){
+    if(dt>0 && dt<.032 && !target && progress===0 && !reduced.matches && !pose.fresh){
       frame=requestAnimationFrame(redraw)
       return
     }
@@ -169,9 +162,10 @@ export function createProp(canvas,id,variant=0) {
       pace=Math.min(1,pace+dt/1.2)
       time+=dt*pace*(1-smooth(progress/.32))
     }
-    model.render(time,progress)
+    model.render(time,progress,1,pose)
+    pose.fresh=false
     if(reduced.matches || target && progress===1)return
-    if(!target && progress===0 && covered()) rest=setTimeout(refresh,200)
+    if(!target && progress===0 && covered(canvas)) rest=setTimeout(refresh,200)
     else frame=requestAnimationFrame(redraw)
   }
   function refresh() {
@@ -186,7 +180,7 @@ export function createProp(canvas,id,variant=0) {
     refresh()
   }
   function restore(){
-    model=build(gl,key)
+    model=build(gl,key,look)
     repaint()
   }
   function lost(e){
@@ -239,11 +233,22 @@ export function createProp(canvas,id,variant=0) {
       riser=animation
       refresh()
     },
+    // The same for a figure out of a capsule: it gets its colours while the animation runs.
+    unpack(animation) {
+      pose.unpacked=true
+      riser=animation
+      refresh()
+    },
+    turn(angle) {
+      pose.angle=angle
+      pose.fresh=true
+      if(reduced.matches)refresh()
+    },
     // How it looks right now, as an ordinary picture.
     snapshot() {
       const picture=document.createElement('canvas')
       picture.width=picture.height=canvas.width
-      model?.render(time,progress,risen())
+      model?.render(time,progress,risen(),pose)
       picture.getContext('2d').drawImage(canvas,0,0)
       return picture
     },

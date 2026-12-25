@@ -42,6 +42,8 @@ export function prepareRatings(show, guide, saved = {}) {
   show.films = (guide?.films ?? []).filter(f=>episodes[f.after-1]).map(film=>({
     ...film, url:film.link || 'https://aniworld.to/anime/'+show.source.slug+'/staffel-0/episode-'+film.id
   }))
+  // Where the story goes on after the last episode, see onward.js
+  show.onward = guide?.manga
   show.arcs = []
   show.staged = !!guide?.stages
   for (const entry of guide?.stages ? stages(episodes,guide.stages) : guide?.arcs ?? []) {

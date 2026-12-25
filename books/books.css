@@ -69,6 +69,22 @@
 .kt-card-row b { font:700 5cqw/1 var(--kt-mono); letter-spacing:-.05em; color:#b3202c; white-space:nowrap; transform:rotate(-1.500deg); }
 .kt-card-row b+b { color:#33409b; transform:rotate(1.200deg); }
 .kt-card-row:nth-child(odd) b { transform:rotate(1.600deg) translateY(.4cqw); }
+/* Beside the card: the leaf of a tear-off calendar with the day of the next chapter. It
+   comes out of the pocket when the book has turned around. */
+.kt-two .kt-card { inset:0 39% 6% 2%; padding-inline:2.600cqw; }
+.kt-two .kt-card :is(.kt-card-head,.kt-card-row) { grid-template-columns:1fr 1.18fr; }
+.kt-two .kt-card-row b { font-size:4.500cqw; }
+.kt-due { position:absolute; right:1.500%; top:-1.600cqw; width:30cqw; height:47cqw; display:flex; flex-direction:column; align-items:center; border-radius:1cqw; overflow:hidden; color:var(--kt-print-ink); background:radial-gradient(circle at 50% 0,#0000 0),#fffaf0; box-shadow:0 1cqw 2.400cqw #0006; text-transform:uppercase; white-space:nowrap; transform:translateY(11cqw) rotate(1.800deg); transition:transform .5s cubic-bezier(.4,0,.7,.4); }
+.kt-book[data-flipped=true] .kt-due { transform:rotate(1.800deg); transition:transform 1s .55s cubic-bezier(.22,.74,.24,1); }
+.kt-due i { align-self:stretch; padding:2.500cqw 0 1.500cqw; text-align:center; font:700 5cqw/1 var(--kt-heading); letter-spacing:.03em; color:var(--kt-leaf); background:radial-gradient(circle at 50% 50%,#0006 34%,transparent 40%) 50% .4cqw/2cqw 1.400cqw repeat-x,color-mix(in srgb,var(--kt-dye) 70%,var(--kt-ink)); }
+.kt-due small { margin-top:1.700cqw; font:700 3.900cqw/1 var(--kt-heading); letter-spacing:.08em; }
+.kt-due b { font:700 17cqw/.86 var(--kt-heading); letter-spacing:-.02em; font-variant-numeric:lining-nums; }
+.kt-due strong { font:700 6.800cqw/1 var(--kt-heading); letter-spacing:.01em; }
+.kt-due .long { font-size:5.700cqw; line-height:1.190; }
+.kt-due em { margin-top:.6cqw; font:700 3.700cqw/1.2 var(--kt-heading); letter-spacing:.03em; text-transform:none; }
+.kt-due.sunday b { color:#b3202c; }
+.kt-due[data-state=late] em { padding:.3cqw 1.400cqw; border:.5cqw solid; border-radius:.8cqw; color:#b3202c; text-transform:uppercase; transform:rotate(-3deg); }
+.kt-due[data-state=break] strong { margin:9cqw 0 2cqw; }
 .kt-flap { position:absolute; inset:auto 0 0; height:30%; display:grid; grid-template-columns:auto 1fr; align-items:center; align-content:center; gap:1.400cqw 3cqw; padding:0 5cqw; border-radius:.8cqw .8cqw 2cqw 2cqw; color:var(--kt-print-ink); background:linear-gradient(#fff6,transparent 12%),#e2c08a; box-shadow:0 -.4cqw 1cqw #0005,0 1cqw 2cqw #0004; }
 .kt-flap small { font:700 4.400cqw/1 var(--kt-heading); letter-spacing:.09em; opacity:.75; }
 .kt-flap b { justify-self:end; font:700 8.600cqw/1 var(--kt-heading); font-variant-numeric:tabular-nums; }

@@ -1,5 +1,5 @@
 {
-  "bluelock": {"name": "Blue Lock", "kind": "bluelock", "slug": "blue-lock.22750", "origin": "JP", "year": 2018, "minutes": 5, "chapters": "1-58,58.5,59-71,71.5,72-76,76.5,77-287,288.1,288.2,289-313,314.1,314.2,315-326,327.1,327.2,328-340,340.2,341-345,346.1,346.2,347-371", "titles": {
+  "bluelock": {"name": "Blue Lock", "kind": "bluelock", "slug": "blue-lock.22750", "origin": "JP", "year": 2018, "minutes": 5, "chapters": "1-58,58.5,59-71,71.5,72-76,76.5,77-287,288.1,288.2,289-313,314.1,314.2,315-326,327.1,327.2,328-340,340.2,341-345,346.1,346.2,347-371", "dates": {"363": "2026-09-30", "364": "2026-10-14", "365": "2026-10-21", "366": "2026-10-28", "367": "2026-11-04", "368": "2026-11-11", "369": "2026-11-18", "370": "2026-12-02", "371": "2026-12-09"}, "titles": {
       "1": "Dream",
       "2": "Moving In",
       "3": "Monster",
@@ -280,8 +280,8 @@
       "351": "Ego Idiosyncrasy",
       "353": "Super Dark Horse"
     }},
-  "pickmeup": {"name": "Pick Me Up, Infinite Gacha", "kind": "pickmeup", "slug": "pick-me-up.26669", "origin": "KR", "year": 2022, "minutes": 5, "chapters": "1-232", "titles": {}},
-  "overgeared": {"name": "Overgeared", "kind": "overgeared", "slug": "overgeared-team-argo.24404", "origin": "KR", "year": 2020, "minutes": 5, "chapters": "0-352", "titles": {
+  "pickmeup": {"name": "Pick Me Up, Infinite Gacha", "kind": "pickmeup", "slug": "pick-me-up.26669", "origin": "KR", "year": 2022, "minutes": 5, "chapters": "1-232", "dates": {"224": "2026-10-22", "225": "2026-10-29", "226": "2026-11-05", "227": "2026-11-12", "228": "2026-11-19", "229": "2026-11-26", "230": "2026-12-03", "231": "2026-12-10", "232": "2026-12-17"}, "titles": {}},
+  "overgeared": {"name": "Overgeared", "kind": "overgeared", "slug": "overgeared-team-argo.24404", "origin": "KR", "year": 2020, "minutes": 5, "chapters": "0-352", "dates": {"344": "2026-10-17", "345": "2026-10-24", "346": "2026-10-31", "347": "2026-11-07", "348": "2026-11-14", "349": "2026-11-21", "350": "2026-11-28", "351": "2026-12-05", "352": "2026-12-12"}, "titles": {
       "106": "A Name should be Meaningful and Cool",
       "107": "Opening Ceremony",
       "108": "A New Seed in a New Land",

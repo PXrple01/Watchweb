@@ -1,0 +1,118 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { prepareRatings, storyArcs } from './ratings.js'
+import { contrast, goal } from './colors.js'
+
+// A page without a screen. Every number that reaches the pen has to be a real one: a single
+// broken point would leave a hole in a line.
+const real = (name, args) => { for (const n of args) if (typeof n==='number') assert.ok(Number.isFinite(n),`${name} gets ${args}`) }
+const tool = () => new Proxy({}, {
+  get:(own, name) => own[name] ??= name==='measureText' ? text => ({width:text.length*9}) : name==='createImageData' ? (w, h) => ({data:new Uint8ClampedArray(w*h*4)}) :
+    (...args) => { real(String(name),args); return /^create/.test(name) ? tool() : undefined },
+  set:(own, name, value) => { if (typeof value==='number') real(String(name),[value]); own[name] = value; return true }
+})
+globalThis.window = {}
+globalThis.document = {querySelector:() => null, addEventListener() {}, createElement:() => ({getContext:tool})}
+globalThis.Path2D = class {}
+for (const name of ['moveTo','lineTo','arc','ellipse','quadraticCurveTo','bezierCurveTo','closePath','rect','addPath']) Path2D.prototype[name] = (...args) => real(name,args)
+globalThis.DOMMatrix = class { scale() { return this } }
+
+const { sheets, survey } = await import('./atlas.js')
+const { extend } = await import('./manga.js')
+const { hand } = await import('./maps/kit.js')
+const { way:ways, brief } = await import('./maps/paper.js')
+const { cutOut } = await import('./maps/figures.js')
+const data = name => JSON.parse(readFileSync('data/'+name+'.json','utf8'))
+const catalog = data('aniworld'), books = data('manga'), guides = data('guides')
+
+function load(id, more = 0) {
+  const entry = catalog[id] ?? books[id], show = {id,kind:id,name:entry.name,minutes:entry.minutes,entry,source:entry,seen:{},filmSeen:{},films:[],picks:{}}
+  if (catalog[id]) show.episodes = data(id)
+  else { show.media = 'manga'; extend(show); if (more) extend(show,show.episodes.length+more) }
+  return prepareRatings(show,guides[entry.slug])
+}
+const see = (show, count) => { show.seen = Object.fromEntries(show.episodes.slice(0,count).map(({n}) => [n,1])); return show }
+
+function check(show, map) {
+  const sheet = map.plan(show.arcs), [w,h] = sheet.size, ids = show.arcs.map(({id}) => id)
+  assert.deepEqual(sheet.places.map(({id}) => id).toSorted((a,b) => a-b),ids,'one place for every arc')
+  for (const {id,x,y} of sheet.places) assert.ok(x>0 && x<w && y>0 && y<h,`place ${id} lies on the sheet`)
+  assert.ok(sheet.scroll || sheet.folds?.every(n => n>0),'a map has folds, a scroll has rollers')
+  if (sheet.tall) assert.ok(h>w,'the eye only rides along on a tall sheet')
+  return sheet
+}
+
+for (const id of Object.keys(sheets)) {
+  const map = await import(`./maps/${id}.js`)
+  test(`the map of ${id} has a place for every arc and draws in every state`, async () => {
+    const show = load(id), sheet = check(show,map), [w,h] = sheet.size, arcs = new Map(show.arcs.map(arc => [arc.id,arc]))
+    const story = sheet.places.filter(({id}) => !arcs.get(id).extra), way = (sheet.way ?? ways)(story,sheet.via)
+    assert.deepEqual(story.map(({id}) => id),storyArcs(show).map(({id}) => id),'the way follows the story')
+    assert.equal(way.length,story.length)
+    way.flat().forEach(point => real('the way',point))
+    let throws
+    const owners = new Map()
+    for (const seen of [0,Math.round(show.episodes.length*.4),show.episodes.length]) {
+      const state = survey(see(show,seen)), k = hand(tool(),{fine:4/4.5,colors:map.colors,seed:3,...map.look.hand})
+      k.face = map.look.face
+      k.style = map.look.style ?? ''
+      k.stands = id => state.tones[id]>0 && !arcs.get(id).extra
+      // Whatever you know, the same dice fall. Otherwise trees would jump after the next episode.
+      const {seed, roll} = k, thrown = [], note = dice => thrown.push(dice.twin()())
+      k.seed = n => { note(k.roll); seed(n) }
+      const here = story.findIndex(({id}) => id===state.here), last = story.findLastIndex(({id}) => state.tones[id]>0)
+      await map.draw(k,{...sheet,t:de => de,pause:async () => {},way,tone:id => state.tones[id] ?? 0,count:Math.max(here,last,0)+1,arcs:show.arcs,state,words:['0 von 0 Orten bereist']})
+      for (const {id} of sheet.places) {
+        const [left,top,right,bottom] = k.boxes.get(id) ?? []
+        assert.ok(right-left>20 && bottom-top>20,`place ${id} has a box`)
+        assert.ok(left>-20 && top>-20 && right<w+20 && bottom<h+20,`place ${id} stays on the sheet`)
+      }
+      note(roll)
+      note(k.roll)
+      assert.deepEqual(thrown,throws ??= thrown,'the dice do not depend on what you know')
+      // Every place of the story that you know stands up, all others stay flat.
+      assert.deepEqual([...new Set(k.figures.map(({id}) => id))].toSorted((a,b) => a-b),story.map(({id}) => id).filter(id => state.tones[id]>0).toSorted((a,b) => a-b),'who stands up')
+      const cut = new Map()
+      for (const figure of k.figures) {
+        const {id, order, box:[left,top,right,bottom], on} = figure
+        assert.ok(left>-20 && top>-20 && right<w+20 && bottom<h+20,`the figure of place ${id} stays on the sheet`)
+        assert.ok(!owners.has(order) || owners.get(order)===id,'a layer always has the same number')
+        owners.set(order,id)
+        const piece = cutOut(k,figure,2,'#fff')
+        assert.ok(piece.canvas.width*piece.canvas.height<16e6)
+        real('the hinge',piece.hinge)
+        if (on) assert.deepEqual([piece.hinge,piece.tall],[cut.get(on).hinge,cut.get(on).tall],'a second layer moves with the first one')
+        cut.set(figure,piece)
+      }
+    }
+  })
+  test(`the map of ${id} has fonts and names that can be read`, () => {
+    for (const file of Object.values(map.fonts ?? {})) assert.ok(existsSync(new URL(file,new URL('./maps/',import.meta.url))),file)
+    const {ink = '#1a1216', paper = '#f8edd4', lit, dark} = map.look.names ?? {}
+    assert.ok(contrast(ink,paper)>=goal)
+    if (lit) assert.ok(contrast(lit,dark)>=goal)
+  })
+}
+
+test('One Piece never runs out of places', async () => {
+  const {plan} = await import('./maps/onepiece.js'), {places} = plan(Array.from({length:12},(_,i) => ({id:5000+i,extra:i%3===0})))
+  assert.equal(places.length,12)
+  assert.equal(new Set(places.map(({x,y}) => `${x} ${y}`)).size,12)
+})
+
+test('running manga get new places by themselves', async () => {
+  for (const id of ['pickmeup','overgeared']) {
+    const map = await import(`./maps/${id}.js`), before = load(id).arcs.length, show = load(id,200)
+    assert.ok(show.arcs.length>before)
+    check(show,map)
+  }
+})
+
+test('long names of arcs are cut so that they still differ', () => {
+  for (const [id,entry] of Object.entries({...catalog,...books})) for (const key of ['name','en']) {
+    const names = load(id).arcs.map(arc => arc[key] ?? arc.name), short = names.map(name => brief(name,names))
+    assert.equal(new Set(short).size,new Set(names).size,entry.name)
+    assert.ok(short.every(name => name.length>2))
+  }
+})

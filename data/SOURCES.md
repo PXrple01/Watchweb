@@ -83,6 +83,17 @@ Die Felder `story`, `arc`, `lead` und `note` beschreiben, was ein Film erzählt.
 - **Hajime no Ippo:** [*Champion Road*](https://ippo.fandom.com/wiki/Hajime_no_Ippo:_Champion_Road) und *Mashiba vs. Kimura* setzen die erste Staffel fort. [*Boxer’s Fist*](https://aniworld.to/anime/fighting-spirit/staffel-0/episode-3) erzählt, wie Takamura zum Boxen kam.
 - **Fullmetal Alchemist: Brotherhood:** [*Der heilige Stern von Milos*](https://fma.fandom.com/wiki/The_Sacred_Star_of_Milos) ist eine eigene Geschichte.
 
+### Anschluss im Manga
+
+Das Feld `manga` in `guides.json` sagt der Anschlusskarte, wo die Geschichte nach der letzten Folge weitergeht. Eingetragen ist nur, was zwei Quellen gleich angeben oder was sich aus einer Kapitelliste ergibt.
+
+- **One Piece:** Folge 1180 entspricht Kapitel 1150, weiter geht es mit 1151. Belegt durch [Dexerto](https://www.dexerto.fr/anime/one-piece-episode-1180-final-elbaph-saison-1-informations-1659498/) und das Fan-Wiki zu [Folge 1180](https://onepiece.fandom.com/wiki/Episode_1180) und [Kapitel 1150](https://onepiece.fandom.com/wiki/Chapter_1150).
+- **Hajime no Ippo:** Die dritte Staffel endet vor Kapitel 558, siehe [Anime Filler Guide](https://www.animefillerguide.com/anime/hajime-no-ippo/) und [MangaShed](https://mangashed.com/where-does-the-hajime-no-ippo-anime-end-in-the-manga/).
+- **Naruto Shippuden:** Folge 500 endet mit Kapitel 699. Kapitel 700, der Epilog, kommt laut [Fan-Wiki](https://naruto.fandom.com/wiki/Naruto_Uzumaki!!_(episode)) nur mit seiner letzten Seite vor, ebenso [My Anime Pulse](https://myanimepulse.com/manga-after-anime/naruto-shippuden).
+- **Bleach:** Der vierte Teil von *Thousand-Year Blood War* erzählt den Manga bis zum letzten [Kapitel 686](https://sportskeeda.com/anime/how-many-manga-chapters-bleach-tybw-part-4-need-cover-explained), siehe auch [VIZ](https://www.viz.com/blog/posts/where-to-watch-bleach-thousand-year-blood-war-part-4). Einzelne Szenen sind im Anime anders oder neu.
+- **Monster:** Die 74 Folgen erzählen alle [162 Kapitel](https://obluda.fandom.com/wiki/Monster_(Anime)).
+- **Fullmetal Alchemist: Brotherhood:** Folge 64 erzählt das letzte [Kapitel 108](https://fma.fandom.com/wiki/Chapter_108:_Journey%27s_End).
+
 ### Banner und Wortmarken der vier neuen Serien
 
 Die Motive sind getrennt von Episodenbildern gespeichert. Quellen sind Netflix, TheTVDB und TMDB. Die Verfügbarkeit eines Bildes belegt keine Veröffentlichungslizenz.
@@ -94,7 +105,7 @@ Die Motive sind getrennt von Episodenbildern gespeichert. Quellen sind Netflix, 
 
 ## Manga
 
-`manga.json` enthält je Manga den Pfadnamen bei MangaKatana, das Land, das Erscheinungsjahr, die Kapitelnummern und die Titel der Kapitel, die dort einen haben. Der Link zu einem Kapitel lautet `/manga/{slug}/c{nummer}`. Es werden keine Seiten, Cover oder Vorschaubilder von dort übernommen.
+`manga.json` enthält je Manga den Pfadnamen bei MangaKatana, das Land, das Erscheinungsjahr, die Kapitelnummern, die Titel der Kapitel, die dort einen haben, und die Erscheinungstage der letzten Kapitel. Der Link zu einem Kapitel lautet `/manga/{slug}/c{nummer}`. Es werden keine Seiten, Cover oder Vorschaubilder von dort übernommen.
 
 - Die Kapitelnummern und Titel stammen aus den Verzeichnissen von [Blue Lock](https://mangakatana.com/manga/blue-lock.22750), [Pick Me Up](https://mangakatana.com/manga/pick-me-up.26669) und [Overgeared](https://mangakatana.com/manga/overgeared-team-argo.24404), Stand 23. Dezember 2026. Zwischenkapitel wie 58.5 stehen an ihrer Stelle. Blue Lock 288 gibt es nur geteilt als 288.1 und 288.2.
 - Spätere Kapitel findet ein kleiner Helfer auf GitHub. Er öffnet alle drei Stunden die drei Verzeichnisse und notiert Nummer, Titel und Datum im Zweig `chapters`, siehe [README](../README.md#neue-folgen-und-kapitel). Die [Regeln für Programme](https://mangakatana.com/robots.txt) der Seite erlauben das (Stand 23. Dezember 2026).

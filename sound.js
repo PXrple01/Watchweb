@@ -221,6 +221,62 @@ export const sounds = {
     for (let i=0; i<9; i++) noise(out,at('rise',500+i*(24+i*5)),.012,2600+i*60,2200,.026,{q:3})
     tunes[kind]?.(out,at('rise',640))
   },
+  // The recorder pushes a ticket out, it rises, and the punch bites into it.
+  pass(out, t, {out:slide, free, bite}) {
+    if (slide>=0) {
+      clack(out,t+.33,.3,1.2)
+      lid(out,t+.42,.24)
+      motor(out,t+slide/1000,.62,.075)
+      lid(out,t+(free+140)/1000,.2)
+    }
+    sheet(out,t+(free+40)/1000,.34,.055)
+    clack(out,t+bite/1000,.34,1.6)
+    clack(out,t+bite/1000+.075,.16,1.15)
+  },
+  // The slip of a reading night slides onto the desk, is stamped and stands up.
+  night(out, t, {hit, rise}) {
+    sheet(out,t+.02,.42,.07)
+    if (hit) {
+      for (let i=0; i<8; i++) noise(out,t+(hit-400+i*38)/1000,.014,3200-i*70,2500,.065,{q:3})
+      thump(out,t+hit/1000,.5)
+      spring(out,t+(hit+90)/1000,.12,330,.025)
+    }
+    sheet(out,t+(rise+60)/1000,.4,.06)
+  },
+  // The token falls into the machine, the crank turns the reel tooth by tooth, a capsule drops
+  // into the dish and floats away. The times are written in capsules/index.js.
+  capsule(out, t, {slot, inside, crank, stop, fall, floor, hop, dish, rise}) {
+    const at = time => t+time/1000
+    clack(out,at(slot),.16,2.1)
+    bell(out,at(slot),2350,.35,.022)
+    noise(out,at(slot+70),.26,2600,1900,.05,{q:2.5,attack:.12})
+    for (const [more,level] of [[60,.022],[190,.014],[270,.009]]) bell(out,at(inside+more),1870-more,.4,level)
+    for (let i=0; i<13; i++) { const x = i/12, time = crank+(stop-crank)*(x<.5 ? Math.sqrt(x/2) : 1-Math.sqrt((1-x)/2)); noise(out,at(time),.022,2300-i%3*260,1800,.105,{q:3}) }
+    motor(out,at(crank+80),(stop-crank)/1000-.1,.07)
+    clack(out,at(stop),.3,.8)
+    noise(out,at(fall),(floor-fall)/1000,420,900,.05,{q:.9,attack:.3})
+    for (const [time,level] of [[floor,.34],[hop,.14]]) { clack(out,at(time),level,1.5); tone(out,at(time),.09,590,410,level*.15) }
+    noise(out,at(hop+30),(dish-hop)/1000-.05,320,230,.09,{q:1.4,attack:.2})
+    clack(out,at(dish-40),.13,1.1)
+    noise(out,at(rise),1.1,300,1100,.035,{q:.7,attack:.6})
+  },
+  // The capsule pops open. With its colours comes the tune of the series, gold rings before it.
+  unpack(out, t, {colour, full}, edition, kind) {
+    const rises = t+colour/1000
+    clack(out,t+.02,.3,1.7)
+    noise(out,t+.03,.12,900,3600,.13,{attack:.03})
+    noise(out,t+.12,.9,500,1500,.045,{q:.7,attack:.4})
+    if (edition==='print') { for (const more of [0,.32,.62]) sheet(out,rises+more,.3,.05) }
+    if (edition==='gold') for (let i=0; i<9; i++) bell(out,rises+i*.13,[1047,1319,1568,2093,2637][i%5]*(i>4 ? 1.5 : 1),1.3,.03)
+    tunes[kind]?.(out,rises+(edition==='gold' ? 1.25 : .25))
+    clack(out,t+full/1000,.08,1.9)
+  },
+  // A figure moves to the glass shelf or away from it.
+  shelve(out, t) {
+    noise(out,t,.6,380,950,.05,{q:.7,attack:.3})
+    bell(out,t+.72,2950,.3,.012)
+    clack(out,t+.72,.12,1.9)
+  },
   // The picture folds up, the stamp says "returned", the cover claps shut.
   unbook(out, t, time, picture) {
     const at = (name, more = 0) => t+(time[name]+more)/1000
@@ -257,6 +313,8 @@ export const sounds = {
     noise(out,t,.2,700,1800,.09,{q:.8,attack:.1})
     clack(out,t+.2,.24,1.15)
   },
+  // Figures of paper stand up one after the other.
+  raise(out, t, times) { for (const at of times) sheet(out,t+at,.22,.032) },
   hop(out, t, pitch = 1) { clack(out,t,.2,1.5*pitch) },
   mark(out, t) {
     clack(out,t,.46,.9)
@@ -277,6 +335,8 @@ export const sounds = {
     clack(out,t+.4,.17,opening ? 1.3 : 1)
   },
   toggle(out, t) { clack(out,t,.26,1.35) },
+  // A token drops on the counter.
+  coin(out, t) { for (const [at,level,pitch] of [[0,.05,1870],[.13,.03,1940],[.21,.016,1990]]) { bell(out,t+at,pitch,.5,level); clack(out,t+at,level*3,2.1) } },
 
   // The rest belongs to stickers, finds and the surprises in secrets.js.
   find(out, t) {

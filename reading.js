@@ -7,8 +7,9 @@ import { closeUp, glide, lift, move, stage, still, turned, usesRecorder } from '
 import { numberOf, tracker } from './tracker.js'
 import { readingLog, stampDate } from './manga.js'
 import { lieDown, standUp, touchable } from './popup.js'
-import { eye, pitch, project, roll, shift, size, steps, yaw } from './space.js'
-import { numberWheels, readyStamp } from './stamp.js'
+import { printed } from './depth.js'
+import { eye, pitch, roll, shift, size, steps, yaw } from './space.js'
+import { readyStamp, soft, strike, striking as stamping } from './stamp.js'
 import { hush, play } from './sound.js'
 
 const swing = 'cubic-bezier(.45,0,.2,1)', leafing = 'cubic-bezier(.42,0,.38,1)'
@@ -149,10 +150,10 @@ function gatefold(jacket, source, view, {page,unit,flat,side}) {
   const half = view.width/2, wide = page<half-1
   const [a,b,c] = wide ? [half-page,half,half+page].map(snap) : [0,snap(half),view.width]
   const piece = (from, to, className) => {
-    const scene = source.cloneNode(false), art = $('.art',source).cloneNode()
+    const scene = source.cloneNode(false)
+    scene.append(...printed(source).map(plane => plane.cloneNode(true)))
     // Otherwise Safari shows an empty page until the picture is ready.
-    art.decoding = 'sync'
-    scene.append(art)
+    for (const picture of $$('img',scene)) picture.decoding = 'sync'
     const screen = element('screen',{left:-from,width:view.width},element(source.parentElement.className,{},scene))
     return element('fold '+className,{left:from,width:to-from,height:view.height},screen,element('dim'))
   }
@@ -193,58 +194,17 @@ const hidden = [{opacity:0},{opacity:0}]
 // The shadow on the desk. It grows and shrinks together with the cover.
 const closed = 'scaleX(.5)', wide = 'scaleX(1)'
 
-// The stamp comes out from below the header, on the side where the card is. On its way down
-// it sets the number, then it presses and leaves again. Its measures are half widths of its
-// own foot, see props/library.js, and its time begins when it hits the paper.
-const stamping = {before:570,after:420}
-const mix = (a, b, x) => a+(b-a)*x, part = (time, from, to) => Math.max(0,Math.min(1,(time-from)/(to-from)))
-const soft = x => x*x*(3-2*x), arriving = x => 1-(1-x)**2.2
-function press({layer,animate}, book, place, row, text, before, hit) {
-  const stamp = readyStamp(), {canvas} = stamp, foot = stampWide/2*place.unit, {top,side} = place
+// The stamp comes out from below the header, on the side where the card is.
+function press(set, book, place, row, text, before, hit) {
+  const foot = stampWide/2*place.unit, {top,side} = place
   const pose = steps(shift(place.middle.x-place.desk.x,place.low-place.desk.y),place.matrix(place.desk))
   // From the stamp to the page: its height is the way out of the paper.
   const paper = steps(pose,shift(...row.map(v => v*place.unit)),[foot,0,0,0, 0,0,foot,0, 0,foot,0,0, 0,0,0,1])
-  // The picture is as large as the space in which it moves, but never larger than the window.
-  const reach = [[-3.4,0,1.6],[4,0,1.2],[-3.4,0,-2.4],[4,0,-2.4],[-3.4,4,-1],[3.4,4,-1]].map(point => project(paper,point))
-  const [xs,ys] = [0,1].map(i => reach.map(point => point[i]))
-  const left = Math.max(0,Math.floor(Math.min(...xs))), right = Math.min(innerWidth,Math.ceil(Math.max(...xs)))
-  const bottom = Math.min(innerHeight,Math.ceil(Math.max(...ys)))
-  const width = right-left, height = bottom-top, sharp = Math.min(3,Math.max(2,devicePixelRatio))
-  Object.assign(canvas,{width:Math.round(width*sharp),height:Math.round(height*sharp)})
-  Object.assign(canvas.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
-  layer.append(canvas)
-  stamp.dye()
-  const screen = steps([2/width,0,0,0, 0,-2/height,0,0, 0,0,-1/(1000*place.unit),0, -1,1,0,1],shift(-left,-top),paper)
-  const wheels = numberWheels(text,before), start = hit-stamping.before, duration = stamping.before+stamping.after
-  // The way you look at the paper
-  const looking = steps(pitch(lying.pitch),roll(place.desk.turn)), view = [looking[2],looking[10],looking[6]]
-  // How far it has to go until nothing of it is left on the screen
-  const [x,y] = project(paper,[0,0,0]), size = Math.abs(project(paper,[1,0,0])[0]-x), far = Math.min(8,((y-top)/size+.6)/.9)
   // Its shadow falls on the page and on the open cover, but not on the air beside them.
   const half = pageWide/stampWide, edge = [side<0 ? -3*half : -half,-(row[1]+pageWide*shape/2)*2/stampWide,side<0 ? half : 3*half,(pageWide*shape/2-row[1])*2/stampWide]
-  const clock = animate(canvas,[{opacity:0},{opacity:1,offset:50/duration},{opacity:1,offset:1-50/duration},{opacity:0}],{duration,delay:start})
-  const draw = time => {
-    const away = 1-arriving(part(time,-stamping.before,-150)), down = part(time,-140,0)**2, up = part(time,95,stamping.after)**2
-    const gone = Math.max(away,up), lean = -side*(9*away+5*up)
-    const spot = steps(shift(-side*gone*1.7,mix(.5,far,away)*(1-down)+far*up,-gone*far*.33),roll(lean),pitch(-8*gone))
-    const give = soft(part(time,-14,40))*(1-soft(part(time,85,190)))
-    stamp.draw({place:spot,screen,view,edge,press:give*.2,wheels:wheels.map(wheel => wheel(part(time,-430,-120)))})
-  }
-  // Somebody who taps quickly may already be at the next book, with the same stamp.
-  const mine = stamp.busy = {}
-  const tick = () => {
-    if (stamp.busy!==mine) return
-    // A canvas that nobody sees needs no memory.
-    if (!canvas.isConnected) return void Object.assign(canvas,{width:1,height:1})
-    const time = (clock.currentTime ?? 0)-hit
-    // Once it is gone the clock stands still. Drawing on would hold up the turning pages.
-    if (time>=-stamping.before && time<stamping.after) draw(time)
-    requestAnimationFrame(tick)
-  }
-  draw(-stamping.before)
-  requestAnimationFrame(tick)
+  const canvas = strike(set,{paper,turn:steps(pitch(lying.pitch),roll(place.desk.turn)),depth:1000*place.unit,top,side,edge,text,before,hit})
   // The whole book gives way a little.
-  for (const node of [book,canvas]) animate(node,[{translate:'0 0'},{translate:'0 3px'},{translate:'0 0'}],{duration:240,delay:hit,easing:'ease-out',fill:'none'})
+  for (const node of [book,canvas]) set.animate(node,[{translate:'0 0'},{translate:'0 3px'},{translate:'0 0'}],{duration:240,delay:hit,easing:'ease-out',fill:'none'})
 }
 
 // Building the stamp and mixing its colours takes a moment. It happens while you quietly
@@ -286,7 +246,7 @@ export function openBook(flying, scene, show) {
   const past = readingLog(show), {text,before} = numbers(show)
   const side = copy.firstChild.dataset.bind==='right' ? 1 : -1
   const place = layout(flying,view,{x:view.left+view.width/2,y:view.top+view.height/2},side)
-  const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable), {layer,animate,done} = set
+  const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable(scene)), {layer,animate,done} = set
   const picture = gatefold(book.jacket,scene,view,place)
   layer.append(copy)
   play('book',time,show.kind)
@@ -319,10 +279,13 @@ export function openBook(flying, scene, show) {
   for (const node of book.jacket.children) if (node!==picture.fold && node!==book.ground) animate(node,hidden,{duration:1,delay:time.flaps,fill:'forwards'})
   animate(book.ground,[{opacity:1},{opacity:0}],{duration:unfolding*.7,delay:time.flaps-60,fill:'forwards'})
   picture.wings(animate,true,{duration:unfolding,delay:time.flaps,easing:'cubic-bezier(.3,.5,.25,1)'})
-  // The picture in the book becomes the real one, and everything on that one stands up.
-  animate(scene,hidden,{duration:end-20,fill:'backwards'})
-  animate(copy,[{opacity:1},{opacity:0}],{duration:180,delay:end,fill:'forwards'})
-  animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:end+180,fill:'forwards'})
+  // The picture in the book becomes the real one, and everything on that one stands up. Painting
+  // it takes a moment, so it is already there before, but so pale that nobody sees it. It gets
+  // its full strength in the middle of the animation: Safari can be late at the end of one.
+  const gone = end+180, [early,there] = [time.sheet/gone,(end-20)/gone]
+  animate(scene,[{opacity:0},{opacity:0,offset:early},{opacity:.005,offset:early},{opacity:.005,offset:there},{opacity:1,offset:there},{opacity:1}],{duration:gone,easing:'linear',fill:'backwards'})
+  animate(copy,[{opacity:1},{opacity:0}],{duration:gone-end,delay:end,fill:'forwards'})
+  animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:gone,fill:'forwards'})
   standUp(animate,scene,end)
   // Only what is on the screen fades in. The whole list would be a layer of immense size.
   // One card follows the other, and all are released at the very end. Otherwise they take

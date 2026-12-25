@@ -9,7 +9,7 @@ import { createIndex, search } from './search.js'
 // The words come from ui.js, which expects a page while it loads. This one is empty.
 globalThis.window = {}
 globalThis.document = {querySelector:() => null, addEventListener() {}}
-const { alone, extend, highest, lines, parts, readingLog, upTo } = await import('./manga.js')
+const { alone, delivery, extend, highest, leaflet, lines, parts, readingLog, upTo } = await import('./manga.js')
 
 const data = name => JSON.parse(readFileSync('data/'+name+'.json','utf8'))
 const catalog = data('manga'), guides = data('guides')
@@ -75,6 +75,33 @@ test('the list grows at its end when new chapters come out', () => {
   // A stage has forty chapters. The last one is open until it is full.
   const stages = load('pickmeup',241).arcs
   assert.deepEqual([stages.length,stages[5].members.length,stages[6].members.length,stages[5].ongoing,stages[6].ongoing],[7,40,1,false,true])
+})
+
+test('the last releases tell the day of the next chapter', () => {
+  const at = (id, day, {fresh = [], looked, length} = {}) => {
+    const now = new Date(day+'T19:00'), show = extend({...load(id),entry:catalog[id],fresh,looked:looked ? now-6e4 : 0},length)
+    const {no,date,state} = delivery(show,now) ?? {}
+    return state ? [no,date?.toISOString().slice(0,10),state].filter(Boolean).join(' ') : ''
+  }
+  const wednesday = [{no:372,date:'2026-12-23'}]
+  assert.equal(at('bluelock','2026-12-24',{fresh:wednesday}),'373 2026-12-30 soon')
+  assert.equal(at('bluelock','2026-12-30',{fresh:wednesday}),'373 2026-12-30 today')
+  // Later than its day of the week: the next one comes on the usual day all the same.
+  assert.equal(at('bluelock','2026-12-26',{fresh:[{no:372,date:'2026-12-25'}]}),'373 2026-12-30 soon')
+  // The day is over. Only a fresh look tells that nothing came.
+  assert.equal(at('bluelock','2026-12-31',{fresh:wednesday}),'')
+  assert.equal(at('bluelock','2026-12-31',{fresh:wednesday,looked:true}),'373 2026-12-30 late')
+  assert.equal(at('bluelock','2027-01-04',{fresh:wednesday,looked:true}),'373 2027-01-06 soon')
+  assert.equal(at('bluelock','2027-03-04',{fresh:wednesday,looked:true}),'373 break')
+  // Added by hand before the robot saw it
+  assert.equal(at('bluelock','2026-12-30',{fresh:wednesday,length:381}),'374 2027-01-06 soon')
+  assert.equal(at('pickmeup','2026-12-18'),'233 2026-12-24 soon')
+  assert.equal(at('overgeared','2026-12-18'),'353 2026-12-19 soon')
+  // Without dates there is no leaf.
+  assert.equal(delivery({episodes:Array.from({length:9},(_,i) => ({n:i+1,no:i+1}))}),null)
+  const leaf = leaflet({...load('pickmeup'),looked:0},new Date('2026-12-18T19:00'))
+  assert.deepEqual([leaf.chapter,leaf.month,leaf.day,leaf.word,leaf.note],['Kapitel 233','Dezember','24','Donnerstag','voraussichtlich'])
+  assert.equal(leaf.text,'Kapitel 233 kommt voraussichtlich am Donnerstag, 24. Dezember')
 })
 
 test('chapters without a title show their arc, and the choice next to the search has hundreds', () => {

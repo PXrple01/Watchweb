@@ -1,7 +1,9 @@
 // The number stamp of the lending library, a model like the objects in the pictures. Its
-// shape is in props/library.js. This file gives it light and colours, reading.js moves it.
-// Its colours are those of the video recorder and follow the design of the page.
+// shape is in props/library.js. This file gives it light and colours and lets it come down
+// on a paper: the lending card in reading.js and the slip in night.js. Its colours are those
+// of the video recorder and follow the design of the page.
 import { geometry } from './props/geometry.js'
+import { pitch, project, roll, shift, steps } from './space.js'
 
 // In the space of the stamp x points right, y up from the paper and z down the page.
 const vertex = `#version 300 es
@@ -45,6 +47,23 @@ void main(){
   gl_Position=screen*vec4(pos,1.);
 }`
 
+// What everything polished reflects. The capsule machine stands in the same room.
+export const reflections = `
+// The room that polished metal reflects: a bright window at the top left, dark walls, paper.
+vec3 room(vec3 r){
+  vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
+  c=mix(c,vec3(.52,.55,.62),smoothstep(.02,.75,r.y));
+  c+=vec3(1.,.98,.93)*smoothstep(.78,.86,dot(r,normalize(vec3(-.62,.62,.5))));
+  c+=vec3(.34,.38,.46)*smoothstep(.86,.93,dot(r,normalize(vec3(.86,.42,.3))));
+  return c;
+}
+// The window itself, as a sharp highlight on everything round and glossy
+float window(vec3 r){
+  vec3 to=normalize(vec3(-.5,.76,.42)), across=normalize(cross(vec3(0.,1.,0.),to));
+  vec2 q=abs(vec2(dot(r,across),dot(r,cross(to,across))))-vec2(.15,.2);
+  return dot(r,to)>0.?smoothstep(.035,-.035,max(q.x,q.y)):0.;
+}`
+
 const fragment = `#version 300 es
 precision highp float;
 uniform highp int scene;
@@ -67,20 +86,7 @@ float box(vec2 p,vec2 middle,vec2 size,float soft){
 float ball(vec2 p,vec2 middle,float size,float soft){
   return smoothstep(size+soft,size-soft,length(p-middle));
 }
-// The room that polished metal reflects: a bright window at the top left, dark walls, paper.
-vec3 room(vec3 r){
-  vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
-  c=mix(c,vec3(.52,.55,.62),smoothstep(.02,.75,r.y));
-  c+=vec3(1.,.98,.93)*smoothstep(.78,.86,dot(r,normalize(vec3(-.62,.62,.5))));
-  c+=vec3(.34,.38,.46)*smoothstep(.86,.93,dot(r,normalize(vec3(.86,.42,.3))));
-  return c;
-}
-// The window itself, as a sharp highlight on everything round and glossy
-float window(vec3 r){
-  vec3 to=normalize(vec3(-.5,.76,.42)), across=normalize(cross(vec3(0.,1.,0.),to));
-  vec2 q=abs(vec2(dot(r,across),dot(r,cross(to,across))))-vec2(.15,.2);
-  return dot(r,to)>0.?smoothstep(.035,-.035,max(q.x,q.y)):0.;
-}
+${reflections}
 void main(){
   if(scene==2){
     // Every part of the stamp throws its own shadow. The higher it is, the softer and farther.
@@ -163,7 +169,7 @@ void main(){
   color=vec4(c,1.);
 }`
 
-function compile(gl) {
+export function compile(gl, vertex, fragment) {
   const program = gl.createProgram()
   for (const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(kind)
@@ -192,7 +198,7 @@ function digitStrip() {
   for (let i=0; i<10; i++) ctx.fillText(i,52,i*160+134,100)
   return ctx.canvas
 }
-function nameplate(ink, stripes) {
+export function nameplate(ink, stripes) {
   const ctx = sheet(1040,240)
   ctx.fillStyle = ink
   ctx.font = 'italic 900 190px "Barlow Condensed", sans-serif'
@@ -206,12 +212,28 @@ function nameplate(ink, stripes) {
   return ctx.canvas
 }
 
+// Colours of the design as the browser writes them, and as three numbers for the graphics
+// chip. The element has to be on the page for that.
+export function dyes(element, ...list) {
+  const names = list.map(name => {
+    element.style.color = `var(--${name})`
+    return getComputedStyle(element).color
+  })
+  element.style.color = ''
+  const ctx = sheet(1,1), mixed = names.map(colour => {
+    ctx.fillStyle = colour
+    ctx.fillRect(0,0,1,1)
+    return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255)
+  })
+  return {names,mixed}
+}
+
 function build() {
   const canvas = document.createElement('canvas')
   canvas.className = 'stamper'
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
   if (!gl) return null
-  const program = compile(gl), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
+  const program = compile(gl,vertex,fragment), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
@@ -242,22 +264,14 @@ function build() {
     canvas, lost:false,
     // Takes over the colours of the design. The canvas has to be on the page for that.
     dye() {
-      const colours = ['case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3'].map(name => {
-        canvas.style.color = `var(--${name})`
-        return getComputedStyle(canvas).color
-      })
-      canvas.style.color = ''
-      if (colours.join()===dyed) return
-      dyed = colours.join()
-      const ctx = sheet(1,1), [dark,light,deep,shine] = colours.slice(0,4).map(colour => {
-        ctx.fillStyle = colour
-        ctx.fillRect(0,0,1,1)
-        return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255)
-      })
+      const {names,mixed} = dyes(canvas,'case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3')
+      if (names.join()===dyed) return
+      dyed = names.join()
+      const [dark,light,deep,shine] = mixed
       gl.uniform3fv(uniform.shell,[...dark,...light])
       gl.uniform3fv(uniform.lacquer,[...deep.map(v => v*.6),...shine])
       textures[0](digitStrip())
-      textures[1](nameplate(colours[4],colours.slice(5)))
+      textures[1](nameplate(names[4],names.slice(5)))
     },
     // place: from the stamp to the paper, screen: from the paper to the picture,
     // edge: where the paper ends (left, top, right, bottom)
@@ -320,4 +334,55 @@ export function numberWheels(text, before = '') {
       return [middle,width/2-.008,from+way*(1-(1-own)**3),kind]
     }
   })
+}
+
+// The stamp comes down from the upper edge. On its way it sets the number, then it presses
+// and leaves again. Its measures are half widths of its own foot, see props/library.js, and
+// its time begins when it hits the paper.
+//   paper: from the paper around the stamp to the window, turn: how the paper lies in space
+//   top: where the free part of the window begins, side: where the stamp comes from
+export const striking = {before:570,after:420}
+const mix = (a, b, x) => a+(b-a)*x, part = (time, from, to) => Math.max(0,Math.min(1,(time-from)/(to-from)))
+export const soft = x => x*x*(3-2*x)
+const arriving = x => 1-(1-x)**2.2
+export function strike({layer,animate}, {paper,turn,depth,top,side,edge,text,before,hit}) {
+  const stamp = readyStamp(), {canvas} = stamp
+  // The picture is as large as the space in which it moves, but never larger than the window.
+  const reach = [[-3.4,0,1.6],[4,0,1.2],[-3.4,0,-2.4],[4,0,-2.4],[-3.4,4,-1],[3.4,4,-1]].map(point => project(paper,point))
+  const [xs,ys] = [0,1].map(i => reach.map(point => point[i]))
+  const left = Math.max(0,Math.floor(Math.min(...xs))), right = Math.min(innerWidth,Math.ceil(Math.max(...xs)))
+  const bottom = Math.min(innerHeight,Math.ceil(Math.max(...ys)))
+  const width = right-left, height = bottom-top, sharp = Math.min(3,Math.max(2,devicePixelRatio))
+  Object.assign(canvas,{width:Math.round(width*sharp),height:Math.round(height*sharp)})
+  Object.assign(canvas.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+  layer.append(canvas)
+  stamp.dye()
+  const screen = steps([2/width,0,0,0, 0,-2/height,0,0, 0,0,-1/depth,0, -1,1,0,1],shift(-left,-top),paper)
+  const wheels = numberWheels(text,before), {before:early,after} = striking, duration = early+after
+  // The way you look at the paper
+  const view = [turn[2],turn[10],turn[6]]
+  // How far it has to go until nothing of it is left on the screen
+  const [x,y] = project(paper,[0,0,0]), size = Math.abs(project(paper,[1,0,0])[0]-x), far = Math.min(8,((y-top)/size+.6)/.9)
+  const clock = animate(canvas,[{opacity:0},{opacity:1,offset:50/duration},{opacity:1,offset:1-50/duration},{opacity:0}],{duration,delay:hit-early})
+  const draw = time => {
+    const away = 1-arriving(part(time,-early,-150)), down = part(time,-140,0)**2, up = part(time,95,after)**2
+    const gone = Math.max(away,up), lean = -side*(9*away+5*up)
+    const spot = steps(shift(-side*gone*1.7,mix(.5,far,away)*(1-down)+far*up,-gone*far*.33),roll(lean),pitch(-8*gone))
+    const give = soft(part(time,-14,40))*(1-soft(part(time,85,190)))
+    stamp.draw({place:spot,screen,view,edge,press:give*.2,wheels:wheels.map(wheel => wheel(part(time,-430,-120)))})
+  }
+  // Somebody who taps quickly may already be at the next paper, with the same stamp.
+  const mine = stamp.busy = {}
+  const tick = () => {
+    if (stamp.busy!==mine) return
+    // A canvas that nobody sees needs no memory.
+    if (!canvas.isConnected) return void Object.assign(canvas,{width:1,height:1})
+    const time = (clock.currentTime ?? 0)-hit
+    // Once it is gone the clock stands still. Drawing on would hold up whatever moves next.
+    if (time>=-early && time<after) draw(time)
+    requestAnimationFrame(tick)
+  }
+  draw(-early)
+  requestAnimationFrame(tick)
+  return canvas
 }
