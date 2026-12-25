@@ -178,4 +178,6 @@ h1,h2 { font:400 clamp(34px,min(5.4cqw,9cqh),88px)/1.02 var(--show);letter-spaci
 }
 /* Who has turned off motion turns the credits by hand. They begin further up. */
 @media(prefers-reduced-motion:reduce) { .names { padding-top:16cqh } }
+/* In a low window the reel is smaller, so that the bar covers none of the buttons below it. */
+@container stage (max-height:860px) and (min-aspect-ratio:6/7) { .can { padding-bottom:calc(76px/var(--scale,1)) } .can>svg { width:min(26cqw,40cqh,100cqh - 455px) } }
 @container stage (max-height:720px) { .award { gap:1.4cqh } .time { gap:1.2cqh } .panel { padding-block:1.4cqh } }

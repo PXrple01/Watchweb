@@ -42,8 +42,9 @@ figure { margin:0;overflow:hidden;background:#000 } figure img,figure canvas { p
 @container stage (min-width:561px) { .song[data-state=choose] { --letters:20px } }
 @container stage (max-aspect-ratio:6/7) {
   .page { width:94cqw }
-  .song { --column:auto;--panel:min(92cqw,640px) } .song header { width:auto }
+  .song { --column:auto;--panel:min(92cqw,640px);--room:286px } .song header { width:auto }
   /* While you play there is more room without the title of the page. */
-  .song .page { transition:opacity .2s } .song[data-state=game] .page { opacity:0 } .song[data-state=game] { --top:calc(max(56px,6cqh)) }
+  .song .page { transition:opacity .2s } .song[data-state=game] .page { opacity:0 }
 }
+@container stage (min-width:561px) and (max-aspect-ratio:6/7) { .song[data-state=end] { --keys:20px } }
 @container stage (max-width:560px) { .song { --letters:18px;--keys:20px;--digits:24px;--score-top:auto;--score-low:1.4cqh } }

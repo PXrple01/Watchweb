@@ -104,7 +104,11 @@ button:active { transform:scale(.97) }
   .times i { width:102px }
 }
 @container song (max-aspect-ratio:6/7) {
-  .corner { width:auto;max-width:none;right:calc(var(--side) + 50px) }
+  /* The words stand above the picture here. In the game there is less room, so they move up. */
+  .corner { width:auto;max-width:none;right:calc(var(--side) + 50px);max-height:calc(var(--room,232px) - var(--top));display:grid;grid-template-columns:minmax(0,1fr) }
+  :is([data-state=game],[data-state=rest],[data-state=score]) .corner { top:var(--high,max(26px,3.4cqh));max-height:calc(var(--low-room,190px) - var(--high,max(26px,3.4cqh))) }
+  [data-state=choose] .corner { transition:opacity .35s,top 0s .35s }
+  .verse,.favourite { grid-area:2/1;margin-top:.5em }
   .counter { font-size:var(--name,clamp(28px,6.4cqw,60px)) }
   .panel { width:var(--panel,min(92cqw,640px)) }
   h2 { font-size:clamp(34px,7cqw,60px) }
@@ -117,10 +121,14 @@ button:active { transform:scale(.97) }
   .levels .stars svg { width:min(17px,3.6cqw) }
   .big,.join,.next { min-height:50px!important;padding:0 16px!important;font-size:min(17px,var(--keys,17px))!important }
 }
+@container song (max-width:560px) and (max-aspect-ratio:6/7) {
+  .corner { max-height:calc(var(--room,232px) + 26px - var(--top)) }
+  :is([data-state=game],[data-state=rest],[data-state=score]) .corner { max-height:calc(var(--low-room,190px) - 36px - var(--high,max(26px,3.4cqh))) }
+}
 @container song (max-width:760px) and (max-aspect-ratio:6/7) {
   .panel { gap:9px }
   .panel p:not(.sums) { padding-inline:8px }
   .choose .ways span { width:100% }
   .panel p { font-size:16px }
 }
-@media(prefers-reduced-motion:reduce) { * { transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important } }
+@media(prefers-reduced-motion:reduce) { * { transition:none!important;animation-duration:.01s!important;animation-iteration-count:1!important } }

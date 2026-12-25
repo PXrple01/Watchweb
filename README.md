@@ -90,7 +90,7 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 
 ## Rückspulen
 
-Ab dem 27. Dezember kannst du dein Jahr **zurückspulen**. Dann schiebt sich oben ein Zettel herein, und „Abspielen“ öffnet den Rückblick im ganzen Fenster: deine Stunden, deine Serien, die beste Folge, eine Ratefrage und welcher Zuschauertyp du bist. Auf der letzten Seite wartet ein Andenken. „Ins Regal stellen“ legt es unter „Verlauf“ ab, und von dort lässt sich jedes Jahr wieder abspielen.
+Ab dem 27. Dezember kannst du dein Jahr **zurückspulen**. Dann schiebt sich oben ein Zettel herein, und „Abspielen“ öffnet den Rückblick im ganzen Fenster: deine Stunden, deine Serien, die beste Folge, eine Ratefrage, welcher Zuschauertyp du bist und [das Lied deines Jahres](#das-lied-deines-jahres). Auf der letzten Seite wartet ein Andenken. „Ins Regal stellen“ legt es unter „Verlauf“ ab, und von dort lässt sich jedes Jahr wieder abspielen.
 
 Es gibt **15 Ausgaben**. Jedes Jahr kommt von selbst die nächste, dafür muss nichts umgebaut werden:
 
@@ -113,13 +113,26 @@ Es gibt **15 Ausgaben**. Jedes Jahr kommt von selbst die nächste, dafür muss n
 - Alle Zahlen rechnet dein Browser aus deinen Haken und Bewertungen. Sie werden nirgendwohin geschickt. Nur das Bild deiner besten Folge kommt von denselben Servern wie in der Folgenliste, dort aber in der größten Fassung.
 - Der Rückblick lädt erst, wenn du ihn öffnest. Danach funktioniert er auch ohne Internet. Bei reduzierter Bewegung steht alles still, und nichts fehlt.
 
+### Das Lied deines Jahres
+
+Vor der letzten Seite spielt jede Ausgabe **dein Jahr als Lied**. Bis zu fünf Titel kommen nacheinander dran, jeder mit seiner eigenen Band und der Strophe, die dir am besten gefallen hat. Deine Nummer eins spielt das Finale. Ein ganzes Lied dauert etwa eineinhalb Minuten.
+
+- **Jede Folge aus diesem Jahr kann ein Ton sein:** je besser deine Bewertung, desto höher. Oben steht, welche Folge gerade klingt. Ab 9,0 leuchtet sie auf, und ihr Titel wird eingeblendet.
+- **Das Band gehört zur Ausgabe.** Es läuft aus der Kassette, als Rille über die Schallplatte, als Pixelspur durch ein Bonuslevel oder als Fließband voller Kapseln. Am Anfang des Bandes stehen die Gegenstände deiner Serien, und wer gerade spielt, tritt nach vorn.
+- „Abspielen“ startet das Lied und stellt den Ton an. Die Leertaste oder der runde Knopf hält es an. Zieh am Band, um mit der Hand zu spulen, oder tipp unten in der Leiste auf einen Titel.
+- **„Mitspielen“** gibt es hier auch, mit denselben Regeln wie [bei der Tonspur](#mitspielen). Solange eine Runde läuft, blättert der Rückblick nicht weiter.
+- Beim Weiterblättern hört das Lied auf. Der Lautsprecher in der Leiste stellt es ebenfalls still.
+- Neue Anime, eigene Serien und Manga spielen von selbst mit. In einem Jahr mit nur einem Titel ist es ein kurzes Lied.
+- Die Instrumente lädt die Seite erst, wenn du dort ankommst. Danach spielt das Lied auch ohne Internet.
+
 ### Weitere Ausgabe ergänzen
 
 1. `rewind/<id>.js` anlegen. Darin steht eine Liste von Seiten, jede mit `id`, `name`, `html` und bei Bedarf `start` für die Bewegung. Zahlen, Sätze, Bilder und Geräusche liefert der Baukasten `rewind/kit.js`. Am besten eine vorhandene Ausgabe als Vorlage nehmen.
 2. `rewind/<id>.css` mit dem Aussehen anlegen. Die Regeln gelten nur im Fenster des Rückblicks, sie können die übrige Seite nicht verändern.
-3. In `rewind/souvenirs.js` das Andenken unter der gleichen ID zeichnen.
-4. Die ID mit ihrem Namen in `rewind/editions.js` am Ende anhängen. Der Platz in der Liste bestimmt das Jahr.
-5. Mit `npm run build` und `npm test` prüfen. Die Tests schreiben jede Ausgabe mit vielen, wenigen und ganz ohne Zeiten in beiden Sprachen und melden sich, wenn etwas fehlt.
+3. Für die Seite mit dem Lied das Band zeichnen: `kit.tape({ … })` bekommt den Namen der Seite, die Farben und kleine Funktionen für alles, was darauf liegt. `rewind/road.js` kümmert sich um die Perspektive und erklärt vor `plain`, was man zeichnen kann.
+4. In `rewind/souvenirs.js` das Andenken unter der gleichen ID zeichnen.
+5. Die ID mit ihrem Namen in `rewind/editions.js` am Ende anhängen. Der Platz in der Liste bestimmt das Jahr.
+6. Mit `npm run build` und `npm test` prüfen. Die Tests schreiben jede Ausgabe mit vielen, wenigen und ganz ohne Zeiten in beiden Sprachen, lassen ihr Band in sieben Fenstergrößen laufen und melden sich, wenn etwas fehlt.
 
 ## Tonspur
 
@@ -303,19 +316,19 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `episodes.js`, `chapters.js` | Neue Folgen und Kapitel laufender Serien und Manga |
 | `news.js` | Der Zettel „Neu erschienen“ |
 | `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
-| `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften |
+| `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften. `tape.js` spielt das Lied des Jahres, `road.js` und `ink.js` zeichnen das Band |
 | `song.js` | Die Tonspur auf der Seite: der Knopf mit dem Namen des Liedes |
-| `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. Dazu die Instrumente |
+| `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. `year.js` setzt das Lied des Jahres zusammen. Dazu die Instrumente |
 | `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |
 | `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben |
-| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu das Skript für die Manga-Schriftzüge und das Bildrezept |
+| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu das Skript für die Manga-Schriftzüge, das für die Schrift des Videotexts und das Bildrezept |
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, den Jahresrückblick mit allen 15 Ausgaben und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

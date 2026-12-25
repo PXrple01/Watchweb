@@ -331,7 +331,7 @@ export function toolbox(facts, player) {
     const bring = () => import(player.part('tape.js'))
     let live, visit = 0
     return {
-      id:'song', name, stays:true, html:`${frame}<header>${html}</header><div class="road" data-hold></div>`,
+      id:'song', name, skin, enter, stays:true, html:`${frame}<header>${html}</header><div class="road" data-hold></div>`,
       ahead:() => bring().catch(() => {}),
       start(el) {
         const mine = ++visit, host = el.querySelector('.road')

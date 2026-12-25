@@ -77,6 +77,7 @@ class YearPlayer extends Player {
     // While the song plays there are more buttons beside the overview.
     if (this.wide && this.overviewBox.clientWidth!==this.wide) this.chart()
     for (const [selector,part] of parts) for (const el of $$(selector,this.root)) el.setAttribute('part',part)
+    this.fit()
     this.hooks.state(state)
   }
   play(...args) {
@@ -113,14 +114,21 @@ class YearPlayer extends Player {
     if (now?.score && note.star && note!==this.praised && ['play','game','hold'].includes(state)) this.praise(note,now.score,now.untitled ? place(now) : titleOf(now))
   }
 
-  // A long word never breaks in the middle and no name needs more than three lines, it becomes
-  // smaller instead. That has to be important, because the style sheet of the edition comes from
-  // outside and is stronger.
+  // In an upright window your favourite takes the place of the episode for a moment.
+  praise(...args) {
+    super.praise(...args)
+    if (this.root.clientWidth<=this.root.clientHeight*6/7) this.verseBox.animate([{opacity:1},{opacity:0,offset:.05},{opacity:0,offset:.86},{opacity:1}],{duration:2900})
+  }
+
+  // A long word never breaks in the middle, no name needs more than three lines, and in an upright
+  // window the words never reach the picture: the name becomes smaller instead. That has to be
+  // important, because the style sheet of the edition comes from outside and is stronger.
   fit() {
-    const box = this.counterBox
+    const box = this.counterBox, corner = box.parentNode
     box.style.removeProperty('font-size')
-    for (let i=0; i<6; i++) {
-      const {fontSize,lineHeight} = getComputedStyle(box), {clientWidth,scrollWidth,clientHeight} = box, share = Math.min(clientWidth/scrollWidth,clientHeight>parseFloat(lineHeight)*3.5 ? .88 : 1)
+    const room = parseFloat(getComputedStyle(corner).maxHeight) || Infinity
+    for (let i=0; i<9; i++) {
+      const {fontSize,lineHeight} = getComputedStyle(box), {clientWidth,scrollWidth,clientHeight} = box, share = Math.min(clientWidth/scrollWidth,clientHeight>parseFloat(lineHeight)*3.5 || corner.scrollHeight>room+1 ? .9 : 1)
       if (!(share<1)) return
       box.style.setProperty('font-size',Math.floor(parseFloat(fontSize)*share*10)/10+'px','important')
     }

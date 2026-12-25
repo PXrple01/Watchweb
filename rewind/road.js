@@ -176,7 +176,18 @@ class View {
   }
 }
 
-// What an edition does not draw itself looks like this.
+// What an edition can draw itself. "pen" draws, and "v" knows where every place of the tape is.
+// Painted once, because it stands still:
+//   back                            the room or the landscape
+// Painted all the time, in this order:
+//   behind, member                  what moves back there, and every title on the horizon
+//   tape, line, lay                 the tape, its bar lines, and the names that lie on it
+//   thread, note                    what joins the notes in sight, and every one of them
+//   tracks, press, tail, pad, gem   everything for playing along
+//   head, spark, front              where the notes are due, a hit, and what hangs before it all
+// "look" has the colours: one of the tape, five for the titles and four for the tracks. "spots"
+// says where the titles stand, "wide" and "tall" where the tape lies in the two kinds of window.
+// Whatever an edition leaves out looks like this.
 const plain = {
   // One of the titles on the horizon. Its place is where it touches the ground.
   member(pen, v, {title:{thing},x,y,floor,size,squash,tilt}) {

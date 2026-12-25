@@ -304,7 +304,7 @@ export class Player {
     Object.assign(this,{position:within(time,0,this.song.end),extra:null,speed:0})
     this.seen = begun(this.song.notes,this.position)-1
     this.praised = null
-    this.favouriteBox.getAnimations().forEach(animation => animation.cancel())
+    for (const box of [this.favouriteBox,this.verseBox]) box.getAnimations().forEach(animation => animation.cancel())
   }
   jump(time) {
     if (this.state==='start' || this.state==='end') return this.play(time)

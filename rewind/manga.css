@@ -54,7 +54,7 @@ h1,strong { font-family:var(--loud);font-weight:400 } h1 { font-size:clamp(34px,
 
 @container stage (max-aspect-ratio:13/10) { .song { --column:21.5cqw;--name:24px } .song h1 { font-size:24px } }
 @container stage (max-aspect-ratio:6/7) {
-  .song { --name:clamp(27px,5.2cqw,50px);--column:auto } .song h1 { font-size:clamp(28px,5.2cqw,54px) } .song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw }
+  .song { --name:clamp(27px,5.2cqw,50px);--column:auto;--room:212px;--low-room:182px } .song h1 { font-size:clamp(28px,5.2cqw,54px) } .song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw }
   .text { font-size:clamp(19px,2.6cqw,29px) } .start .shout { left:3cqw;top:8cqh;width:66cqw;height:19cqh } .date { font-size:5.8cqw } .say h1 { font-size:7.4cqw } .start .fx { writing-mode:horizontal-tb;white-space:nowrap;font-size:10cqw;top:auto;bottom:25cqh;right:5cqw;rotate:-6deg }
   .time h1 { top:43cqh;right:0 } .time h1 b { font-size:min(37cqw,30cqh,calc(112cqw/var(--long))) } .time h1 span { font-size:7cqw } .time .line { width:46cqw } .time .fx { font-size:21cqw;top:7cqh }
   .shelf .words { grid-template-columns:1fr;gap:1.6cqh } .shelf h1 { max-width:none;font-size:14cqw }

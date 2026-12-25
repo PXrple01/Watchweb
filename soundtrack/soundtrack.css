@@ -274,5 +274,5 @@ main:focus { outline:none }
   .levels .stars svg { width:min(17px,3.6vw) }
 }
 @media(prefers-reduced-motion:reduce) {
-  * { transition-duration:.01s!important }
+  * { transition:none!important }
 }
