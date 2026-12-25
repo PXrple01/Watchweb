@@ -349,6 +349,42 @@
 }
 .kt-tape[data-flipped=true] .kt-reel i { transform:rotate(280deg); }
 .kt-progress { display:block; height:3cqw; background:linear-gradient(90deg,var(--kt-glint) var(--kt-watched),#fff3 var(--kt-watched)); }
+/* The bare cassette without its sleeve, see cassette.js. It is a little slimmer than the sleeve. */
+.kt-bare .kt-cassette { --kt-depth:var(--kt-rim); }
+.kt-bare .kt-cassette > :is(.kt-shell,.kt-spine,.kt-base) { background:#222126; box-shadow:inset 0 0 0 1px #ffffff24; }
+/* Paper lies below both sides of the fold too, so no dark line shows between them. */
+.kt-bare .kt-cassette > .kt-shell:not(.kt-under) { background:linear-gradient(var(--kt-paper),var(--kt-paper)) 0 1.8cqw/3cqw 82.700% no-repeat #222126; }
+.kt-bare .kt-cassette > .kt-spine:has(.kt-sticker) { background:linear-gradient(var(--kt-paper),var(--kt-paper)) 100% 50%/3cqw 72.700% no-repeat #222126; }
+/* Begins below the ribs at the upper end, they are always there. */
+.kt-shell { position:absolute; inset:12% 0 0; overflow:hidden; border-radius:0 0 .9cqw .9cqw; backface-visibility:hidden; transform:translateZ(var(--kt-depth)); }
+.kt-under { transform:rotateY(180deg) translateZ(var(--kt-depth)); }
+.kt-shell::after, .kt-bare .kt-base {
+  background:linear-gradient(90deg,#12121a,transparent 10% 89%,#18181e),repeating-linear-gradient(90deg,#181820 0 1px,#383b3e 1px 2px,#2d2c2d 2px 3px)!important;
+}
+.kt-shell::after { content:""; position:absolute; inset:auto 0 0; height:13.640%; }
+.kt-shell > svg { position:absolute; left:0; bottom:0; width:100%; height:113.640%; font:700 44px var(--kt-heading); text-transform:uppercase; letter-spacing:.06em; }
+.kt-shell .paper { fill:var(--kt-paper); }
+.kt-shell .pane { fill:#0b0b0e; }
+.kt-shell .coil { fill:#2a2021; stroke:#4b3f3d; stroke-width:5; }
+.kt-shell .winding { fill:none; stroke:#3a2f2e; stroke-width:9; }
+.kt-shell .hub { fill:#e6e3d8; stroke:#fffaf0; stroke-width:6; }
+.kt-shell .teeth { fill:none; stroke:#6b6764; stroke-width:15; stroke-linecap:round; }
+.kt-shell .glare { fill:#fff; fill-opacity:.09; }
+.kt-shell .frame { fill:none; stroke:#4a4852; stroke-width:7; }
+.kt-shell .ridge { fill:none; stroke:#3a3841; stroke-width:7; stroke-linecap:round; }
+.kt-shell .arrow { fill:#3f3d47; }
+.kt-shell .screws { fill:none; stroke:#0d0d10; stroke-width:30; stroke-linecap:round; }
+.kt-shell .name { font-weight:800; letter-spacing:.01em; }
+.kt-shell :is(.s1,.s2,.s3) { fill:none; stroke-width:26; stroke:var(--kt-glint); }
+.kt-shell .s2 { stroke:color-mix(in srgb,var(--kt-glint) 45%,var(--kt-dye)); }
+.kt-shell .s3 { stroke:var(--kt-dye); }
+.kt-shell text { fill:var(--kt-ink); }
+.kt-bare .kt-spine { padding:0; }
+.kt-sticker { position:absolute; inset:13.630% 0 13.630% 2.200cqw; display:flex; align-items:center; justify-content:space-between; gap:3cqw; padding-inline:4cqw; writing-mode:vertical-rl; background:var(--kt-paper); color:var(--kt-ink); font:700 7cqw/1 var(--kt-heading); }
+.kt-sticker em { font:900 13cqw/1 var(--kt-heading); letter-spacing:-.06em; color:var(--kt-dye); }
+.kt-bare .kt-sticker strong { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:center; }
+.kt-sticker i { font-style:normal; white-space:nowrap; }
+.kt-spine u { position:absolute; inset:0; background:#050506; opacity:0; }
 .kt-meta { display:block; margin-top:8cqw; border-top:1px solid; padding-top:5cqw; font-size:4cqw; }
 .kt-meta::after {
   content:""; float:right; width:31cqw; height:8cqw;

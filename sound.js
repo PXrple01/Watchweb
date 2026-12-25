@@ -188,14 +188,19 @@ export const tunes = {
 
 export const sounds = {
   insert(out, t, recorder, kind) {
-    noise(out,t,.42,500,1700,.12,{q:.8,attack:.26})
     if (recorder) {
-      clack(out,t+.44,.22,1.2)
-      motor(out,t+.46,.36,.3)
-      lid(out,t+.84,.6)
-    } else noise(out,t+.42,.42,1500,260,.17,{q:.9,attack:.1})
+      // The cassette glides out of its sleeve, flies and is drawn in.
+      noise(out,t+.02,.36,1500,3100,.07,{q:.7,attack:.2})
+      noise(out,t+.32,.42,500,1700,.12,{q:.8,attack:.26})
+      clack(out,t+.78,.22,1.2)
+      motor(out,t+.8,.3,.3)
+      lid(out,t+1.11,.6)
+    } else {
+      noise(out,t,.42,500,1700,.12,{q:.8,attack:.26})
+      noise(out,t+.42,.42,1500,260,.17,{q:.9,attack:.1})
+    }
     // The picture tube comes on.
-    const picture = t+(recorder ? 1.04 : .78)
+    const picture = t+(recorder ? 1.31 : .78)
     tone(out,picture,.4,190,2400,.035,{attack:.12})
     noise(out,picture,.45,5200,7600,recorder ? .08 : .05,{type:'highpass',q:.5,attack:.05})
     tunes[kind]?.(out,picture+.25)
@@ -280,9 +285,11 @@ export const sounds = {
       clack(out,t+.2,.18,1.5)
       lid(out,t+.27,.4)
       motor(out,t+.3,.26,.28)
+      // Back into the sleeve
+      noise(out,t+.96,.33,2900,1300,.07,{q:.7,attack:.16})
     }
     noise(out,t+(recorder ? .56 : .15),.42,recorder ? 1500 : 300,recorder ? 550 : 1500,.1,{q:.8,attack:.14})
-    clack(out,t+(recorder ? 1.17 : .98),.42,.72)
+    clack(out,t+(recorder ? 1.28 : .98),.42,.72)
   },
   stick(out, t) {
     noise(out,t,.12,3800,1200,.12,{q:.7,attack:.08})

@@ -1,4 +1,5 @@
 import { buildRecorder } from './recorder.js'
+import { unpack } from './cassette.js'
 import { play } from './sound.js'
 
 // The cassette ritual: insert, eject, shuffle. Everything here is decoration.
@@ -59,8 +60,11 @@ export function lift(tape) {
   copy.append(twin)
   Object.assign(copy.style,{left:left+'px',top:top+'px',width:rect.width+'px',height:rect.height+'px'})
   Object.assign(twin.style,{left:rect.left-left+'px',top:rect.top-top+'px'})
-  // The same pose twice: for the style sheet, and as three angles
-  return {copy,rect,from:rest(tape),angles:pose(tape)}
+  // The same pose twice: for the style sheet, and as three angles. "peek" says in pixels how far
+  // the cassette looks out of its sleeve, a book has none.
+  const cassette = tape.querySelector('.kt-cassette')
+  const peek = cassette ? new DOMMatrixReadOnly(getComputedStyle(cassette).transform).m42 : 0
+  return {copy,rect,from:rest(tape),angles:pose(tape),peek}
 }
 
 // All moving parts share one layer. A tap or the next ritual ends it at once.
@@ -134,48 +138,90 @@ export function stage(hold = 0, grace = 0, last = hold) {
 export const slotFor = room => Math.min(room*.5,400)
 function target(rect, middle, room) {
   const slot = slotFor(room)
-  return {x:middle.x-(recorder ? slot*.3 : 0)-rect.left-rect.width/2, y:middle.y-rect.top-rect.height/2, slot, scale:slot*.95/(rect.width*1.712)}
+  // Their edge looks that much longer than a tape is wide: a bare cassette, or one in its sleeve.
+  const edge = rect.width*(recorder ? 1.666 : 1.712)
+  return {x:middle.x-(recorder ? slot*.3 : 0)-rect.left-rect.width/2, y:middle.y-rect.top-rect.height/2, slot, scale:slot*.95/edge}
+}
+
+// Only the cassette goes into the recorder, its sleeve stays on the shelf. They part along the
+// axis of the tape: the cassette rises while there is room below the header, the sleeve sinks
+// by the rest. Both in pixels.
+function parting(rect) {
+  const length = rect.height*.92, room = rect.top-document.querySelector('header').getBoundingClientRect().bottom
+  const rise = Math.max(length*.14,Math.min(length*.64,room))
+  return {rise,sink:length-rise}
+}
+const slide = (way, before = '') => ({transform:`${before} translateY(${way}px)`})
+const swing = 'cubic-bezier(.45,0,.25,1)'
+// How far something is that begins and ends softly between two moments, from 0 to 1.
+const soft = (time, begin, end) => { const t = Math.max(0,Math.min(1,(time-begin)/(end-begin))); return t*t*(3-2*t) }
+const sampled = (count, frame) => Array.from({length:count+1},(_,i)=>frame(i/count))
+
+// Flies the bare cassette between its sleeve and the slot. For every moment "at" says how far
+// it has left the sleeve and how near it is to the slot. It turns about its own middle and
+// takes the straight line, so it stays in the window on a small screen too.
+function travel(animate, cassette, {angles:[z,x,y],peek}, goal, rise, at, timing) {
+  const up = angle => [Math.sin(angle*Math.PI/180),-Math.cos(angle*Math.PI/180)], [left,high] = up(z)
+  // The shortest turn, however often somebody has turned the tape before.
+  const round = 74+((y-74)%360+540)%360-180
+  const steps = sampled(24,part => {
+    const [out,near] = at((timing.delay ?? 0)+part*timing.duration), mix = (from,to) => from+(to-from)*near
+    const turn = mix(z,-90), size = mix(1,goal.scale), free = rise*out-peek, rest = free*(1-near), [sideways,upwards] = up(turn)
+    return [move(mix(left*free,goal.x)-sideways*rest*size,mix(high*free,goal.y)-upwards*rest*size,size),turned(turn,mix(x,0),mix(round,74)),`translateY(${-rest}px)`]
+  })
+  for (const [i,part] of [cassette,cassette.querySelector('.kt-case'),cassette.querySelector('.kt-cassette')].entries()) {
+    animate(part,steps.map(step => ({transform:step[i]})),timing)
+  }
 }
 
 // "kind" chooses the sound of the series. A "clock" blinks instead of the text.
 // Returns when the picture begins to open, in milliseconds.
-export function insert({copy,rect,from}, scene, text, kind, clock) {
+export function insert(flying, scene, text, kind, clock) {
+  const {copy,rect,from,peek} = flying
   const view = scene.getBoundingClientRect()
   const middle = {x:view.left+view.width/2, y:view.top+view.height/2}
   const {x,y,slot,scale} = target(rect,middle,view.width)
-  const picture = recorder ? 1040 : 780
+  // The cassette leaves for the recorder, lies in front of the slot, and the flap falls shut.
+  const away = 270, front = 780, shut = 1060, picture = recorder ? shut+250 : 780
   const set = stage(picture+300), {layer,animate,done} = set
-  const jacket = copy.querySelector('.kt-case')
   let display
   set.begun.push(() => {
     play('insert',recorder,kind)
-    if (display && !clock) setTimeout(()=>display(text,'play'),850)
+    if (display && !clock) setTimeout(()=>display(text,'play'),shut+60)
   })
   if (recorder) {
     const {box,lid,flap,cast,show,key} = buildRecorder(layer,middle,slot)
-    box.after(copy)
-    for (const part of [box,lid]) animate(part,[
-      {opacity:0,translate:'0 60px',easing:glide},{opacity:1,translate:'0 0',offset:.24},
-      {opacity:1,translate:'0 0',offset:.8,easing:'ease-in'},{opacity:0,translate:'0 30px'}
-    ],{duration:1330})
-    animate(flap,[{transform:'rotateX(0deg)'},{transform:'rotateX(-88deg)'}],{duration:110,delay:420,easing:'ease-out'})
-    animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:790,easing:'ease-in',fill:'forwards'})
-    animate(cast,shadow,{duration:470,delay:230})
-    animate(key('play'),pressed,{duration:130,delay:810,fill:'none'})
+    const cassette = unpack(copy), {rise,sink} = parting(rect)
     display = show
     if (clock) show(clock,'blink')
-    animate(copy,[
-      {transform:move(0,0,1),filter:'brightness(1)',easing:'cubic-bezier(.45,0,.2,1)'},
-      {transform:move(x,y+slot*.045,scale*1.2),filter:'brightness(1)',offset:.55,easing:'cubic-bezier(.5,0,.6,1)'},
-      {transform:move(x,y,scale),filter:'brightness(.5)'}
-    ],{duration:790})
-    animate(jacket,[{transform:from,easing:'cubic-bezier(.45,0,.2,1)'},{transform:leaning,offset:.53,easing:'ease-in-out'},{transform:spine,offset:.8},{transform:spine}],{duration:790})
-    // The closed lid hides the tape. Take it away before the recorder fades.
-    animate(copy,[{opacity:1},{opacity:0}],{duration:1,delay:910,fill:'forwards'})
+    box.after(cassette)
+    layer.append(copy)
+    copy.style.zIndex = 4
+    // The sleeve stays behind. It is gone before the recorder comes.
+    animate(copy.querySelector('.kt-case'),sampled(12,part => slide(sink*soft(part,0,1),from)),{duration:380})
+    animate(copy,[{opacity:1},{opacity:1,offset:.5},{opacity:0}],{duration:430}).finished.catch(()=>{}).finally(()=>copy.remove())
+    const came = 400, stay = picture+290-came
+    for (const part of [box,lid]) animate(part,[
+      {opacity:0,translate:'0 60px',easing:glide},{opacity:1,translate:'0 0',offset:300/stay},
+      {opacity:1,translate:'0 0',offset:1-266/stay,easing:'ease-in'},{opacity:0,translate:'0 30px'}
+    ],{duration:stay,delay:came})
+    animate(flap,[{transform:'rotateX(0deg)'},{transform:'rotateX(-88deg)'}],{duration:110,delay:front-20,easing:'ease-out'})
+    animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:shut,easing:'ease-in',fill:'forwards'})
+    animate(cast,shadow,{duration:470,delay:front-200})
+    animate(key('play'),pressed,{duration:130,delay:shut+20,fill:'none'})
+    // It glides out upwards, lies down on its way and goes in with the title to the viewer.
+    const goal = {x,y:y+slot*.045,scale:scale*1.2}, last = {delay:front,duration:shut-front,fill:'forwards'}
+    travel(animate,cassette,flying,goal,rise,time => [soft(time,0,380),soft(time,away,front)],{duration:front})
+    animate(cassette,[{transform:move(goal.x,goal.y,goal.scale),easing:'cubic-bezier(.5,0,.6,1)'},{transform:move(x,y,scale)}],last)
+    animate(cassette.querySelector('.kt-case'),[{transform:leaning,easing:'ease-in-out'},{transform:spine,offset:.68},{transform:spine}],last)
+    animate(cassette.querySelector('u'),[{opacity:0},{opacity:.55}],{duration:180,delay:shut-190})
+    // The closed lid hides the cassette. Take it away before the recorder fades.
+    animate(cassette,[{opacity:1},{opacity:0}],{duration:1,delay:shut+120,fill:'forwards'})
     // In front of the machine first, under the open lid from here on.
-    animate(copy,[{zIndex:3},{zIndex:3}],until(520))
+    animate(cassette,[{zIndex:3},{zIndex:3}],until(front+85))
     snow(scene,animate,picture)
   } else {
+    const jacket = copy.querySelector('.kt-case')
     layer.append(copy)
     animate(copy,[
       {transform:move(0,0,1),opacity:1,filter:'brightness(1)',easing:'cubic-bezier(.45,0,.2,1)'},
@@ -184,9 +230,9 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
       {transform:move(x,y,scale*.1),opacity:0,filter:'brightness(.4)'}
     ],{duration:880})
     animate(jacket,[{transform:from,easing:'cubic-bezier(.45,0,.2,1)'},{transform:leaning,offset:.5,easing:'ease-out'},{transform:spine,offset:.68},{transform:spine}],{duration:880})
+    // The cassette slips down into its case.
+    animate(copy.querySelector('.kt-cassette'),[slide(peek),slide(peek*.2)],{duration:220,easing:'ease-in'})
   }
-  // The cassette slips down into its case.
-  animate(copy.querySelector('.kt-cassette'),[{transform:'translateY(-5%)'},{transform:'translateY(-1%)'}],{duration:220,easing:'ease-in'})
   // The picture widens from a line and opens like an old television.
   animate(scene,[{opacity:0},{opacity:0}],until(picture))
   tube(scene,animate,[
@@ -290,16 +336,17 @@ export function closeUp(tape, animate, delay) {
   animate(document.querySelector('.page-title'),[{opacity:0},{opacity:1}],{duration:240,delay})
 }
 
-// The way back in reverse: picture off, tape out, then the shelf. The recorder
-// has the page to itself and never stands in front of the other tapes.
+// The way back in reverse: picture off, cassette out and into its sleeve, then the shelf. The
+// recorder has the page to itself and never stands in front of the other tapes.
 export function eject(tape, picture, farewell = 'EJECT') {
   if (!tape || !picture) return Promise.resolve()
   if (still()) { play('toggle'); return Promise.resolve() }
-  const {copy,rect,from} = lift(tape)
+  const flying = lift(tape), {copy,rect,from,peek} = flying
   const {view} = picture
   const visible = view.bottom>0 && view.top<innerHeight, noise = recorder && visible ? 380 : 0
-  const [start,out,end] = (recorder ? [310,540,1210] : [150,410,1020]).map(time=>time+noise)
-  const shelf = out+(recorder ? 230 : 170)
+  // It begins to move, is out of the slot, stands above its place and is home.
+  const [start,out,above,end] = (recorder ? [310,540,1000,1310] : [150,410,830,1020]).map(time=>time+noise)
+  const shelf = recorder ? end-150 : out+170
   const set = stage(shelf+100), {layer,animate,done} = set
   let sound
   set.begun.push(() => { sound = setTimeout(()=>play('eject',recorder),noise) })
@@ -311,7 +358,10 @@ export function eject(tape, picture, farewell = 'EJECT') {
   if (visible) switchOff(picture,layer,animate,noise)
   if (recorder) {
     const {box,lid,flap,cast,key} = buildRecorder(layer,middle,slot,farewell)
-    box.after(copy)
+    const cassette = unpack(copy), {rise,sink} = parting(rect), low = above-50
+    box.after(cassette)
+    layer.append(copy)
+    copy.style.zIndex = 4
     for (const part of [box,lid]) {
       animate(part,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],{duration:170,delay:noise+130,easing:glide})
       animate(part,[{opacity:1,translate:'0 0'},{opacity:0,translate:'0 80px'}],{duration:210,delay:out+20,easing:'ease-in',fill:'forwards'})
@@ -320,29 +370,37 @@ export function eject(tape, picture, farewell = 'EJECT') {
     animate(key('eject'),pressed,{duration:130,delay:start-110,fill:'none'})
     animate(flap,[{transform:'rotateX(0deg)'},{transform:'rotateX(-88deg)'}],{duration:90,delay:start-50})
     animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:out+20,fill:'forwards'})
-  } else layer.append(copy)
-  // Out of the slot, up to its place, a moment above the gap, and down.
-  const timing = {duration:end-start,delay:start}
-  const at = time => (time-start)/(end-start), above = at(end-190)
-  const swing = 'cubic-bezier(.45,0,.25,1)', bright = {opacity:1,filter:'brightness(1)'}
-  animate(copy,[
-    {transform:move(x,y,recorder ? scale : scale*.1),opacity:recorder ? 1 : 0,filter:'brightness(.5)',easing:recorder ? 'ease-in-out' : 'cubic-bezier(.2,.5,.4,1)'},
-    {transform:move(x,y+(recorder ? slot*.045 : 0),scale*1.2),...bright,offset:at(out),easing:swing},
-    {transform:move(0,-rect.height*.035,1.06),...bright,offset:above,easing:'cubic-bezier(.5,0,.5,1)'},
-    {transform:move(0,0,1),...bright}
-  ],timing)
-  animate(copy.querySelector('.kt-case'),[
-    {transform:spine},{transform:spine,offset:at(out)*.5},{transform:leaning,offset:at(out),easing:swing},
-    {transform:from,offset:above},{transform:from}
-  ],timing)
-  if (recorder) {
+    // Out of the slot, upright on the way to its place, and down into the sleeve that waits there.
+    const goal = {x,y:y+slot*.045,scale:scale*1.2}, first = {delay:start,duration:out-start}
+    animate(cassette,[{transform:move(x,y,scale)},{transform:move(goal.x,goal.y,goal.scale)}],{...first,easing:'ease-in-out'})
+    animate(cassette.querySelector('.kt-case'),[{transform:spine},{transform:spine,offset:.5},{transform:leaning}],first)
+    animate(cassette.querySelector('u'),[{opacity:.55},{opacity:0}],{duration:180,delay:start})
+    travel(animate,cassette,flying,goal,rise,time => [1-soft(time,low,end),1-soft(time,out,above)],{delay:out,duration:end-out,fill:'forwards'})
+    animate(copy,[{opacity:0},{opacity:1}],{duration:220,delay:out+180})
+    animate(copy.querySelector('.kt-case'),sampled(12,part => slide(sink*(1-soft(part,0,1)),from)),{delay:low,duration:end-low})
     // Hidden behind the closed lid, and in front of the machine once it is out.
-    animate(copy,[{opacity:0},{opacity:0}],until(start-50))
-    animate(copy,[{zIndex:3},{zIndex:3}],{duration:1,delay:out-60,fill:'forwards'})
+    animate(cassette,[{opacity:0},{opacity:0}],until(start-50))
+    animate(cassette,[{zIndex:3},{zIndex:3}],{duration:1,delay:out-60,fill:'forwards'})
+  } else {
+    layer.append(copy)
+    // Up to its place, a moment above the gap, and down.
+    const timing = {duration:end-start,delay:start}, at = time => (time-start)/(end-start)
+    const bright = {opacity:1,filter:'brightness(1)'}
+    animate(copy,[
+      {transform:move(x,y,scale*.1),opacity:0,filter:'brightness(.5)',easing:'cubic-bezier(.2,.5,.4,1)'},
+      {transform:move(x,y,scale*1.2),...bright,offset:at(out),easing:swing},
+      {transform:move(0,-rect.height*.035,1.06),...bright,offset:at(above),easing:'cubic-bezier(.5,0,.5,1)'},
+      {transform:move(0,0,1),...bright}
+    ],timing)
+    animate(copy.querySelector('.kt-case'),[
+      {transform:spine},{transform:spine,offset:at(out)*.5},{transform:leaning,offset:at(out),easing:swing},
+      {transform:from,offset:at(above)},{transform:from}
+    ],timing)
+    // The cassette peeks out of its case again.
+    animate(copy.querySelector('.kt-cassette'),[slide(peek*.2),slide(peek)],{duration:260,delay:end-450,easing:'ease-out'})
   }
-  // The cassette peeks out of its case again. The shadow is there before the tape.
-  animate(copy.querySelector('.kt-cassette'),[{transform:'translateY(-1%)'},{transform:'translateY(-5%)'}],{duration:260,delay:end-450,easing:'ease-out'})
-  animate(tape.querySelector('.kt-model'),[{opacity:0},{opacity:0}],{...until(end),fill:'both'})
+  // The shadow is there before the tape. The copies stay until the last neighbour is in its place.
+  animate(tape.querySelector('.kt-model'),[{opacity:0},{opacity:0}],{...until(recorder ? shelf+420 : end),fill:'both'})
   animate(tape,[{opacity:0},{opacity:1}],{duration:190,delay:end-190,easing:'ease-in'})
   closeUp(tape,animate,shelf)
   return new Promise(done).then(()=>clearTimeout(sound))

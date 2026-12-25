@@ -816,7 +816,7 @@ dialog .sync-error { color:var(--danger) }
 .ritual .flying { position:absolute;z-index:1 }
 .flying .kt-tape::before { display:none }
 .flying .kt-case { transition:none }
-.flying .kt-cassette { transform:translateY(-1%) }
+.flying .kt-cassette { transform:none }
 @media(hover:hover) {
   .kt-tape .kt-front::after {
     content:"";position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .35s;mix-blend-mode:screen;

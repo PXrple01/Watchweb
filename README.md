@@ -235,7 +235,8 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 - Jede Serie hat beim Einlegen ihren eigenen kurzen Klang. Alle sind neu erfunden, keine Melodie stammt aus einem Anime.
 - Im Zahnrad legt „Rekorder & Stempel“ fest, ob die Kassette in ein Gerät gleitet oder sich nur dreht und nach hinten verschwindet. Bei den Büchern schaltet derselbe Schalter den Stempel.
 - Jeder abgeschlossene Arc klebt einen **Sammelsticker** auf die Rückseite der Hülle. `stickers.js` zeichnet sie, die Motive stehen in `data/stickers.json`. Neue Arcs brauchen dort einen Eintrag, ein Test prüft das.
-- Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet, bevor das Regal erscheint. Er liegt nie über anderen Kassetten.
+- In den Rekorder fährt nur die schwarze Kassette. Sie gleitet aus ihrer Hülle, legt sich vor den Schlitz und zeigt dabei ihr Etikett und die Spulen mit deinem Fortschritt. `cassette.js` zeichnet sie.
+- Beim Auswerfen geht zuerst das Bild aus. Der Rekorder gibt die Kassette auf der leeren Seite aus und verschwindet. Die Kassette gleitet zurück in ihre Hülle, dann erscheint das Regal. Nichts liegt über anderen Kassetten.
 - `recorder.js` zeichnet den Videorekorder. Seine Anzeige nennt beim Einlegen die nächste Folge.
 - `motion.js` enthält Einlegen, Auswerfen und Ziehen der Kassetten, `reading.js` das Öffnen und Zurückgeben der Bücher, `popup.js` das Aufstellen auf dem Banner. Ein Tipper überspringt die Animation, bei den Büchern auch ihre restlichen Töne. Ein Knopf, der noch nicht zu sehen war, reagiert darauf nicht. Bei reduzierter Bewegung entfällt sie.
 
@@ -347,7 +348,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `ui.js`, `icons.js` | Kleine Helfer für Texte, Dialoge und Meldungen, und die Symbole auf den Knöpfen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
-| `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
+| `motion.js`, `recorder.js`, `cassette.js` | Bewegungen der Kassetten, der Videorekorder und die Kassette ohne Hülle |
 | `idle.js` | Arbeiten, die warten können: Sie laufen in kleinen Stücken, solange du die Seite nicht berührst |
 | `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
 | `popup.js` | Das Banner als Aufklappbuch: Titel, 3D-Objekt, Fortschritt und Knöpfe stellen sich auf |
