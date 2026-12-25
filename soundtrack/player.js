@@ -5,7 +5,7 @@ import { words, counted } from '../manga.js'
 import { osd } from '../osd.js'
 import { compose, answer } from './score.js'
 import { perform, accompany, Band } from './band.js'
-import { Scene } from './scene.js'
+import { Scene, layout } from './scene.js'
 import { Game, clock, joinShape } from './game.js'
 import { within } from './rules.js'
 
@@ -77,7 +77,7 @@ export class Player {
     this.load().catch(() => {})
   }
 
-  // Hangs up the picture and draws the first frame. Without WebGL the picture itself stays.
+  // Hangs up the picture and draws the first frame.
   async dress(picture) {
     const {root,song,look,show} = this
     try {
@@ -89,17 +89,24 @@ export class Player {
     } catch {
       this.scene = null
       root.classList.add('flat')
-      root.style.backgroundImage = `linear-gradient(#0000 20%,#000c 56%,#000),url("${picture.currentSrc || picture.src}")`
     }
     this.sizes = new ResizeObserver(() => {
-      this.scene?.resize()
-      if (this.scene) this.game.align()
+      if (this.scene) {
+        this.scene.resize()
+        this.game.align()
+      } else this.hang(picture)
       this.chart()
       this.paint()
     })
     this.sizes.observe(root)
     this.chart()
     this.paint()
+  }
+
+  // Without WebGL there is no tape. The picture still hangs above the horizon, where it has landed.
+  hang({currentSrc, src, naturalWidth, naturalHeight}) {
+    const {root,look} = this, {frame:[x,y,wide,tall],cut} = layout(root.clientWidth,root.clientHeight,look,naturalWidth/naturalHeight)
+    root.style.background = `linear-gradient(#0000 ${cut*.6}px,#000 ${cut}px),url("${currentSrc || src}") ${x}px ${y}px/${wide}px ${tall}px no-repeat #000`
   }
 
   // What you are doing: start, play, pause, hold (your hand is on the tape) or end. Playing along

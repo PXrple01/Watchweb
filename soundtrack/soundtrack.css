@@ -8,7 +8,7 @@
 main {
   inset:0;
   overflow:hidden;
-  background:#000 center/cover;
+  background:#000;
   color:#f6f1e6;
   font-family:Manrope,system-ui,sans-serif;
   touch-action:none;
