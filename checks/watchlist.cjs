@@ -7,6 +7,7 @@ const { join } = require('node:path')
 const url = 'http://127.0.0.1:5173/' + (process.argv[2] || '')
 const errors = []
 const expected = 'https://aniworld.to/anime/one-piece/staffel-7/episode-5'
+const books = JSON.parse(readFileSync(join(__dirname,'../data/manga.json'),'utf8'))
 const blankPixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
 
 async function open(browser, touch, fallback, time) {
@@ -357,9 +358,9 @@ async function sideStories(browser) {
 async function news(browser) {
   const p = await open(browser,true,true), slip = () => p.locator('.news-row>span:not(.news-cover)').allInnerTexts()
   const heard = () => p.waitForFunction(length => JSON.parse(localStorage['kassetto-news'] || '{}').bluelock===length,p.chapters)
-  let list = [{no:372,date:'2026-12-23'}]
+  let list = [{no:372,date:'2026-12-23'}], volumes
   await p.context().route('https://raw.githubusercontent.com/**', route => route.fulfill({
-    headers:{'access-control-allow-origin':'*'}, body:JSON.stringify({chapters:{bluelock:list}}) }))
+    headers:{'access-control-allow-origin':'*'}, body:JSON.stringify({chapters:{bluelock:list},volumes}) }))
   const visit = async length => {
     await p.evaluate(() => localStorage.removeItem('kassetto-chapters'))
     await p.reload()
@@ -393,6 +394,19 @@ async function news(browser) {
   assert.equal(await p.getAttribute('.jump-target','data-n'),'383')
   await p.fill('.episode-header input','373,5')
   assert.match(await p.innerText('.jump-target'),/Kapitel 373.5\s+Extra <b>/)
+  // The robot has found two more volumes with their covers. The chapters of the second one are
+  // not known, so it only shows itself.
+  assert.equal(await p.innerText('.volumes h3 span'),'41')
+  volumes = {bluelock:{edition:'JP',chapters:books.bluelock.volumes.chapters+',363-371',covers:','.repeat(41)+'aaaaaaaaaaaa,bbbbbbbbbbbb'}}
+  await visit(383)
+  assert.equal(await p.innerText('.volumes h3 span'),'43')
+  assert.equal(await p.locator('.volume').count(),44)
+  assert.deepEqual(await p.locator('.volume').evaluateAll(all => all.slice(-3).map(book => book.getAttribute('aria-label')+' '+book.dataset.cover)),
+    ['Band 42, Kapitel 363–371, 0 von 9 gelesen aaaaaaaaaaaa','Band 43, Kapitel noch nicht belegt bbbbbbbbbbbb','Nach Band 42, Kapitel 372–374, 1 von 4 gelesen undefined'])
+  await p.locator('.volume[data-book="43"]').click()
+  assert.equal(await p.locator('.volume-line').count(),43)
+  assert.match(await p.locator('.volume-line').last().innerText(),/Welche Kapitel in Band 43 sind, ist noch nicht belegt/)
+  await checkWidths(p)
   await p.context().close()
 }
 

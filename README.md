@@ -248,7 +248,7 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 
 - Er rät nie. Ein Band muss genau dort weitergehen, wo der letzte aufhört. Sonst bleiben seine Kapitel offen.
 - Was in `data/manga.json` steht, wurde von Hand geprüft und geht vor.
-- Bände, die noch nicht erschienen sind, lässt er weg. Hat ein Buch noch kein Cover, fragt er nach zehn Tagen wieder.
+- Bände, die noch nicht erschienen sind, lässt er weg. Hat ein Buch noch kein Cover, fragt er nach sechs Tagen wieder.
 - Nicht jeder Manga ist an einem dieser Orte zu finden, und zu Büchern, die es nur auf Koreanisch gibt, hat Google fast nie ein Cover. Dann zeichnet Kassetto eigene Cover, oder die Reihe der Bände fehlt.
 - Klappt die Suche einmal nicht, kommen die neuen Kapitel trotzdem an.
 

@@ -87,8 +87,8 @@ export function chaptersIn(volumes, first, last) {
   for (const [i,set] of sets.entries()) {
     const after = Math.min(...[...sets[i+1] ?? []].filter(no => no>next))
     // The first chapter can have the number 0 at one place and 1 at the other.
-    let to = set.has(next) ? next : !i && set.has(next+1) ? next+1 : after<next+40 ? after-1 : 0
-    if (!to && !set.has(0)) break
+    let to = set.has(next) ? next : !i && set.has(next+1) ? next+1 : after<next+40 ? after-1 : -1
+    if (to<next) break
     while (set.has(to+1)) to++
     list.push(next+'-'+to)
     next = to+1
@@ -97,8 +97,9 @@ export function chaptersIn(volumes, first, last) {
   return next-1>last ? [] : list
 }
 
-// Long lists are spread over several pages, which all have the name of the first one.
-export const partsOf = (html, title) => [...new Set([...slim(html).matchAll(/href="[^"]*?\/wiki\/([^"#?]+)(?:#[^"]*)?"/g)]
+// Long lists are spread over several pages, which all have the name of the first one. An article
+// can have such links too, but they lead to a film or to a season of the anime.
+export const partsOf = (html, title) => !title.startsWith('List of ') ? [] : [...new Set([...slim(html).matchAll(/href="[^"]*?\/wiki\/([^"#?]+)(?:#[^"]*)?"/g)]
   .map(([,name]) => decodeURIComponent(name).replaceAll('_',' ')).filter(name => name.startsWith(title+' (')))].slice(0,9)
 
 // --- A series at Yen Press -------------------------------------------------------------------
@@ -160,6 +161,7 @@ const article = title => 'https://en.wikipedia.org/wiki/'+encodeURIComponent(tit
 export async function findVolumes(entry, get = read, rest = () => pause(4)) {
   // Another work can have the same name. Then most of its books come from the wrong country.
   const foreign = ({isbn}) => isbn.some(one => !['','EN',entry.origin].includes(country(one)))
+  let found = null
   for (const title of titles(entry)) {
     const html = await get(article(title)), all = new Map()
     await rest()
@@ -176,21 +178,31 @@ export async function findVolumes(entry, get = read, rest = () => pause(4)) {
     }
     const volumes = []
     while (all.has(volumes.length+1)) volumes.push(all.get(volumes.length+1))
-    if (volumes.length && volumes.filter(foreign).length*2<=volumes.length) return {source:article(title),volumes}
+    if (!volumes.length || volumes.filter(foreign).length*2>volumes.length) continue
+    found = {source:article(title),volumes}
+    break
   }
-  const slug = slugOf(entry.name), source = 'https://yenpress.com/series/'+slug, volumes = volumesAt(await get(source),slug)
-  return volumes.length ? {source,volumes} : null
+  // The publisher is asked if there is no table, or if a manga from Korea lacks English books there.
+  if (found && (entry.origin!=='KR' || found.volumes.every(({isbn}) => isbn.some(one => country(one)==='EN')))) return found
+  const slug = slugOf(entry.name), source = 'https://yenpress.com/series/'+slug, books = volumesAt(await get(source),slug)
+  if (!found) return books.length ? {source,volumes:books} : null
+  for (const {no,isbn} of found.volumes) if (!isbn.some(one => country(one)==='EN')) isbn.push(...books[no-1]?.isbn ?? [])
+  return found
 }
 
 const days = (from, to) => (new Date(to)-new Date(from ?? 0))/864e5
 // A book without a cover is asked for again after so many days.
-const patience = 10
+const patience = 6
+
+// Every second day is enough. If somebody corrected the name it is looked for at once.
+const nameOf = ({name,wiki}) => wiki ?? name
+export const due = (entry, memory, today) => !(days(memory?.day,today)<2) || memory.name!==nameOf(entry)
 
 // Continues what is known. "memory" is what this robot wrote the last time, "last" the newest
 // chapter, and "purse" says how many books may still be looked up today.
 export async function renew(entry, memory, last, today, purse, {find = findVolumes, cover = coverOf} = {}) {
-  const found = await find(entry)
-  if (!found) return {...memory, day:today}
+  const found = await find(entry), name = nameOf(entry)
+  if (!found) return {...memory, name, day:today}
   const own = readBooks(entry.volumes), before = readBooks(memory), volumes = found.volumes.filter(({date}) => !(date>today))
   // A longer list wins. Someone can have broken the page just now.
   const list = chaptersIn(volumes,Math.floor(parseFloat(entry.chapters)),last), old = before?.chapters ?? []
@@ -220,7 +232,7 @@ export async function renew(entry, memory, last, today, purse, {find = findVolum
   // the country of the manga.
   const [nation = entry.origin] = Object.keys(tally).sort((a,b) => tally[b].covers-tally[a].covers), {width} = tally[nation] ?? {}
   return {edition:own?.edition ?? nation, ...(width && {width}), chapters:chapters.join(), covers:Array.from(pictures,id => id ?? '').join().replace(/,+$/,''),
-    source:found.source, tally, asked, ...(!open && {day:today})}
+    source:found.source, tally, asked, name, ...(!open && {day:today})}
 }
 
 // Before a manga gets into the catalog: does the robot find it with this name? A few covers are
@@ -240,8 +252,8 @@ async function main([before, after]) {
   const catalog = JSON.parse(readFileSync(new URL('../data/manga.json',import.meta.url),'utf8')), lists = readChapters(data)
   const today = new Date().toISOString().slice(0,10), end = Date.now()+7*6e4, purse = {left:60}, volumes = {...data.volumes}
   for (const [id,entry] of Object.entries(catalog)) {
-    // Every second day is enough. What does not fit into this run waits for the next one.
-    if (days(volumes[id]?.day,today)<2 || Date.now()>end) continue
+    // What does not fit into this run waits for the next one.
+    if (!due(entry,volumes[id],today) || Date.now()>end) continue
     try {
       const old = together(readBooks(entry.volumes),readBooks(volumes[id])), next = await renew(entry,volumes[id],lists[id]?.at(-1)?.no ?? lastNumber(entry),today,purse)
       const now = together(readBooks(entry.volumes),readBooks(next)), added = (now?.covers ?? []).flatMap((cover,i) => cover && !old?.covers[i] ? i+1 : [])

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bookOn, chaptersIn, country, findVolumes, mainTable, partsOf, renew, sizeOf, slugOf, tablesOn, volumesAt } from './robot/volumes.js'
+import { bookOn, chaptersIn, country, due, findVolumes, mainTable, partsOf, renew, sizeOf, slugOf, tablesOn, volumesAt } from './robot/volumes.js'
 
 // A small page like the ones at Wikipedia, with a manga that does not exist
 const volume = (no, isbn, day, list, mark = 'id') => `<tr><th scope="row" ${mark}="vol${no}" style="color:red">${no}</th><td>${day}<sup>[<a href="#x">${no}</a>]</sup></td>
@@ -39,12 +39,14 @@ test('the chapters of a volume are never guessed', () => {
   // One list begins with 0, the other with 1. A list that is longer than the manga counts in another way.
   assert.deepEqual(chaptersIn(volumes([1,2],[3]),0,9),['0-2','3-3'])
   assert.deepEqual(chaptersIn(volumes([0,1,2],[3]),1,9),['1-2','3-3'])
+  assert.deepEqual(chaptersIn(volumes([0,1,2],[3],[0,60]),0,9),['0-2','3-3'])
   assert.deepEqual(chaptersIn(volumes([1,2],[3,4]),1,3),[])
 })
 
 test('long lists are spread over several pages', () => {
   const link = name => `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(name.replaceAll(' ','_'))}#top">x</a>`
   assert.deepEqual(partsOf(link('List of Lamp chapters (1–40)')+link('List of Lamp chapters (1–40)')+link('List of Lamp chapters')+link('List of Tea chapters (1–9)'),'List of Lamp chapters'),['List of Lamp chapters (1–40)'])
+  assert.deepEqual(partsOf(link('The Lamp (film)'),'The Lamp'),[])
 })
 
 test('the publisher lists all volumes of a series', () => {
@@ -73,7 +75,10 @@ test('a new manga gets its volumes and covers by itself', async () => {
   const covers = {'9784000000018':{id:'aaaaaaaaaaaa',width:.64}}, cover = async isbn => covers[isbn], purse = {left:9}
   const first = await renew(entry,undefined,9,'2026-01-01',purse,{find,cover})
   assert.deepEqual(asked,['https://en.wikipedia.org/wiki/List_of_The_Lamp_chapters','https://en.wikipedia.org/wiki/The_Lamp'])
-  assert.deepEqual(first,{edition:'JP',width:.64,chapters:'1-2,3-4',covers:'aaaaaaaaaaaa',source:asked[1],tally:{JP:{width:.64,covers:1}},asked:{2:'2026-01-01'},day:'2026-01-01'})
+  assert.deepEqual(first,{edition:'JP',width:.64,chapters:'1-2,3-4',covers:'aaaaaaaaaaaa',source:asked[1],tally:{JP:{width:.64,covers:1}},asked:{2:'2026-01-01'},name:'The Lamp',day:'2026-01-01'})
+  assert.deepEqual(['2026-01-01','2026-01-02','2026-01-03'].map(today => due(entry,first,today)),[false,false,true])
+  // Somebody corrected the name, so it is looked for at once.
+  assert.deepEqual([due({...entry,wiki:'The Lamp (manga)'},first,'2026-01-01'),due(entry,undefined,'2026-01-01')],[true,true])
   // Too early to ask again. Later the second cover is there, and the first is not looked up a second time.
   covers['9784000000025'] = {id:'bbbbbbbbbbbb',width:.7}
   assert.equal((await renew(entry,first,9,'2026-01-05',purse,{find,cover})).covers,'aaaaaaaaaaaa')
@@ -107,4 +112,11 @@ test('the robot does not ask for too much at once, and not for books that are no
 test('another work with the same name does not count', async () => {
   const entry = {name:'The Lamp',origin:'KR',chapters:'1-9'}
   assert.equal(await findVolumes(entry,async url => url.endsWith('/The_Lamp') ? page : '',async () => {}),null)
+})
+
+test('the publisher adds the English books that are missing in the table', async () => {
+  const entry = {name:'The Lamp',origin:'KR',chapters:'1-9'}, korean = '<h2>Webtoon</h2>'+table(volume(1,'979-11-000-0001-1','May 1, 2024',''),volume(2,'979-11-000-0002-2','May 1, 2025',''))
+  const site = {'https://en.wikipedia.org/wiki/The_Lamp':korean,'https://yenpress.com/series/the-lamp':'<a href="/titles/9798400000010-the-lamp-vol-1">x</a>'}
+  const {source,volumes} = await findVolumes(entry,async url => site[url] ?? '',async () => {})
+  assert.deepEqual([source,...volumes.map(({isbn}) => isbn)],['https://en.wikipedia.org/wiki/The_Lamp',['9791100000011','9798400000010'],['9791100000022']])
 })
