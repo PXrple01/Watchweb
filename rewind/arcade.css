@@ -87,7 +87,7 @@ dl { display:grid;gap:1.1cqh } dl div { display:grid;grid-template-columns:6.4em
   .card { grid-template-columns:28cqw minmax(0,1fr) } .end { grid-template-columns:1fr;justify-items:center;align-content:center;gap:4cqh } .keep { width:min(56cqw,42cqh) } .end .words { width:100% }
 }
 @container stage (max-width:760px) {
-  .hud { font-size:9px;right:60px } .key { min-height:50px;padding:0 14px;font-size:22px } .bag .px { width:30px } .bag li { padding:6px 8px;margin:4px;column-gap:7px } .crates button b { max-height:none;font-size:20px;padding:.3em } .card { grid-template-columns:1fr;padding:18px } .hero { width:34cqw;padding:10px } .card .text { grid-column:1 } dl div { grid-template-columns:5.6em 1fr } .text { font-size:21px }
+  .hud { font-size:9px;right:78px } .key { min-height:50px;padding:0 14px;font-size:22px } .bag .px { width:30px } .bag li { padding:6px 8px;margin:4px;column-gap:7px } .crates button b { max-height:none;font-size:20px;padding:.3em } .card { grid-template-columns:1fr;padding:18px } .hero { width:34cqw;padding:10px } .card .text { grid-column:1 } dl div { grid-template-columns:5.6em 1fr } .text { font-size:21px }
   .months ol { font-size:13px;left:2cqw;right:2cqw } .list li { grid-template-columns:1.7em auto minmax(0,1fr) 3.5em;gap:0 .45em;font-size:21px }
 }
 @container stage (max-height:720px) { .crates { gap:3cqh } .crates ul { margin-top:10.4cqh } .crate { width:17cqh } }

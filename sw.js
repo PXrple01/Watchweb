@@ -138,7 +138,7 @@ const files = {
   'receipt.js':'c2186edb76',
   'recorder.js':'178e1de27c',
   'rewind/abril-fatface.woff2':'edf7a1f3bc',
-  'rewind/arcade.css':'ebd59333c0',
+  'rewind/arcade.css':'c5bd3a418e',
   'rewind/arcade.js':'544d7ec731',
   'rewind/calendar.css':'31d7027ad8',
   'rewind/calendar.js':'c8a1daf053',

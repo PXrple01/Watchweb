@@ -570,8 +570,8 @@ async function yearSong(browser) {
   assert.match(await p.innerText(yearly+' header'),/^Dein Jahr als Lied\s/i)
   await p.click(yearly+' .big')
   await plays(p,'play')
-  // Only the instruments of your titles are needed.
-  assert.deepEqual([...loaded].sort(),['bluelock','monster','onepiece'])
+  // Only the instruments of your titles are needed. The portable page brings all of them with it.
+  assert.deepEqual([...loaded].sort(),process.argv[2] ? [] : ['bluelock','monster','onepiece'])
   for (let i=0; i<80 && await position(p)<1; i++) await p.waitForTimeout(100)
   assert.ok(await position(p)>=1)
   await p.keyboard.press('Space')
