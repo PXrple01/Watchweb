@@ -4,9 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { prepareRatings } from './ratings.js'
 import { markThrough } from './tracker.js'
 import { merge, snapshot } from './sync.js'
-import { geometry } from './props/geometry.js'
-import { capsule, glass, machine, token } from './capsules/model.js'
-import { cleanFigures, collection, dateOf, dayOf, draw, editions, everything, figures, opened, setCollection, take, tokens, untried, welcome } from './figures.js'
+import { bring, cleanFigures, collection, dateOf, dayOf, draw, due, editions, everything, figures, opened, setCollection, welcome } from './figures.js'
 
 const hour = 36e5, day = 24*hour, evening = (days = 0, hours = 19) => new Date(2026,11,25+days,hours).getTime()
 const series = (id, seen = {}) => prepareRatings({id,kind:id,name:id,minutes:24,episodes:Array.from({length:400},(_,i) => ({n:i+1})),seen,filmSeen:{},source:{slug:id},design:[0,0,0]},{})
@@ -17,26 +15,24 @@ const memory = act => {
   try { act(saved) } finally { Object.defineProperty(globalThis,'localStorage',{configurable:true,writable:true,value:before}) }
 }
 
-test('one token lies there from the beginning, and every day with a check mark adds one',() => {
+test('one figure is there from the beginning, and every day with a check mark brings one',() => {
   const show = series('onepiece'), now = evening(9)
-  assert.deepEqual(tokens([show],{},now),[welcome])
-  assert.ok(!untried([show],{}))
+  assert.deepEqual(due([show],{},now),[welcome])
   show.seen = {1:evening(),2:evening()+hour,3:evening(2)}
-  assert.deepEqual(tokens([show],{},now),[welcome,'20261225','20261227'])
-  assert.ok(untried([show],{},now))
-  // A used token is gone, the oldest one goes first.
-  assert.deepEqual(tokens([show],{[welcome]:{},20261225:{}},now),['20261227'])
-  // A movie counts as well. What was before the machine and what is still to come does not.
+  assert.deepEqual(due([show],{},now),[welcome,'20261225','20261227'])
+  // A day whose figure is there is done.
+  assert.deepEqual(due([show],{[welcome]:{},20261225:{}},now),['20261227'])
+  // A movie counts as well. What was before the cabinet and what is still to come does not.
   show.filmSeen = {1:evening(4)}
   show.seen[4] = opened-1
   show.seen[5] = now+day
-  assert.deepEqual(tokens([show],{[welcome]:{}},now),['20261225','20261227','20261229'])
+  assert.deepEqual(due([show],{[welcome]:{}},now),['20261225','20261227','20261229'])
 })
 
-test('marking many episodes at once gives no token',() => {
+test('marking many episodes at once brings no figure',() => {
   const show = series('naruto')
   markThrough(show,30,evening(1))
-  assert.deepEqual(tokens([show],{},evening(3)),[welcome])
+  assert.deepEqual(due([show],{},evening(3)),[welcome])
 })
 
 test('a day is a day on the clock on your wall',() => {
@@ -47,7 +43,7 @@ test('a day is a day on the clock on your wall',() => {
   assert.equal(dayOf(opened),'20261225')
 })
 
-test('the same day gives the same capsule, no figure comes twice, and one day all are there',() => {
+test('the same day brings the same figure, no figure comes twice, and one day all are there',() => {
   const shows = nine(), pile = {}
   shows.forEach((show,i) => { show.seen[1] = evening(0,8+i) })
   for (let i=0; i<everything; i++) {
@@ -80,18 +76,23 @@ test('print and gold are rare, and the series of the day comes more often',() =>
   assert.ok(Math.abs(own/days-3/11)<.04,own/days)
 })
 
-test('a figure is yours as soon as the token is used',() => memory(saved => {
-  const show = series('bleach',{1:evening(),2:evening(1)}), now = evening(1)+hour
-  const first = take([show],now)
-  assert.equal(first.day,welcome)
-  assert.deepEqual(collection(),{[welcome]:{key:first.key,edition:first.edition,time:now}})
-  assert.deepEqual([take([show],now).day,take([show],now).day,take([show],now)],['20261225','20261226',null])
-  assert.equal(Object.keys(collection()).length,3)
+test('the figures of all days move in together, and only once',() => memory(saved => {
+  const show = series('bleach',{1:evening()}), now = evening(1)+hour
+  assert.deepEqual(bring([show],evening()),[welcome,'20261225'])
+  const before = collection()
+  assert.equal(before[welcome].time,evening())
+  show.seen[2] = evening(1)
+  assert.deepEqual(bring([show],now),['20261226'])
+  assert.deepEqual(bring([show],now),[])
+  const {20261226:last,...rest} = collection()
+  assert.deepEqual(rest,before)
+  assert.equal(last.time,now)
+  assert.equal(new Set([...Object.values(before),last].map(({key,edition}) => key+edition)).size,3)
   saved['kassetto-figures'] = '{"broken'
   assert.deepEqual(collection(),{})
 }))
 
-test('damaged entries are ignored, and a figure that came twice gives its token back',() => {
+test('damaged entries are ignored, and a figure that came twice leaves its later day',() => {
   const time = evening(3), good = {key:'football',edition:'gold',time}
   assert.deepEqual(cleanFigures({20261226:good,welcome:{...good,key:'nothing'},hello:good,20261227:{...good,edition:'silver'},20261228:{...good,time:-1},20261229:null}),{20261226:good})
   assert.deepEqual(cleanFigures(null),{})
@@ -114,20 +115,10 @@ test('figures travel between devices',() => memory(() => {
 }))
 
 test('every figure has its three pictures, and nothing else lies in the folder',() => {
-  const needed = figures.flatMap(({key}) => editions.map(edition => `capsules/${key}${edition==='colour' ? '' : '-'+edition}.webp`))
+  const needed = figures.flatMap(({key}) => editions.map(edition => `cabinet/${key}${edition==='colour' ? '' : '-'+edition}.webp`))
   assert.equal(new Set(needed).size,everything)
   for (const file of needed) assert.ok(existsSync(file),file)
-  assert.equal(readdirSync('capsules').filter(name => name.endsWith('.webp')).length,needed.length)
+  assert.equal(readdirSync('cabinet').filter(name => name.endsWith('.webp')).length,needed.length)
   const list = readFileSync('sw.js','utf8')
-  for (const name of readdirSync('capsules')) assert.ok(list.includes(`'capsules/${name}'`),name)
-})
-
-test('the machine is a clean and light model',() => {
-  const sizes = {machine:14500,small:1000,large:3500,token:2100,glass:100}
-  for (const [name,shape] of Object.entries({machine,small:capsule(false),large:capsule(true),token,glass})) {
-    const mesh = geometry(shape)
-    assert.ok(mesh.length/24<=sizes[name],name+' '+mesh.length/24)
-    assert.ok(mesh.every(Number.isFinite),name)
-    for (let i=0; i<mesh.length; i+=8) assert.ok(Math.hypot(mesh[i],mesh[i+1],mesh[i+2])<3.1 && Math.hypot(mesh[i+3],mesh[i+4],mesh[i+5])>0,name)
-  }
+  for (const name of readdirSync('cabinet')) assert.ok(list.includes(`'cabinet/${name}'`),name)
 })

@@ -1,6 +1,6 @@
-// The member card of the video library. It adds up all series, collects the special
+// The member card of the video library. It counts all series together, collects the special
 // stickers and keeps a box of eggs for the hidden surprises.
-import { $, $$, escape, icon, modal, t, locale, titleOf, dialog, notify, duration, scoreText } from './ui.js'
+import { $, $$, escape, icon, modal, t, locale, titleOf, dialog, notify, scoreText } from './ui.js'
 import { overview, badges } from './badges.js'
 import { special, vacant, egg, pasted } from './stickers.js'
 import { secrets, finds } from './finds.js'
@@ -91,28 +91,16 @@ function back(totals, album, number) {
   </svg>`
 }
 
-// "open" jumps to an episode, "replay" shows a surprise, "changed" saves the name. The place for
-// the figures is filled by cabinet.js.
-export function renderCard(library, shows, {open, replay, changed}) {
+// "replay" shows a surprise, "changed" saves the name. The place for the figures is filled by
+// cabinet.js.
+export function renderCard(library, shows, {replay, changed}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
   const collected = album.filter(badge=>badge.earned).length, all = totals.arcs+collected
-  const {favourite,manga,best} = totals, face = (favourite ?? manga)?.show, started = Number.isFinite(totals.first)
+  const {favourite,manga} = totals, face = (favourite ?? manga)?.show, started = Number.isFinite(totals.first)
   // The first check mark gives you your number. It is the same on every device.
   const number = started ? String(Math.floor(totals.first/1000)).slice(-8).replace(/(\d{4})(\d{4})/,'$1 $2') : '0000 0000'
   const since = started ? new Date(totals.first).toLocaleDateString(locale(),{month:'2-digit',year:'numeric'}) : '–'
-  const rows = [
-    ['eye',t('Gesehene Zeit','Time watched'),duration(totals.seconds)],
-    ['list-video',t('Folgen','Episodes'),`${totals.episodes.toLocaleString(locale())} / ${totals.allEpisodes.toLocaleString(locale())}`],
-    ['film',t('Filme','Movies'),`${totals.films} / ${totals.allFilms}`],
-    ...(totals.allChapters ? [['book-open',t('Kapitel','Chapters'),`${totals.chapters.toLocaleString(locale())} / ${totals.allChapters.toLocaleString(locale())}`]] : []),
-    ['circle-check',t('Arcs abgeschlossen','Arcs completed'),`${totals.arcs} / ${totals.allArcs}`],
-    ['star',t('Bewertungen','Ratings'),totals.ratings ? `${totals.ratings} · Ø ${scoreText(totals.average)}` : '0'],
-    ['flame',t('Meiste Tage in Folge','Longest streak'),totals.streak+' '+(totals.streak===1 ? t('Tag','day') : t('Tage','days'))],
-    ['play',t('Meiste Folgen an einem Tag','Most episodes in a day'),totals.busiest],
-    ['bookmark',t('Lieblingsserie','Favourite series'),favourite ? escape(favourite.show.name) : '–'],
-    ...(manga ? [['bookmark',t('Lieblingsmanga','Favourite manga'),escape(manga.show.name)]] : [])
-  ]
   library.innerHTML = `<section class="member">
       <div class="card-stand">
         <button class="card kt-${face?.kind ?? 'member'}" data-print="${face?.design[0] ?? 0}" aria-pressed="false"
@@ -125,8 +113,6 @@ export function renderCard(library, shows, {open, replay, changed}) {
         <div class="card-tools"><button class="btn muted turn-card">${icon('rotate-ccw')}${t('Umdrehen','Turn over')}</button>
           <button class="btn muted rename">${icon('pencil')}${member ? t('Name ändern','Change name') : t('Name eintragen','Add your name')}</button></div>
       </div>
-      <dl class="totals">${rows.map(([sign,label,value]) => `<div>${icon(sign)}<dt>${label}</dt><dd>${value}</dd></div>`).join('')}
-        ${best ? `<div>${icon('sparkles')}<dt>${t('Beste Folge','Best episode')}</dt><dd><button class="best">${escape(best.show.name)} ${best.episode.n} · ${scoreText(best.score)}</button></dd></div>` : ''}</dl>
     </section>
     <section class="cabinet"></section>
     <section class="album"><h2>${t('Besondere Sticker','Special stickers')} <span>${collected} / ${album.length}</span></h2>
@@ -150,7 +136,6 @@ export function renderCard(library, shows, {open, replay, changed}) {
   $('.turn-card',library).onclick = () => card.spin(1)
   const lines = [[totals.episodes,t('Folgen','episodes')],[totals.films,t('Filme','movies')],[totals.chapters,t('Kapitel','chapters')],[all,'Sticker'+t('','s')],[1,t('Popcorn, süß','popcorn, sweet')]].filter(([count]) => count)
   $('.rename',library).onclick = () => rename(changed)
-  if (best) $('.best',library).onclick = () => open(best.show,{n:best.episode.n})
   const note = $('.egg-note',library)
   for (const button of $$('[data-egg]',library)) button.onclick = () => {
     const secret = secrets.find(({id})=>id===button.dataset.egg), time = found[secret.id]

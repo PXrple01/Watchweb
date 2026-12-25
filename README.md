@@ -254,24 +254,22 @@ Ein weiteres Design braucht drei Einträge:
 
 `npm test` prüft, ob nichts davon fehlt und ob sich die Schrift vom Hintergrund gut abhebt (Kontrast mindestens 6).
 
-## Ausweis, Sticker und Easter Eggs
+## Ausweis, Vitrine, Sticker und Easter Eggs
 
 Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskarte. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
-- **Vitrine:** Hier stehen die Figuren aus dem [Kapselautomaten](#kapselautomat).
+- **Vitrine:** Hier stehen kleine Figuren der 3D-Objekte, siehe unten.
 - **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
 - **Easter Eggs:** 31 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
 
-## Kapselautomat
+### Vitrine
 
-Neben deinem Ausweis steht ein Automat, und daneben die Vitrine. Für jeden Tag, an dem du mindestens eine Folge, einen Film oder ein Kapitel einzeln abhakst, bekommst du eine **Marke**. Wirf sie ein: Die Kurbel dreht das große Rad weiter, eine Kapsel fällt in die Schale, und ein Tipp öffnet sie. Darin ist eines der 27 3D-Objekte als kleine Figur. Sie kommt schwarz-weiß gedruckt heraus, dann steigt die Farbe hinein.
+Jeder Tag, an dem du mindestens eine Folge, einen Film oder ein Kapitel einzeln abhakst, bringt eine neue Figur. Sie steht in der Vitrine, sobald du deinen Ausweis öffnest, und trägt dann ein kleines „Neu“.
 
 - Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 81. Keine kommt doppelt.
-- Kapseln aus Serien, die du an diesem Tag geschaut oder gelesen hast, kommen dreimal so oft.
-- Ein Tipp auf eine Figur in der Vitrine holt sie groß hervor, und du kannst sie drehen. Darunter steht, von welchem Tag sie ist und was du da geschaut hast, auf ihrer Rückseite, wie weit du warst.
-- Marken verfallen nicht. Eine liegt von Anfang an bereit, gezählt wird ab dem 25. Dezember 2026. „Stand eintragen“ und andere Sammelmarkierungen geben keine Marke.
-- Es geht nie um Geld, und es lässt sich nichts kaufen.
-- Solange eine Marke wartet, sitzt am Knopf „Ausweis“ ein goldener Punkt.
+- Figuren aus Serien, die du an diesem Tag geschaut oder gelesen hast, kommen dreimal so oft.
+- Ein Tipp auf eine Figur holt sie groß hervor, und du kannst sie drehen. Darunter steht, von welchem Tag sie ist und was du da geschaut hast, auf ihrer Rückseite, wie weit du warst.
+- Eine Figur ist von Anfang an da, gezählt wird ab dem 25. Dezember 2026. „Stand eintragen“ und andere Sammelmarkierungen bringen keine.
 
 Die Bilder in der Vitrine macht `node artwork/figures.cjs` aus den 3D-Objekten. Ändert sich ein Objekt in `props/`, muss es danach noch einmal laufen, zum Beispiel mit `node artwork/figures.cjs hat` nur für den Strohhut.
 
@@ -358,8 +356,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `onward.js` | Anschlusskarte nach der letzten Folge |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
-| `figures.js`, `cabinet.js` | Regeln der Marken und Kapseln, der Automat und die Vitrine auf dem Ausweis |
-| `capsules/` | Der Raum, in dem der Automat arbeitet: `model.js` ist seine Form, `machine.js` malt ihn, `index.js` bewegt alles. Dazu die 81 Bilder der Figuren |
+| `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
+| `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 81 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |
 | `maps/` | Die Landkarten: `index.js` faltet auf, zoomt und stellt die Orte auf, `press.js` druckt, `figures.js` schneidet die Papierfiguren aus, `kit.js`, `motifs.js` und `paper.js` sind Feder und Papier. Dazu eine Zeichnung und ein Plan je Serie |
@@ -382,7 +380,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln des Kapselautomaten, den Jahresrückblick mit allen 15 Ausgaben und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

@@ -8,31 +8,26 @@ const dayOf = time => { const d = new Date(time); return [d.getFullYear(),d.getM
 
 export function overview(shows, finds = 0, allFinds = Infinity) {
   const series = shows.filter(show => !isManga(show)), books = shows.filter(isManga)
-  const all = {shows:series.length, started:0, finished:0, seconds:0, episodes:0, allEpisodes:0, films:0, allFilms:0, arcs:0, allArcs:0,
-    fillers:0, ratings:0, average:null, tens:0, nineties:0, finds, allFinds, best:null, favourite:null, chapters:0, allChapters:0, manga:null}
-  let sum = 0, liked = -1, loved = -1
+  const all = {shows:series.length, started:0, finished:0, seconds:0, episodes:0, films:0, arcs:0,
+    fillers:0, ratings:0, tens:0, nineties:0, finds, allFinds, best:null, favourite:null, chapters:0, manga:null}
+  let liked = -1, loved = -1
   for (const show of shows) {
-    const time = watchTime(show), {count,total,status} = tracker(show), summary = stats(show), {items,average} = summary.all
+    const time = watchTime(show), {count,status} = tracker(show), summary = stats(show), {items,average} = summary.all
     // Arcs and ratings count for both. Hours, episodes and movies belong to the series.
     all.arcs += show.arcs.filter(arc => completed(show,arc)).length
-    all.allArcs += show.arcs.filter(arc => !arc.ongoing).length
     all.ratings += items.length
     all.tens += items.filter(item => item.score===10).length
-    sum += items.reduce((total,item) => total+item.score,0)
     // Three ratings make a favourite. Without them the watched or read time decides.
     const love = items.length>2 ? 1e9*average : time.watched, liking = {show, average:items.length>2 ? average : null}
     if (isManga(show)) {
       all.chapters += count
-      all.allChapters += total
       if (count && love>loved) { loved = love; all.manga = liking }
       continue
     }
     if (count && love>liked) { liked = love; all.favourite = liking }
     all.seconds += time.watched
     all.episodes += count
-    all.allEpisodes += total
     all.films += time.films
-    all.allFilms += show.films.length
     all.started += count>0
     all.finished += status==='done'
     for (const ep of show.episodes) if (show.seen[ep.n]) {
@@ -44,7 +39,6 @@ export function overview(shows, finds = 0, allFinds = Infinity) {
     const points = row && row.score+confirmed*.01
     if (row && points>(all.best?.points ?? 0)) all.best = {show, episode:show.episodes[row.id-1], score:row.score, points}
   }
-  if (all.ratings) all.average = sum/all.ratings
   const ticks = moments(shows), hours = ticks.map(({time}) => new Date(time).getHours())
   const watched = moments(series), busy = (ticks, value) => {
     const days = new Map()

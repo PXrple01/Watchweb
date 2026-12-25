@@ -76,22 +76,15 @@ function painter(shop,key,{edition=0,space=1}) {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,page)
       gl.generateMipmap(gl.TEXTURE_2D)
     },
-    // "unpacked" is a figure out of a capsule. It is solid from the beginning and only gets its
-    // colours. "angle" is how far it is turned.
-    render(time,progress,risen=1,{unpacked=false,angle=0}={}){
+    // "angle" is how far it is turned.
+    render(time,progress,risen=1,angle=0){
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-      if(risen<=0 && !unpacked)return
+      if(risen<=0)return
       gl.useProgram(program)
       gl.bindVertexArray(shape)
       gl.uniform3f(at.phase,time,smooth(progress/.73),smooth((progress-.2)/.8))
       gl.uniform1f(at.turn,angle)
-      if(unpacked){
-        gl.uniform4f(at.figure,0,0,1,risen)
-        gl.uniform1f(at.border,0)
-        gl.drawArrays(gl.TRIANGLES,0,count)
-        return
-      }
       // The paper figure stands up first. Then it takes its colours and its depth, turns
       // out of the page and back again.
       const full=risen<1?smooth((risen-.24)/.76):1
@@ -115,7 +108,7 @@ const choice=(id,variant)=>{
 }
 
 // All series show their object on the same canvas, one after the other. The room of the
-// capsules has one as well.
+// figures has one as well.
 const canvases=new Map()
 export function propCanvas(place='page') {
   let canvas=canvases.get(place)
@@ -164,7 +157,7 @@ function smooth(p) {
 const dialogs=document.getElementsByTagName('dialog'), rituals=document.getElementsByClassName('ritual')
 const covered=canvas=>rituals.length>0 || [...dialogs].some(dialog=>dialog.open && !dialog.contains(canvas))
 
-// The figures out of the capsules need two more details. "edition" is 0 for the object itself,
+// The figures of the cabinet need two more details. "edition" is 0 for the object itself,
 // 1 for a print in black and 2 for gold. "space" is how much larger the canvas is than the
 // object needs, so nothing is cut off when you turn it. "failed" is called if the graphics chip
 // cannot draw the object after all.
@@ -173,8 +166,7 @@ export function createProp(canvas,id,variant=0,look={}) {
   if(!shop || shop.gl.isContextLost())return null
   const {gl}=shop, {key}=choice(id,variant)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let episode, active=false, frame, rest, last, progress=0, time=0, target=0, riser, drawn, pace=1, coming
-  const pose={unpacked:false,angle:0}
+  let episode, active=false, frame, rest, last, progress=0, time=0, target=0, riser, drawn, pace=1, coming, angle=0
   let model
   let print=makePrint(key)
   // The object before this one does not belong here any more.
@@ -199,7 +191,7 @@ export function createProp(canvas,id,variant=0,look={}) {
     if(!model || !active || document.hidden)return
     const lift=risen()
     if(lift<1){
-      if(lift!==drawn || pose.unpacked)model.render(time,progress,drawn=lift,pose)
+      if(lift!==drawn)model.render(time,progress,drawn=lift,angle)
       last=now
       pace=0
       frame=requestAnimationFrame(redraw)
@@ -215,7 +207,7 @@ export function createProp(canvas,id,variant=0,look={}) {
       pace=Math.min(1,pace+dt/1.2)
       time+=dt*pace*(1-smooth(progress/.32))
     }
-    model.render(time,progress,1,pose)
+    model.render(time,progress,1,angle)
     if(reduced.matches || target && progress===1)return
     if(target || progress>0) frame=requestAnimationFrame(redraw)
     else if(covered(canvas)) wait()
@@ -299,14 +291,8 @@ export function createProp(canvas,id,variant=0,look={}) {
       riser=animation
       refresh()
     },
-    // The same for a figure out of a capsule: it gets its colours while the animation runs.
-    unpack(animation) {
-      pose.unpacked=true
-      riser=animation
-      refresh()
-    },
-    turn(angle) {
-      pose.angle=angle
+    turn(to) {
+      angle=to
       // At rest it would only draw again in a moment.
       if(!rest && !reduced.matches)return
       halt()
@@ -316,7 +302,7 @@ export function createProp(canvas,id,variant=0,look={}) {
     snapshot() {
       const picture=document.createElement('canvas')
       picture.width=picture.height=canvas.width
-      model?.render(time,progress,risen(),pose)
+      model?.render(time,progress,risen(),angle)
       picture.getContext('2d').drawImage(canvas,0,0)
       return picture
     },

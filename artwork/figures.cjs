@@ -47,7 +47,7 @@ server.listen(0,'127.0.0.1',async () => {
         canvas.getContext('webgl2').getExtension('WEBGL_lose_context')?.loseContext()
         return small.toDataURL('image/webp',.82)
       },{...one,side})
-      writeFileSync(join(process.env.OUT ?? join(home,'capsules'),`${one.key}${one.name==='colour' ? '' : '-'+one.name}.webp`),Buffer.from(picture.split(',')[1],'base64'))
+      writeFileSync(join(process.env.OUT ?? join(home,'cabinet'),`${one.key}${one.name==='colour' ? '' : '-'+one.name}.webp`),Buffer.from(picture.split(',')[1],'base64'))
     }
   } finally {
     await browser.close()

@@ -49,8 +49,8 @@ void main(){
   gl_Position=screen*vec4(pos,1.);
 }`
 
-// What everything polished reflects. The capsule machine stands in the same room.
-export const reflections = `
+// What everything polished reflects
+const reflections = `
 // The room that polished metal reflects: a bright window at the top left, dark walls, paper.
 vec3 room(vec3 r){
   vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
@@ -222,7 +222,7 @@ function digitStrip() {
   for (let i=0; i<10; i++) ctx.fillText(i,52,i*160+134,100)
   return ctx.canvas
 }
-export function nameplate(ink, stripes) {
+function nameplate(ink, stripes) {
   const ctx = sheet(1040,240)
   ctx.fillStyle = ink
   ctx.font = 'italic 900 190px "Barlow Condensed", sans-serif'
@@ -238,7 +238,7 @@ export function nameplate(ink, stripes) {
 
 // Colours of the design as the browser writes them, and as three numbers for the graphics
 // chip. The element has to be on the page for that.
-export function dyes(element, ...list) {
+function dyes(element, ...list) {
   const names = list.map(name => {
     element.style.color = `var(--${name})`
     return getComputedStyle(element).color

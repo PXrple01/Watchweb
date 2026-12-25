@@ -1,45 +1,37 @@
-/* The dark room in which the capsule machine works. It covers the whole page. Only transform and
+/* The dark room in which you look at a figure. It covers the whole page. Only transform and
    opacity move here. */
-.capsule-room { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none;box-shadow:none;animation:none;color:#f8f2e7;touch-action:none;user-select:none;-webkit-user-select:none }
-.capsule-room[open] { display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) }
-.capsule-room::backdrop { background:none;backdrop-filter:none }
+.figure-room { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none;box-shadow:none;animation:none;color:#f8f2e7;touch-action:none;user-select:none;-webkit-user-select:none }
+.figure-room[open] { display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) }
+.figure-room::backdrop { background:none;backdrop-filter:none }
 .room-wall { position:absolute;inset:0;outline:none;background:radial-gradient(75% 58% at 50% 38%,#443a4d,#241d2b 52%,#141019 92%) }
 /* The light has the colour of the series, or it is golden. */
-.room-light { position:absolute;inset:0;opacity:0;background:radial-gradient(62% 46% at 50% 36%,color-mix(in srgb,var(--paint) 62%,#0000),color-mix(in srgb,var(--paint) 20%,#0000) 55%,#0000) }
+.room-light { position:absolute;inset:0;background:radial-gradient(62% 46% at 50% 36%,color-mix(in srgb,var(--paint) 62%,#0000),color-mix(in srgb,var(--paint) 20%,#0000) 55%,#0000) }
 [data-edition=gold] .room-light { background:radial-gradient(62% 46% at 50% 36%,#ffc4456b,#ff9d2b26 55%,#0000) }
 [data-edition=print] .room-light { background:radial-gradient(62% 46% at 50% 36%,#fff5e04a,#fff5e014 55%,#0000) }
-.lit .room-light { opacity:1 }
 .room-stage { position:relative;display:grid;place-items:center;min-width:0;min-height:0;margin-top:env(safe-area-inset-top);container-type:size }
-.room-stage .gacha { position:absolute;left:50%;top:50%;z-index:2;translate:-50% -50%;pointer-events:none }
 .figurine.room-figure { width:min(74cqw,62cqh,420px);transform-origin:0 0;cursor:grab }
 .room-figure:active { cursor:grabbing }
 .room-figure::before { content:"";position:absolute;left:0;right:0;bottom:-3%;height:13%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000) }
 .room-figure img { pointer-events:none }
 .room-figure canvas { position:absolute;left:-6.250%;top:0;width:112.500%;margin-top:-11.250%;aspect-ratio:1 }
 /* The still picture is only for the flight, and for browsers without 3D. */
-.capsule-room:not([data-flat]) .room-figure img { opacity:0 }
+.figure-room:not([data-flat]) .room-figure img { opacity:0 }
 [data-flat] .room-figure canvas { display:none }
-:is([data-state=machine],[data-state=capsule]) .room-figure { visibility:hidden }
-:is([data-state=machine],[data-state=capsule]) .room-figure canvas { display:none }
-[data-state=capsule] { cursor:pointer }
 .room-words { position:relative;z-index:3;display:grid;justify-items:center;align-content:start;gap:5px;min-height:262px;padding:0 20px max(24px,env(safe-area-inset-bottom));text-align:center }
 .room-words p { margin:0;color:#e9e1ea;text-wrap:balance }
 .room-words h2 { margin:0;font-size:clamp(27px,3.400vw,38px);line-height:1.120;letter-spacing:-.035em }
 .room-edition { padding:3px 11px 4px;border-radius:99px;background:#fff1;color:#fff6e6;font-size:12.500px;font-weight:750 }
 [data-edition=gold] .room-edition { background:#ffce54;color:#38240a } [data-edition=print] .room-edition { background:#fff8ea;color:#1b1420 }
 .room-words .room-day { max-width:460px;color:#d5cbd9;font-size:14px } .room-day b { color:#f8f2e7 }
-.room-words .room-token { padding-top:26px;font-weight:700 }
 .room-editions { display:flex;gap:6px;margin-top:8px }
 .room-editions button { min-height:36px;padding:0 13px;border:1px solid #ffffff3d;border-radius:99px;background:none;color:#f8f2e7;font-size:13px;font-weight:700 }
 .room-editions [aria-pressed=true] { background:#f8f2e7;color:#1b1420 }
-.room-buttons { display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px }
-[data-state=capsule] .room-buttons { margin-top:20px }
+.figure-room .room-home { width:auto;margin-top:14px }
 .room-close { position:absolute;z-index:4;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50% }
-.capsule-room .glass { background:#0d0a12b0;color:#f8f2e7;-webkit-backdrop-filter:none;backdrop-filter:none }
-.capsule-room .glass:hover { background:#0d0a12e0 }
+.figure-room .glass { background:#0d0a12b0;color:#f8f2e7;-webkit-backdrop-filter:none;backdrop-filter:none }
+.figure-room .glass:hover { background:#0d0a12e0 }
 @media (max-height:520px) and (orientation:landscape) {
-  .capsule-room[open] { grid-template:minmax(0,1fr)/minmax(0,1.100fr) minmax(0,1fr) }
+  .figure-room[open] { grid-template:minmax(0,1fr)/minmax(0,1.100fr) minmax(0,1fr) }
   .room-words { justify-items:start;align-content:center;min-height:0;padding:0 64px 0 0;text-align:left }
-  .room-buttons { justify-content:start }
   .room-wall,.room-light { background-position-x:-18vw }
 }

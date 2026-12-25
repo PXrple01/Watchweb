@@ -1222,39 +1222,36 @@ async function bannerDepth(browser) {
   await p.close()
 }
 
-// A token buys a capsule, and its figure stands in the cabinet afterwards.
+// A new figure stands in the cabinet as soon as you look. It carries a sign until you tap it.
 async function cabinet(browser) {
   const p = await open(browser,true), count = () => p.innerText('.cabinet h2 span')
   await p.emulateMedia({reducedMotion:'no-preference'})
-  await p.waitForSelector('.token-dot',{state:'attached'})
+  await p.waitForSelector('.new-dot',{state:'attached'})
   await p.tap('nav a[href="#ausweis"]')
-  await p.waitForSelector('.vend .gacha')
-  assert.equal(await count(),'0 / 81')
-  await p.tap('.insert')
-  // Every tap ends what is moving at the moment.
-  await p.waitForSelector('.capsule-room .room-token')
+  assert.equal(await count(),'1 / 81')
+  assert.equal(await p.locator('.new-dot').count(),0)
+  assert.equal(await p.locator('.figurine[data-key]').count(),1)
+  assert.equal(await p.innerText('.figurine .new'),'Neu')
+  // A tap ends what is moving at the moment, then the object takes the place of the picture.
+  await p.tap('.figurine[data-key]')
+  await p.waitForSelector('.figure-room')
   await p.tap('.room-stage')
-  await p.tap('.room-open')
-  await p.waitForSelector('[data-state=opening]')
-  await p.tap('.room-stage')
-  await p.waitForSelector('[data-state=figure]')
+  await p.waitForSelector('.figure-room:not([data-flat])')
   assert.match(await p.innerText('.room-words'),/Figur 1 von 81/)
   await p.tap('.room-home')
-  await p.waitForSelector('.capsule-room',{state:'detached'})
-  assert.equal(await count(),'1 / 81')
-  assert.equal(await p.locator('.token-dot').count(),0)
-  assert.equal(await p.locator('.figurine[data-key]').count(),1)
+  await p.waitForSelector('.figure-room',{state:'detached'})
+  assert.equal(await p.locator('.figurine .new').count(),0)
   // A figure comes out again when you tap it. Without movement it is simply there.
   await p.emulateMedia({reducedMotion:'reduce'})
   await p.reload()
   await p.tap('.figurine[data-key]')
-  await p.waitForSelector('[data-state=figure] .room-home')
+  await p.waitForSelector('.figure-room:not([data-flat]) .room-home')
   await p.keyboard.press('Escape')
-  await p.waitForSelector('.capsule-room',{state:'detached'})
-  // The first check mark of the day brings the next token.
+  await p.waitForSelector('.figure-room',{state:'detached'})
+  // The first check mark of the day brings the next one.
   await p.evaluate(()=>{ location.hash = 'serie/monster' })
   await p.tap('.ep[data-n="1"] .mark')
-  await p.waitForSelector('.token-dot',{state:'attached'})
+  await p.waitForSelector('.new-dot',{state:'attached'})
   await p.close()
 }
 

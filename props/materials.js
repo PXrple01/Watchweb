@@ -192,7 +192,7 @@ uniform highp int item;
 uniform vec3 phase;
 uniform vec4 figure;
 uniform float border;
-// The figures from the capsule machine: 1 is only printed in black, 2 is made of gold.
+// The figures in the cabinet: 1 is only printed in black, 2 is made of gold.
 uniform float edition;
 uniform sampler2D ink;
 uniform vec4 faceA,faceB;

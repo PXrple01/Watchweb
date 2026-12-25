@@ -32,7 +32,7 @@ test('the offline copy contains every file the app needs', () => {
     const print = createHash('sha256').update(readFileSync(file)).digest('hex')
     assert.ok(print.startsWith(list[file]),file+' has changed. Run "npm run build" first.')
   }
-  const needed = ['assets','books','capsules','data','depth','maps','props','rewind','soundtrack','vhs'].flatMap(dir=>readdirSync(dir)
+  const needed = ['assets','books','cabinet','data','depth','maps','props','rewind','soundtrack','vhs'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(js|json|css|svg|woff2|webp|png|mp3)$/.test(name)).map(name=>dir+'/'+name))
   const modules = new Set(['app.js'])
   for (const file of modules) if (!file.includes('/')) {

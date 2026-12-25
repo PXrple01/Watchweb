@@ -14,8 +14,8 @@ import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
 import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
-import { coin, openCabinet, waiting } from './cabinet.js'
-import { collection, setCollection, untried } from './figures.js'
+import { openCabinet, waiting } from './cabinet.js'
+import { collection, setCollection } from './figures.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime, osd } from './osd.js'
 import { compass, filmDetails, flashInfo } from './films.js'
@@ -53,7 +53,7 @@ function localize() {
   $('#search').setAttribute('aria-label',$('#search').title)
   localizeTheme()
   filter.setAttribute('aria-label',t('Nach Status filtern','Filter by status'))
-  showToken()
+  showWaiting()
 }
 // Both shelves share one place. The tab and these texts say which one you see.
 function labelShelf(manga) {
@@ -96,11 +96,6 @@ const rememberAlbum = () => { for (const {id} of album()) collected.add(id) }
 function celebrate() {
   const fresh = album().filter(({id})=>!collected.has(id))
   rememberAlbum()
-  // Your first token gets a message. After that the dot in the navigation is enough.
-  if (!localStorage.getItem('kassetto-token') && untried(all)) {
-    localStorage.setItem('kassetto-token','1')
-    toast(coin,t('Wartet bei deinem Ausweis','Waiting next to your card'),t('Marke für den Kapselautomaten','Token for the capsule machine'),'coin')
-  }
   if (!fresh.length) return
   if (fresh.length>2) toast(special(fresh[0].index,fresh[0].motif),t('Besondere Sticker','Special stickers'),fresh.length+t(' neue für dein Album',' new ones for your album'),'stick')
   else for (const {index,motif,name} of fresh) toast(special(index,motif),t('Besonderer Sticker','Special sticker'),t(...name),'stick')
@@ -118,18 +113,18 @@ function save() {
 // --- Marathon and reading night, see marathon.js, receipt.js and night.js ------------
 
 let marathonEnd, streak = 0, reading = 0, printing = false
-// A small dot in the navigation says that the capsule machine has something for you.
-function showToken() {
+// A small dot in the navigation says that a new figure has come.
+function showWaiting() {
   const link = $('nav a[href="#ausweis"]'), count = all.length && waiting(all)
-  $('.token-dot',link)?.remove()
-  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="token-dot" cx="25.200" cy="5.400" r="5.400"/>')
-  link.title = count ? t('Eine Marke für den Kapselautomaten wartet','A token for the capsule machine is waiting') : ''
+  $('.new-dot',link)?.remove()
+  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="new-dot" cx="25.200" cy="5.400" r="5.400"/>')
+  link.title = count ? t('In deiner Vitrine steht eine neue Figur','There is a new figure in your cabinet') : ''
 }
 // Runs after every change. Closes a marathon that is over, shows the one that is running and
 // prints what is waiting.
 function checkMarathon() {
   if (!all.length) return
-  showToken()
+  showWaiting()
   const {count,chapters,ends,finished} = settle(active())
   streak = count
   reading = chapters
@@ -336,7 +331,7 @@ function render(fresh) {
   }
   if (page === 'verlauf') return renderHistory()
   if (page === 'ausweis') {
-    renderCard(library,active(),{open:openAt,replay:reveal,changed(){ save(); rerender() }})
+    renderCard(library,active(),{replay:reveal,changed(){ save(); rerender() }})
     // A series that you took off the shelf keeps its figures.
     return openCabinet($('.cabinet',library),all,save)
   }

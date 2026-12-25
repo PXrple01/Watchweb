@@ -1,7 +1,7 @@
-// The rules of the capsule machine. Every day on which you check off at least one episode, movie
-// or chapter gives you a token. A token buys one capsule, and in every capsule is one of the 27
-// objects as a small figure: mostly in colour, sometimes only printed in black, rarely made of
-// gold. No figure comes twice. The cabinet is drawn in cabinet.js, the machine in capsules/.
+// The rules of the cabinet. Every day on which you check off at least one episode, movie or
+// chapter brings a small figure of one of the 27 objects: mostly in colour, sometimes only
+// printed in black, rarely made of gold. No figure comes twice. The cabinet itself is drawn in
+// cabinet.js.
 import { propChoices } from './props/choices.js'
 
 export const editions = ['colour','print','gold']
@@ -11,10 +11,10 @@ export const everything = figures.length*editions.length
 const known = new Map(figures.map(figure => [figure.key,figure]))
 export const figureOf = key => known.get(key)
 
-// --- Tokens ----------------------------------------------------------------------------------
+// --- Days ------------------------------------------------------------------------------------
 
-// The machine was set up on this day. Older check marks give no tokens, or it would be empty on
-// the first evening. One token lies there from the beginning, so you can try it.
+// The cabinet was set up on this day. Older check marks bring no figures, or it would be full on
+// the first evening. One figure is there from the beginning, to welcome you.
 export const opened = new Date(2026,11,25).getTime(), welcome = 'welcome'
 export const dayOf = time => { const d = new Date(time); return String(d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()) }
 export const dateOf = day => new Date(+day.slice(0,4),day.slice(4,6)-1,+day.slice(6))
@@ -29,17 +29,15 @@ export function marks(shows) {
     return list.filter(({time}) => same.get(time)===1)
   })
 }
-// The days whose token is still there, the oldest one first
-export function tokens(shows, pile, now = Date.now()) {
+// The days whose figure has not come yet, the oldest one first
+export function due(shows, pile, now = Date.now()) {
   const days = new Set(marks(shows).filter(({time}) => time>=opened && time<=now).map(({time}) => dayOf(time)))
   return [...(pile[welcome] ? [] : [welcome]),...[...days].filter(day => !pile[day]).sort()]
 }
-// You have earned a token, but you have never used the machine.
-export const untried = (shows, pile = collection(), now = Date.now()) => !Object.keys(pile).length && tokens(shows,pile,now).length>1
 
-// --- What is in the capsule --------------------------------------------------------------------
+// --- Which figure comes ------------------------------------------------------------------------
 
-// The same day gives the same capsule on every device.
+// The same day brings the same figure on every device.
 function dice(text) {
   let a = 2166136261
   for (const sign of text) a = Math.imul(a^sign.charCodeAt(0),16777619)
@@ -67,7 +65,7 @@ export function draw(day, shows, pile) {
 
 const store = 'kassetto-figures'
 // Two devices that did not know of each other can draw the same figure on different days. Then
-// the later day gets its token back.
+// the later day gets another one.
 export function cleanFigures(data) {
   const got = new Set()
   return Object.fromEntries(Object.entries(data ?? {}).filter(([day,one]) => (day===welcome || /^20\d{6}$/.test(day)) &&
@@ -78,10 +76,13 @@ export function cleanFigures(data) {
 }
 export const collection = () => { try { return cleanFigures(JSON.parse(localStorage.getItem(store))) } catch { return {} } }
 export const setCollection = data => { try { localStorage.setItem(store,JSON.stringify(cleanFigures(data))) } catch {} }
-// Takes the oldest token. The figure is yours at once, even if you close the page right after.
-export function take(shows, now = Date.now()) {
-  const pile = collection(), [day] = tokens(shows,pile,now), found = day && draw(day,shows,pile)
-  if (!found) return null
-  setCollection({...pile,[day]:{...found,time:now}})
-  return {day,...found}
+// Puts the figures of all these days into the cabinet and answers with the days.
+export function bring(shows, now = Date.now()) {
+  const pile = collection(), days = due(shows,pile,now).filter(day => {
+    const found = draw(day,shows,pile)
+    if (found) pile[day] = {...found,time:now}
+    return found
+  })
+  if (days.length) setCollection(pile)
+  return days
 }
