@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'6dbc27a787',
+  'app.js':'3975844b28',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -151,14 +151,14 @@ const files = {
   'cabinet/zangetsu.webp':'54a1473f6b',
   'card.js':'ac26fcefac',
   'cassette.js':'156b7c925d',
-  'chapters.js':'4fc9b77a4c',
+  'chapters.js':'803b603302',
   'colors.js':'45797d317c',
   'data/aniworld.json':'466691cfd0',
   'data/bleach.json':'5aad0cc34b',
   'data/fmab.json':'35dee02576',
   'data/guides.json':'2fafaac608',
   'data/ippo.json':'2eba1220f5',
-  'data/manga.json':'54c2a1eb42',
+  'data/manga.json':'f300b25ac6',
   'data/monster.json':'ea253b6ca1',
   'data/naruto.json':'2e2182ce65',
   'data/onepiece.json':'868e973ad0',
@@ -238,7 +238,7 @@ const files = {
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
   'idle.js':'9a58148b5f',
-  'index.html':'aa5ad39acc',
+  'index.html':'9a23cd97ee',
   'manga.js':'842aa4ccdc',
   'manifest.webmanifest':'f3b5c8a721',
   'maps/bleach.js':'765dffa3b8',
@@ -259,7 +259,7 @@ const files = {
   'maps/pickmeup.js':'fa16045bd4',
   'maps/press.js':'4dbf44ab90',
   'marathon.js':'9910e2b68a',
-  'motion.js':'d798167a98',
+  'motion.js':'648ec1b300',
   'news.js':'b297c2f619',
   'night.js':'b1ec78757b',
   'onward.js':'e81b22542e',
@@ -306,6 +306,7 @@ const files = {
   'props/tower.png':'7080f965c9',
   'props/watch.png':'2fcdd2e752',
   'props/zangetsu.png':'df5005a63d',
+  'rack.js':'57c6361398',
   'ratings.js':'b2bbf91456',
   'reading.js':'44ec966ee6',
   'recap.js':'5bfed32855',
@@ -422,7 +423,7 @@ const files = {
   'space.js':'138401e62e',
   'stamp.js':'1d33bd2850',
   'stickers.js':'5abb2b7e44',
-  'style.css':'bb7039ffd6',
+  'style.css':'113eac0fcc',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'d63001314c',
   'tracker.js':'f9732c9f86',
@@ -460,7 +461,7 @@ const files = {
   'vhs/vhs.js':'ae9442b878',
   'vhs/watch.webp':'b78387cec7',
   'vhs/zangetsu.webp':'f5bac483f6',
-  'volumes.js':'0f95c12e1c'
+  'volumes.js':'46a37c3adf'
 }
 const name = 'kassetto-app-2'
 const print = path => path+'?'+files[path]

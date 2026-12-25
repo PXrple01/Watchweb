@@ -48,6 +48,9 @@ test('volumes go on where the one before ends, and a damaged list of them does n
   assert.deepEqual(read({edition:'JP',width:.634,chapters:'1-4,5,6-9,11-14',covers:'aaaaaaaaaaaa,,"><script>,b_b-bbbbbbbb,'}),
     {edition:'JP',width:.634,chapters:['1-4','5','6-9'],covers:['aaaaaaaaaaaa','','','b_b-bbbbbbbb']})
   assert.equal(read({edition:'KR',width:5,chapters:'0-3'}).width,undefined)
+  const next = next => read({edition:'JP',chapters:'1-4',next}).next
+  assert.deepEqual(next({no:2,date:'2027-01-15',more:1}),{no:2,date:'2027-01-15'})
+  assert.deepEqual([null,2,{no:'2',date:'2027-01-15'},{no:2,date:'soon'},{no:0,date:'2027-01-15'}].map(next),Array(5).fill(undefined))
 })
 
 test('what the catalog says about the volumes stays, the robot goes on from there', () => {
@@ -58,6 +61,9 @@ test('what the catalog says about the volumes stays, the robot goes on from ther
     books(['1-4','5-9','10-12'],['a','b','','d']))
   // Its next volume begins somewhere else, so it counts in another way.
   assert.deepEqual(together(books(['1-4'],[]),books(['1-5','6-9'],[])).chapters,['1-4'])
+  // A day can move, and after that volume comes another one.
+  const next = (...days) => together(...days.map(next => books(['1-4'],[],next && {next}))).next, old = {no:5,date:'2027-01-15'}
+  assert.deepEqual([next(old,{no:5,date:'2027-02-01'}).date,next(old,{no:6,date:'2027-04-01'}).no,next(old,null).no,next(null,old).no,next(null,null)],['2027-02-01',6,5,5,undefined])
 })
 
 test('new chapters follow the catalog and keep every place', () => {

@@ -3,14 +3,14 @@
 // every volume has a heading. What came out after the last volume lies at the end of the row
 // as loose pages. Which chapters belong to which volume is written in data/manga.json, or the
 // robot on GitHub found it, see robot/volumes.js. If nobody knows the chapters of a volume yet,
-// its book only shows itself.
+// its book only shows itself. The volume that comes out next is an outline with its day.
 //
 // The covers are the real ones. Google Books shows them, and the page only knows their
 // addresses. A volume it has no picture of wears a cover of our own, and so do all of them
 // without a connection.
-import { $, $$, appear, asset, icon, t } from './ui.js'
+import { $, $$, appear, asset, icon, locale, t } from './ui.js'
 import { picture } from './chapters.js'
-import { figures } from './figures.js'
+import { dateOf, dayOf, figures } from './figures.js'
 import { later } from './idle.js'
 import { tracker } from './tracker.js'
 import { still } from './motion.js'
@@ -24,7 +24,13 @@ const editions = {
 }
 // How many volumes there are whose chapters are known, and how many altogether
 const printed = show => show.volumes?.length ?? 0
-const total = show => Math.max(printed(show),covers(show).length)
+const known = show => Math.max(printed(show),covers(show).length)
+const total = show => Math.max(known(show),(show.books?.next?.no ?? 0)-(coming(show) ? 1 : 0))
+// The next volume: {no, day}. When its day has come it is a book like all the others.
+function coming(show) {
+  const {no,date} = show.books?.next ?? {}, day = date?.replaceAll('-','')
+  return no>known(show) && day>dayOf(Date.now()) ? {no,day} : null
+}
 export const volumeName = no => t('Band ','Volume ')+String(no).padStart(2,'0')
 const restName = show => t('Nach Band ','After volume ')+printed(show)
 const spread = list => list.length>1 ? list[0].no+'–'+list.at(-1).no : String(list[0]?.no)
@@ -88,8 +94,8 @@ const loose = count => `<i></i><i></i><i></i><b>+${count}</b>`
 // The end of a ribbon hangs out of the volume you are at. It hides nothing of the cover.
 const ribbon = '<svg class="ribbon" viewBox="0 0 12 40" aria-hidden="true"><path d="M0 0h12v39l-6-6-6 6z"/><path d="M0 0h12v30H0z"/></svg>'
 
-// All books of the row. Those with unknown chapters have the size 0. The last entry are the
-// loose pages, but only if there is a volume that they come after.
+// All books of the row. Those with unknown chapters have the size 0. After them come the loose
+// pages, but only if there is a volume that they come after, and then the next volume.
 export function shelve(show) {
   const count = printed(show), {next,status} = tracker(show), here = status==='done' ? 0 : groupOf(show,show.episodes[next-1])
   const places = Array.from({length:count+1},() => [])
@@ -98,15 +104,17 @@ export function shelve(show) {
     const seen = list.filter(n => show.seen[n]).length, size = list.length
     return {no,value:rest ? 'rest' : String(no),name:rest ? restName(show) : volumeName(no),size,seen,done:size ? seen===size : status==='done',here:size>0 && no===here}
   }
-  const rest = places.pop(), open = Array.from({length:total(show)-count},(_,i) => book([],count+i+1))
-  return [...places.map((list,i) => book(list,i+1)),...open,...(count && rest.length ? [book(rest,count+1,true)] : [])]
+  const rest = places.pop(), open = Array.from({length:total(show)-count},(_,i) => book([],count+i+1)), soon = coming(show)
+  return [...places.map((list,i) => book(list,i+1)),...open,...(count && rest.length ? [book(rest,count+1,true)] : []),
+    ...(soon ? [{...soon,value:'next',name:volumeName(soon.no),size:0,seen:0,done:false,here:false}] : [])]
 }
-const spoken = (show, {name,value,seen,size}) => name.replace(/ 0/,' ')+', '+(size ? chapters(rangeOf(show,value))+', '+t(`${seen} von ${size} gelesen`,`${seen} of ${size} read`) :
-  t('Kapitel noch nicht belegt','chapters not confirmed yet'))
+const written = (day, more) => dateOf(day).toLocaleDateString(locale(),{day:'numeric',month:'long',...more})
+const spoken = (show, {name,value,seen,size,day}) => name.replace(/ 0/,' ')+', '+(day ? t('erscheint am ','comes out on ')+written(day,{year:'numeric'}) :
+  size ? chapters(rangeOf(show,value))+', '+t(`${seen} von ${size} gelesen`,`${seen} of ${size} read`) : t('Kapitel noch nicht belegt','chapters not confirmed yet'))
 
-const inside = (show, {no,value,name,size,done}, id) => `<span class="lying">${value==='rest' ? `<span class="sheets">${loose(size)}</span>` :
+const inside = (show, {no,value,name,size,done,day}, id) => `<span class="lying">${day ? `<span class="outline"><b>${no}</b></span>` : value==='rest' ? `<span class="sheets">${loose(size)}</span>` :
   `<span class="tome kt-${show.kind}${id ? ' real' : ''}" data-print="${(no-1)%3}" ${no%2 ? '' : 'data-light'}>${id ? '' : drawing(show,no,done)}</span>`}</span>
-  <strong>${name}${icon('check')}</strong><small>${size ? t('Kapitel ','Ch. ')+rangeOf(show,value) : t('Kapitel offen','Ch. unknown')}</small>`
+  <strong>${name}${icon('check')}</strong><small>${day ? written(day,dateOf(day)-Date.now()>300*864e5 && {year:'numeric'}) : size ? t('Kapitel ','Ch. ')+rangeOf(show,value) : t('Kapitel offen','Ch. unknown')}</small>`
 
 // At first only the books that you will see are complete. The others are empty places that are
 // filled when they come near. There can be more than forty of them.
@@ -114,7 +122,7 @@ export function volumeRow(show) {
   if (!total(show)) return ''
   const {name,width} = editions[show.books.edition], ids = covers(show), books = shelve(show)
   const from = Math.max(0,books.findIndex(({here}) => here)-2), places = books.map((book,i) => {
-    const id = book.value!=='rest' && ids[book.no-1] || '', tag = book.size ? 'button' : 'div'
+    const id = book.value===String(book.no) && ids[book.no-1] || '', tag = book.size ? 'button' : 'div'
     return `<${tag} class="volume" data-book="${book.value}" ${book.size ? `data-part="${book.value}" aria-pressed="false"` : 'role="img"'} ${id ? `data-cover="${id}"` : ''}>${i>=from && i<from+13 ? inside(show,book,id) : ''}</${tag}>`
   })
   return `<section class="volumes" aria-label="${t('Bände','Volumes')}">

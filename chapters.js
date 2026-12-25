@@ -19,10 +19,11 @@ export function readChapters(data) {
   return lists
 }
 
-// The printed volumes of one manga: {edition, width, chapters:['1-4','5-13'], covers:['…','']}.
-// A volume has to go on where the one before it ends. The covers are numbers at Google Books,
-// an empty place means that it has none. There can be more covers than known chapters.
-export function readBooks({edition, width, chapters, covers} = {}) {
+// The printed volumes of one manga: {edition, width, chapters:['1-4','5-13'], covers:['…',''],
+// next:{no, date}}. A volume has to go on where the one before it ends. The covers are numbers at
+// Google Books, an empty place means that it has none. There can be more covers than known
+// chapters. "next" is the volume that comes out next. Its day can have passed since then.
+export function readBooks({edition, width, chapters, covers, next} = {}) {
   if (!['JP','KR','EN'].includes(edition)) return null
   const list = []
   for (const range of String(chapters ?? '').split(',')) {
@@ -32,17 +33,19 @@ export function readBooks({edition, width, chapters, covers} = {}) {
   }
   const pictures = String(covers ?? '').split(',').slice(0,400).map(id => /^[\w-]{12}$/.test(id) ? id : '')
   while (pictures.length && !pictures.at(-1)) pictures.pop()
-  return list.length || pictures.length ? {edition, ...(width>=.6 && width<=.8 && {width}), chapters:list, covers:pictures} : null
+  const coming = Number.isInteger(next?.no) && next.no>0 && next.no<=400 && /^\d{4}-\d\d-\d\d$/.test(next.date) && {next:{no:next.no,date:next.date}}
+  return list.length || pictures.length ? {edition, ...(width>=.6 && width<=.8 && {width}), chapters:list, covers:pictures, ...coming} : null
 }
 export const readVolumes = data => Object.fromEntries(Object.entries(data?.volumes ?? {})
   .map(([id,found]) => [id,readBooks(found ?? undefined)]).filter(([,books]) => books))
 
 // The volumes of the catalog are checked by hand and stay as they are. What the robot found
-// only goes on from there and fills empty places.
+// only goes on from there and fills empty places. It also knows the next volume better.
 export function together(own, found) {
   if (!own || !found) return own ?? found ?? null
   const later = found.chapters.slice(own.chapters.length), fits = later.length && (!own.chapters.length || parseInt(later[0])===lastNumber({chapters:own.chapters.at(-1)})+1)
-  return {...own, chapters:fits ? [...own.chapters,...later] : own.chapters,
+  const next = own.next?.no>found.next?.no ? own.next : found.next ?? own.next
+  return {...own, ...(next && {next}), chapters:fits ? [...own.chapters,...later] : own.chapters,
     covers:Array.from({length:Math.max(own.covers.length,found.covers.length)},(_,i) => own.covers[i] || found.covers[i] || '')}
 }
 

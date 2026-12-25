@@ -164,8 +164,10 @@ test('what the robot found goes on where the catalog ends', () => {
   assert.match(volumeRow(later),/--width:0\.663/)
 })
 
+// Without the volume that comes out next, because its day will be over at some point
+const printed = (id, next) => load(id,0,{...catalog[id],volumes:{...catalog[id].volumes,next}})
 test('a volume without known chapters only shows its book', () => {
-  const show = load('overgeared'), books = shelve(show)
+  const show = printed('overgeared'), books = shelve(show)
   assert.deepEqual(books.map(({value}) => value),['1','2','3','4','5','6','7','8','9','10','11','rest'])
   assert.deepEqual(books.slice(2,5).map(({size,here,done}) => [size>0,here,done]),[[true,false,false],[false,false,false],[false,false,false]])
   const row = volumeRow(show)
@@ -183,6 +185,25 @@ test('a volume without known chapters only shows its book', () => {
   assert.match(volumeRow(fresh),/Englische Ausgabe.*id=aaaaaaaaaaaa.*--width:0\.7"/s)
   assert.equal(heading(fresh,fresh.episodes[0],'all'),'')
   assert.equal(choices(fresh)[0].list.length,3)
+})
+
+test('the next volume is an outline until its day has come', () => {
+  const last = (date, no = 13, id = 'overgeared') => shelve(printed(id,{no,date})).slice(-3).map(({value}) => value)
+  // Volume 12 is out already, but nobody has a cover of it. The loose pages come before the next one.
+  assert.deepEqual(last('2099-03-09'),['12','rest','next'])
+  assert.deepEqual(last('2026-03-09'),['12','13','rest'])
+  assert.deepEqual(last('2099-01-15',42,'bluelock'),['41','rest','next'])
+  // It has a cover, so it is not the next one any more.
+  assert.deepEqual(last('2099-03-09',11),['10','11','rest'])
+  // You are behind the last volume with known chapters, so this part of the row is drawn at once.
+  const show = printed('overgeared',{no:13,date:'2099-03-09'}), read = count => { for (let n = 1; n<=count; n++) show.seen[n] = 1 }
+  read(40)
+  const row = volumeRow(show)
+  assert.match(row,/Bände <span>12<\/span>/)
+  assert.match(row,/<div class="volume" data-book="next" role="img" ><span class="lying"><span class="outline"><b>13<\/b>.*Band 13.*9\. März 2099/s)
+  // Whoever has read everything has not read this one.
+  read(show.episodes.length)
+  assert.deepEqual(shelve(show).filter(({done}) => !done).map(({value}) => value),['next'])
 })
 
 test('the search finds chapters by their own number', () => {

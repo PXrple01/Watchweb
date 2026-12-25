@@ -55,7 +55,7 @@ Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
 - Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
 - **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
-- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. Weiß noch niemand, welche Kapitel in einem Band sind, steht „Kapitel offen“ darunter. In der Liste hat jeder andere Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten.
+- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. Weiß noch niemand, welche Kapitel in einem Band sind, steht „Kapitel offen“ darunter. In der Liste hat jeder andere Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten. Ganz zum Schluss steht der **nächste Band** als Umriss mit seinem Erscheinungstag. An diesem Tag wird daraus von selbst ein Buch.
 - Die **Cover der Bände** sind die echten. Sie kommen direkt von [Google Books](https://books.google.com) und liegen nicht in diesem Projekt. Bei neuen Manga und neuen Bänden kommen sie [von selbst dazu](#neue-folgen-und-kapitel). Ohne Internet, und wenn es kein Cover gibt wie bei Pick Me Up, trägt ein Band einen eigenen Entwurf.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
@@ -244,16 +244,17 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 **Bände und Cover:** Derselbe Helfer sucht auch die gedruckten Bände (`robot/volumes.js`), für jeden Manga etwa alle zwei Tage. Eintragen muss man dafür nichts.
 
 1. Welche Bände gibt es, und welche Kapitel sind darin? Das steht meistens in einer Tabelle bei [Wikipedia](https://en.wikipedia.org). Fehlt sie, nimmt er die Seite der Serie beim Verlag [Yen Press](https://yenpress.com), der viele Serien aus Korea druckt. Kapitel stehen dort keine.
-2. Beide nennen zu jedem Band die ISBN. Damit findet er das Buch bei [Google Books](https://books.google.com) und notiert dessen Kennung. Das Bild selbst lädt erst dein Browser.
+2. Beide nennen zu jedem Band die ISBN und den Tag, an dem er erscheint. Mit der ISBN findet er das Buch bei [Google Books](https://books.google.com) und notiert dessen Kennung. Das Bild selbst lädt erst dein Browser.
 
 - Er rät nie. Ein Band muss genau dort weitergehen, wo der letzte aufhört. Sonst bleiben seine Kapitel offen.
 - Was in `data/manga.json` steht, wurde von Hand geprüft und geht vor.
-- Bände, die noch nicht erschienen sind, lässt er weg. Hat ein Buch noch kein Cover, fragt er nach sechs Tagen wieder.
+- Von den Bänden, die noch nicht erschienen sind, notiert er nur den nächsten mit seinem Tag. Verschiebt der Verlag ihn, ändert sich auch der Tag auf der Seite. Hat ein Buch noch kein Cover, fragt er nach sechs Tagen wieder.
 - Nicht jeder Manga ist an einem dieser Orte zu finden, und zu Büchern, die es nur auf Koreanisch gibt, hat Google fast nie ein Cover. Dann zeichnet Kassetto eigene Cover, oder die Reihe der Bände fehlt.
 - Klappt die Suche einmal nicht, kommen die neuen Kapitel trotzdem an.
 
 ## Regal und Animationen
 
+- Beide Regale stehen Rücken an Rücken wie ein **Drehregal**. Wechselst du zwischen „Anime“ und „Manga“, dreht sich jedes Fach langsam um, und hinter der Kassette steht ein Buch. Ein Tipper beendet die Drehung, bei reduzierter Bewegung entfällt sie. Das macht `rack.js`.
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
@@ -363,6 +364,7 @@ Neue Bände findet der [Helfer](#neue-folgen-und-kapitel) von selbst. Von Hand i
 1. In `edition` das Land der Ausgabe: `JP`, `KR` oder `EN`.
 2. In `chapters` die Kapitel jedes Bandes der Reihe nach, zum Beispiel `"1-4,5-13"`. Nur eintragen, was eine verlässliche Quelle nennt. Welche das bisher sind, steht in [data/SOURCES.md](data/SOURCES.md#manga).
 3. In `covers` die Kennungen bei Google Books, in derselben Reihenfolge. Such das Buch auf [books.google.com](https://books.google.com) mit seiner ISBN und öffne es. Die Kennung sind die zwölf Zeichen hinter `id=` in der Adresse. Sieh nach, ob dort wirklich das richtige Cover steht. Es dürfen mehr Cover sein als Bände mit bekannten Kapiteln.
+4. In `next` der nächste Band mit seinem Tag, zum Beispiel `{"no": 42, "date": "2027-01-15"}`. Kennt der Helfer einen neueren Stand, gilt seiner.
 
 Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind und jeder ein Cover hat, wenn es überhaupt welche gibt.
 
@@ -386,6 +388,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
 | `motion.js`, `recorder.js`, `cassette.js` | Bewegungen der Kassetten, der Videorekorder und die Kassette ohne Hülle |
+| `rack.js` | Das Drehregal: Beim Wechsel der Regale dreht sich jedes Fach um |
 | `idle.js` | Arbeiten, die warten können: Sie laufen in kleinen Stücken, solange du die Seite nicht berührst |
 | `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
 | `popup.js` | Das Banner als Aufklappbuch: Titel, 3D-Objekt, Fortschritt und Knöpfe stellen sich auf |

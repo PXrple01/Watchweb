@@ -397,11 +397,12 @@ async function news(browser) {
   // The robot has found two more volumes with their covers. The chapters of the second one are
   // not known, so it only shows itself.
   assert.equal(await p.innerText('.volumes h3 span'),'41')
-  volumes = {bluelock:{edition:'JP',chapters:books.bluelock.volumes.chapters+',363-371',covers:','.repeat(41)+'aaaaaaaaaaaa,bbbbbbbbbbbb'}}
+  volumes = {bluelock:{edition:'JP',chapters:books.bluelock.volumes.chapters+',363-371',covers:','.repeat(41)+'aaaaaaaaaaaa,bbbbbbbbbbbb',next:{no:44,date:'2099-04-01'}}}
   await visit(383)
   assert.equal(await p.innerText('.volumes h3 span'),'43')
-  assert.equal(await p.locator('.volume').count(),44)
-  assert.deepEqual(await p.locator('.volume').evaluateAll(all => all.slice(-3).map(book => book.getAttribute('aria-label')+' '+book.dataset.cover)),
+  assert.equal(await p.locator('.volume').count(),45)
+  assert.equal(await p.getAttribute('.volume[data-book="next"]','aria-label'),'Band 44, erscheint am 1. April 2099')
+  assert.deepEqual(await p.locator('.volume').evaluateAll(all => all.slice(-4,-1).map(book => book.getAttribute('aria-label')+' '+book.dataset.cover)),
     ['Band 42, Kapitel 363–371, 0 von 9 gelesen aaaaaaaaaaaa','Band 43, Kapitel noch nicht belegt bbbbbbbbbbbb','Nach Band 42, Kapitel 372–374, 1 von 4 gelesen undefined'])
   await p.locator('.volume[data-book="43"]').click()
   assert.equal(await p.locator('.volume-line').count(),43)
@@ -1078,6 +1079,59 @@ async function mangaShelf(browser) {
   await p.close()
 }
 
+// Both shelves stand back to back. While they turn nothing may jump, neither at the beginning nor
+// at the end, the page keeps its size, and nothing stays behind.
+async function turningShelf(browser) {
+  const p = await open(browser,true)
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  const turn = to => p.evaluate(to => new Promise(done => {
+    const places = root => [...root.querySelectorAll('.kt-front')].map(el => el.getBoundingClientRect()).filter(({top}) => top<innerHeight).map(({left,top,right,bottom}) => [left,top,right,bottom])
+    const size = () => [document.documentElement.scrollWidth,document.documentElement.scrollHeight]
+    const before = places(document.querySelector('.shelf'))
+    location.hash = to
+    const start = async () => {
+      const ghosts = [...document.querySelectorAll('.outgoing')]
+      if (!ghosts.length) return requestAnimationFrame(start)
+      const moving = document.getAnimations()
+      for (const animation of moving) animation.pause()
+      const go = time => { for (const animation of moving) animation.currentTime = time }
+      go(0)
+      const first = ghosts.flatMap(places), sizes = [size()]
+      go(700)
+      sizes.push(size())
+      go(1e5)
+      const last = places(document.querySelector('.shelf'))
+      for (const animation of moving) animation.finish()
+      while (document.querySelector('.ritual,.outgoing')) await new Promise(requestAnimationFrame)
+      sizes.push(size())
+      const now = [...document.querySelectorAll('.shelf .kt-tape')]
+      done({before,first,last,after:places(document.querySelector('.shelf')),sizes,left:document.getAnimations().length,above:now.filter(tape => tape.style.zIndex).length,books:now.filter(tape => tape.classList.contains('kt-book')).length})
+    }
+    start()
+  }),to)
+  const near = (a,b) => a.length===b.length && a.flat().every((value,i) => Math.abs(value-b.flat()[i])<1)
+  for (const [to,books] of [['#manga',3],['#watchlist',0]]) {
+    const {before,first,last,after,sizes,left,above,books:found} = await turn(to)
+    assert.ok(near(before,first),`${to} begins with a jump: ${JSON.stringify([before,first])}`)
+    assert.ok(near(last,after),`${to} ends with a jump: ${JSON.stringify([last,after])}`)
+    assert.deepEqual(sizes.slice(0,2),[sizes[2],sizes[2]],'the page changes its size while the shelf turns')
+    assert.deepEqual([left,above,found],[0,0,books])
+  }
+  // A tap ends it. What you hit there does not open, the tab above does work.
+  await p.tap('.shelves a[href="#manga"]')
+  await p.waitForSelector('.outgoing',{state:'attached'})
+  await p.touchscreen.tap(130,420)
+  await p.waitForSelector('.outgoing',{state:'detached'})
+  assert.equal(new URL(p.url()).hash,'#manga')
+  await p.tap('.shelves a[href="#watchlist"]')
+  await p.waitForSelector('.outgoing',{state:'attached'})
+  await p.tap('.shelves a[href="#manga"]')
+  await p.waitForSelector('.shelf .kt-book')
+  await p.waitForSelector('.outgoing',{state:'detached'})
+  assert.equal(await p.locator('.shelf .kt-tape').count(),3)
+  await p.close()
+}
+
 // With motion the book opens on the desk. The stamp is a model with a picture of its own: it
 // has to hit its place on the card, nothing may cover the header, and nothing stays behind.
 async function lendingLibrary(browser) {
@@ -1554,7 +1608,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   // A part that fails says so, and the others go on.
   const failed = [], report = part => error => { console.error('Failed:',part.name,error); failed.push(part.name) }

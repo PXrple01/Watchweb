@@ -1,5 +1,6 @@
-// Looks for the printed volumes of every manga in the catalog: which chapters are in them, and
-// which number their cover has at Google Books. GitHub runs this after chapters.js, see
+// Looks for the printed volumes of every manga in the catalog: which chapters are in them, which
+// number their cover has at Google Books, and on which day the next one comes out. GitHub runs
+// this after chapters.js, see
 // .github/workflows/chapters.yml. It adds what it finds to the same file, and the page reads
 // it from there, see chapters.js. A new manga in the catalog needs nothing else.
 //   node robot/volumes.js old.json new.json
@@ -7,8 +8,8 @@
 //
 // No site has a list for all manga, so this one asks at two places. Wikipedia has a table of
 // the volumes of most manga, often with their chapters. The publisher Yen Press has a page for
-// each of its series, and many of them are from Korea. Both tell the ISBN of a volume, and with
-// this number Google Books knows the book. Pictures are never saved, only their numbers.
+// each of its series, and many of them are from Korea. Both tell the ISBN of a volume and its day,
+// and with this number Google Books knows the book. Pictures are never saved, only their numbers.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { lastNumber, picture, readBooks, readChapters, together } from '../chapters.js'
@@ -106,12 +107,17 @@ export const partsOf = (html, title) => !title.startsWith('List of ') ? [] : [..
 
 export const slugOf = name => name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
 export function volumesAt(html, slug) {
-  const found = new Map([...html.matchAll(/href="\/titles\/(\d{13})-([a-z0-9-]+)-vol-(\d+)(?:-(?:manga|comic))?"/g)]
-    .filter(([,,name]) => name===slug).map(([,isbn,,no]) => [Number(no),isbn]))
+  const found = new Map([...html.matchAll(/href="(\/titles\/(\d{13})-([a-z0-9-]+)-vol-(\d+)(?:-(?:manga|comic))?)"/g)]
+    .filter(([,,,name]) => name===slug).map(([,page,isbn,,no]) => [Number(no),{isbn:[isbn],page:'https://yenpress.com'+page}]))
   // Without a gap, or the numbers would not be true
   const volumes = []
-  while (found.has(volumes.length+1)) volumes.push({no:volumes.length+1, isbn:[found.get(volumes.length+1)], numbers:[]})
+  while (found.has(volumes.length+1)) volumes.push({no:volumes.length+1, ...found.get(volumes.length+1), numbers:[]})
   return volumes
+}
+// The day stands on the page of the volume itself.
+export const releaseOn = html => {
+  const [,date] = /Release Date ([A-Z][a-z]{2,8} \d{1,2}, \d{4})/.exec(words(html)) ?? []
+  return date && day(date)
 }
 
 // --- The cover at Google Books ---------------------------------------------------------------
@@ -158,7 +164,7 @@ async function coverOf(isbn, today) {
 const titles = ({name,origin,wiki}) => wiki ? [wiki] : [`List of ${name} chapters`,name,...(origin==='KR' ? ['manhwa','webtoon'] : ['manga']).map(kind => name+` (${kind})`)]
 const article = title => 'https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replaceAll(' ','_'))
 
-export async function findVolumes(entry, get = read, rest = () => pause(4)) {
+export async function findVolumes(entry, today, get = read, rest = () => pause(4)) {
   // Another work can have the same name. Then most of its books come from the wrong country.
   const foreign = ({isbn}) => isbn.some(one => !['','EN',entry.origin].includes(country(one)))
   let found = null
@@ -185,7 +191,15 @@ export async function findVolumes(entry, get = read, rest = () => pause(4)) {
   // The publisher is asked if there is no table, or if a manga from Korea lacks English books there.
   if (found && (entry.origin!=='KR' || found.volumes.every(({isbn}) => isbn.some(one => country(one)==='EN')))) return found
   const slug = slugOf(entry.name), source = 'https://yenpress.com/series/'+slug, books = volumesAt(await get(source),slug)
-  if (!found) return books.length ? {source,volumes:books} : null
+  if (!found) {
+    // Some of these are announced and not out yet. The last ones tell it.
+    for (const book of [...books].reverse()) {
+      await rest()
+      book.date = releaseOn(await get(book.page))
+      if (!(book.date>today)) break
+    }
+    return books.length ? {source,volumes:books} : null
+  }
   for (const {no,isbn} of found.volumes) if (!isbn.some(one => country(one)==='EN')) isbn.push(...books[no-1]?.isbn ?? [])
   return found
 }
@@ -194,15 +208,16 @@ const days = (from, to) => (new Date(to)-new Date(from ?? 0))/864e5
 // A book without a cover is asked for again after so many days.
 const patience = 6
 
-// Every second day is enough. If somebody corrected the name it is looked for at once.
+// Every second day is enough. If somebody corrected the name it is looked for at once, and so
+// is a manga from the time when this robot did not look for the next volume yet.
 const nameOf = ({name,wiki}) => wiki ?? name
-export const due = (entry, memory, today) => !(days(memory?.day,today)<2) || memory.name!==nameOf(entry)
+export const due = (entry, memory, today) => !(days(memory?.day,today)<2) || memory.name!==nameOf(entry) || memory.next===undefined
 
 // Continues what is known. "memory" is what this robot wrote the last time, "last" the newest
 // chapter, and "purse" says how many books may still be looked up today.
 export async function renew(entry, memory, last, today, purse, {find = findVolumes, cover = coverOf} = {}) {
-  const found = await find(entry), name = nameOf(entry)
-  if (!found) return {...memory, name, day:today}
+  const found = await find(entry,today), name = nameOf(entry)
+  if (!found) return {...memory, next:memory?.next ?? null, name, day:today}
   const own = readBooks(entry.volumes), before = readBooks(memory), volumes = found.volumes.filter(({date}) => !(date>today))
   // A longer list wins. Someone can have broken the page just now.
   const list = chaptersIn(volumes,Math.floor(parseFloat(entry.chapters)),last), old = before?.chapters ?? []
@@ -230,9 +245,12 @@ export async function renew(entry, memory, last, today, purse, {find = findVolum
   }
   // The edition with the most covers gives its name and its shape. Without any it is the one of
   // the country of the manga.
-  const [nation = entry.origin] = Object.keys(tally).sort((a,b) => tally[b].covers-tally[a].covers), {width} = tally[nation] ?? {}
-  return {edition:own?.edition ?? nation, ...(width && {width}), chapters:chapters.join(), covers:Array.from(pictures,id => id ?? '').join().replace(/,+$/,''),
-    source:found.source, tally, asked, name, ...(!open && {day:today})}
+  const [nation = entry.origin] = Object.keys(tally).sort((a,b) => tally[b].covers-tally[a].covers), {width} = tally[nation] ?? {}, edition = own?.edition ?? nation
+  // The next volume. Its day is the one of the first edition. If the page shows a translation,
+  // the original would only tell the wrong day.
+  const coming = found.volumes.find(({date}) => date>today), fits = coming && (edition===entry.origin || !coming.isbn.some(one => country(one)===entry.origin))
+  return {edition, ...(width && {width}), chapters:chapters.join(), covers:Array.from(pictures,id => id ?? '').join().replace(/,+$/,''),
+    next:fits ? {no:coming.no,date:coming.date} : null, source:found.source, tally, asked, name, ...(!open && {day:today})}
 }
 
 // Before a manga gets into the catalog: does the robot find it with this name? A few covers are
@@ -243,6 +261,7 @@ async function attempt(name, origin = 'JP') {
   console.log(`${name}: ${next.source}\n  chapters of ${books?.chapters.length ?? 0} volumes: ${books?.chapters.join(', ') || 'unknown'}`)
   for (const [i,id] of (books?.covers ?? []).entries()) if (id) console.log(`  cover ${i+1}: https://books.google.com/books?id=${id}`)
   if (!books?.covers.length) console.log('  no covers')
+  if (books?.next) console.log(`  volume ${books.next.no} comes out on ${books.next.date}`)
 }
 
 async function main([before, after]) {
@@ -258,7 +277,8 @@ async function main([before, after]) {
       const old = together(readBooks(entry.volumes),readBooks(volumes[id])), next = await renew(entry,volumes[id],lists[id]?.at(-1)?.no ?? lastNumber(entry),today,purse)
       const now = together(readBooks(entry.volumes),readBooks(next)), added = (now?.covers ?? []).flatMap((cover,i) => cover && !old?.covers[i] ? i+1 : [])
       volumes[id] = next
-      console.log(`${entry.name}: ${now?.chapters.length ?? 0} volumes with chapters, ${now?.covers.filter(Boolean).length ?? 0} covers`+(added.length ? ', new '+added.join(', ') : ''))
+      console.log(`${entry.name}: ${now?.chapters.length ?? 0} volumes with chapters, ${now?.covers.filter(Boolean).length ?? 0} covers`+(added.length ? ', new '+added.join(', ') : '')+
+        (now?.next?.date>today ? `, volume ${now.next.no} on ${now.next.date}` : ''))
       if (after) writeFileSync(after,JSON.stringify({...data,volumes},null,1)+'\n')
     } catch (error) { console.error(entry.name+': '+error.message) }
   }

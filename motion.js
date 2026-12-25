@@ -73,6 +73,7 @@ export function lift(tape) {
 // A surprise that starts with quick taps ignores the last ones for a moment: "grace".
 let finish = () => {}, over = Promise.resolve()
 export const quiet = () => Promise.race([over,pause(5000)])
+export const settled = () => finish()
 const swallow = e => { e.preventDefault(); e.stopPropagation() }
 export function stage(hold = 0, grace = 0, last = hold) {
   finish()
@@ -102,7 +103,7 @@ export function stage(hold = 0, grace = 0, last = hold) {
   const skip = e => {
     const time = began ? performance.now()-began : 0
     if (time<grace) return
-    if (time<(e.target.closest?.('.scene') ? last : hold) && !e.target.closest?.('header')) {
+    if (time<(e.target.closest?.('.scene') ? last : hold) && !e.target.closest?.('header,.shelves')) {
       e.stopPropagation()
       addEventListener('click',swallow,{capture:true,once:true})
       setTimeout(()=>removeEventListener('click',swallow,true),700)
@@ -154,8 +155,8 @@ function parting(rect) {
 const slide = (way, before = '') => ({transform:`${before} translateY(${way}px)`})
 const swing = 'cubic-bezier(.45,0,.25,1)'
 // How far something is that begins and ends softly between two moments, from 0 to 1.
-const soft = (time, begin, end) => { const t = Math.max(0,Math.min(1,(time-begin)/(end-begin))); return t*t*(3-2*t) }
-const sampled = (count, frame) => Array.from({length:count+1},(_,i)=>frame(i/count))
+export const soft = (time, begin, end) => { const t = Math.max(0,Math.min(1,(time-begin)/(end-begin))); return t*t*(3-2*t) }
+export const sampled = (count, frame) => Array.from({length:count+1},(_,i)=>frame(i/count))
 
 // Flies the bare cassette between its sleeve and the slot. For every moment "at" says how far
 // it has left the sleeve and how near it is to the slot. It turns about its own middle and
@@ -504,13 +505,6 @@ export function foil(tape) {
     tape.classList.remove('lit')
     for (const name of ['--lean-x','--lean-y']) tape.style.removeProperty(name)
   })
-}
-
-// The other shelf comes in from the side of its tab, the nearest place first.
-export function arrive(items, direction) {
-  if (still()) return
-  items.forEach((item,i) => item.animate([{opacity:0,translate:direction*52+'px 0'},{opacity:1,translate:'0 0'}],
-    {duration:360,delay:(direction>0 ? i : items.length-1-i)*34,easing:glide,fill:'backwards'}))
 }
 
 // The new colour scheme spreads from the pressed button.

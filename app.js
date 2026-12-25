@@ -1,7 +1,8 @@
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
-import { lift, insert, eject, quiet, still, foil, turnable, reward, arrive, usesRecorder, setRecorder } from './motion.js'
+import { lift, insert, eject, quiet, still, foil, turnable, reward, usesRecorder, setRecorder } from './motion.js'
+import { remember as standing, turnAround } from './rack.js'
 import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear, prepareColors } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
@@ -1851,17 +1852,18 @@ window.onhashchange = () => {
   }
   const left = active().find(show=>shelfLink(show)===place)
   const shelves = ['#watchlist','#manga'], from = shelves.indexOf(place || '#watchlist'), to = shelves.indexOf(location.hash || '#watchlist')
+  const other = from>=0 && to>=0 && from!==to, before = other && standing()
   place = location.hash
   window.scrollTo(0,0)
   settings(false)
   modal.close()
   filter.value = 'all'
   render(true)
-  // The other shelf comes in from the side of its tab.
-  if (from>=0 && to>=0 && from!==to) {
+  // The other shelf is on the back of this one.
+  if (other) {
     $('.shelves').classList.add('moving')
     play('hop')
-    arrive($$('.shelf-item'),to-from)
+    turnAround(before,to-from)
   }
   if (card && to>=0) putBack(card,spot)
   if (!left) return
