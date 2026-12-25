@@ -97,6 +97,21 @@ Liest du mindestens **zehn Kapitel am Stück** und hakst jedes einzeln ab, ist d
 - Die Zettel liegen mit den Kassenbons unter „Verlauf“. Dort lassen sie sich ansehen und wegwerfen. Solange es noch keinen gibt, zeigt ein Probezettel, wie er aussieht.
 - Es gelten die gleichen Regeln wie beim Marathon: „Stand eintragen“, Importe und der Abgleich lösen nichts aus, und schnell nachgetragene Kapitel zählen nicht mit. Folgen und Kapitel werden getrennt gezählt.
 
+## Anschlusskarte
+
+Hakst du die letzte Folge eines Anime ab, schiebt der Videorekorder eine Fahrkarte heraus. Darauf steht, wo die Geschichte im Manga weitergeht:
+
+| Anime | Karte |
+| --- | --- |
+| One Piece | nach Folge 1180 weiter ab Kapitel 1151 |
+| Hajime no Ippo | nach Folge 126 weiter ab Kapitel 558 |
+| Naruto Shippuden | nur Kapitel 700 fehlt noch, der Epilog |
+| Bleach, Monster, Fullmetal Alchemist: Brotherhood | Endstation, der ganze Manga ist erzählt |
+
+- Auf der Linie ist jeder Arc ein Halt. Hinter dem Ring wird sie schwarz-weiß wie ein Manga.
+- Im Banner bleibt danach ein Knopf mit einer Fahrkarte. Er holt die Karte jederzeit wieder heraus, auch wenn du deinen Stand auf einmal eingetragen hast.
+- Die Nummern gelten nur für die Folge, nach der sie geprüft wurden. Kommen neue Folgen dazu, gibt es keine Karte, bis jemand die neue Nummer in `data/guides.json` einträgt. Woher sie stammen, steht in [data/SOURCES.md](data/SOURCES.md#anschluss-im-manga).
+
 ## Landkarten
 
 Zu jeder Serie und jedem Manga gibt es eine gezeichnete Landkarte. Sie liegt zusammengefaltet auf der Serienseite unter „Arcs“. Ein Tipp faltet sie auf. Liegt das Papier flach, stehen die Orte auf wie in einem Pop-up-Buch. Jede Karte ist anders gebaut: One Piece ist eine Seekarte, Naruto eine Bildrolle, Blue Lock ein Turnierbaum, Pick Me Up ein Turm und Overgeared ein Bergwerk.
@@ -230,7 +245,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 
 1. In `data/aniworld.json` eine feste ID mit `name`, dem AniWorld-Pfadnamen `slug`, der Folgenzahl je Staffel in `seasons` und der typischen Laufzeit in `minutes` eintragen. Das Feld `kind` wählt ein Motivset. Ohne Angabe gibt es je drei neutrale Cover, Banner und Objekte.
 2. Unter `data/<id>.json` die Folgen mit fortlaufender Nummer `n`, deutschem Titel `title`, englischem Titel `en`, optionaler genauer Laufzeit `seconds`, Erstausstrahlung `date` und Vorschauadressen `stills` anlegen. Aus Staffelgrenzen und Nummer ergibt sich der direkte AniWorld-Link. Bei `[25,12]` führt Folge 26 zu Staffel 2, Episode 1.
-3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. In `story` steht die Art des Films: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Quellen in `data/SOURCES.md` dokumentieren.
+3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. In `story` steht die Art des Films: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Für die Anschlusskarte nennt `manga` die geprüfte letzte Folge `after`, das erste nicht verfilmte Kapitel `next` und bei einem beendeten Manga das letzte Kapitel `last`. Ohne verlässliche Zahl bleibt `manga` weg. Quellen in `data/SOURCES.md` dokumentieren.
 4. Mit `npm test` und `npm run build` prüfen. Beide Ausgaben laden die Katalogeinträge, Markierungen, Bewertungen und Statistiken über denselben Code.
 
 ### Weitere Manga im Projekt ergänzen
@@ -267,6 +282,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `search.js` | Die Suche |
 | `films.js` | Film-Kompass und Einzelheiten der Filme |
 | `marathon.js`, `receipt.js`, `night.js`, `slip.js` | Marathon und Lesenacht erkennen, Kassenbon drucken, Leihzettel stempeln und beide aufheben |
+| `onward.js` | Anschlusskarte nach der letzten Folge |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |

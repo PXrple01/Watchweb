@@ -35,6 +35,16 @@ export function tracker(series) {
   }
 }
 
+// Where does the story go on in the manga? Only if you have seen everything. "after" is the
+// episode for which the numbers were checked, "next" the first chapter that is not in the
+// anime and "last" the end of the manga. As soon as there are newer episodes the numbers are
+// wrong. Then there is no answer until somebody has looked again.
+export function connection(show) {
+  const {after,next,last} = show.onward ?? {}
+  if (isManga(show) || after!==show.episodes.length || tracker(show).status!=='done') return null
+  return {next,last,kind:!next ? 'end' : next===last ? 'epilogue' : 'change'}
+}
+
 export function markThrough(series, n) {
   const previous = series.seen
   series.seen = {}

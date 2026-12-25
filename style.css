@@ -204,16 +204,16 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
 .progress:hover .rail::before { background:#ffffff75 }
 .episode-actions { gap:.85cqw }
 .episode-actions :is(a,button) { height:clamp(38px,3.85cqw,47px);border-radius:.8cqw;letter-spacing:-.01em }
-.next { padding:0 1.7cqw;min-width:12cqw;background:#fffdf9;color:#17181b;font-size:clamp(14px,1.35cqw,17px);font-weight:800 }
+.next { flex:none;padding:0 1.7cqw;min-width:12cqw;white-space:nowrap;background:#fffdf9;color:#17181b;font-size:clamp(14px,1.35cqw,17px);font-weight:800 }
 .next:hover { background:color-mix(in srgb,var(--stripe-2) 20%,white) }
 .next .icon { width:1em;height:1em;fill:currentColor;stroke-width:2.8 }
 .next .icon-check-check { fill:none }
 .glass { background:#111625a6;color:white;border:1px solid #ffffff50 }
-.episodes { aspect-ratio:1;background:#ffffff40 }
+.episodes,.onward { aspect-ratio:1;background:#ffffff40 }
 /* Frosted glass is redrawn whenever something moves behind it. Only computers get it. */
 @media(hover:hover) and (pointer:fine) {
   .glass { background:#11162568;backdrop-filter:blur(12px) }
-  .episodes { background:#ffffff28 }
+  .episodes,.onward { background:#ffffff28 }
   dialog::backdrop { background:#0b0c13aa;backdrop-filter:blur(4px) }
 }
 .glass:hover { background:#0d0e18b0 }
@@ -440,7 +440,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .scene { height:34cqw;border-radius:13px }
   .episode-actions :is(a,button) { height:36px;border-radius:8px }
   .episode-actions .next { padding-inline:12px }
-  .episode-actions .episodes { width:36px }
+  .episode-actions :is(.episodes,.onward) { width:36px }
   .details { width:29cqw }
   .logo { height:11cqw }
   .crumbs { margin-block:14px }
@@ -472,7 +472,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .progress { margin:0 0 12px;gap:7px }
   .episode-actions :is(a,button) { height:40px }
   .episode-actions .next { flex:1 }
-  .episode-actions .episodes { width:46px }
+  .episode-actions :is(.episodes,.onward) { width:46px }
   .menu { right:3cqw;top:52px }
   .episode-header { margin:23px 0 16px }
   .view-switch { width:100%;margin-bottom:4px }
@@ -1359,6 +1359,37 @@ dialog.till { width:min(360px,92vw) }
 /* The ribbon in the picture of a manga while a reading night is running */
 .onair.ribbon { top:-1px;display:grid;justify-items:center;gap:.05em;width:46px;padding:9px 0 17px;color:#fff6e0;background:linear-gradient(90deg,#0000 4px,#fff6e066 4px 5px,#0000 5px calc(100% - 5px),#fff6e066 calc(100% - 5px) calc(100% - 4px),#0000 calc(100% - 4px)),#27317a;font:900 23px/1 "Barlow Condensed",sans-serif;clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%) }
 .ribbon svg { width:16px;height:16px;fill:#ffd76b }
+
+/* The ticket after the last episode, see onward.js. One em is ten pixels. */
+.slip.of-pass { font-size:clamp(9px,3vw,10px) }
+.of-pass .slip-bon { width:31.600em;margin-left:-15.800em;transform-origin:50% 0 }
+.slip-gate { position:absolute;inset:0;overflow:hidden }
+.slip-gate .slip-bon { transform:none }
+.slip-gate :is(.slip-bon>i,.slip-close) { display:none } .slip-gate .pass-dot { opacity:1 }
+.of-pass .slip-machine { z-index:0;isolation:isolate } .of-pass .slip-gate,.of-pass>.slip-bon { z-index:1 }
+.pass { position:relative;display:block;height:19.600em;overflow:hidden;background:#f8f0dd;color:#1f1b26;font:600 1.250em/1.35 Manrope,sans-serif;font-size:1em;
+  -webkit-mask:var(--cut) 0 0/100% 100%;mask:var(--cut) 0 0/100% 100% }
+.pass-ground { position:absolute;inset:0;width:100%;height:100% }
+.pass-top { position:relative;display:flex;align-items:center;justify-content:space-between;height:3.700em;padding:0 3.600em 0 1.600em;background:var(--dye);color:#fff8e8 }
+.pass-top strong { font:italic 900 2.500em/1 "Barlow Condensed",sans-serif;letter-spacing:-.005em;text-transform:uppercase }
+.pass-top i { width:4.200em;height:1.700em;transform:skew(-16deg);background:linear-gradient(to right,#fff8e8 25%,#0000 25% 37.5%,var(--glint) 37.5% 62.5%,#0000 62.5% 75%,var(--dark) 75%) }
+.pass-ends { position:relative;display:flex;justify-content:space-between;padding:1.100em 1.600em 0 }
+.pass-ends>div:last-child { text-align:right }
+.pass-ends small,.pass-ends span { display:block }
+.pass-ends small { font:700 1.300em/1 "Barlow Condensed",sans-serif;letter-spacing:.11em;text-transform:uppercase }
+.pass-ends span { font:700 1.900em/1.05 "Barlow Condensed",sans-serif }
+.pass-ends b { font-size:1.900em;font-weight:900;letter-spacing:-.01em }
+.pass-ends>div:first-child b,.pass.end .pass-ends b { color:var(--dye) }
+.pass.change .pass-ends>div:first-child b,.pass.epilogue .pass-ends>div:first-child b { font-size:1.450em }
+.pass.end .pass-ends b { font-size:1.600em }
+.pass-ends>div { display:flex;flex-direction:column;justify-content:space-between;min-height:5.100em }
+.pass-line { position:relative;display:block;width:28.400em;height:2.600em;margin:.500em 0 0 1.600em;fill:none }
+.pass-foot { position:relative;padding:.700em 6.500em 0 1.600em }
+.pass-foot>* { display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.pass-foot b { font:900 1.700em/1.2 "Barlow Condensed",sans-serif;letter-spacing:.01em }
+.pass-foot span { font-size:1.250em;font-weight:700 }
+.pass-foot small { font-size:1.150em }
+.pass-dot { position:absolute;left:calc(100%*263/316);top:14.500em;width:calc(100%*26/316);opacity:0;pointer-events:none }
 
 /* All receipts in the history */
 .bons { margin:30px 0 22px }

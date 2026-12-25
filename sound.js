@@ -221,6 +221,18 @@ export const sounds = {
     for (let i=0; i<9; i++) noise(out,at('rise',500+i*(24+i*5)),.012,2600+i*60,2200,.026,{q:3})
     tunes[kind]?.(out,at('rise',640))
   },
+  // The recorder pushes a ticket out, it rises, and the punch bites into it.
+  pass(out, t, {out:slide, free, bite}) {
+    if (slide>=0) {
+      clack(out,t+.33,.3,1.2)
+      lid(out,t+.42,.24)
+      motor(out,t+slide/1000,.62,.075)
+      lid(out,t+(free+140)/1000,.2)
+    }
+    sheet(out,t+(free+40)/1000,.34,.055)
+    clack(out,t+bite/1000,.34,1.6)
+    clack(out,t+bite/1000+.075,.16,1.15)
+  },
   // The slip of a reading night slides onto the desk, is stamped and stands up.
   night(out, t, {hit, rise}) {
     sheet(out,t+.02,.42,.07)

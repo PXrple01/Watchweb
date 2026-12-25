@@ -1,5 +1,6 @@
 // A paper that comes up from the lower edge and waits there: the receipt of a marathon, see
-// receipt.js, or the slip of a reading night, see night.js. Here is what both have in common.
+// receipt.js, the slip of a reading night, see night.js, or the ticket after the last episode,
+// see onward.js. Here is what they have in common.
 import { $, escape, icon, t, locale } from './ui.js'
 import { still } from './motion.js'
 
@@ -27,10 +28,10 @@ export const serial = id => String(Math.floor(id/1000)).slice(-8).padStart(8,'0'
 // Lies there until you tap on it or next to it, and whatever lies next to it still gets that
 // tap. "open" shows the whole paper. While "busy" is set the paper is still on its way.
 let dismiss
-export function laySlip(content, {name, said, open}) {
+export function laySlip(content, {name, said, open, kind = ''}) {
   dismiss?.(true)
   const slip = document.createElement('aside')
-  slip.className = 'slip'
+  slip.className = 'slip '+kind
   slip.setAttribute('aria-label',name)
   slip.innerHTML = `<div class="slip-bon"><i></i><div class="bon">${content}</div>
       ${open ? `<button class="slip-open" aria-label="${t('Ganz ansehen','Show all of it')}"></button>` : ''}

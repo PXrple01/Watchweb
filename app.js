@@ -1,6 +1,6 @@
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, propChoices } from './props/index.js'
-import { tracker, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
+import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
 import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
 import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear } from './theme.js'
@@ -19,6 +19,7 @@ import { compass, filmDetails, flashInfo } from './films.js'
 import { note, settle, nights, receipts, setNights, setReceipts, unprinted, printed } from './marathon.js'
 import { deliver, renderReceipts } from './receipt.js'
 import { ribbon } from './night.js'
+import { passButton, pushTicket, updatePass } from './onward.js'
 import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
@@ -340,8 +341,20 @@ function render() {
   if (!manga) prank()
 }
 
+// After the very last episode the recorder pushes out a ticket, see onward.js. Like a receipt
+// it waits until the page is at rest.
+let ending = false
+async function reachEnd(show) {
+  if (ending) return
+  ending = true
+  do await new Promise(done=>setTimeout(done,900))
+  while (!document.hidden && busy())
+  ending = false
+  if (!document.hidden && location.hash===shelfLink(show) && connection(show)) pushTicket(show)
+}
+
 function markSeen(show, n, refresh) {
-  const previous = show.seen[n]
+  const previous = show.seen[n], arrived = connection(show)
   if (previous) delete show.seen[n]
   else {
     // The only place where one episode or chapter is checked off by itself.
@@ -351,6 +364,7 @@ function markSeen(show, n, refresh) {
   play(previous ? 'unmark' : 'mark')
   save()
   refresh()
+  if (!arrived && connection(show)) reachEnd(show)
   const moment = !previous && secrets.find(({episode})=>episode?.[0]===show.id && episode[1]===n)
   if (moment) reveal(moment.id)
   notify(label(show,n)+' · '+(previous ? t('Haken entfernt','Unchecked') : isManga(show) ? (reading ? t('Lesenacht: ','Reading night: ')+reading+t(' Kapitel',' chapters') : words(show).seen) :
@@ -719,6 +733,7 @@ function renderDetail(show, brief) {
           <div class="episode-actions">
             <a class="next" ${episodeTarget}></a>
             <button class="episodes glass" title="${toNext}" aria-label="${toNext}">${icon('list-video')}</button>
+            ${passButton(show)}
           </div>
         </div>
         <button class="prop" aria-expanded="false">
@@ -876,6 +891,7 @@ function renderDetail(show, brief) {
     $('.next').href = episodes[next-1].url
     $('.next').title = t(`Bei ${site} öffnen`,`Open on ${site}`)
     updateProp(episodes[next-1])
+    updatePass($('.onward'),show)
     const pending = show.arcs.filter(arc=>wantsRating(show,arc) && finishedByHand(show,arc)).length
     badge.textContent = pending
     badge.hidden = !pending
@@ -1092,6 +1108,7 @@ function renderDetail(show, brief) {
     if (show.seen[n] && wantsRating(show,ep.arc)) chooseRating(show,ep.arc,update,true)
   }
   $('.episodes').onclick = jump
+  if (!manga) $('.onward').onclick = () => pushTicket(show)
   for (const button of [$('.progress'),$('.position')]) button.onclick = () => editProgress(show)
   $('.change').onclick = () => customize(show)
   setupMenu(show, banner)
