@@ -37,7 +37,24 @@ h1,strong { font-family:var(--loud);font-weight:400 } h1 { font-size:clamp(34px,
 
 .end { background:var(--red);color:#fff;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7cqw;align-items:center;--focus:#fff } .keep { width:min(32cqw,52cqh);margin-left:3cqw;transform:rotate(-4deg);filter:drop-shadow(14px 18px 0 #0004) } .end .text { margin:.9em 0 1.5em } .ending { gap:20px } .ending .key { background:#fff;color:var(--ink) } .ending .key:first-child { background:var(--ink);color:#fff;box-shadow:0 0 0 4px #fff,7px 7px 0 4px var(--ink) } .end h1 { font-size:clamp(34px,min(4.6cqw,7.8cqh),80px) } .end .fx { right:2.4cqw;top:12cqh;font-size:min(6.4cqw,11cqh);rotate:8deg;color:var(--ink) }
 
+/* The opening */
+.song { --plain:"RocknRoll One",sans-serif;--ink:#141216;--on:#141216;--beside:#fff;--pane:#fff;--pane-shadow:inset 0 0 0 4px #141216;--pane-radius:0;--round:0;--praise:#e8102e;--focus:#e8102e;--dim:#d5d1d9;--cap:#141216;--cap-ink:#fff;--cap-radius:0;--hint:#141216;--hint-ink:#fff;--lamp:#e8102e;--edge:#fff;--column:24.5cqw }
+.song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:20cqw } .song[data-state=game] { --praise:#fff;--lamp:#fff;--dim:#8e0418 }
+.song h1 { font-size:clamp(28px,min(3.1cqw,5.3cqh),54px);line-height:1.08 } .song .text { margin-top:.7em;font-size:clamp(17px,min(1.32cqw,2.2cqh),22px);line-height:1.42 }
+.road::part(title) { font:400 clamp(28px,min(3.3cqw,5.6cqh),56px)/1.08 var(--loud) }
+.road::part(heading) { font:400 clamp(30px,min(3.4cqw,5.8cqh),58px)/1.08 var(--loud) }
+.road::part(text) { font:400 clamp(17px,min(1.32cqw,2.2cqh),22px)/1.42 var(--talk) }
+.road::part(key) { min-height:54px;padding:0 22px;border-radius:0;background:var(--red);color:#fff;font:400 clamp(16px,1.25cqw,20px)/1.1 var(--loud);box-shadow:0 0 0 4px var(--ink),6px 6px 0 4px var(--ink) }
+.road::part(quiet) { background:#fff;color:var(--ink) }
+.road::part(level) { font:400 17px/1.35 var(--talk) }
+.road::part(less) { font-size:17px }
+.road::part(cap) { font:400 17px/1 var(--loud) }
+.road::part(number) { font:400 var(--digits,clamp(26px,4cqh,42px))/1.1 var(--loud) }
+.road::part(board) { padding:2.2cqh clamp(12px,2.2cqw,36px) 2.6cqh;background:#fff;box-shadow:0 0 0 4px var(--ink),10px 10px 0 4px var(--ink) }
+
+@container stage (max-aspect-ratio:13/10) { .song { --column:21.5cqw;--name:24px } .song h1 { font-size:24px } }
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(27px,5.2cqw,50px);--column:auto;--room:212px;--low-room:182px } .song h1 { font-size:clamp(28px,5.2cqw,54px) } .song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw }
   .text { font-size:clamp(19px,2.6cqw,29px) } .start .shout { left:3cqw;top:8cqh;width:66cqw;height:19cqh } .date { font-size:5.8cqw } .say h1 { font-size:7.4cqw } .start .fx { writing-mode:horizontal-tb;white-space:nowrap;font-size:10cqw;top:auto;bottom:25cqh;right:5cqw;rotate:-6deg }
   .time h1 { top:43cqh;right:0 } .time h1 b { font-size:min(37cqw,30cqh,calc(112cqw/var(--long))) } .time h1 span { font-size:7cqw } .time .line { width:46cqw } .time .fx { font-size:21cqw;top:7cqh }
   .shelf .words { grid-template-columns:1fr;gap:1.6cqh } .shelf h1 { max-width:none;font-size:14cqw }
@@ -50,3 +67,4 @@ h1,strong { font-family:var(--loud);font-weight:400 } h1 { font-size:clamp(34px,
 /* A phone that lies on its side */
 @container stage (max-height:720px) { .web { max-height:62cqh;margin-bottom:12cqh } .hour .bang { width:min(54cqw,64cqh);margin-bottom:12cqh } .big { left:calc(var(--side) + min(27cqw,32cqh));top:calc(50% + (var(--top) - var(--bottom))/2 - 6cqh) } .hour .fx { top:18cqh } }
 @container stage (max-width:760px) { .text { font-size:18px } .say { display:grid } .ending .key,.red { min-height:48px;padding:0 16px;font-size:16px } .time li:nth-child(n+4) { display:none } .gear { display:none } .web text { font-size:14px } .web .grade { font-size:17px } }
+@container stage (max-width:560px) { .song { --digits:24px;--keys:15px } }

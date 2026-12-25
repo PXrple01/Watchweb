@@ -7,6 +7,101 @@ const skip = (out, t) => { motor(out,t,.44,.2); noise(out,t+.03,.38,1300,4300,.0
 const arrows = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M14 0v20L0 10ZM29 0v20L15 10Z"/></svg>'
 const triangle = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M7 0v20L25 10Z"/></svg>'
 
+// --- The song of the year: a television on a recorder, and the tape runs out of its slot ---
+
+function song(kit) {
+  const {t} = kit, font = '900 150px "Barlow Condensed"', look = {tape:'#2b1712', line:'#fff6e024', head:'#fff6e0', note:'#ffb52e', star:'#fff6e0', shade:'#00000030',
+    inks:['#8fdcf7','#fc802f','#6fd6a4','#ffb52e','#ff7a62'], lanes:['#ff6a4f','#ffb52e','#6fd6a4','#8fdcf7']}
+  // Everything hangs on the place where the tape begins. The television is a hundred units wide.
+  const measure = ({W,cut,tall,middle}) => {
+    const u = Math.min(W*(tall ? .43 : .27),cut*(tall ? .53 : .8))/100
+    return {u, x:middle-50*u, y:cut-79*u, box:cut-13*u, side:tall ? [Math.min(82*u,W/2-17*u),W/2-18*u,20*u] : [84*u,114*u,9*u]}
+  }
+  return kit.tape({
+    name:t('Das Lied zum Jahr','The song of the year'), look, font, short:.17,
+    tall:[[.53,.49,.79,.43,.44,.5],[.45,.41,.83,.43,.46,.5]],
+    html:`<h2>${t('Dein Jahr als Lied','Your year as a song')}</h2><p class="text">${t('Jeder Titel spielt mit eigener Band, das Finale gehört deiner Nummer eins. Jede Folge ist ein Ton: je besser deine Bewertung, desto höher.','Every title plays with its own band, and the finale belongs to your number one. Every episode is a note: the better your rating, the higher.')}</p>`,
+    sign:({name,rank}) => kit.letters(name,{font, upper:true, slant:.12, fill:'#fff6e0', rank:String(rank), rankFill:'#ffb52e'}),
+    // On top of the television, and beside it on the carpet
+    spots(v) {
+      const {u,y,side:[near,far,low]} = measure(v), {middle:x,cut} = v
+      return [[x,y+u,33*u],[x+near,cut+3*u,29*u],[x-near,cut+3*u,29*u],[x+far,cut+low,33*u],[x-far,cut+low,33*u]]
+    },
+    back(pen, v) {
+      const {W,H,cut} = v, {u,x,y,box} = measure(v), far = v.at(1,v.far)[2]
+      v.box('#ffb52e',0,0,W,cut)
+      // Stripes run along the wall behind the television and turn upwards.
+      for (const [i,ink] of ['#fc802f','#ee402b','#cb2c19','#fff6e0'].entries()) {
+        const r = (26+i*11)*u, turn = Math.min(x+126*u,W-70*u), low = y+78*u
+        Object.assign(pen,{strokeStyle:ink,lineWidth:11.4*u})
+        pen.beginPath()
+        pen.moveTo(x+50*u,low-59*u+r)
+        pen.arc(turn,low-59*u,r,Math.PI/2,0,true)
+        pen.lineTo(turn+r,-9)
+        pen.stroke()
+      }
+      v.box('#a81f10',0,cut,W,H-cut)
+      v.box('#7d160a',0,cut,W,Math.max(2,1.2*u))
+      // The shadows of the tape and of the recorder
+      v.fill('#7d160a',-1.03,1.1,v.near,v.far)
+      v.box('#7d160a',x-16*u,cut+1.2*u,132*u,3.4*u)
+      v.box('#29262f',x-15*u,box,130*u,15*u,1.6*u)
+      v.box('#4a4653',x-15*u,box,130*u,3.4*u,[1.6*u,1.6*u,0,0])
+      v.box('#0c0a0d',v.middle-far-3*u,box+4.8*u,far*2+6*u,9*u,u)
+      for (let i=0; i<4; i++) v.box(i ? '#d9d3c4' : '#ee402b',x+(-11+i*6.6)*u,box+7*u,5.4*u,3.4*u)
+      // Wood around the picture, and a panel with two knobs
+      v.box('#4b2114',x,y,100*u,66*u,5*u)
+      v.box('#6b3320',x,y,100*u,62*u,5*u)
+      v.box('#fff2cf',x+4*u,y+4*u,92*u,54*u,4*u)
+      v.box('#120d10',x+6.5*u,y+6.5*u,66*u,49*u,7*u)
+      for (const [at,turn] of [[15,.6],[31,-.5]]) {
+        v.ball('#4b2114',x+84*u,y+at*u,6*u)
+        pen.save()
+        pen.translate(x+84*u,y+at*u)
+        pen.rotate(turn)
+        v.box('#fff2cf',-.8*u,-5.6*u,1.6*u,6*u)
+        pen.restore()
+      }
+      for (let i=0; i<5; i++) v.box('#4b2114',x+77*u,y+(41+i*2.8)*u,14*u,1.3*u)
+    },
+    behind(pen, v) {
+      const {u,x,y,box} = measure(v), {picture} = v.titles[v.act], [left,top,wide,high] = [x+8*u,y+8*u,63*u,46*u], part = picture.height*wide/high, snow = 1-v.since/420
+      pen.save()
+      pen.beginPath()
+      pen.roundRect(left,top,wide,high,6*u)
+      pen.clip()
+      pen.drawImage(picture,(picture.width-part)/2,0,part,picture.height,left,top,wide,high)
+      // While the channel changes there is only snow.
+      if (snow>0) {
+        pen.globalAlpha = Math.min(1,snow*1.6)
+        v.box('#3a3440',left,top,wide,high)
+        for (let i=0; i<190; i++) v.box(i%3 ? '#fffef2' : '#120d10',left+(Math.random()*1.1-.1)*wide,top+Math.random()*high,(1+Math.random()*9)*u,1.1*u)
+      }
+      pen.globalAlpha = .16
+      for (let at=0; at<high; at+=1.5*u) v.box('#000',left,top+at,wide,.6*u)
+      pen.globalAlpha = .06+.14*v.beat
+      v.box('#fff6e0',left,top,wide,high)
+      pen.restore()
+      // The counter shows the place in your year.
+      const {d,width} = kit.pixels(String(v.titles.length-v.act)), size = .8*u
+      pen.save()
+      pen.translate(x+107*u-width*size/2,box+6.2*u)
+      pen.scale(size,size)
+      pen.fillStyle = '#ff6a4f'
+      pen.fill(new Path2D(d))
+      pen.restore()
+    },
+    tape(pen, v) {
+      v.fill(look.tape,-1,1,v.near,v.far)
+      for (const x of [-1,.965]) v.fill('#4d2c22',x,x+.035,v.near,v.far)
+      // Light slides over the tape.
+      v.rows(4.5,d => {
+        if (d>v.near && d+2.6<v.far) v.shape('#ffffff0b',[v.at(-.96,d),v.at(.96,d+1.7),v.at(.96,d+2.6),v.at(-.96,d+.9)])
+      },v.near-1)
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,osd,escape,point,whole,head,upright} = kit, {list,top,best,times} = f
   const quiz = kit.ask('score','amount'), short = date => date.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'}).replace(/(\d{4})$/,'$1').toUpperCase().replace(/\.(?= \d{4})/,'')
@@ -192,7 +287,7 @@ function scenes(kit) {
       el.querySelector('.print').onclick = print
       print()
     }
-  },{
+  },song(kit),{
     id:'end', name:t('Deine Jahreskassette','Your tape of the year'),
     html:`<div class="left"><h2>${t('Dein Jahr als Kassette','Your year as a tape')}</h2>
         <p class="text">${t('Jeder Streifen ist eine Serie. Je breiter, desto länger hast du sie geschaut. Dreh die Hülle ruhig um.','Every stripe is a series. The wider it is, the longer you watched it. Go ahead and turn the case around.')}</p>${kit.ending}</div>

@@ -24,6 +24,182 @@ const towers = t => [
 ]
 const crown = 'M12 300V118H20V92Q22 54 44 38L49 2H51L56 38Q78 54 80 92V118H88V300z'
 
+// --- The song of the year: elevator music, for once a good one. Every episode is a cabin. ---
+
+function song(kit) {
+  const {t} = kit, font = '400 120px Federo', shine = '#f3d58a', look = {tape:'#071f1a', line:'#e0b25a30', note:brass, star:'#fff1c4', shade:'#04161266',
+    inks:['#ff6a4d','#4fb7a2','#7fa8ea','#c987dd','#f0a04b'], lanes:['#ff6a4d','#f3d58a','#4fb7a2','#7fa8ea']}
+  // Above the shaft there is the dial that shows the floor. Inside it is the picture of the title.
+  const dial = v => { const all = v.show(2.05,.6); return {...all,r:all.wide/2.44,ground:all.top+all.high} }, column = x => Math.round((x+.75)/1.5*8)/8*1.5-.75
+  const metal = (pen, x0, x1) => {
+    const light = pen.createLinearGradient(x0,0,x1,0)
+    for (const [at,ink] of [[0,'#c8923a'],[.22,'#f7dea0'],[.46,'#d9a441'],[.72,'#9a6a22'],[1,'#e8c270']]) light.addColorStop(at,ink)
+    return light
+  }
+  // A cabin with two doors. "open" says how far they have gone apart.
+  const cabin = (v, x, y, wide, tall, ink, open, frame) => {
+    const {pen} = v, edge = Math.max(2,wide*.07), inside = wide-edge, high = tall-edge*2, gap = inside*.86*open
+    v.box(frame,x-wide,y-tall,wide*2,tall,edge)
+    v.box(open ? '#ffe7a3' : '#04120f',x-inside,y-tall+edge,inside*2,high)
+    for (const side of [-1,1]) {
+      const from = side<0 ? x-inside : x+gap, long = inside-gap
+      v.box(ink,from,y-tall+edge,long-(side<0 ? edge*.2 : -edge*.2),high)
+      if (long>inside*.5 && high>16) v.box(kit.blend(ink,'#ffffff',.42),from+long*.34,y-tall+edge+high*.18,long*.32,high*.32,1)
+    }
+  }
+  let before
+  return kit.tape({
+    name:t('Fahrstuhlmusik','Elevator music'), look, font, short:.44, settles:760,
+    wide:[[.4,.4,.77,.385,.64,.5],[.31,.3,.83,.3,.5,.5]], tall:[[.5,.5,.8,.455,.6,.5],[.42,.4,.83,.455,.6,.5]],
+    long:v => v.half/v.drop,
+    html:`<h2>${t('Fahrstuhlmusik','Elevator music')}</h2><p class="text">${t('Endlich mal gute: Jede Folge ist eine Kabine. Je besser deine Bewertung, desto höher der Ton, und zuletzt kommt deine Nummer eins.','For once it is good: every episode is a cabin. The better your rating, the higher the note, and your number one comes last.')}</p>`,
+    // Seen from the front, everything goes straight down.
+    lie:{
+      flat:1,
+      ends(v) { const drop = (v.low-v.cut)/4.8; return {near:(v.low-v.H)/drop-.6, far:(v.low-v.cut)/drop+.6, front:0, drop} },
+      at:(v, x, d) => [v.middle+x*v.half,v.low-d*v.drop,v.half]
+    },
+    within(pen, v) { pen.rect(v.middle-v.half,v.cut,v.half*2,v.H) },
+    // A plate with the name goes down between the cabins.
+    sign({name, rank}) {
+      const text = kit.letters(name,{font, fill:'#0a2a23', rank:String(rank), rankFill:'#7d5116', most:18}), [canvas,pen] = kit.paper(text.width+110,text.height+50)
+      pen.fillStyle = '#7d5116'
+      pen.fillRect(0,0,canvas.width,canvas.height)
+      pen.fillStyle = metal(pen,0,canvas.width)
+      pen.fillRect(7,7,canvas.width-14,canvas.height-14)
+      pen.drawImage(text,55,25)
+      return canvas
+    },
+    spots:v => dial(v).spots,
+    turn(act, old) { before = old },
+    back(pen, v) {
+      const {W,H,cut,half,middle:x} = v, {u,r,ground} = dial(v), reach = W+H
+      v.box('#0f463a',0,0,W,H)
+      // Rays of brass and green, like above every entrance in those days
+      for (let i=0; i<18; i++) {
+        const [a,b] = [Math.PI+i*Math.PI/18,Math.PI+(i+.5)*Math.PI/18]
+        v.shape('#134f42',[[x,ground],[x+Math.cos(a)*reach,ground+Math.sin(a)*reach],[x+Math.cos(b)*reach,ground+Math.sin(b)*reach]])
+      }
+      const deep = pen.createLinearGradient(0,cut,0,H)
+      deep.addColorStop(0,'#0c3a30')
+      deep.addColorStop(1,'#0a2a23')
+      pen.fillStyle = deep
+      pen.fillRect(0,cut,W,H-cut)
+      Object.assign(pen,{strokeStyle:'#e0b25a40',lineWidth:Math.max(1.5,u*.35)})
+      for (const side of [-1,1]) for (let i=0; i<4; i++) {
+        const at = x+side*(half+(7+i*4)*u)
+        pen.beginPath()
+        pen.moveTo(at,H)
+        pen.lineTo(at,cut+(16+i*7)*u)
+        pen.lineTo(x+side*(W/2+9),cut+(16+i*7)*u)
+        pen.stroke()
+      }
+      // The dial, its rim is as wide as the numbers need it.
+      pen.fillStyle = metal(pen,x-r*1.22,x+r*1.22)
+      pen.beginPath()
+      pen.arc(x,ground,r*1.19,Math.PI,0)
+      pen.fill()
+      pen.fillStyle = '#0a2a23'
+      pen.beginPath()
+      pen.arc(x,ground,r*1.16,Math.PI,0)
+      pen.arc(x,ground,r*1.025,0,Math.PI,true)
+      pen.fill()
+      v.box(metal(pen,x-r*1.22,x+r*1.22),x-r*1.22,ground-.4*u,r*2.44,2.2*u)
+      // The ledge on which the titles stand, and the frame of the shaft
+      v.box(metal(pen,0,W),0,cut-3*u,W,3*u)
+      v.box('#7d5116',0,cut-.6*u,W,1.4*u)
+      v.box(metal(pen,x-half,x+half),x-half-1.6*u,cut,half*2+3.2*u,H-cut)
+      v.box('#04120f',x-half,cut,half*2,H-cut)
+    },
+    behind(pen, v) {
+      const {x,u,r,ground} = dial(v), {picture} = v.titles[v.act], many = v.titles.length, place = i => Math.PI*(1+(i+.5)/many)
+      pen.save()
+      pen.beginPath()
+      pen.arc(x,ground,r,Math.PI,0)
+      pen.closePath()
+      pen.clip()
+      const tall = picture.width/2.06
+      pen.drawImage(picture,0,(picture.height-tall)*.3,picture.width,tall,x-r,ground-r,r*2,r)
+      pen.restore()
+      Object.assign(pen,{textAlign:'center',textBaseline:'middle',font:`400 ${(r*.115).toFixed(1)}px Federo`})
+      v.titles.forEach(({rank},i) => {
+        pen.fillStyle = i===v.act ? '#ff6a4d' : shine
+        pen.fillText(rank,x+Math.cos(place(i))*r*1.093,ground+Math.sin(place(i))*r*1.093)
+      })
+      pen.textAlign = 'start'
+      // The hand swings a little too far, then it comes back.
+      const part = Math.min(1,v.since/720), k = part<1 ? 1-Math.exp(-part*6)*Math.cos(part*11) : 1, from = place(before ?? v.act), angle = from+(place(v.act)-from)*k, at = (far, turn) => [x+Math.cos(angle+turn)*far,ground+Math.sin(angle+turn)*far]
+      v.shape('#ff6a4d',[at(r*1.035,0),at(r*.9,-.045),at(r*.9,.045)])
+      v.box('#04120f59',x-r,ground-1.6*u,r*2,1.2*u)
+    },
+    tape(pen, v) {
+      const {middle:x,half,cut,H} = v, calm = .25+.75*v.words, listen = 1-v.tracks
+      v.box(look.tape,x-half,cut,half*2,H-cut)
+      // Every column of the shaft has its own cable.
+      if (listen>.01) for (let i=0; i<9; i++) v.box(kit.blend(look.tape,brass,.3*calm*listen),x+(i/8*1.5-.75)*half-.8,cut,1.6,H-cut)
+      const dark = pen.createLinearGradient(0,cut,0,cut+(v.low-cut)*.3)
+      dark.addColorStop(0,'#020b09d0')
+      dark.addColorStop(1,'#020b0900')
+      pen.fillStyle = dark
+      pen.fillRect(x-half,cut,half*2,(v.low-cut)*.3)
+    },
+    // One floor after the other
+    line(pen, v, {d,bar}) {
+      const {middle:x,half} = v, y = v.at(0,d)[1]
+      pen.globalAlpha *= .25+.75*v.words
+      v.box(bar ? '#e0b25a8c' : '#e0b25a26',x-half,y-(bar ? 1.5 : .7),half*2,bar ? 3 : 1.4)
+    },
+    note(pen, v, {x:across,from,to,ink,star,lit,hot,gone,soft}) {
+      const [X,Y,s] = v.at(column(across),from), face = gone ? kit.blend(ink,look.tape,.72) : soft && !lit ? kit.blend(ink,look.tape,.3) : ink, high = Math.min(s*.1,v.drop*.46)
+      if (to-from>.5) v.box(kit.blend(face,look.tape,lit ? .25 : gone ? .5 : .66),X-s*.03,v.at(0,to)[1],s*.06,(to-from)*v.drop-high*.5,s*.03)
+      cabin(v,X,Y,s*.07*(1+hot*.12),high*(1+hot*.12),face,gone ? 0 : lit ? Math.max(.35,hot) : 0,gone ? '#4a3a1c' : star ? '#fff1c4' : brass)
+    },
+    // Four wide shafts
+    tracks(pen, v) {
+      const {middle:x,half,cut,H} = v
+      for (let i=0; i<5; i++) v.box('#e0b25a70',x+(-.88+i*.44)*half-1.5,cut,3,H-cut)
+      for (let i=0; i<4; i++) v.box('#e0b25a2e',x+(-.66+i*.44)*half-1,cut,2,H-cut)
+    },
+    press(pen, v, lane, ink, much) {
+      const {middle:x,half,cut,low} = v, light = pen.createLinearGradient(0,cut,0,low)
+      light.addColorStop(0,ink+'00')
+      light.addColorStop(1,ink+'80')
+      pen.globalAlpha *= much
+      v.box(light,x+(-.87+lane*.44)*half,cut,.42*half,low-cut+half*.02)
+    },
+    pad(pen, v, {x,ink,much}) {
+      const [X,Y,s] = v.at(x,0), high = s*.2
+      v.box(kit.blend('#04120f',ink,.1+much*.55),X-s*.185,Y-high,s*.37,high,s*.012)
+      Object.assign(pen,{strokeStyle:ink,lineWidth:Math.max(2.5,s*.012)})
+      pen.stroke()
+    },
+    gem(pen, v, {x,d,ink,star,lost}) {
+      const [X,Y,s] = v.at(x,d)
+      cabin(v,X,Y,s*.165,s*.17,lost ? kit.blend(ink,look.tape,.75) : ink,0,lost ? '#4a3a1c' : star ? '#fff1c4' : brass)
+      if (star && !lost) v.shape('#7d5116',Array.from({length:10},(_,i) => { const r = s*(i%2 ? .022 : .05), angle = i*Math.PI/5-Math.PI/2; return [X+Math.cos(angle)*r,Y-s*.085+Math.sin(angle)*r] }))
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) {
+      const [X,Y,s] = v.at(x,from), top = v.at(x,to)[1]
+      v.box(kit.blend(ink,look.tape,lost ? .8 : held ? .1 : .5),X-s*.045,top,s*.09,Y-top,s*.045)
+    },
+    head(pen, v) {
+      const {middle:x,half,low} = v
+      v.box(shine,x-half,low,half*2,3+v.beat*3)
+      v.box('#7d5116',x-half,low+3+v.beat*3,half*2,2)
+    },
+    // Ding! The light of the open doors shines out like a fan.
+    spark(pen, v, {x:across,note,age,size,ink,star}) {
+      const [X,Y,s] = v.at(note ? column(across) : across,0), far = 1-(1-age)**3, many = star ? 11 : 7, r = size*s
+      pen.globalAlpha *= 1-age**2
+      for (let i=0; i<many; i++) {
+        const angle = Math.PI*(1+(i+.5)/many), [a,b] = [r*(.32+far*.5),r*(.62+far*.85)], w = .035
+        v.shape(i%2 ? shine : ink,[[X+Math.cos(angle-w)*a,Y-s*.05+Math.sin(angle-w)*a],[X+Math.cos(angle-w*1.4)*b,Y-s*.05+Math.sin(angle-w*1.4)*b],[X+Math.cos(angle+w*1.4)*b,Y-s*.05+Math.sin(angle+w*1.4)*b],[X+Math.cos(angle+w)*a,Y-s*.05+Math.sin(angle+w)*a]])
+      }
+      if (!note) cabin(v,X,Y,s*.165,s*.17,ink,Math.min(1,.2+far),shine)
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind
   const quiz = kit.ask('oldest','opening','most'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
@@ -99,7 +275,7 @@ function scenes(kit) {
       tag.onclick = () => push(speed<0 ? -.03 : .03)
       if (!kit.still()) kit.frame(el,(now,step) => { speed += -angle*step*.0000105-speed*step*.00042; angle += speed*step; tag.style.rotate = angle.toFixed(3)+'deg' })
     }
-  },{
+  },song(kit),{
     id:'end', name:t('Dein Türschild','Your door plate'),
     html:`${sunburst()}${plate(t('Ausgang','Exit'))}<div class="keep">${souvenir('elevator',f)}</div><div class="words"><h1>${t('Dein Türschild','Your door plate')}</h1><p class="text">${t('Jeder Strahl ist eine Serie. Je breiter, desto länger hat sie hier gewohnt.','Every ray is a series. The wider, the longer it lived here.')}</p>${kit.ending}</div>`,
     start(el) { kit.play(ding); kit.move(el.querySelector('.keep'),[{transform:'rotate(-14deg)'},{transform:'rotate(7deg)',offset:.4},{transform:'rotate(-3deg)',offset:.7},{transform:'none'}],{duration:1500,delay:600}) }

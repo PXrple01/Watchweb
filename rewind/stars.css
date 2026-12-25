@@ -53,7 +53,20 @@ h1,h2 { font:300 clamp(34px,min(5.4cqw,9cqh),92px)/1.04 var(--thin);letter-spaci
 .sign h2 { font-size:min(9.4cqw,15cqh);white-space:nowrap;letter-spacing:-.05em;color:var(--gold) } .sign .text { margin:.6em 0 1.3em } dl { display:flex;flex-wrap:wrap;gap:1.6cqh 3cqw;font:300 clamp(18px,1.6cqw,25px)/1.25 var(--thin) } dt { color:var(--gold) }
 .keep { width:min(42cqw,68cqh);border-radius:50%;cursor:grab;filter:drop-shadow(0 18px 30px #0008) } .keep:active { cursor:grabbing } .end .text { margin:.8em 0 1.4em }
 
+/* Music of the spheres */
+.song { --plain:"Josefin Sans",sans-serif;--ink:#f4efe1;--on:#f4efe1;--pane:#0c1738d9;--pane-shadow:inset 0 0 0 1.5px #f3d08a;--pane-radius:24px;--round:50%;--praise:#f3d08a;--focus:#fff;--dim:#f4efe133;--cap:#f3d08a;--cap-ink:#0b1433;--cap-radius:30px;--hint:#f3d08a;--hint-ink:#0b1433;--lamp:#f3d08a;--edge:#060a1e }
+.song h2 { font-size:clamp(34px,min(4cqw,6.6cqh),66px);line-height:1;color:var(--gold) } .song .text { margin-top:.7em;font-size:clamp(18px,min(1.5cqw,2.5cqh),24px);line-height:1.35 }
+.road::part(title) { font:300 clamp(32px,min(3.8cqw,6.2cqh),62px)/1 var(--thin);letter-spacing:-.02em;color:var(--gold) }
+.road::part(text) { font:300 clamp(18px,min(1.5cqw,2.5cqh),24px)/1.35 var(--thin) }
+.road::part(key) { min-height:56px;padding:6px 28px 0;border-radius:40px;background:var(--gold);color:#0b1433;font:600 clamp(18px,1.4cqw,21px)/1 var(--thin) }
+.road::part(quiet) { background:#0c1738d9;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold) }
+.road::part(level) { font:300 18px/1.3 var(--thin) }
+.road::part(less) { font-size:18px }
+.road::part(cap) { padding-top:4px;font:600 17px/1 var(--thin) }
+.road::part(number) { font-weight:300;letter-spacing:-.04em;color:var(--gold) }
+
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(30px,6cqw,54px) } .song h2 { font-size:clamp(36px,7cqw,58px) }
   .text { font-size:clamp(20px,2.7cqw,30px) } .start h1 { font-size:5.4cqw } .date { font-size:14cqw }
   .time { grid-template:minmax(0,1fr) auto auto/1fr } .number { grid-column:1;height:auto;width:100%;max-height:46cqh } .facts { justify-content:flex-start;gap:2cqh 5cqw;font-size:20px } .facts b { font-size:6cqw }
   .light .words { left:var(--side);width:auto;bottom:var(--bottom);gap:1.4cqh } .light h2 { font-size:7cqw }

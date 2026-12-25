@@ -1,7 +1,7 @@
 // Playing along: the tape gets four tracks, and the tune only sounds as long as you hit its notes.
 // The rules are in rules.js and the sound in voice.js, everything that lies on the tape is drawn in
 // scene.js. The player of the song keeps the time, see player.js.
-import { $, $$, t, titleOf, label, escape, locale } from '../ui.js'
+import { $, $$, t, escape, locale } from '../ui.js'
 import { chart, lanes, levels, Round, speed, within } from './rules.js'
 import { Voice } from './voice.js'
 
@@ -23,7 +23,7 @@ export class Game {
       tune:1,tracks:0,tilt:0,mood:.8,fuzz:0,tick:0})
     player.root.insertAdjacentHTML('beforeend',`<div class="caps" aria-hidden="true">${caps.map(cap => `<kbd>${cap}</kbd>`).join('')}</div>
       <div class="points" aria-hidden="true"><b>0</b><span>${t('Punkte','points')}</span></div>
-      <div class="times" aria-hidden="true"><b>×1</b><i></i><span></span></div>
+      <div class="times" aria-hidden="true"><b></b><i></i><span></span></div>
       <button class="halt" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>`)
     $('.halt',player.root).onclick = () => player.pause()
     this.capsBox = $('.caps',player.root)
@@ -35,8 +35,8 @@ export class Game {
 
   // Where a round begins: with the whole song, or with an arc of it
   part() {
-    const {song,show} = this.player, section = song.sections.find(({time}) => time===this.from)
-    return section ? t('Ab ','From ')+(section.arc ? titleOf(section.arc) : label(show,section.from)) : t('Das ganze Lied','The whole song')
+    const {player} = this, section = this.from && player.song.sections.find(({time}) => time===this.from)
+    return section ? t('Ab ','From ')+player.called(section) : t('Das ganze Lied','The whole song')
   }
 
   // You begin with the arc in which the tape stands.
@@ -52,7 +52,7 @@ export class Game {
       <p>${player.root.classList.contains('typed') || matchMedia('(any-hover:hover)').matches ?
         t('Drück die Taste, sobald der Ton in seinem Rahmen liegt:','Press the key as soon as the note lies in its frame:')+' '+caps.map(cap => `<kbd>${cap}</kbd>`).join(' ') :
         t('Tipp auf die Spur, sobald der Ton in seinem Rahmen liegt.','Tap the track as soon as the note lies in its frame.')}<br>
-        ${t('Lange Töne hältst du, goldene zählen doppelt.','Hold the long notes. Golden ones count twice.')}</p>
+        ${t(`Lange Töne hältst du, ${this.player.skin?.golden ?? 'goldene'} zählen doppelt.`,`Hold the long notes, ${this.player.skin?.golden ?? 'golden ones'} count twice.`)}</p>
       <div class="levels">${Object.keys(levels).map(level => {
         const count = chart(song,level,this.from).gems.length
         return `<button data-level="${level}"><b>${t(...names[level])}</b>${number(count)} ${count===1 ? t('Ton','note') : t('Töne','notes')}${best[level] ? stars(best[level].stars) : ''}</button>`
@@ -89,9 +89,9 @@ export class Game {
     this.round = new Round(chart(song,level,this.from))
     Object.assign(this,{level,mood:.8,voice:new Voice(this.round.chart,player)})
     if (memory.level!==level) memory.chose(level)
-    // Two bars to get ready
-    const bar = measures.findIndex(({time}) => time>=this.from-.02)
-    this.begin = this.from ? Math.max(0,measures[Math.max(0,bar-2)].time-.05) : 0
+    // Two bars to get ready, or the bars in which a new band begins
+    const bar = measures.findIndex(({time}) => time>=this.from-.02), first = measures[bar]?.intro===undefined ? bar-2 : bar
+    this.begin = this.from ? Math.max(0,measures[Math.max(0,first)].time-.05) : 0
     for (const button of $$('[data-level]',panelBox)) button.ariaBusy = String(button.dataset.level===level)
     this.count()
     if (await player.play(this.begin,'game')) return this.hurry()
@@ -102,7 +102,7 @@ export class Game {
   // A wide window shows less of the tape, so there it may have to run more slowly.
   hurry() {
     const {scene,song,position} = this.player
-    scene.tempo(speed(this.level,song.style.speed,scene.lay(1)),position)
+    scene.tempo(speed(this.level,song.style.speed,scene.distance),position)
   }
 
   // Somebody is at the door, or the tablet shows another page.
@@ -169,14 +169,12 @@ export class Game {
     else if (!down) this.release(lane,event.timeStamp,event.code)
     return true
   }
-  // Every finger belongs to the track above it, however far down it touches the glass.
   touch(event) {
-    const {scene:{place:v},stageBox} = this.player, ratio = v.H/stageBox.clientHeight, y = event.offsetY*ratio
-    if (event.button>0 || y<v.cut) return
+    const {scene,stageBox} = this.player, lane = scene.lane(event.offsetX/stageBox.clientWidth,event.offsetY/stageBox.clientHeight)
+    if (event.button>0 || lane===undefined) return
     // The mouse may let go wherever it wants.
-    if (event.pointerType==='mouse') this.player.stageBox.setPointerCapture(event.pointerId)
-    const x = (event.offsetX*ratio-v.middle)/((Math.max(y,v.low)-v.line)/v.rise)
-    this.press(within(Math.floor((x+.88)/.44),0,lanes-1),event.timeStamp,event.pointerId)
+    if (event.pointerType==='mouse') stageBox.setPointerCapture(event.pointerId)
+    this.press(lane,event.timeStamp,event.pointerId)
   }
   lift({pointerId, timeStamp}) {
     const lane = this.by.indexOf(pointerId)
@@ -235,7 +233,7 @@ export class Game {
     if (pointsBox.textContent!==text) pointsBox.textContent = text
     if (this.shown===streak) return
     this.shown = streak
-    $('b',timesBox).textContent = '×'+times
+    $('b',timesBox).textContent = (this.player.skin?.by ?? '×')+times
     timesBox.dataset.times = times
     timesBox.style.setProperty('--n',times===4 ? 10 : streak%10)
     $('span',timesBox).textContent = streak>=5 ? number(streak)+' '+t('am Stück','in a row') : ''
@@ -243,8 +241,8 @@ export class Game {
 
   // What the picture has to know. A picture that is read badly is one that you play badly.
   view(since, calm) {
-    const {player:{state},round,taps,by} = this, playing = state==='game', low = playing || state==='rest', ease = speed => 1-Math.exp(-since*speed)
-    const tune = playing || ['choose','rest','score'].includes(state) ? 0 : 1, tracks = playing ? 1 : 0, fuzz = playing ? Math.max(0,.7-this.mood)/.7 : 0
+    const {player:{state,leans,clears},round,taps,by} = this, playing = state==='game', low = playing || state==='rest' || !!leans?.includes(state), ease = speed => 1-Math.exp(-since*speed)
+    const tune = playing || ['choose','rest','score',clears].includes(state) ? 0 : 1, tracks = playing ? 1 : 0, fuzz = playing ? Math.max(0,.7-this.mood)/.7 : 0
     this.tune += (tune-this.tune)*ease(9)
     this.tracks += (tracks-this.tracks)*ease(playing ? 5 : 11)
     this.fuzz += (fuzz-this.fuzz)*ease(4)
@@ -260,10 +258,11 @@ export class Game {
 
   // The window has a new size. The names of the keys lie right in front of the frames.
   align() {
-    const {scene,stageBox} = this.player, v = scene.lay(1), ratio = stageBox.clientHeight/v.H, z = v.front-.24
+    const {scene,stageBox:{clientWidth,clientHeight}} = this.player
     if (this.round) this.hurry()
     $$('kbd',this.capsBox).forEach((cap,lane) => {
-      cap.style.translate = `${(v.middle+(-.66+lane*.44)*v.focus/z)*ratio}px ${(v.line+v.focus*v.rise/z)*ratio}px`
+      const [across,down] = scene.cap(lane)
+      cap.style.translate = `${across*clientWidth}px ${down*clientHeight}px`
     })
   }
 }

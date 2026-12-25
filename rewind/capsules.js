@@ -53,7 +53,7 @@ function heap(r, lines, pull) {
   return {balls, step, get calm() { return calm>60 }, add(x, y, color, dx = 0, dy = 0) { calm = 0; balls.push({x,y,px:x-dx,py:y-dy,turn:x*7%6,color}) }}
 }
 // A capsule as a small picture: one half coloured, one half clear, and the light on top
-function sprites(r, fine) {
+function sprites(r, fine, dyes = candy) {
   const side = Math.ceil((r*2+4)*fine), make = draw => { const el = document.createElement('canvas'), pen = el.getContext('2d'); el.width = el.height = side; pen.scale(fine,fine); pen.translate(r+2,r+2); draw(pen); return el }
   return {side:side/fine, light:make(pen => {
     const shade = pen.createRadialGradient(-r*.3,-r*.35,r*.2,0,0,r)
@@ -68,7 +68,7 @@ function sprites(r, fine) {
     pen.beginPath()
     pen.ellipse(-r*.36,-r*.44,r*.27,r*.15,-.7,0,7)
     pen.fill()
-  }), capsules:candy.map(color => make(pen => {
+  }), capsules:dyes.map(color => make(pen => {
     pen.fillStyle = '#fffdf6'
     pen.beginPath()
     pen.arc(0,0,r,0,7)
@@ -151,6 +151,254 @@ const gear = {
 }
 const figure = type => `<svg viewBox="-10 0 240 262" aria-hidden="true"><ellipse cx="100" cy="246" rx="86" ry="14" fill="#2c1b47" opacity=".18"/><g class="body" fill="none" stroke="#2c1b47" stroke-width="13" stroke-linecap="round"><path d="M74 196v36M126 196v36"/><path d="M48 158q-24 8-24 30M152 158q20-4 18-30"/></g><path d="M58 236h28M114 236h28" stroke="#ff5f7e" stroke-width="18" stroke-linecap="round"/>
   <rect x="36" y="72" width="128" height="130" rx="17" fill="#2c1b47"/><rect x="46" y="142" width="108" height="48" rx="8" fill="#fff8e8"/><circle cx="72" cy="104" r="22" fill="#fff"/><circle cx="128" cy="104" r="22" fill="#fff"/><g class="eyes" fill="#2c1b47"><circle cx="76" cy="106" r="11"/><circle cx="124" cy="106" r="11"/><g fill="#fff"><circle cx="80" cy="101" r="4"/><circle cx="128" cy="101" r="4"/></g></g><path d="M84 160q16 17 32 0" fill="none" stroke="#2c1b47" stroke-width="6" stroke-linecap="round"/><circle cx="62" cy="162" r="7" fill="#ff9fb4"/><circle cx="138" cy="162" r="7" fill="#ff9fb4"/>${gear[type]}</svg>`
+
+// --- The song of the year comes off a conveyor belt. Every episode is a capsule, and when it is
+// its turn it pops open. ---
+
+function song(kit) {
+  const {f,t,blend} = kit, dark = '#2c1b47', gold = '#ffd84d', cream = '#fffdf6', pink = candy[0]
+  // Every title keeps its colour, whatever its place in the song.
+  const dyes = [0,5,2,3,4].map(i => candy[i]), inks = f.song.map((_,i,all) => dyes[(all.length-1-i)%5]), look = {tape:dark, line:'#ffffff24', note:pink, star:gold, inks, lanes:[pink,candy[2],candy[3],candy[4]]}
+  const roll = kit.dice(f.year), lots = Array.from({length:499},() => roll()), art = sprites(60,1.5,[...dyes,gold]), dyed = new Map([...dyes,gold].map((color,i) => [color,art.capsules[i]]))
+  const show = v => { const box = v.show(16/9,.47), top = box.top-2*box.u; return {...box,top} }
+  // A capsule from our sprites, "r" is half its width on the screen
+  const put = (pen, color, x, y, r, turn) => {
+    const side = art.side/120*r*2
+    pen.save()
+    pen.translate(x,y)
+    pen.rotate(turn)
+    pen.drawImage(dyed.get(color),-side/2,-side/2,side,side)
+    pen.restore()
+    pen.drawImage(art.light,x-side/2,y-side/2,side,side)
+  }
+  const star = (v, color, x, y, r, turn = 0) => v.shape(color,Array.from({length:10},(_,i) => { const far = i%2 ? r*.5 : r, angle = (i/5-.5)*Math.PI+turn; return [x+Math.cos(angle)*far,y+Math.sin(angle)*far] }))
+  let pile = {}, old = 0
+  // The rest of the capsules lies behind the titles, higher at the sides than in the middle.
+  const heap = v => {
+    const {W,cut,tall} = v, u = show(v).u, r = u*(tall ? 4.4 : 4)
+    if (pile.W===W && pile.cut===cut) return pile
+    const colors = colorsOf(f,240,kit), balls = []
+    for (let row=0; row<3; row++) for (let x=(row%2)*r-r*.4, i=0; x<W+r; x+=r*2.04, i++) {
+      const lot = lots[(row*97+i*13)%499], side = Math.abs(x/W-.5)*2
+      if (row>side*side*2.3+lot*.7) continue
+      balls.push({x,y:cut-r*.5-row*r*1.74,color:dyes[colors[balls.length%colors.length]%5],turn:lot*6.3,lot:lots[(row*31+i*7)%499]})
+    }
+    return pile = {W,cut,r,balls}
+  }
+  return kit.tape({
+    name:t('Musik vom Fließband','Music from the belt'), look, font:'100px "Mochiy Pop One"',
+    html:`<h1>${t('Musik vom Fließband','Music from the conveyor belt')}</h1><p class="text">${t('Jede Folge ist eine Kapsel: je besser deine Bewertung, desto höher der Ton. Zum Schluss kommt deine Nummer eins vom Band.','Every episode is a capsule: the better your rating, the higher the note. Your number one comes off the belt last.')}</p>`,
+    tall:[[.49,.45,.765,.43,.44,.5],[.42,.38,.825,.43,.46,.5]],
+    sign:({name, rank}) => kit.letters(name,{font:'150px "Mochiy Pop One"', fill:dark, rank:String(rank), rankFill:'#d92f57', lead:1.04, most:14}),
+    turn(act, before) { old = before },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x,,size],i) => i ? [x,v.cut+(i>2 ? 1.4 : 2.2)*u,size*1.1] : [x,v.cut-4.4*u,29*u]) },
+    back(pen, v) {
+      const {W,cut} = v, sky = pen.createLinearGradient(0,0,0,cut)
+      sky.addColorStop(0,'#bfe9ff')
+      sky.addColorStop(1,'#eef9ff')
+      pen.fillStyle = sky
+      pen.fillRect(0,0,W,cut+2)
+      // The light on the glass of the machine
+      for (const [from,to,alpha] of [[.62,.7,.75],[.72,.74,.5],[.9,1.02,.55]]) {
+        pen.globalAlpha = alpha
+        v.shape('#ffffff',[[W*from,0],[W*to,0],[W*to-cut*.5,cut],[W*from-cut*.5,cut]])
+      }
+      pen.globalAlpha = 1
+    },
+    behind(pen, v) {
+      const {W,H,cut,act,titles,since,beat,off} = v, {x,u,top,high,wide} = show(v), {r,balls} = heap(v), [,,s] = v.at(0,v.far)
+      for (const {x:left,y,color,turn,lot} of balls) put(pen,color,left,y-(lot>.5 ? beat : off)*lot*r*.55,r,turn)
+      // The front of the machine
+      v.box(pink,0,cut,W,H-cut)
+      v.box('#ff8fa5',0,cut,W,Math.max(7,1.8*u))
+      v.box('#c93d6240',0,H-H*.05,W,H*.05)
+      // A new picture turns round like a card.
+      const part = Math.min(1,since/420), flat = Math.max(.02,Math.abs(1-part*2)), image = titles[part<.5 ? old : act].picture, rim = Math.max(5,1.5*u), round = 4*u
+      pen.save()
+      pen.translate(x,top+high/2)
+      pen.rotate(-.022+beat*.008)
+      pen.scale(part<1 ? flat : 1,1)
+      v.box('#2c1b4722',-wide/2,-high/2+1.8*u,wide,high,round)
+      v.box('#ffffff',-wide/2,-high/2,wide,high,round)
+      pen.beginPath()
+      pen.roundRect(-wide/2+rim,-high/2+rim,wide-rim*2,high-rim*2,round-rim*.6)
+      pen.save()
+      pen.clip()
+      pen.drawImage(image,-wide/2,-high/2,wide,high)
+      pen.restore()
+      const text = `${t('Nr.','No.')} ${titles[part<.5 ? old : act].rank}`, size = high*.115
+      pen.font = `400 ${size}px "Mochiy Pop One"`
+      const long = pen.measureText(text).width
+      v.box(dark,-wide/2+rim*2,-high/2+rim*2,long+size,size*1.7,size*.45)
+      Object.assign(pen,{fillStyle:gold,textBaseline:'middle'})
+      pen.fillText(text,-wide/2+rim*2+size/2,-high/2+rim*2+size*.88)
+      pen.restore()
+      // Here the belt comes out.
+      const half = Math.max(s*1.5,15*u)
+      v.box('#c79a12',x-half,cut-3.4*u,half*2,5.6*u,1.4*u)
+      v.box(gold,x-half,cut-4.6*u,half*2,5.6*u,1.4*u)
+      v.box('#fff1b0',x-half+1.4*u,cut-3.9*u,half*2-2.8*u,.8*u,.4*u)
+      v.box(dark,x-s*1.16,cut-2.4*u,s*2.32,2.4*u+2,.7*u)
+      for (let i=0; i<7; i++) v.box(i%2 ? '#ffffff' : pink,x-s*1.06+i*s*.31,cut-2.4*u,s*.26,(1.3+.5*Math.sin(v.run*5+i*2))*u,.3*u)
+    },
+    member(pen, v, {title,x,y,size,on,tilt,leap}) {
+      const {thing,rank} = title, R = size/2, dye = dyes[(rank-1)%5], scale = R*(1.3+.36*on)/Math.max(thing.width,thing.height), [w,h] = [thing.width*scale,thing.height*scale], low = Math.asin(.22)
+      if (!leap) v.ball('#2c1b4726',x,v.cut+(on ? -4.2 : 2.4)*show(v).u,R*.7,R*.09)
+      pen.save()
+      pen.translate(x,y-R)
+      pen.rotate(tilt)
+      pen.beginPath()
+      pen.arc(0,0,R,0,Math.PI)
+      pen.fillStyle = blend(dye,dark,.3)
+      pen.fill()
+      pen.fillStyle = '#ffffff70'
+      if (on<1) {
+        pen.globalAlpha = 1-on
+        pen.beginPath()
+        pen.arc(0,0,R,Math.PI,0)
+        pen.fill()
+        pen.globalAlpha = 1
+      }
+      pen.drawImage(thing,-w/2,-h/2-R*(.08+.34*on),w,h)
+      pen.beginPath()
+      pen.arc(0,0,R,low,Math.PI-low)
+      pen.fillStyle = dye
+      pen.fill()
+      pen.fillStyle = '#ffffff59'
+      pen.fillRect(-R*.97,R*.22,R*1.94,Math.max(1,R*.045))
+      // The clear half comes off as soon as somebody plays.
+      pen.translate(R*.96*on,-R*.1*on)
+      pen.rotate(on*(1.02+v.beat*.08))
+      pen.translate(-R*.96*on,0)
+      pen.beginPath()
+      pen.arc(0,0,R,Math.PI,0)
+      pen.closePath()
+      Object.assign(pen,{fillStyle:'#ffffff3d',strokeStyle:'#ffffff',lineWidth:Math.max(1.2,R*.045)})
+      pen.fill()
+      pen.stroke()
+      pen.beginPath()
+      pen.ellipse(-R*.42,-R*.52,R*.24,R*.13,-.75,0,7)
+      pen.fillStyle = '#ffffffd9'
+      pen.fill()
+      pen.restore()
+    },
+    tape(pen, v) {
+      v.fill('#2c1b4738',-1.12,1.24,v.near,v.far)
+      v.fill('#e9dcf5',-1.12,1.12,v.near,v.far)
+      v.fill(cream,-1.1,1.1,v.near,v.far)
+      v.fill('#241539',-1,1,v.near,v.far)
+      v.rows(.5,(d,k) => v.fill(k&1 ? '#36225a' : '#3e2968',-1,1,d,d+.46),v.near-.5)
+      // Bright rollers on both sides, and arrows that show the way
+      v.rows(.5,(d,k) => {
+        for (const side of [-1.05,1.05]) {
+          v.disc(side,d+.25,.03)
+          pen.fillStyle = k&1 ? pink : gold
+          pen.fill()
+        }
+      },v.near-.3)
+      if (v.tracks<1) v.rows(2,d => {
+        pen.globalAlpha = .1*(1-v.tracks)*v.fog(d)
+        v.shape('#ffffff',[[-.2,.3],[0,0],[.2,.3],[.2,.52],[0,.22],[-.2,.52]].map(([x,more]) => v.at(x,d+more).slice(0,2)))
+        pen.globalAlpha = 1
+      },v.near)
+    },
+    line(pen, v, {d,bar}) { if (bar) v.fill('#ffffff40',-1,1,d-.008,d+.014) },
+    lay(pen, v, {image,wide,from,to}) {
+      v.fill('#1c1030',-.93,.95,from-.13,to+.09)
+      v.fill('#ffffff',-.93,.93,from-.1,to+.1)
+      for (const side of [-1,1]) v.fill(gold,side*.93,side*.86,from-.1,to+.1)
+      v.print(image,-wide/2,wide/2,from,to)
+    },
+    // Long notes are long capsules: one half in colour, the other half clear.
+    note(pen, v, {x,from,to,ink,star:best,soft,gone,lit,note}) {
+      if (gone) return
+      const r = best ? .125 : soft ? .076 : .095, start = lit ? Math.max(0,from) : from, turn = Math.sin(note.time*37)*.9, [X,Y,s] = v.at(x,start,r)
+      v.disc(x+.02,start,r*1.06)
+      pen.fillStyle = '#150a2680'
+      pen.fill()
+      if (to-start>.3) {
+        const clear = blend(ink,'#ffffff',.82), half = (start+to)/2, end = (color, d) => {
+          const [a,b,c] = v.at(x,d,r), side = art.side/60*r*c
+          v.ball(color,a,b,r*c)
+          pen.drawImage(art.light,a-side/2,b-side/2,side,side)
+        }
+        v.fill('#150a2680',x-r,x+r*1.15,start,to)
+        end(clear,Math.min(to,v.far))
+        v.fill(clear,x-r,x+r,half,to,r)
+        v.fill(ink,x-r,x+r,start,half,r)
+        v.fill('#ffffff70',x-r*.52,x-r*.24,start,to,r*1.75)
+        end(ink,start)
+      }
+      else put(pen,ink,X,Y,r*s,turn)
+      if (best) star(v,'#ffffff',X,Y,r*s*.66)
+    },
+    tracks(pen, v) { for (let i=1; i<4; i++) v.fill('#ffffff3d',-.884+i*.44,-.876+i*.44,v.near,v.far) },
+    press(pen, v, lane, ink, much) {
+      pen.globalAlpha *= much*.42
+      v.fill(ink,-.86+lane*.44,-.46+lane*.44,-.2,3.6)
+    },
+    // Holes into which the capsules fit
+    pad(pen, v, {x,ink,much}) {
+      const [X,Y,wide,tall] = v.disc(x,0,.2)
+      pen.fillStyle = ink
+      pen.fill()
+      v.ball('#ffffff70',X,Y-tall*.06,wide*.94,tall*.94)
+      v.ball(ink,X,Y+tall*.02,wide*.92,tall*.9)
+      v.ball(blend('#1c1030',ink,much*.85),X,Y,wide*.76,tall*.74)
+    },
+    gem(pen, v, {x,d,ink,star:best,lost}) {
+      const r = best ? .165 : .15, [X,Y,s] = v.at(x,d,r)
+      if (lost) pen.globalAlpha *= .3
+      v.disc(x+.025,d,r*1.06)
+      pen.fillStyle = '#150a2680'
+      pen.fill()
+      put(pen,ink,X,Y,r*s,0)
+      if (best) star(v,'#ffffff',X,Y,r*s*.66)
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      v.fill(held ? '#ffffff' : blend(ink,'#ffffff',.65),x-.06,x+.06,from,to,.02)
+      v.fill(ink,x-.036,x+.036,from,to,.02)
+    },
+    head(pen, v) {
+      v.fill('#1c1030',-1,1,-.05,-.012)
+      v.fill(cream,-1,1,-.014,.02)
+      for (const side of [-1.05,1.05]) {
+        const [X,Y,s] = v.at(side,0,.07), r = s*.052
+        v.box(dark,X-r*.4,Y,r*.8,s*.08)
+        v.ball('#ffffff66',X,Y,r*(1.2+v.beat*1.1))
+        v.ball(blend(gold,'#ffffff',v.beat*.6),X,Y,r)
+      }
+    },
+    // Both halves fly apart, and confetti comes out.
+    spark(pen, v, {x,age,size,star:best,ink,seed}) {
+      const [X,Y,s] = v.at(x,0,.1), r = s*(best ? .15 : .115)*(size/.4)**.4, far = 1-(1-age)**2, lot = i => lots[Math.floor(seed*480+i*19)%499], fade = Math.min(1,(1-age)*2.6)
+      pen.globalAlpha = fade
+      for (const way of [-1,1]) {
+        pen.save()
+        pen.translate(X+way*far*s*.26*(.8+lot(1)*.5),Y-Math.sin(Math.min(1,age*1.1)*Math.PI*.8)*s*(way>0 ? .36 : .16)+(way<0 ? far*s*.05 : 0))
+        pen.rotate(way*far*2.6)
+        pen.beginPath()
+        pen.arc(0,0,r,way>0 ? Math.PI : 0,way>0 ? 0 : Math.PI)
+        pen.closePath()
+        Object.assign(pen,{fillStyle:way>0 ? '#ffffffa0' : ink,strokeStyle:way>0 ? '#ffffff' : blend(ink,dark,.35),lineWidth:Math.max(1,r*.09)})
+        pen.fill()
+        pen.stroke()
+        pen.restore()
+      }
+      for (let i=0; i<(best ? 22 : 11); i++) {
+        const angle = -Math.PI*(.06+lot(i+10)*.88), out = far*s*(.22+lot(i+50)*.5)*(best ? 1.35 : 1), one = s*(.014+lot(i+90)*.018)
+        pen.save()
+        pen.translate(X+Math.cos(angle)*out,Y+Math.sin(angle)*out+age*age*s*.36)
+        pen.rotate(lot(i+130)*6+age*7)
+        pen.scale(1,Math.cos(age*11+i))
+        v.box(candy[i%6],-one,-one*.7,one*2,one*1.4,i%3 ? 0 : one)
+        pen.restore()
+      }
+      star(v,best ? gold : '#ffffff',X,Y-far*s*.17,r*(best ? 1.5 : .85)*Math.min(1,.3+age*4),Math.sin(age*5+seed*6)*.4)
+    }
+  })
+}
 
 function scenes(kit) {
   const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind
@@ -248,7 +496,7 @@ function scenes(kit) {
       toy.onclick = hop
       kit.after(el,350,hop)
     }
-  },{
+  },song(kit),{
     id:'end', name:t('Deine Kapsel','Your capsule'),
     html:`<div class="keep">${souvenir('capsules',f)}</div><div class="words"><h1>${t('Deine Kapsel','Your capsule')}</h1><p class="text">${t(`Darin steckt ${f.year}, Schicht für Schicht. Jede Farbe ist eine Serie.`,`${f.year} is inside, layer by layer. Every colour is a series.`)}</p>${kit.ending}</div>`,
     start(el) { kit.play(plop); kit.move(el.querySelector('.keep'),[{transform:'translateX(-90cqw) rotate(-720deg)'},{transform:'translateX(3cqw) rotate(20deg)',offset:.76},{transform:'translateX(-1cqw) rotate(-8deg)',offset:.9},{transform:'none'}],{duration:1300,easing:'cubic-bezier(.3,.5,.4,1)'}) }

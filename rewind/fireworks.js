@@ -113,6 +113,341 @@ const hills = `<svg class="shore" viewBox="0 0 1440 900" preserveAspectRatio="xM
   ${[[880,668,1],[1180,712,1.35],[560,730,1.2]].map(([x,y,big]) => `<g transform="translate(${x} ${y}) scale(${big})"><path class="shine" d="M-62 10h124l-10 44h-104z"/><path fill="#0c0522" d="M-96-8H96l-20 20H-76zM-66-44H66l10 9H-76z"/><path fill="#ffb35a" d="M-60-34H60v24H-60z" opacity=".9"/><path fill="#0c0522" d="M-42-34h4v24h-4zM-16-34h4v24h-4zM12-34h4v24h-4zM38-34h4v24h-4z"/><g class="lamps">${[-54,-27,0,27,54].map(dx => `<circle cx="${dx}" cy="-28" r="5"/>`).join('')}</g></g>`).join('')}</svg>`
 const crowd = `<svg class="crowd" viewBox="0 0 1440 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#0a041b">${Array.from({length:27},(_,i) => { const x = i*56-6+(i*13%17), y = 64+(i*29%31), r = 17+(i*7%6), hand = i%5===2; return `<path d="M${x-31} 172q-2-${106-y+22} 31-${106-y+22}t31 ${106-y+22}z"/><circle cx="${x}" cy="${y}" r="${r}"/>${i%4===1 ? `<circle cx="${x}" cy="${y-r+1}" r="8"/>` : ''}${hand ? `<path d="M${x+22} 130l16-62" stroke="#0a041b" stroke-width="7"/><circle cx="${x+42}" cy="50" r="23"/>` : ''}` }).join('')}</g></svg>`
 
+// --- The song of the year is a show with music. Every episode is a lantern on the river. When it
+// is its turn it becomes a rocket, and every title has its own kind of fireworks. ---
+
+function song(kit) {
+  const {f,t,blend} = kit, dark = '#160722', gold = '#ffd36b', cream = '#fff3dc', red = '#c93020', dyes = ['#ff5a4a','#74e4ff','#a7f36d','#ff7ac0','#b995ff']
+  const count = f.song.length, own = i => (count-1-i)%5, look = {tape:'#150a33', line:'#ffffff1f', note:'#ff5a4a', star:gold, inks:f.song.map((_,i) => dyes[own(i)]), lanes:['#ff5a4a','#ff7ac0','#74e4ff','#a7f36d']}
+  const roll = kit.dice(f.year+15), lots = Array.from({length:499},() => roll()), show = v => v.show(16/9,.5)
+  const paint = (w, h, draw) => { const el = document.createElement('canvas'); el.width = w; el.height = h; draw(el.getContext('2d')); return el }
+  // Soft light in every colour, and a lantern of paper in it
+  const lights = new Map(), lamps = new Map()
+  const light = color => lights.get(color) ?? lights.set(color,paint(64,64,pen => {
+    const soft = pen.createRadialGradient(32,32,0,32,32,32)
+    for (const [at,much] of [[0,'ff'],[.18,'c8'],[.45,'52'],[1,'00']]) soft.addColorStop(at,color+much)
+    pen.fillStyle = soft
+    pen.fillRect(0,0,64,64)
+  })).get(color)
+  const lamp = color => lamps.get(color) ?? lamps.set(color,paint(120,150,pen => {
+    const soft = pen.createRadialGradient(60,84,4,60,78,82)
+    soft.addColorStop(0,'#fffbe8')
+    soft.addColorStop(.3,blend(color,'#ffffff',.62))
+    soft.addColorStop(1,blend(color,'#2a0a24',.12))
+    pen.fillStyle = blend(color,'#ffffff',.3)
+    pen.beginPath()
+    pen.ellipse(60,22,38,12,0,0,7)
+    pen.fill()
+    pen.fillStyle = '#fffbe8'
+    pen.beginPath()
+    pen.ellipse(60,22,25,7,0,0,7)
+    pen.fill()
+    pen.fillStyle = soft
+    pen.beginPath()
+    pen.moveTo(22,22)
+    pen.quadraticCurveTo(60,42,98,22)
+    pen.lineTo(106,120)
+    pen.quadraticCurveTo(60,142,14,120)
+    pen.fill()
+    pen.strokeStyle = dark+'66'
+    pen.lineWidth = 3
+    for (const [y,half] of [[56,41],[90,44]]) { pen.beginPath(); pen.moveTo(60-half,y); pen.quadraticCurveTo(60,y+20,60+half,y); pen.stroke() }
+    pen.fillStyle = dark
+    pen.beginPath()
+    pen.moveTo(8,118)
+    pen.quadraticCurveTo(60,142,112,118)
+    pen.lineTo(106,136)
+    pen.quadraticCurveTo(60,158,14,136)
+    pen.fill()
+    // The best ones carry a chrysanthemum.
+    if (color!==gold) return
+    pen.translate(60,82)
+    pen.fillStyle = red
+    for (let i=0; i<12; i++) { pen.rotate(Math.PI/6); pen.beginPath(); pen.ellipse(0,-16,5,12,0,0,7); pen.fill() }
+    pen.fillStyle = '#fff'
+    pen.beginPath()
+    pen.arc(0,0,7,0,7)
+    pen.fill()
+  })).get(color)
+  const glow = (pen, color, x, y, wide, tall, much) => { if (much<=0) return; const was = pen.globalAlpha; pen.globalAlpha = was*much; pen.drawImage(light(color),x-wide,y-tall,wide*2,tall*2); pen.globalAlpha = was }
+  // A lantern on the water. "r" is half its width, and its light trembles on the waves.
+  const float = (pen, v, color, x, d, r) => {
+    const [X,Y,s] = v.at(x,d), half = r*s, high = half*2.5
+    glow(pen,color,X,Y-high*.45,half*2.5,half*2.5,.55)
+    glow(pen,color,X,Y+half*.75,half*1.15,half*1.5,.5)
+    pen.drawImage(lamp(color),X-half,Y-high*.94,half*2,high)
+  }
+  // The kinds of fireworks. Every spark has a direction, a length of life and a group.
+  const kinds = ['ball','ring','willow','palm','flower'].map((name,n) => Array.from({length:[84,60,64,22,80][n]},(_,i) => {
+    const a = i*2.39996+roll()*.3, inner = i%3===0
+    if (name==='ring') return {x:Math.cos(a)*(inner ? .42 : 1),y:Math.sin(a)*(inner ? .42 : .52),inner,life:.8+roll()*.2}
+    if (name==='palm') return {x:Math.cos(a)*(.75+roll()*.25),y:Math.sin(a)*(.75+roll()*.25)-.3,inner:false,life:.8+roll()*.2}
+    if (name==='flower') { const petal = .5+.5*Math.abs(Math.cos(i/80*Math.PI*5)), b = i/80*Math.PI*2; return {x:Math.cos(b)*petal,y:Math.sin(b)*petal,inner:petal<.72,life:.8+roll()*.2} }
+    const far = inner ? .5 : Math.sqrt(.55+roll()*.45)
+    return {x:Math.cos(a)*far,y:Math.sin(a)*far-(name==='willow' ? .34 : .06),inner,life:.78+roll()*.22}
+  }))
+  // One burst with four strokes of the pen: every group has faint tails and bright heads. "age"
+  // runs from 0 to 1.
+  const bloom = (pen, kind, color, x, y, size, age) => {
+    if (age<=0 || age>=1) return
+    const heavy = [.26,.2,.95,.62,.24][kind], tail = [.14,.12,.4,.5,.12][kind], out = k => 1-Math.exp(-3.8*k), tone = blend(color,'#ffffff',.72), fade = age<.55 ? 1 : (1-age)/.45
+    glow(pen,color,x,y,size*1.05,size*1.05,.5*(1-age)**2)
+    pen.lineCap = 'round'
+    for (const inner of [false,true]) for (const head of [false,true]) {
+      pen.beginPath()
+      kinds[kind].forEach((s,i) => {
+        const k = age/s.life, was = Math.max(0,k-(head ? .012 : tail))
+        if (s.inner!==inner || k>=1 || age>.5 && (i*7+Math.floor(age*36))%5<2) return
+        pen.moveTo(x+s.x*out(was)*size,y+(s.y*out(was)+was*was*heavy)*size)
+        pen.lineTo(x+s.x*out(k)*size,y+(s.y*out(k)+k*k*heavy)*size)
+      })
+      pen.strokeStyle = (age>.36)===inner || !head ? color : tone
+      pen.lineWidth = head ? Math.max(1.8,size*(kind===3 ? .062 : .036)*(1-age*.55)) : Math.max(1,size*(kind===3 ? .03 : .015)*(1-age*.5))
+      pen.globalAlpha = fade*(head ? 1 : .62)
+      pen.stroke()
+    }
+    pen.globalAlpha = 1
+    pen.lineCap = 'butt'
+  }
+  // Where a burst belongs: beside the picture, and a high note high up. On the left it stays below
+  // the words.
+  const aim = (v, {x, high}) => {
+    const {W,cut,tall,middle} = v, box = show(v), side = x<0 ? -1 : 1
+    return tall ? [middle+side*W*(.31+.16*Math.abs(x)),box.top+box.high*(1.02-1.15*high)] : [middle+side*W*(.2+.34*Math.abs(x)),cut*(side<0 ? .84-.2*high : .72-.5*high)]
+  }
+  const flight = .17
+  let flying = [], old = 0
+  return kit.tape({
+    name:t('Musikfeuerwerk','Fireworks to music'), look, font:'700 100px "Kaisei Decol"', settles:700,
+    html:`<h1>${t('Musikfeuerwerk','Fireworks to music')}</h1><p class="text">${t('Jede Folge ist eine Laterne: je besser deine Bewertung, desto höher Ton und Rakete. Nummer eins ist das Finale.','Every episode is a lantern: the better your rating, the higher the note and the rocket. Number one is the finale.')}</p>`,
+    wide:[[.5,.44,.745,.31,.44,.5],[.4,.33,.83,.31,.46,.5]],
+    tall:[[.53,.49,.785,.41,.43,.5],[.43,.39,.825,.43,.46,.5]],
+    sign:({name,rank}) => kit.letters(name,{font:'700 150px "Kaisei Decol"', fill:cream, rank:String(rank), rankFill:gold, lead:1.1, most:14}),
+    long:v => v.tall ? 1.9 : 2.5,
+    // A bright edge, as if there was a lamp behind them
+    develop(title) { title.thing = kit.edge(title.thing,6,'#ffdca6') },
+    turn(act, before) { old = before },
+    busy() { return flying.length>0 },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x],i) => i ? [x,v.cut+(i>2 ? .6 : 1.8)*u,20*u] : [x,v.cut+2.4*u,27*u]) },
+
+    back(pen, v) {
+      const {W,H,cut} = v, {x,u,wide} = show(v), sky = pen.createLinearGradient(0,0,0,cut), water = pen.createLinearGradient(0,cut,0,H)
+      for (const [at,color] of [[0,'#12072e'],[.62,'#3a0f4d'],[.9,'#a83a4f'],[1,'#e9804a']]) sky.addColorStop(at,color)
+      for (const [at,color] of [[0,'#c85a55'],[.06,'#7a2a5c'],[.3,'#33114a'],[1,'#150a33']]) water.addColorStop(at,color)
+      pen.fillStyle = sky
+      pen.fillRect(0,0,W,cut+1)
+      for (let i=0; i<70; i++) v.ball(`rgb(255 243 220 / ${(.2+lots[i]*.6).toFixed(2)})`,lots[i+100]*W,lots[i+200]*cut*.7,.6+lots[i+300]*1.1)
+      // Hills, and people on the other side of the river
+      for (const [color,up,n] of [['#2a1150',13,0],['#1c0c3d',8,7]]) {
+        pen.beginPath()
+        pen.moveTo(-10,cut+2)
+        for (let left=-10; left<=W+20; left+=W/70) pen.lineTo(left,cut-u*(up+up*.42*Math.sin(left/W*7+n)+up*.2*Math.sin(left/W*17+n*2)))
+        pen.lineTo(W+10,cut+2)
+        pen.fillStyle = color
+        pen.fill()
+      }
+      const r = 1.25*u
+      for (let left=-r, i=0; left<W+r; left+=r*1.9, i++) {
+        const lot = lots[i%499], y = cut-r*(1.7+lot*1.5), X = left+lot*r*.6
+        v.box('#0c0522',X-r*1.05,y+r*.6,r*2.1,r*4,r)
+        v.ball('#0c0522',X,y,r*.72)
+        if (i%7===3) { v.box('#0c0522',X+r*.9,y-r*2.1,r*.2,r*4); glow(pen,'#ff9a4a',X+r,y-r*2.1,r*2.4,r*2.4,.9); v.ball('#ffd9a0',X+r,y-r*2.1,r*.5,r*.62) }
+      }
+      pen.fillStyle = water
+      pen.fillRect(0,cut,W,H-cut)
+      // The big lantern shines on the water.
+      glow(pen,'#ff9a4a',x,cut+4*u,wide*.72,13*u,.55)
+    },
+
+    behind(pen, v) {
+      const {W,cut,act,titles,since,beat,now,end,time} = v, {x,u,top,high,wide} = show(v), unit = v.tall ? W*.2 : cut*.23
+      pen.globalCompositeOperation = 'lighter'
+      // Before the show and after it some of them stand still in the sky.
+      const rest = now<1.3 ? .4+Math.max(0,now)*.45 : now>end-1.1 ? Math.min(.4,(now-end+1.1)/1.1*.4) : 0
+      if (rest) (v.tall ? [[-.8,.3,0,.95],[.3,.72,4,.85],[.95,.2,2,1]] : [[.3,.22,0,.95],[.08,.92,4,1.05],[.74,.6,2,1.35]]).forEach(([left,up,kind,big],i) => bloom(pen,kind,[dyes[0],dyes[1],gold][i],...aim(v,{x:left,high:up}),unit*big,rest))
+      flying = flying.filter(({born,star}) => time-born<flight+(star ? 2.3 : 1.35))
+      for (const one of flying) {
+        const age = (time-one.born-flight)/(one.star ? 2.3 : 1.35), [X,Y] = aim(v,one), size = unit*(one.star ? 1.75 : .82+one.lot*.3)
+        if (age<=0) continue
+        bloom(pen,one.star ? 2 : one.kind,one.ink,X,Y,size,age)
+        if (one.star) bloom(pen,1,cream,X,Y,size*.62,age*1.15)
+        glow(pen,one.ink,X,cut+(cut-Y)*.22,size,size*.3,.42*(1-age))
+      }
+      pen.globalCompositeOperation = 'source-over'
+      // The picture is a big lantern of paper, the kind that is pulled through the streets at night.
+      const left = x-wide/2, right = x+wide/2, part = Math.min(1,since/520), roof = (dy, color) => {
+        pen.beginPath()
+        pen.moveTo(left-8*u,top-3.4*u+dy)
+        pen.quadraticCurveTo(left+wide*.2,top-2.6*u+dy,x,top-7.4*u+dy)
+        pen.quadraticCurveTo(right-wide*.2,top-2.6*u+dy,right+8*u,top-3.4*u+dy)
+        pen.lineTo(right+4*u,top+dy)
+        pen.lineTo(left-4*u,top+dy)
+        pen.closePath()
+        pen.fillStyle = color
+        pen.fill()
+      }
+      glow(pen,'#ff9a4a',x,top+high*.5,wide*.86,high*1.02,.5+.22*beat)
+      v.box(dark,left-2.4*u,top-u,wide+4.8*u,high+4.4*u,.6*u)
+      for (const side of [left-1.9*u,right+.5*u]) v.box(red,side,top-u,1.4*u,high+4.4*u)
+      if (part<1) pen.drawImage(titles[old].picture,left,top,wide,high)
+      pen.globalAlpha = part
+      pen.drawImage(titles[act].picture,left,top,wide,high)
+      pen.globalAlpha = 1
+      v.box(red,left-4*u,top+high+1.2*u,wide+8*u,3.4*u,.5*u)
+      v.box(gold,left-4*u,top+high+1.2*u,wide+8*u,.5*u)
+      pen.strokeStyle = '#ffd36b99'
+      pen.lineWidth = Math.max(1,.3*u)
+      pen.beginPath()
+      for (let at=left-2.4*u; at<right+2.6*u; at+=3.2*u) for (const r of [1.5,.8]) { pen.moveTo(at+r*u,top+high+4.4*u); pen.arc(at,top+high+4.4*u,r*u,0,Math.PI,true) }
+      pen.stroke()
+      roof(.7*u,gold)
+      roof(0,dark)
+      // Its place is written on the lantern at the corner.
+      const size = high*.13, X = right+3.4*u, Y = top+2.4*u+size
+      v.box(dark,X-.2*u,top-2.4*u,.4*u,4*u)
+      glow(pen,'#ff5a36',X,Y,size*2.3,size*2.3,.55+.3*beat)
+      v.ball('#ff6a3d',X,Y,size*.94,size*1.06)
+      v.ball('#ffd9a0',X,Y,size*.66,size*.78)
+      for (const side of [-1,1]) v.box(dark,X-size*.5,Y+side*size-size*.12,size,size*.24,size*.06)
+      Object.assign(pen,{fillStyle:dark,font:`700 ${size*1.16}px "Kaisei Decol"`,textAlign:'center',textBaseline:'middle'})
+      pen.fillText(titles[part<.5 ? old : act].rank,X,Y+size*.05)
+      pen.textAlign = 'left'
+    },
+    // Every title has its own boat.
+    member(pen, v, {title:{thing,rank},x,y,floor,size,on,tilt}) {
+      const {u} = show(v), scale = size/Math.max(thing.width,thing.height), [w,h] = [thing.width*scale,thing.height*scale], half = size*.46, color = dyes[(rank-1)%5]
+      glow(pen,color,x,floor+1.8*u,half*1.5,2.6*u,.35+.4*on)
+      pen.save()
+      pen.translate(x,y-1.2*u)
+      pen.rotate(tilt)
+      pen.drawImage(thing,-w/2,-h,w,h)
+      pen.restore()
+      const hull = (up, tone) => {
+        pen.beginPath()
+        pen.moveTo(x-half*1.32,floor-2.5*u-up)
+        pen.quadraticCurveTo(x-half*.9,floor-.9*u-up,x,floor-.9*u-up)
+        pen.quadraticCurveTo(x+half*.9,floor-.9*u-up,x+half*1.32,floor-2.5*u-up)
+        pen.quadraticCurveTo(x+half*1.04,floor+1.9*u,x+half*.72,floor+1.9*u)
+        pen.lineTo(x-half*.72,floor+1.9*u)
+        pen.quadraticCurveTo(x-half*1.04,floor+1.9*u,x-half*1.32,floor-2.5*u-up)
+        pen.fillStyle = tone
+        pen.fill()
+      }
+      hull(.5*u,gold)
+      hull(0,dark)
+      for (const side of [-1,1]) {
+        glow(pen,color,x+side*half*1.2,floor-3.6*u,2.6*u,2.6*u,.5+.4*on*v.beat)
+        v.ball(blend(color,'#ffffff',.55),x+side*half*1.2,floor-3.6*u,.8*u,u)
+      }
+    },
+
+    // A calm lane between two chains of lights
+    tape(pen, v) {
+      const {near,far} = v
+      v.fill('#0c052294',-1.06,1.06,near,far)
+      v.rows(.34,(d,k) => {
+        const lot = i => lots[Math.abs(k*13+i*37)%499]
+        for (let i=0; i<2; i++) { const left = lot(i)*1.7-.95; v.fill(i ? '#ff9a4a2b' : '#ffffff1c',left,left+.12+lot(i+5)*.4,d,d+.022) }
+      },near)
+      for (const side of [-1.08,1.08]) v.rows(.62,(d,k) => {
+        const [X,Y,s] = v.at(side,d+.3), r = s*.02, color = k%3 ? '#ff9a4a' : '#ff5a4a'
+        pen.globalAlpha = v.fog(d)
+        glow(pen,color,X,Y-r,r*4,r*4,.75)
+        v.ball('#ffe9c4',X,Y-r*1.2,r*.9,r*1.2)
+        pen.globalAlpha = 1
+      },near-.3)
+    },
+    line(pen, v, {d,bar}) { v.fill(bar ? '#ffd36b52' : '#ffffff17',-1.02,1.02,d-.006,d+(bar ? .016 : .006)) },
+    // Its name comes along on a banner.
+    lay(pen, v, {image,wide,from,to}) {
+      v.fill('#0a041b80',-.96,1,from-.2,to+.06)
+      v.fill(gold,-.98,.98,from-.15,to+.15)
+      v.fill(red,-.98,.98,from-.115,to+.115)
+      v.print(image,-wide/2,wide/2,from,to)
+    },
+    note(pen, v, {x,from,to,ink,star,soft,gone,lit}) {
+      if (gone) return
+      const r = star ? .118 : soft ? .068 : .086, start = lit ? Math.max(0,from) : from
+      if (to-from>.3) {
+        v.fill(ink+'40',x-r*.7,x+r*.7,start,to)
+        v.fill(blend(ink,'#ffffff',lit ? .7 : .25),x-r*.24,x+r*.24,start,to)
+      }
+      if (!lit) float(pen,v,ink,x,from,r)
+      else if (to>.05) glow(pen,ink,...v.at(x,0).slice(0,2),r*v.at(x,0)[2]*3,r*v.at(x,0)[2]*2,.8)
+    },
+    tracks(pen, v) { for (let i=1; i<4; i++) v.fill('#ffffff33',-.884+i*.44,-.876+i*.44,v.near,v.far) },
+    press(pen, v, lane, ink, much) {
+      pen.globalAlpha *= much*.36
+      v.fill(ink,-.86+lane*.44,-.46+lane*.44,-.2,3.6)
+    },
+    // Wreaths on the water, that is where the lanterns belong.
+    pad(pen, v, {x,ink,much}) {
+      const [X,Y,wide,tall] = v.disc(x,0,.185)
+      pen.fillStyle = '#0c0522b3'
+      pen.fill()
+      glow(pen,ink,X,Y,wide*1.5,tall*1.9,.28+.6*much)
+      v.disc(x,0,.185)
+      Object.assign(pen,{strokeStyle:blend(ink,'#ffffff',much*.6),lineWidth:Math.max(2.5,wide*.12)})
+      pen.stroke()
+      for (let i=0; i<10; i++) { const a = i*Math.PI/5; v.ball('#fff3dc',X+Math.cos(a)*wide,Y+Math.sin(a)*tall,wide*.045) }
+    },
+    gem(pen, v, {x,d,ink,star,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      float(pen,v,ink,x,d,star ? .138 : .122)
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      v.fill(ink+(held ? '80' : '4d'),x-.075,x+.075,from,to)
+      v.fill(held ? '#ffffff' : blend(ink,'#ffffff',.25),x-.026,x+.026,from,to)
+    },
+    // A rope with a lantern on each side
+    head(pen, v) {
+      const {beat} = v
+      v.fill('#ffd36b38',-1.08,1.08,-.05,.055)
+      v.fill('#ffe9b0',-1.08,1.08,-.008,.014)
+      for (const side of [-1.08,1.08]) {
+        const [X,Y,s] = v.at(side,0), r = s*.062
+        v.box(dark,X-r*.14,Y-r*2.2,r*.28,r*2.4)
+        glow(pen,'#ff5a36',X,Y-r*2.4,r*2.9,r*2.9,.5+.4*beat)
+        v.ball('#ff6a3d',X,Y-r*2.4,r*.86,r)
+        v.ball('#ffd9a0',X,Y-r*2.4,r*(.5+.16*beat),r*(.62+.16*beat))
+        for (const end of [-1,1]) v.box(dark,X-r*.44,Y-r*2.4+end*r*.94-r*.1,r*.88,r*.2)
+      }
+    },
+    // The water moves in rings where a lantern was, and its rocket is already on its way.
+    spark(pen, v, {x,age,star,ink,seed,note,part}) {
+      if (!flying.some(one => one.seed===seed)) flying.push({seed,ink,star,x,lot:lots[Math.floor(seed*498)],kind:own(part),high:note ? (x/1.5+.5) : .15+seed*.8,born:v.time-age*(star ? .9 : .46)})
+      const far = 1-(1-age)**2, [X,Y,s] = v.at(x,0)
+      glow(pen,ink,X,Y-s*.05,s*(star ? .42 : .3),s*(star ? .3 : .2),(1-age)*.85)
+      for (const more of [1,.55]) {
+        const [,,wide] = v.disc(x,0,(star ? .5 : .32)*(.25+far)*more)
+        Object.assign(pen,{strokeStyle:blend(ink,'#ffffff',.4),lineWidth:Math.max(1.2,wide*.07*(1-age))})
+        pen.globalAlpha = 1-age
+        pen.stroke()
+      }
+    },
+    // The trails of the rockets cross everything else.
+    front(pen, v) {
+      pen.lineCap = 'round'
+      for (const one of flying) {
+        const k = (v.time-one.born)/flight
+        if (k>=1.5) continue
+        const [a,b] = v.at(one.x,0), [X,Y] = aim(v,one), at = part => { const up = 1-(1-Math.min(1,Math.max(0,part)))**1.6; return [a+(X-a)*up,b+(Y-b)*up] }
+        pen.globalAlpha = Math.min(1,(1.5-k)*1.4)
+        for (const [wide,from,color] of [[5,.34,one.ink],[2.4,.5,'#fff6da']]) {
+          Object.assign(pen,{strokeStyle:color,lineWidth:one.star ? wide*1.5 : wide})
+          pen.beginPath()
+          pen.moveTo(...at(k-from))
+          pen.lineTo(...at(k))
+          pen.stroke()
+        }
+      }
+      pen.globalAlpha = 1
+      pen.lineCap = 'butt'
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head,many,upright} = kit, {best,list,times} = f, kind = kit.kind
   const quiz = kit.ask('tens','month','oldest'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
@@ -185,7 +520,7 @@ function scenes(kit) {
       button.onclick = shake
       shake()
     }
-  },{
+  },song(kit),{
     id:'end', name:t('Deine Rakete','Your rocket'),
     html:`<canvas class="sky" aria-hidden="true"></canvas><div class="keep">${souvenir('fireworks',f)}</div><div class="words"><h1>${t('Deine Rakete, aufgeschnitten','Your rocket, cut in half')}</h1><p class="text">${t('Innen liegen die Funken. Jede Farbe ist eine Serie.','The sparks lie inside. Every colour is a series.')}</p>${kit.ending}</div>${crowd}`,
     start(el) {

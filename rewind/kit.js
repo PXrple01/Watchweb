@@ -8,6 +8,7 @@ import { barcode, logo } from '../card.js'
 import { banners, bannerFocus, imageFor } from '../banners.js'
 import { propChoices } from '../props/index.js'
 import * as words from './words.js'
+import { blend, letters, trim, crop, edge, paper } from './ink.js'
 
 const {point,whole,many} = words
 
@@ -144,11 +145,11 @@ export function shot(sources = []) {
 // and a function that tells from red, green and blue (0 to 1) how much of it is needed.
 const black = [['#141216',Math.PI/4,(r,g,b) => 1-(r*.3+g*.59+b*.11)]]
 function raster(pen, img, {x = 0, y = 0, w, h, step, focus = 50, inks = black}) {
-  const cols = Math.ceil(w/step), rows = Math.ceil(h/step), small = document.createElement('canvas'), look = small.getContext('2d',{willReadFrequently:true})
+  const {naturalWidth:wide = img.width,naturalHeight:high = img.height} = img, cols = Math.ceil(w/step), rows = Math.ceil(h/step), small = document.createElement('canvas'), look = small.getContext('2d',{willReadFrequently:true})
   small.width = cols
   small.height = rows
   look.imageSmoothingQuality = 'high'
-  const scale = Math.max(cols/img.naturalWidth,rows/img.naturalHeight), iw = img.naturalWidth*scale, ih = img.naturalHeight*scale
+  const scale = Math.max(cols/wide,rows/high), iw = wide*scale, ih = high*scale
   look.drawImage(img,(cols-iw)/2,(rows-ih)*focus/100,iw,ih)
   const {data} = look.getImageData(0,0,cols,rows), far = Math.hypot(w,h)/2, within = (n, most) => n<0 ? 0 : n>=most ? most-1 : n
   pen.save()
@@ -323,9 +324,36 @@ export function toolbox(facts, player) {
     } })
   }
 
+  // The page with the song of the year. "skin" says how its tape looks, see road.js. The song and
+  // its bands are only fetched when you get there. "frame" is what always stays on the page.
+  function tape({name, html, frame = '', enter, ...skin}) {
+    if (!f.song.length) return null
+    const bring = () => import(player.part('tape.js'))
+    let live, visit = 0
+    return {
+      id:'song', name, skin, enter, stays:true, html:`${frame}<header>${html}</header><div class="road" data-hold></div>`,
+      ahead:() => bring().catch(() => {}),
+      start(el) {
+        const mine = ++visit, host = el.querySelector('.road')
+        el.dataset.state = 'start'
+        enter?.(el)
+        Promise.all([bring(),player.style('tape.css')]).then(([{openTape},sheet]) => {
+          if (mine!==visit) return
+          live = openTape(host,{facts:f, skin, sheet, calm:still, zoom:() => view.scale, pictures:item => [thing(item),picture(item),focus(item)], hooks:{
+            next:player.next, loud:player.loud, state(state) { el.dataset.state = state; player.busy(state==='game') }}})
+          el.tape = live
+        }).catch(() => { host.innerHTML = `<p class="text">${t('Dieses Lied braucht beim ersten Mal Internet.','This song needs the internet the first time.')}</p>` })
+      },
+      stop() { visit++; live?.stop(); live = null },
+      key:(event, down) => live?.key(event,down),
+      back:() => live?.back(),
+      hush:() => live?.hush()
+    }
+  }
+
   return {
     ...words, t, titleOf, escape, f, head, aside, totals, nonstop, play, still, glide, osd, pixels, barcode, logo, asset,
-    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, shot, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, player, upright:isUpright(player.stage),
+    picture, focus, photo, thing, object, art, box, colors, frame, after, move, row, count, surface, load, shot, raster, cutout, smear, print, fit, grab, turn, drag, spot, turnable, foil, rewinder, guess, tape, blend, letters, trim, crop, edge, paper, player, upright:isUpright(player.stage),
     kind:words.kindOf(f), ask:(...wanted) => words.question(f,...wanted),
     // The end of every edition: keep the year, start again or look at another edition.
     ending:`<div class="ending"><button class="key" data-end="keep">${t('Ins Regal stellen','Put it on the shelf')}</button><button class="key quiet" data-end="again">${t('Noch mal von vorn','From the start')}</button><button class="key quiet" data-end="others">${t('Andere Ausgabe','Another edition')}</button></div>`

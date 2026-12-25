@@ -2,6 +2,8 @@
 // The test never navigates to an external site. The navigation target is recorded.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const { readdirSync, readFileSync } = require('node:fs')
+const { join } = require('node:path')
 const url = 'http://127.0.0.1:5173/' + (process.argv[2] || '')
 const errors = []
 const expected = 'https://aniworld.to/anime/one-piece/staffel-7/episode-5'
@@ -534,6 +536,159 @@ async function rewindYear(browser) {
   await tablet.context().close()
 }
 
+// The page with the song of the year. Every edition has one, right before its last page.
+const yearly = '.scene.song', whole = yearly+' .overview'
+const plays = (page, state) => page.waitForSelector(`${yearly}[data-state=${state}]`,{timeout:15000})
+const position = page => page.getAttribute(whole,'aria-valuenow').then(Number)
+async function leafTo(page, name) {
+  while (!await page.locator('.scene.'+name).count()) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60) }
+}
+async function yearPage(page, width, height) {
+  await page.setViewportSize({width,height})
+  await page.evaluate(() => {
+    const shows = JSON.parse(localStorage['kassetto-v1'] || '[]'), time = new Date(2026,11,22,20).getTime()
+    for (const [id,count,more] of [['onepiece',120],['monster',30],['bluelock',45,{media:'manga'}]]) {
+      const show = shows.find(show => show.id===id) ?? shows[shows.push({id})-1]
+      Object.assign(show,{seen:Object.fromEntries(Array.from({length:count},(_,i) => [i+1,time])),ratings:{episodes:{4:8.1,9:9.4,20:7.2,21:8.8},arcs:{}}},more)
+    }
+    localStorage['kassetto-v1'] = JSON.stringify(shows)
+  })
+  await page.goto(url+'#verlauf')
+  await page.reload({timeout:20000})
+  await page.click('.year')
+  await page.waitForSelector('.stage .scene')
+  await leafTo(page,'song')
+  await plays(page,'start')
+  await page.waitForSelector(yearly+' .big')
+}
+
+// It plays, you can pull its tape and play along, and the pages of the recap wait for it.
+async function yearSong(browser) {
+  const p = await open(browser,false,true,'2026-12-28T18:00:00'), loaded = []
+  p.on('request',request => { if (/\.mp3$/.test(request.url())) loaded.push(request.url().match(/(\w+)\.mp3$/)[1]) })
+  await yearPage(p,1000,660)
+  assert.match(await p.innerText(yearly+' header'),/^Dein Jahr als Lied\s/i)
+  await p.click(yearly+' .big')
+  await plays(p,'play')
+  // Only the instruments of your titles are needed. The portable page brings all of them with it.
+  assert.deepEqual([...loaded].sort(),process.argv[2] ? [] : ['bluelock','monster','onepiece'])
+  for (let i=0; i<80 && await position(p)<1; i++) await p.waitForTimeout(100)
+  assert.ok(await position(p)>=1)
+  await p.keyboard.press('Space')
+  await plays(p,'pause')
+  const stopped = await position(p)
+  await p.waitForTimeout(700)
+  assert.equal(await position(p),stopped)
+  // On the overview the arrows go from title to title, your number one comes last.
+  await p.focus(whole)
+  for (const _ of [1,2,3]) await p.keyboard.press('ArrowRight')
+  assert.match(await p.getAttribute(whole,'aria-valuetext'),/^One Piece, /)
+  assert.equal(await p.innerText(yearly+' .counter').then(name => name.toLowerCase()),'one piece')
+  // The sound of the recap is the sound of the song as well.
+  await p.keyboard.press('Space')
+  await plays(p,'play')
+  await p.click('.bar .sound')
+  await plays(p,'pause')
+  await p.click(yearly+' .play')
+  await plays(p,'play')
+  assert.equal(await p.getAttribute('.bar .sound','aria-pressed'),'true')
+  // Pulling the tape turns no page.
+  const {width,height} = p.viewportSize(), before = await position(p)
+  await p.keyboard.press('Space')
+  await plays(p,'pause')
+  await p.mouse.move(width/2,height*.62)
+  await p.mouse.down()
+  await p.mouse.move(width/2+140,height*.8,{steps:10})
+  await plays(p,'hold')
+  await p.mouse.up()
+  await plays(p,'pause')
+  assert.ok(await position(p)>=before)
+
+  // Nobody loses the page in the middle of a round.
+  await p.click(yearly+' .deck .join')
+  await plays(p,'choose')
+  assert.deepEqual(await p.locator(yearly+' .levels b').allInnerTexts(),['Leicht','Mittel','Schwer'])
+  assert.match(await p.innerText(yearly+' .choose .ways'),/^Ab One Piece, /)
+  await p.keyboard.press('Enter')
+  await plays(p,'game')
+  await p.keyboard.press('ArrowRight')
+  await p.mouse.wheel(0,300)
+  await p.waitForSelector('.bar',{state:'hidden'})
+  assert.equal(await p.locator(yearly).count(),1)
+  await p.keyboard.press('Escape')
+  await plays(p,'rest')
+  await p.click(yearly+' .rest .less >> nth=1')
+  await plays(p,'choose')
+  await p.keyboard.press('Escape')
+  await plays(p,'pause')
+  // The end of the song leads to the last page, and leaving it ends the sound.
+  await p.keyboard.press('Space')
+  await plays(p,'play')
+  const box = await p.locator(whole).boundingBox(), right = box.x+box.width-2, middle = box.y+box.height/2
+  await p.mouse.move(right-200,middle)
+  await p.mouse.down()
+  await p.mouse.move(right,middle,{steps:4})
+  await p.mouse.up()
+  await plays(p,'end')
+  assert.match(await p.innerText(yearly+' .end'),/^Das war dein 2026\s/i)
+  await p.click(yearly+' .next')
+  await p.waitForSelector('.scene.end')
+  assert.equal(await p.locator(yearly).count(),0)
+  await p.context().close()
+
+  // On a tablet you tap the tracks, and a turned tablet goes on playing.
+  const tablet = await open(browser,true,true,'2026-12-28T18:00:00')
+  await yearPage(tablet,834,1194)
+  await tablet.tap(yearly+' .big')
+  await plays(tablet,'play')
+  await tablet.setViewportSize({width:1194,height:834})
+  await tablet.waitForTimeout(400)
+  assert.deepEqual([await tablet.locator(yearly).count(),await tablet.getAttribute(yearly,'data-state')],[1,'play'])
+  await tablet.tap(yearly+' .deck .join')
+  await plays(tablet,'choose')
+  assert.match(await tablet.innerText(yearly+' .choose p'),/^Tipp auf die Spur,/)
+  await tablet.tap(yearly+' .levels [data-level=easy]')
+  await plays(tablet,'game')
+  await swipe(tablet,yearly+' .stage')
+  // Right after a swipe Chromium takes a tap for the end of its momentum.
+  await tablet.waitForTimeout(1200)
+  assert.equal(await tablet.getAttribute(yearly,'data-state'),'game')
+  await tablet.tap(yearly+' .halt')
+  await plays(tablet,'rest')
+  await tablet.tap(yearly+' .rest .less >> nth=1')
+  await plays(tablet,'choose')
+  await tablet.tap(yearly+' .choose .back')
+  await plays(tablet,'pause')
+  await tablet.tap('.bar .next')
+  await tablet.waitForSelector('.scene.end')
+  await tablet.context().close()
+}
+
+// All fifteen tapes. Even a very long name stays in its place and in one piece.
+async function yearTapes(browser) {
+  const p = await open(browser,false,true,'2026-12-28T18:00:00')
+  await yearPage(p,1000,660)
+  const names = readdirSync(join(__dirname,'../rewind')).filter(name => name.endsWith('.js') && readFileSync(join(__dirname,'../rewind',name),'utf8').includes('export default'))
+  assert.equal(names.length,15)
+  for (const edition of names.map(name => name.slice(0,-3))) {
+    while (await p.isEnabled('.bar .next')) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(40) }
+    await p.click('.stage [data-end=others]')
+    await p.click(`.chooser [data-edition=${edition}]`)
+    await p.waitForSelector(`.stage[data-edition=${edition}] .scene`)
+    await leafTo(p,'song')
+    await p.waitForSelector(yearly+' .big')
+    const {wide,room,words} = await p.locator(yearly+' .road').evaluate(host => {
+      const {player} = host.parentNode.tape, box = player.counterBox
+      box.textContent = 'Rechtschreibreformbefürworter'
+      player.fit()
+      return {wide:box.scrollWidth,room:box.clientWidth,words:host.parentNode.querySelector('header').innerText}
+    })
+    assert.ok(wide<=room,`${edition}: ${wide} of ${room}`)
+    assert.ok(words.length>40,edition)
+  }
+  await p.context().close()
+}
+
 // The window of a song: its player, how far it is, and how to get there.
 const player = 'dialog.soundtrack main', overview = player+' .overview'
 const reach = (page, state) => page.waitForSelector(`${player}[data-state=${state}]`,{timeout:15000})
@@ -636,6 +791,17 @@ async function longSong(browser) {
   await reach(p,'pause')
   const pulled = await time(p)
   assert.ok(pulled>before)
+  // A song that was playing goes on as soon as you let go of the tape.
+  await p.keyboard.press('Space')
+  await reach(p,'play')
+  await p.mouse.move(width/2,height*.6)
+  await p.mouse.down()
+  await p.mouse.move(width/2,height*.7,{steps:6})
+  await reach(p,'hold')
+  await p.mouse.up()
+  await reach(p,'play')
+  await p.keyboard.press('Space')
+  await reach(p,'pause')
   await p.mouse.wheel(0,400)
   await p.waitForFunction(then => Number(document.querySelector('dialog.soundtrack>div').shadowRoot.querySelector('.overview').ariaValueNow)>then,pulled)
   // A click on the empty rest of the tape leads to the last note.
@@ -1351,12 +1517,14 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
-  const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
+  // A part that fails says so, and the others go on.
+  const failed = [], report = part => error => { console.error('Failed:',part.name,error); failed.push(part.name) }
+  const worker = async () => { for (let part; part = parts.shift();) await part(browser).catch(report(part)) }
   try {
     await Promise.all([worker(),worker(),worker()])
-    assert.deepEqual(errors,[])
+    assert.deepEqual([errors,failed],[[],[]])
     console.log('Browser checks passed for',url)
   } finally { await browser.close() }
 })().catch(error=>{console.error(error);process.exitCode=1})

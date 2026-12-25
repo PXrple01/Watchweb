@@ -21,6 +21,162 @@ const sayings = t => ({
   gourmet:t('Wer die guten Folgen wählt, hat sich selten je gequält.','Pick the good ones, skip the rest: gourmets only watch the best.')
 })
 
+// --- The song of the year: its 365 pages run towards you, and somebody has marked the best days. ---
+
+function song(kit) {
+  const {t,f} = kit, face = size => `400 ${size}px "Abril Fatface"`, look = {tape:'#fbfaf5', line:'#16141214', note:'#d8232a', star:'#f2b200', shade:'#1b4a3c33',
+    inks:['#d8232a','#2b5fa8','#2f8f6b','#e08a00','#7a3fa8'], lanes:['#d8232a','#e08a00','#2f8f6b','#2b5fa8']}
+  const block = v => v.show(1.62,.6), numbers = []
+  const day = (v, time) => new Date(f.year,0,1+Math.floor(Math.max(0,Math.min(.9999,time/v.end))*((new Date(f.year+1,0,1)-new Date(f.year,0,1))/864e5)))
+  // Dates in pale ink, so that everything on top of them stays easy to read
+  const number = date => numbers[date.getDate()+(date.getDay() ? 0 : 40)] ??= kit.letters(String(date.getDate()),{font:face(150), fill:date.getDay() ? '#e6e1d2' : '#f6d6cf'})
+  const cross = (v, x, d, r, part = 1) => {
+    const {pen} = v, [X,Y,s] = v.at(x,d), tall = v.disc(x,d,r)[3]
+    Object.assign(pen,{lineWidth:Math.max(1.5,s*.024),lineCap:'round'})
+    for (const [way,from] of [[1,0],[-1,.5]]) {
+      const share = Math.max(0,Math.min(1,(part-from)*2))
+      if (!share) continue
+      pen.beginPath()
+      pen.moveTo(X-way*r*s,Y-tall)
+      pen.lineTo(X-way*r*s*(1-2*share),Y-tall*(1-2*share))
+      pen.stroke()
+    }
+  }
+  const star = (v, x, d, r, up, ink) => {
+    const {pen} = v, [X,Y,s] = v.at(x,d,up), tall = v.disc(x,d,r)[3]
+    pen.beginPath()
+    for (let i=0; i<10; i++) {
+      const far = i%2 ? .5 : 1, angle = i*Math.PI/5-Math.PI/2
+      pen.lineTo(X+Math.cos(angle)*far*r*s,Y+Math.sin(angle)*far*Math.max(tall,r*s*.62))
+    }
+    pen.closePath()
+    Object.assign(pen,{fillStyle:ink,strokeStyle:ink,lineWidth:s*.05,lineJoin:'round'})
+    pen.stroke()
+    pen.fill()
+  }
+  let before
+  return kit.tape({
+    name:t('Das Lied zum Jahr','The song of the year'), look, font:face(150), long:1.8, settles:620,
+    tall:[[.53,.49,.79,.43,.44,.5],[.45,.41,.83,.43,.46,.5]],
+    html:`<h2>${t('365 Tage, ein Lied','365 days, one song')}</h2><p class="text">${t('Jede Folge ist ein Eintrag: je besser deine Bewertung, desto höher der Ton. Jeder Titel spielt mit eigener Band, und Silvester gehört deiner Nummer eins.','Every episode is an entry: the better your rating, the higher the note. Every title has its own band, and New Year’s Eve belongs to your number one.')}</p>`,
+    sign:({name,rank}) => kit.letters(name,{font:face(150), fill:'#161412', rank:rank+'.', rankFill:'#d8232a', most:15}),
+    spots:v => block(v).spots,
+    turn(act, old) { before = old },
+    back(pen, v) {
+      const {W,H,cut} = v, {x,top,high,wide,u} = block(v), left = x-wide/2, far = v.at(1,v.far)[2]
+      // The floor of a kitchen, then the board on which the titles stand
+      v.box('#a5d0bd',0,cut,W,H-cut)
+      for (let i=Math.floor(v.near); i<v.far; i++) for (let n=-16; n<16; n+=2) {
+        const at = n+(i&1), d = Math.max(v.near,i)
+        v.shape('#b4dac9',[v.at(at,d),v.at(at+1,d),v.at(at+1,Math.min(v.far,i+1)),v.at(at,Math.min(v.far,i+1))])
+      }
+      v.box('#5d9480',0,cut,W,2.6*u)
+      v.box('#fbfaf5',0,cut-4.4*u,W,4.4*u)
+      v.box('#d5cebd',0,cut-1.2*u,W,1.2*u)
+      v.box('#2b2a28',x-far-3*u,cut-.6*u,far*2+6*u,3.4*u,1.2*u)
+      v.fill('#5d9480',-1.02,1.05,v.near,v.far)
+      // The pad on the wall
+      v.box('#1b4a3c2e',left+1.4*u,top+2.6*u,wide,high,u)
+      for (let i=3; i>=0; i--) v.box(i%2 ? '#d5cebd' : '#fbfaf5',left,top,wide,high+i*.55*u,.3*u)
+      v.box('#8d9298',left-1.2*u,top-2.4*u,wide+2.4*u,5.4*u,.8*u)
+      v.box('#c3c8cc',left-1.2*u,top-2.4*u,wide+2.4*u,1.6*u,[.8*u,.8*u,0,0])
+      for (const at of [.27,.73]) v.ball('#4a5055',left+wide*at,top+.6*u,1.1*u)
+    },
+    behind(pen, v) {
+      const {x,top,high,wide,u} = block(v), left = x-wide/2, now = day(v,v.now), sunday = !now.getDay(), page = wide*.4, [a,b,c,d] = [left+page,top+6*u,wide-page-3*u,high-9*u]
+      const picture = ({picture}) => pen.drawImage(picture,(picture.width-picture.height*c/d)/2,0,picture.height*c/d,picture.height,a,b,c,d)
+      picture(v.titles[v.act])
+      // The old picture is torn off and falls behind the board.
+      const fall = v.since/600
+      if (fall<1 && before!==undefined) {
+        pen.save()
+        pen.beginPath()
+        pen.rect(0,0,v.W,v.cut-4*u)
+        pen.clip()
+        pen.translate(a+c/2-fall*fall*20*u,b+d/2+fall*fall*high*1.5)
+        pen.rotate(-fall*.5)
+        pen.translate(-a-c/2,-b-d/2)
+        picture(v.titles[before])
+        pen.restore()
+      }
+      // Today is the day that the song has reached.
+      Object.assign(pen,{textAlign:'center',textBaseline:'alphabetic',fillStyle:sunday ? '#d8232a' : '#161412'})
+      const put = (text, y, font, most) => {
+        pen.font = font
+        pen.fillText(text,left+page/2,y,most)
+      }
+      put(now.getDate(),top+high*.71,face((high*.56).toFixed(1)),page*.86)
+      pen.fillStyle = '#161412'
+      put(kit.month(now.getMonth()),top+high*.25,face((high*.115).toFixed(1)),page*.84)
+      put(kit.weekday(now.getDay()),top+high*.87,`800 ${(high*.095).toFixed(1)}px "Barlow Condensed"`,page*.84)
+      pen.textAlign = 'start'
+    },
+    // One page after the other, from New Year to New Year's Eve
+    tape(pen, v) {
+      v.fill(look.tape,-1,1,v.near,v.far)
+      v.rows(1.7,(d, k) => {
+        const time = v.now+(d+.85)/v.pace, image = number(day(v,time)), wide = 1.02*image.width/image.height
+        if (time<v.end+1 && v.at(0,d)[2]>40) v.print(image,-wide/2,wide/2,d+.22,d+1.52)
+        v.fill('#d5cebd',-1,1,d-.03,d+.01)
+        v.fill('#ffffff',-1,1,d+.01,d+.05)
+      },v.near-1.7)
+      for (const at of [-1,.985]) v.fill('#e6e1d2',at,at+.015,v.near,v.far)
+    },
+    line() {},
+    // An entry lasts as long as the bar that marks it, and what has been is crossed out.
+    note(pen, v, {x,from,to,ink,star:gold,lit,hot,gone,soft}) {
+      const face = gone ? kit.blend(ink,look.tape,.62) : soft ? kit.blend(ink,look.tape,.35) : ink
+      if (gold) star(v,x,from+.06,.15*(1+hot*.5),.02+hot*.2,face)
+      else v.slab(x-.1,x+.1,from,to,.02+hot*.1,lit ? kit.blend(face,'#ffffff',.25) : face,kit.blend(face,'#000000',.35),.03)
+      if (gone && to>v.near+.3) {
+        pen.strokeStyle = ink
+        cross(v,x,Math.max(v.near+.16,from+.09),.13)
+      }
+    },
+    pad(pen, v, {x,ink,much}) {
+      const [X,Y,wide,tall] = v.disc(x,0,.2)
+      if (much>.02) {
+        pen.fillStyle = kit.blend(look.tape,ink,much*.7)
+        pen.fill()
+      }
+      // Nobody ever drew a perfect circle around a day.
+      Object.assign(pen,{strokeStyle:ink,lineWidth:Math.max(2.5,wide*.09),lineCap:'round'})
+      pen.beginPath()
+      for (let i=0; i<=30; i++) {
+        const angle = -.9+i*.225, grow = .95+i*.004
+        pen.lineTo(X+Math.cos(angle)*wide*grow,Y+Math.sin(angle)*tall*grow)
+      }
+      pen.stroke()
+    },
+    // Magnets, like on the door of a fridge
+    gem(pen, v, {x,d,ink,star:gold,lost}) {
+      const face = lost ? kit.blend(ink,look.tape,.7) : ink
+      if (gold) {
+        star(v,x,d,.17,.02,kit.blend(face,'#000000',.4))
+        return star(v,x,d,.17,.08,face)
+      }
+      for (const [up,color] of [[0,kit.blend(face,'#000000',.45)],[.07,face]]) {
+        v.disc(x,d,.165,up)
+        pen.fillStyle = color
+        pen.fill()
+      }
+      const [X,Y,wide,tall] = v.disc(x,d,.12,.07)
+      Object.assign(pen,{strokeStyle:kit.blend(face,'#ffffff',.55),lineWidth:Math.max(1,wide*.13),lineCap:'round'})
+      pen.beginPath()
+      pen.ellipse(X,Y,wide,tall,0,3.5,4.9)
+      pen.stroke()
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) { v.fill(kit.blend(ink,look.tape,lost ? .8 : held ? .15 : .5),x-.06,x+.06,from,to) },
+    head(pen, v) { v.fill('#d8232a',-1.06,1.06,-.012,.014+v.beat*.012) },
+    // Done, so it gets a cross.
+    spark(pen, v, {x,age,size,ink}) {
+      pen.globalAlpha *= Math.min(1,(1-age)*2.5)
+      pen.strokeStyle = ink==='#d8232a' ? '#161412' : '#d8232a'
+      cross(v,x,0,size*.62,age*3)
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,times} = f, kind = kit.kind
   const quiz = kit.ask('weekday','average','fillers')
@@ -93,7 +249,7 @@ function scenes(kit) {
     id:'saying', name:t('Dein Zuschauertyp','Your viewer type'),
     html:`<svg class="sun" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${Array.from({length:32},(_,i) => `<path d="${i%2 ? 'M0-58V-92' : 'M0-58q8-9 0-17t0-17'}" transform="rotate(${i*11.25})"/>`).join('')}<circle r="50"/><circle r="45" stroke-width="1"/><path d="M-24-12q8-9 17 0M7-12q9-9 17 0M0-8q-7 14-1 19 5 2 7-1M-19 21q19 17 38 0M-15 23q15 9 30 0"/></g><g fill="currentColor"><circle cx="-15" cy="-6" r="3.500"/><circle cx="16" cy="-6" r="3.500"/></g><g stroke="currentColor" stroke-width="1">${Array.from({length:9},(_,i) => `<path d="M${26+i*2.2} ${-30+i*5}l${12-Math.abs(i-4)*2} 5"/>`).join('')}</g></svg>
       <div><p class="weekday">${t('Bauernregel für','Farmer’s saying for')} ${f.year}</p><blockquote>${sayings(t)[f.type].replace(/, (?=[^,]*$)|: (?=[^:]*$)/,match => match.trim()+'<br>')}</blockquote><h2>${escape(kind.name)}</h2><p class="text">${kind.text}</p></div>`
-  },{
+  },song(kit),{
     id:'end', name:t('Dein Kalenderblatt','Your calendar sheet'),
     html:`<div class="keep">${souvenir('calendar',f)}</div><div><h2>${t('Das letzte Blatt','The last page')}</h2><p class="text">${t(`Dein Jahr auf einem Kalenderblatt. Der Farbstreifen zeigt, wem deine Zeit gehört hat. Der Block für ${f.year+1} hängt schon.`,`Your year on one calendar sheet. The coloured strip shows who got your time. The pad for ${f.year+1} is already on the wall.`)}</p>${kit.ending}</div>`,
     start(el) { kit.move(el.querySelector('.keep'),[{transform:'translateY(60%) rotate(24deg)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:200}); kit.after(el,620,() => kit.play(door)) }

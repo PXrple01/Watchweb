@@ -43,17 +43,18 @@ function vector(name, extra = '') {
 }
 // Every sprite is painted once and then only copied.
 const painted = new Map()
-function sprite(pen, name, x, y, flip) {
-  const key = name+(flip ? '<' : '')
+function figure(name, flip, dyes) {
+  const key = name+(flip ? '<' : '')+(dyes ? dyes.o : '')
   if (!painted.has(key)) {
     const rows = sprites[name], canvas = document.createElement('canvas'), own = canvas.getContext('2d')
     canvas.width = rows[0].length
     canvas.height = rows.length
-    rows.forEach((row,j) => [...row].forEach((sign,i) => { if (sign!=='.') { own.fillStyle = palette[sign]; own.fillRect(flip ? row.length-1-i : i,j,1,1) } }))
+    rows.forEach((row,j) => [...row].forEach((sign,i) => { if (sign!=='.') { own.fillStyle = dyes?.[sign] ?? palette[sign]; own.fillRect(flip ? row.length-1-i : i,j,1,1) } }))
     painted.set(key,canvas)
   }
-  pen.drawImage(painted.get(key),Math.round(x),Math.round(y))
+  return painted.get(key)
 }
+const sprite = (pen, name, x, y, flip) => pen.drawImage(figure(name,flip),Math.round(x),Math.round(y))
 
 // Every level has its own light: the sky from top to bottom, far and near hills, the ground.
 const lights = {
@@ -111,6 +112,167 @@ function land(pen, w, h, ground, camera, light, time, running) {
 // How many real pixels one pixel of the game has
 const unit = ({clientWidth:w,clientHeight:h}) => Math.max(2,Math.round(Math.min(h/200,w/180)))
 const home = w => Math.round(Math.max(8,w*.1))
+
+// --- The song of the year: a bonus level. Every title has its own world, every episode is a coin,
+// and the hero jumps from one to the next. ---
+const worlds = [
+  ['dusk','#5a3590','#4c2c7e'],['lava','#451a3f','#34163d'],['winter','#fff8e6','#d5e3fb'],['autumn','#ff922b','#ee7f2b'],['day','#58d65c','#49c356']
+]
+// Consoles knew few colours at a time. Whatever has another one gets the nearest of these.
+const few = [...new Set([...Object.values(palette),...Object.values(lights).flatMap(({sky,far,near}) => [...sky,far,near]),...worlds.flatMap(([,...stripes]) => stripes),
+  '#252a61','#343a80','#ffd9b0','#e8a878','#b56b45','#5a2a2a','#5b6078','#c9ccd6','#1d4fa8','#123a7a','#a71f3d','#7a1730','#0f5c3a','#ffe98a','#ffc4d6','#4a2618'])].map(color => [1,3,5].map(i => parseInt(color.slice(i,i+2),16)))
+const known = new Int32Array(32768).fill(-1)
+function nearest(key) {
+  const [r,g,b] = [10,5,0].map(shift => (key>>shift&31)*8+4)
+  let least = Infinity
+  for (const [x,y,z] of few) {
+    const red = (r+x)/512, far = (2+red)*(r-x)**2+4*(g-y)**2+(3-red)*(b-z)**2
+    if (far<least) {
+      least = far
+      known[key] = x<<16|y<<8|z
+    }
+  }
+  return known[key]
+}
+const order = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+
+function song(kit, number, frame) {
+  const {t} = kit, {k:dark,w:light,y:gold} = palette, look = {tape:'#2a2f6b', line:'#343a80', note:gold, star:gold, inks:['#58c4f6','#58d65c','#ff93b3','#a07cff','#ef3b4a'], lanes:['#ef3b4a','#58c4f6','#58d65c','#a07cff']}
+  const grain = (W, H) => Math.max(2,Math.round(W/H<=6/7 ? W/280 : Math.min(W/360,H/215))), show = v => v.show(16/9,.44-.06*v.tilt)
+  const crate = Object.fromEntries(look.lanes.map(ink => [ink,{o:ink,b:kit.blend(ink,dark,.5),y:kit.blend(ink,'#ffffff',.55)}]))
+  // A sprite that stands at a place of the tape
+  const stand = (v, name, x, d, wide, up = 0, dyes) => {
+    const image = figure(name,false,dyes), [X,Y,s] = v.at(x,d), w = wide*s, h = w*image.height/image.width
+    v.pen.imageSmoothingEnabled = false
+    v.pen.drawImage(image,X-w/2,Y-h-up*s,w,h)
+    v.pen.imageSmoothingEnabled = true
+  }
+  const world = v => worlds[(v.titles[v.act].rank-1)%5]
+  let hud, before = 0
+  return kit.tape({
+    name:t('Bonuslevel','Bonus level'), look, grain, frame, font:'400 8px "Press Start 2P"', stands:true, long:1,
+    enter(el) { hud = el.querySelector('.stage-no b'); hud.textContent = number+'-1' },
+    turn(act) { hud.textContent = `${number}-${kit.f.song.length-act}` },
+    wide:[[.5,.44,.745,.31,.44,.5],[.4,.33,.83,.31,.46,.5]], tall:[[.53,.49,.79,.43,.44,.5],[.45,.41,.83,.43,.46,.5]],
+    html:`<h2>${t('Bonuslevel','Bonus level')}</h2><p class="text">${t('Jede Folge ist eine Münze: je besser deine Bewertung, desto höher der Ton. Jeder Titel hat seine eigene Welt, und im letzten Level wartet deine Nummer eins.','Every episode is a coin: the better your rating, the higher the note. Every title has its own world, and your number one waits in the last level.')}</p>`,
+    reduce(data, wide, high, v, ground) {
+      const edge = ground ? high : Math.round(v.cut/v.H*high), five = value => value<0 ? 0 : value>255 ? 31 : value>>3
+      for (let i=0, y=0; y<high; y++) for (let x=0; x<wide; x++, i+=4) {
+        if (data[i+3]<128) { data[i+3] = 0; continue }
+        const shift = y<edge ? (order[x%4+y%4*4]-7.5)*1.7 : 0, key = five(data[i]+shift)<<10|five(data[i+1]+shift)<<5|five(data[i+2]+shift), color = known[key]<0 ? nearest(key) : known[key]
+        data[i] = color>>16
+        data[i+1] = color>>8&255
+        data[i+2] = color&255
+        data[i+3] = 255
+      }
+    },
+    develop(title) { title.thing = kit.edge(title.thing,Math.max(title.thing.width,title.thing.height)*.028,dark) },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x,y,size],i) => [x,y-(i ? 5.5 : 3.5)*u,size*(i ? .86 : 1)]) },
+    back(pen, v) {
+      const {W,H,cut,titles,act} = v, g = grain(W,H), {x,u,top,high,wide,spots} = show(v), dot = value => Math.round(value/g), {picture} = titles[act]
+      pen.save()
+      pen.scale(g,g)
+      land(pen,dot(W)+1,dot(H)+1,dot(H)+1-dot(cut),act*97,world(v)[0],0)
+      const box = (color, x, y, wide, tall) => { pen.fillStyle = color; pen.fillRect(x,y,wide,tall) }
+      // The screen stands on two posts.
+      const [a,b,w,h] = [dot(x-wide/2),dot(top),dot(wide),dot(high)]
+      for (const at of [a+3,a+w-6]) {
+        box(dark,at-1,b+h,5,dot(cut)-b-h)
+        box(palette.a,at,b+h,3,dot(cut)-b-h)
+      }
+      for (const [color,more] of [[dark,3],[light,2],[dark,1]]) box(color,a-more,b-more,w+more*2,h+more*2)
+      pen.drawImage(picture,a,b,w,h)
+      // Everybody has a block of their own.
+      spots.slice(0,titles.length).forEach(([at,y,size],i) => {
+        const tall = Math.max(4,dot(u*(i ? 5.5 : 3.5))), many = i ? 2 : 4, one = Math.max(5,dot(size*(i ? .4 : .32))), left = dot(at)-Math.round(many*one/2), top = dot(cut)-tall
+        for (let n=0; n<many; n++) {
+          box(dark,left+n*one,top,one+1,tall)
+          box(i ? palette.o : gold,left+n*one+1,top+1,one-1,tall-1)
+          box(i ? gold : light,left+n*one+1,top+1,one-1,1)
+          box(palette.d,left+n*one+one-2,top+3,1,Math.max(1,tall-5))
+        }
+      })
+      pen.restore()
+    },
+    tape(pen, v) {
+      const {W,cut} = v, [,...grass] = world(v)
+      v.rows(1,(d,k) => {
+        const y = Math.max(cut,v.at(0,d+1)[1])
+        v.box(grass[k&1],0,y,W,v.at(0,Math.max(v.near,d))[1]-y+1)
+      },v.near-1)
+      v.rows(1,(d,k) => v.fill(k&1 ? '#2a2f6b' : '#252a61',-1,1,d,d+1),v.near-1)
+      v.rows(.5,(d,k) => { for (const side of [-1,1]) v.fill(k&1 ? '#ef3b4a' : '#fff8e6',side,side*1.09,d,d+.5) },v.near-1)
+      v.rows(1.2,d => { if (v.tracks<.5) v.fill('#fff8e6',-.012,.012,d,d+.5) },v.near-1)
+    },
+    line(pen, v, {d,bar}) { if (bar) v.fill('#6a3fa0',-1,1,d-.02,d+.03) },
+    // The coins of long notes stand one behind the other. Whatever is behind him, he has collected.
+    note(pen, v, {x,from,to,star,gone}) {
+      if (gone) return
+      const many = Math.max(1,Math.floor((to-from)/.44)), turn = Math.floor(v.time*9)
+      for (let i=many-1; i>=0; i--) {
+        const d = from+i*.44
+        if (d<-.05) continue
+        stand(v,star && !i ? 'star' : 'coin'+[1,2,3,2][(turn+i)%4],x,d,star && !i ? .3 : .19,.03)
+      }
+    },
+    // He runs, and in time for every note he is in the air.
+    front(pen, v) {
+      if (v.tracks>.4 || !v.seen) return
+      const runs = Math.abs(v.run-before)>1e-4, last = v.seen.findLast(({from}) => from<=0), next = v.seen.find(({from}) => from>0), gap = last && next ? next.from-last.from : 9, way = last && next ? -last.from/gap : 0
+      before = v.run
+      // On long ways he runs first and jumps at the end.
+      const leap = Math.min(1,1.5/gap), k = Math.max(0,(way-1+leap)/leap), place = !next ? last?.x ?? 0 : !last ? next.x : last.x+(next.x-last.x)*k, up = Math.sin(k*Math.PI)*Math.min(.34,gap*.24)*v.words
+      // As long as there are words on the road, he waits beside them.
+      const x = .8+(place-.8)*v.words
+      const small = v.at(0,0)[2]
+      v.box(dark,v.middle+(x-.12)*small,v.low+small*.02,.24*small,small*.025)
+      stand(v,up>.03 ? 'jump' : runs ? 'run'+(1+Math.floor(v.run*2.4)%2) : 'stand',x,-.05,.32,up)
+    },
+    // A gate with the name stands across the road.
+    lay(pen, v, {part,from,to}) {
+      const d = (from+to)/2, [X,Y,s] = v.at(0,d), {name,rank} = v.titles[part], g = grain(v.W,v.H), snap = value => Math.round(value/g)*g, high = .45
+      if (d<-.75 || v.tall && v.tracks>0) return
+      const words = name.toUpperCase().split(' '), first = name.length>17 ? words.findIndex((_,i) => words.slice(0,i+1).join(' ').length*2>=name.length)+1 : words.length
+      const lines = [`LEVEL ${number}-${rank}`,words.slice(0,first).join(' '),words.slice(first).join(' ')].filter(Boolean), long = Math.max(...lines.map(({length}) => length))*8, k = Math.max(1,Math.floor(s*1.9/g/long)), tall = (k*10*lines.length+8)*g, top = snap(Y-high*s)-tall, half = Math.max(s*1.1,(long*k/2+5)*g)
+      for (const side of [-1,1]) {
+        v.box(dark,snap(X+side*(half-3*g))-3*g,top,6*g,Y-top)
+        v.box(palette.r,snap(X+side*(half-3*g))-2*g,top,4*g,Y-top)
+      }
+      v.box(dark,snap(X-half),top,half*2,tall)
+      v.box(light,snap(X-half)+g,top+g,half*2-2*g,tall-2*g)
+      v.box('#2a2f6b',snap(X-half)+2*g,top+2*g,half*2-4*g,tall-4*g)
+      Object.assign(pen,{font:`400 ${8*k*g}px "Press Start 2P"`,textBaseline:'top'})
+      lines.forEach((line,i) => { pen.fillStyle = i ? light : gold; pen.fillText(line,snap(X-line.length*4*k*g),top+(4+i*10*k)*g) })
+    },
+    sign:() => kit.paper(160,30)[0],
+    tracks(pen, v) { for (let i=0; i<5; i++) v.rows(.8,d => v.fill('#8f9bb3',-.89+i*.44,-.87+i*.44,d,d+.4),v.near-1) },
+    press(pen, v, lane, ink, much) { if (much>.25) v.fill(kit.blend(ink,look.tape,.45),-.87+lane*.44,-.45+lane*.44,.14,2.6) },
+    pad(pen, v, {x,ink,much}) {
+      const down = much>.3
+      v.fill(dark,x-.21,x+.21,-.16,.15)
+      v.fill(down ? light : ink,x-.18,x+.18,-.12,.12)
+      if (!down) v.fill(kit.blend(ink,dark,.45),x-.18,x+.18,-.12,-.07)
+    },
+    gem(pen, v, {x,d,ink,star,lost}) {
+      if (lost) return stand(v,'empty',x,d,.3)
+      stand(v,'crate',x,d,.33,0,star ? undefined : crate[ink])
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) {
+      v.fill(dark,x-.075,x+.075,from,to)
+      v.fill(lost ? '#5b6078' : held ? light : ink,x-.05,x+.05,from,to)
+    },
+    head(pen, v) { v.fill('#fff8e6',-1,1,-.012,.014) },
+    // A coin flies up and turns, and little stars fly off.
+    spark(pen, v, {x,age,size,star,seed}) {
+      const [X,Y,s] = v.at(x,0), g = grain(v.W,v.H), far = 1-(1-age)**2
+      if (age<.75) stand(v,'coin'+[1,2,3,2][Math.floor(age*16)%4],x,0,.17+(star ? .06 : 0),.12+Math.sin(Math.min(1,age*1.25)*Math.PI*.6)*.42)
+      for (let i=0; i<(star ? 12 : 6); i++) {
+        const angle = seed*7+i/(star ? 12 : 6)*Math.PI*2, r = far*size*s*1.25, one = (age<.5 ? 3 : 2)*g
+        v.box(i%2 ? gold : light,X+Math.cos(angle)*r-one/2,Y-s*.12+Math.sin(angle)*r*.7-one/2,one,one)
+      }
+    }
+  })
+}
 
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,times} = f, kind = kit.kind, order = [], {stage} = kit.player
@@ -296,7 +458,7 @@ function scenes(kit) {
     id:'class', name:t('Dein Zuschauertyp','Your viewer type'),
     html:wrap('class',`<div class="card"><div class="hero">${vector('stand','data-frame="1"')}${vector('jump','data-frame="2"')}</div><div><p class="tag">${t('Deine Klasse','Your class')}</p><h2 data-fit>${escape(kind.name)}</h2><dl>${stats.map(([label,value]) => `<div><dt>${label}</dt><dd><span class="unseen">${value} / 10</span>${Array.from({length:10},(_,i) => `<i class="${i<value ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</dd></div>`).join('')}</dl></div><p class="text">${kind.text}</p></div>`),
     start(el) { level(el,'class','spring',() => true); kit.play(fanfare) }
-  },{
+  },kit.f.song.length>0 && song(kit,order.push('song'),hud(undefined,'')),{
     id:'end', name:t('Weiterspielen?','Continue?'),
     html:wrap('end',`<div class="keep">${souvenir('arcade',f)}</div><div class="words"><h2>${t('Münze einwerfen','Insert coin')}</h2><p class="count">${t('Weiter in','Continue in')} <b>${f.year+1}</b></p><p class="text">${t('Der Spielstand liegt auf dem Modul. Die Blöcke darauf sind deine Serien.','Your progress is saved on the cartridge. The blocks on it are your series.')}</p>${kit.ending}</div>`),
     start(el) { level(el,'end','night'); kit.play(coin) }

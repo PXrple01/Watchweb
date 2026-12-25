@@ -1,4 +1,5 @@
-// The player of a song: it keeps the time, moves the tape and lets you pull it by hand.
+// The player of a song: it keeps the time, moves the tape and lets you pull it by hand. The song
+// of a year has one of its own that is built on this one, see rewind/tape.js.
 import { $, $$, t, label, titleOf, escape, scoreText } from '../ui.js'
 import { tracker, isManga } from '../tracker.js'
 import { words, counted } from '../manga.js'
@@ -19,7 +20,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)')
 const first = ({time}) => time+.01
 
 // How many entries of a list have begun at this time? All of them are sorted.
-function begun(list, time) {
+export function begun(list, time) {
   let low = 0, high = list.length
   while (low<high) {
     const middle = low+high>>1
@@ -45,9 +46,8 @@ const session = type => { try { if (navigator.audioSession) navigator.audioSessi
 export class Player {
   // "look" says how the picture hangs on the horizon, see looks.js. "memory" is what this device
   // knows, such as when you last heard the song to its end, see song.js.
-  constructor(root, show, {name, look, memory}) {
-    Object.assign(this,{root,show,name,look,memory,song:compose(show),position:0,seen:-1,speed:0,playing:false,light:.86,words:0,since:1/60})
-    this.events = perform(this.song)
+  constructor(root, show, {name, look, memory, song = compose(show), ...more}) {
+    Object.assign(this,{root,show,name,look,memory,song,events:song.events ?? perform(song),position:0,seen:-1,speed:0,playing:false,light:.86,words:0,since:1/60,...more})
     root.innerHTML = `<canvas class="stage" aria-hidden="true"></canvas>
       <div class="corner"><div class="counter" aria-hidden="true"></div><p class="verse"></p><p class="favourite"></p></div>
       <div class="panel"></div>
@@ -68,26 +68,24 @@ export class Player {
     this.game = new Game(this)
     $('.deck .join',root).onclick = () => this.game.offer()
     this.hands()
+    this.wheel()
     this.map()
     this.intro()
     clearTimeout(sleep)
     // A call or a voice assistant takes the sound away from the page.
     sound().onstatechange = () => { if (context.state==='interrupted') this.pause() }
     // Nobody has to wait for the instruments, and if they are missing, the play button says so.
-    // Setting them up would be a jolt in the flight of the picture, so that waits for "settle".
-    this.settled = new Promise(done => { this.settle = done })
+    // Setting them up would be a jolt in the flight of the picture, so that waits for "land".
+    this.landed = new Promise(done => { this.land = done })
     this.load(false).catch(() => {})
   }
 
   // Hangs up the picture and draws the first frame.
   async dress(picture) {
-    const {root,song,look,show} = this
+    const {root} = this
     try {
-      const [image] = await Promise.all([createImageBitmap(picture),document.fonts.load('800 40px "Barlow Condensed"').catch(() => {})])
+      await this.raise(picture)
       if (this.gone) return
-      this.scene = new Scene(this.stageBox)
-      this.scene.dress(song,look,image,show.name.toUpperCase())
-      this.scene.restored = () => this.paint()
     } catch {
       this.scene = null
       root.classList.add('flat')
@@ -103,6 +101,14 @@ export class Player {
     this.sizes.observe(root)
     this.chart()
     this.paint()
+  }
+
+  async raise(picture) {
+    const {song,look,show} = this, [image] = await Promise.all([createImageBitmap(picture),document.fonts.load('800 40px "Barlow Condensed"').catch(() => {})])
+    if (this.gone) return
+    this.scene = new Scene(this.stageBox)
+    this.scene.dress(song,look,image,show.name.toUpperCase())
+    this.scene.restored = () => this.paint()
   }
 
   // Without WebGL there is no tape. The picture still hangs above the horizon, where it has landed.
@@ -195,10 +201,14 @@ export class Player {
 
   // --- Playing ---
 
+  // The instruments of the song. They set up when the window has landed.
+  bring(context) {
+    return Band.load(context,this.song.style,{ready:this.landed})
+  }
   // Whoever wants to hear something does not wait for the window.
   load(now = true) {
-    if (now) this.settle()
-    return this.loading ??= Band.load(sound(),this.song.style,this.settled).then(band => {
+    if (now) this.land()
+    return this.loading ??= this.bring(sound()).then(band => {
       if (this.gone) band.close()
       return this.band = band
     },error => {
@@ -299,7 +309,7 @@ export class Player {
     Object.assign(this,{position:within(time,0,this.song.end),extra:null,speed:0})
     this.seen = begun(this.song.notes,this.position)-1
     this.praised = null
-    this.favouriteBox.getAnimations().forEach(animation => animation.cancel())
+    for (const box of [this.favouriteBox,this.verseBox]) box.getAnimations().forEach(animation => animation.cancel())
   }
   jump(time) {
     if (this.state==='start' || this.state==='end') return this.play(time)
@@ -416,17 +426,18 @@ export class Player {
     const want = {start:.86,end:.8,choose:.66,rest:.6,score:.95}[state] ?? [.62,.78,.92,1.12][bar.level]+(game.round ? game.round.times*.05-.05 : 0)
     this.light += (want-this.light)*(1-Math.exp(-since*3))
     // The words on the tape wait until the panel over them is gone.
-    this.words += (!['start','choose','rest','score'].includes(state)-this.words)*(1-Math.exp(-since*9))
-    let beat = 0
+    this.words += (!['start','choose','rest','score',this.clears].includes(state)-this.words)*(1-Math.exp(-since*9))
+    let beat = 0, off = 0
     if (playing && position>=bar.time && position<end && !calm.matches) {
-      const into = (position-bar.time)/bar.pace
-      beat = Math.exp(-(into%song.style.beat)*bar.pace*7)*(into<song.style.beat ? 1 : .5)
+      const into = (position-bar.time)/bar.pace, pulse = at => Math.exp(-(at%bar.beat)*bar.pace*7)
+      beat = pulse(into)*(into<bar.beat ? 1 : .5)
+      off = pulse(into+bar.beat/2)*.6
     }
     // A note you try out moves the tape on by its own length.
     const run = extra ? Math.min(1,(performance.now()-extra.born)/900) : 1
     if (extra) this.shown = this.rest+extra.length*(1-(1-run)**2)*.86
     const over = position>=end && (playing || state==='end' || state==='score')
-    scene?.draw(over ? this.shown : position,{light:this.light,beat,extra,words:this.words,...game.view(since,calm.matches)})
+    scene?.draw(over ? this.shown : position,{light:this.light,beat,off,extra,words:this.words,...game.view(since,calm.matches)})
     // The page only has something to do when you can see a difference.
     const reached = Math.min(position,end), spot = Math.round(reached/this.full*this.wide*4)/4, time = clock(reached)+' / '+clock(end)
     if (spot!==this.spot) this.needle.style.transform = `translateX(${this.spot = spot}px)`
@@ -434,7 +445,7 @@ export class Player {
       this.timeBox.textContent = this.time = time
       this.overviewBox.setAttribute('aria-valuenow',Math.round(reached))
     }
-    return run<1 || scene?.hits.length>0 || game.moves
+    return run<1 || scene?.hits.length>0 || scene?.moving || game.moves
   }
 
   // Which episode is sounding right now?
@@ -445,18 +456,29 @@ export class Player {
     if (this.verseBox.textContent!==name) this.verseBox.textContent = name
     this.overviewBox.setAttribute('aria-valuetext',note ? (name && name+', ')+label(show,note.n) : t('Anfang','Beginning'))
     if (!note?.star || note===this.praised || !['play','game','hold'].includes(state)) return
-    this.praised = note
     const ep = show.episodes[note.n-1], own = !ep.untitled && !/^(Folge|Episode) \d+$/.test(ep.title)
-    this.favouriteBox.innerHTML = `<b>${scoreText(show.ratings.episodes[note.n])}</b>${escape(own ? titleOf(ep) : label(show,note.n))}`
+    this.praise(note,show.ratings.episodes[note.n],own ? titleOf(ep) : label(show,note.n))
+  }
+  // One of your favourites is sounding.
+  praise(note, score, name) {
+    this.praised = note
+    this.favouriteBox.innerHTML = `<b>${scoreText(score)}</b>${escape(name)}`
     const still = calm.matches ? 'none' : 'translateY(6px)'
     this.favouriteBox.animate([{opacity:0,transform:still},{opacity:1,transform:'none',offset:.09},{opacity:1,transform:'none',offset:.78},{opacity:0,transform:'none'}],{duration:2900})
   }
 
   // --- The whole song at a glance: a block for every arc, and dots for all that is to come ---
 
+  // How a part of the song is called
+  called({arc, from}) {
+    return arc ? titleOf(arc) : label(this.show,from)
+  }
+  // How many notes are still missing
+  get left() {
+    return this.show.episodes.length-this.song.notes.length
+  }
   chart() {
-    const {song,look,overviewBox} = this, {sections,notes,end} = song, canvas = $('canvas',overviewBox), {clientWidth:width,clientHeight:height} = canvas
-    const left = this.show.episodes.length-notes.length
+    const {song,overviewBox,left} = this, {notes,end} = song, canvas = $('canvas',overviewBox), {clientWidth:width,clientHeight:height} = canvas
     // The rest is squeezed a little, otherwise a long series would leave no room for the song.
     this.full = end+Math.min(left*end/Math.max(1,notes.length),end*.6)
     this.wide = width
@@ -467,20 +489,24 @@ export class Player {
     canvas.width = width*ratio
     canvas.height = height*ratio
     pen.scale(ratio,ratio)
+    this.blocks(pen,x,height)
+    pen.globalAlpha = .3
+    pen.fillStyle = '#fff'
+    for (let at=x(end)+3; at<width-1; at+=6) pen.fillRect(at,height-3,3,3)
+  }
+  blocks(pen, x, height) {
+    const {song:{sections,end},look} = this
     sections.forEach(({time,level},i) => {
       const from = x(i ? time : 0), wide = x(sections[i+1]?.time ?? end)-from, tall = height*[0,.34,.6,.94][level], gap = wide>4 ? 1.5 : wide>2 ? .75 : .3
       pen.fillStyle = level===3 ? look.star : look.note
       pen.globalAlpha = level===3 ? .95 : .62
       pen.fillRect(from,height-tall,Math.max(.6,wide-gap),tall)
     })
-    pen.globalAlpha = .3
-    pen.fillStyle = '#fff'
-    for (let at=x(end)+3; at<width-1; at+=6) pen.fillRect(at,height-3,3,3)
   }
 
   // Tap it to go to an arc, or slide along it.
   map() {
-    const {overviewBox:box,song,show} = this, tip = $('output',box), last = first(song.notes.at(-1))
+    const {overviewBox:box,song} = this, tip = $('output',box), last = first(song.notes.at(-1))
     let sliding = false
     const place = event => {
       const {left,width} = box.getBoundingClientRect()
@@ -488,7 +514,7 @@ export class Player {
     }
     const hint = time => {
       const section = time<=song.end && song.sections[Math.max(0,begun(song.sections,time+.01)-1)]
-      tip.textContent = !section ? t('Noch leer','Still empty') : section.arc ? titleOf(section.arc) : label(show,section.from)
+      tip.textContent = section ? this.called(section) : t('Noch leer','Still empty')
       tip.style.setProperty('--x',time/this.full)
       return section
     }
@@ -524,35 +550,21 @@ export class Player {
     if (now-(this.plucked ?? 0)<55) return
     this.plucked = now
     this.scene?.hit(note,.8)
-    if (band) for (const [voice,shift,force] of song.style.lead[Math.max(1,song.measures[note.bar].level)]) {
-      band.hit({voice, pitch:note.pitch+shift, length:.28, force:force*note.force},context.currentTime+.01)
+    const {level,style = song.style} = song.measures[note.bar]
+    if (band) for (const [voice,shift,force] of style.lead[Math.max(1,level)]) {
+      band.hit({voice, pitch:note.pitch+shift, length:.28, force:force*note.force, part:note.part},context.currentTime+.01)
     }
   }
 
   hands() {
-    const {stageBox:stage,root,memory} = this
+    const {stageBox:stage} = this
     let last = null, trace = []
     // The spot you touch stays under your finger, near or far.
-    const depth = y => {
-      const {place:v,pace} = this.scene
-      return v.focus*v.rise/(Math.max(v.cut+v.H*.01,y*v.H/stage.clientHeight)-v.line)/pace
-    }
-    const grab = () => {
-      this.goes = this.playing || this.goes && this.speed!==0
-      this.speed = 0
-      this.pause()
-      this.wake()
-      this.load().catch(() => {})
-      if (memory.pulled) return
-      memory.pulled = true
-      memory.learned()
-      root.classList.add('knows')
-    }
+    const depth = y => this.scene.depth(y/stage.clientHeight)
     stage.addEventListener('pointerdown',event => {
-      const {place} = this.scene ?? {}
       if (this.state==='game') return this.game.touch(event)
-      if (!place || event.button>0 || !event.isPrimary || !['play','pause','end'].includes(this.state) || event.offsetY<place.cut/place.H*stage.clientHeight) return
-      grab()
+      if (!this.scene || event.button>0 || !event.isPrimary || !['play','pause','end'].includes(this.state) || !this.scene.holds(event.offsetY/stage.clientHeight)) return
+      this.grab()
       last = event.offsetY
       trace = []
       stage.setPointerCapture(event.pointerId)
@@ -581,11 +593,25 @@ export class Player {
       if (Math.abs(this.speed)>.6) this.roll()
       else this.settle()
     })
-    // The wheel winds the tape wherever the mouse is.
-    root.addEventListener('wheel',event => {
+  }
+  grab() {
+    const {root,memory} = this
+    this.goes = this.playing || this.goes && this.speed!==0
+    this.speed = 0
+    this.pause()
+    this.wake()
+    this.load().catch(() => {})
+    if (memory.pulled) return
+    memory.pulled = true
+    memory.learned()
+    root.classList.add('knows')
+  }
+  // The wheel winds the tape wherever the mouse is.
+  wheel() {
+    this.root.addEventListener('wheel',event => {
       event.preventDefault()
       if (!this.scene || !['play','pause','end','hold'].includes(this.state)) return
-      if (!this.speed) grab()
+      if (!this.speed) this.grab()
       if (this.state!=='pause') this.become('pause')
       this.speed = within(this.speed+event.deltaY*(event.deltaMode ? .5 : .03),-16,16)
       this.roll()

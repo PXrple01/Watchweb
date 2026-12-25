@@ -69,8 +69,23 @@ li:nth-child(2) .sleeve { background:radial-gradient(circle,var(--cream) 0 50%,#
 .end { background:var(--orange);color:var(--brown);display:grid;grid-template-columns:auto minmax(0,1fr);gap:6cqw;align-items:center;--focus:#3a1a10 }
 .keep { width:min(44cqw,70cqh);border-radius:50%;cursor:grab;filter:drop-shadow(0 18px 24px #3a1a1066) } .keep:active { cursor:grabbing } .end .text { margin:1em 0 1.4em }
 
+/* The song in the groove */
+.song { --ink:#fdecc9;--on:#fdecc9;--plain:Manrope,sans-serif;--pane:#3a1a10;--pane-shadow:inset 0 0 0 2.5px #fdecc9;--pane-radius:18px;--praise:#f7b22f;--focus:#f7b22f;--dim:#fdecc933;--cap:#fdecc9;--cap-ink:#3a1a10;--cap-radius:30px;--hint:#fdecc9;--hint-ink:#3a1a10;--score-top:auto;--score-low:9cqh }
+.song h2 { font-size:clamp(34px,min(4cqw,6.8cqh),66px) }
+.song .text { margin-top:.7em;font-size:clamp(16px,min(1.35cqw,2.2cqh),21px) }
+.road::part(title) { font-family:var(--funk);font-weight:400;letter-spacing:-.015em }
+/* The sleeve of the record */
+.road::part(board) { top:51%;bottom:auto;width:min(86cqw,760px);translate:0 -50%;padding:3.4cqh 26px 3cqh;border-radius:26px;background:#3a1a10f5;box-shadow:0 0 0 3px var(--cream),0 0 0 11px var(--rust),0 0 0 14px var(--cream),0 20px 44px #0008 }
+.road::part(heading) { color:#f7b22f }
+.road::part(text) { font-weight:700;font-size:clamp(16px,min(1.3cqw,2.1cqh),20px) }
+.road::part(key) { min-height:60px;padding:0 26px;border-radius:40px;background:var(--orange);color:#fff6dd;font:400 clamp(19px,1.7cqw,25px)/1 var(--funk) }
+.road::part(quiet) { background:var(--brown);color:var(--cream);box-shadow:inset 0 0 0 2.5px var(--cream) }
+.road::part(level) { font-weight:700;font-size:16px }
+.road::part(number) { font-family:var(--funk);font-weight:400;color:#f7b22f }
+
 @container stage (max-aspect-ratio:5/4) { .arcs { bottom:-84cqmax } }
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(28px,6cqw,52px) } .song h2 { font-size:clamp(34px,7cqw,58px) } .song header { padding-right:12cqw }
   .start { background:radial-gradient(circle at 50% 30%,var(--brown) 0 44cqw,var(--rust) 44cqw 51cqw,var(--orange) 51cqw 58cqw,var(--mustard) 58cqw 65cqw,var(--cream) 65cqw) } .deck { right:50%;translate:50% -50%;top:31%;width:min(88cqw,56cqh) } .low { width:auto;right:var(--side) }
   .huge { font-size:min(calc(130cqw/var(--long)),38cqh) } .time .words { right:var(--side);width:auto } .dots { left:var(--side);right:var(--side);flex-wrap:wrap;justify-content:center } .dots li { width:clamp(92px,17cqw,150px) }
   .swirl { right:-22cqw;top:27%;width:min(96cqw,60cqh) } .turns .words { max-width:none;width:auto;right:var(--side) } .turns .huge { font-size:min(20cqw,calc(150cqw/var(--long))) }

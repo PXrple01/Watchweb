@@ -148,7 +148,7 @@ export async function openSoundtrack(show, name, memory) {
   document.addEventListener('visibilitychange',hidden)
   for (const type of ['keydown','keyup']) document.addEventListener(type,keys)
   await arrive()
-  player.settle()
+  player.land()
   // From now on the browser does not have to draw the page behind the window.
   if (!left) dialog.style.background = '#000'
 }

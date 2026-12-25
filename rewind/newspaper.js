@@ -41,6 +41,252 @@ function page({name, line, headline, picture, seed, dice}) {
   ;['#00a3dc','#e5147d','#ffe000',ink].forEach((color,i) => { pen.fillStyle = color; pen.beginPath(); pen.arc(w/2-27+i*18,h-18,5,0,7); pen.fill() })
   return canvas
 }
+// --- The song of the year: the press lets the year run off the reel. The notes are dots of ink,
+// and the four lanes are the four inks of the press. ---
+
+function song(kit, frame) {
+  const {t,blend} = kit, look = {tape:'#f6f3ea', line:'#1c1a1930', note:ink, star:'#ff9d00', inks:['#00a3dc','#e5147d','#7a3fa0','#00915a',ink], lanes:['#00a3dc','#e5147d','#ffe000',ink]}
+  const roll = kit.dice(12), lots = Array.from({length:997},() => roll()), sun = '#ffe000', steel = '#8d897d', show = v => v.show(16/9,.47-.06*v.tilt,v.W<560 ? 0 : 40*(1-v.tilt)), margin = W => Math.min(120,Math.max(20,W*.065))
+  let ground
+  // The outline of a dot, or of a stroke if "to" lies further away
+  const dot = (v, x, r, from, to = from) => Array.from({length:22},(_,i) => { const angle = (i<11 ? i : i-1)/10*Math.PI; return v.at(x+Math.cos(angle)*r,(i<11 ? to : from)+Math.sin(angle)*r).slice(0,2) })
+  // Stars stand on the paper, otherwise nobody would recognise them from afar.
+  const star = (v, x, r, d) => { const [X,Y,s] = v.at(x,d,r*.7); return Array.from({length:10},(_,i) => { const far = (i%2 ? .46 : 1)*r*s, angle = (i/5-.5)*Math.PI; return [X+Math.cos(angle)*far,Y+Math.sin(angle)*far] }) }
+  // Inks lie on top of each other, and the black outline is never exactly where it should be.
+  const print = (pen, v, color, points, s) => {
+    pen.globalCompositeOperation = 'multiply'
+    v.shape(color,points)
+    pen.globalCompositeOperation = 'source-over'
+    pen.beginPath()
+    for (const [x,y] of points) pen.lineTo(x+s*.014,y-s*.01)
+    pen.closePath()
+    Object.assign(pen,{strokeStyle:ink,lineJoin:'round',lineWidth:Math.max(1,s*.011)})
+    pen.stroke()
+  }
+  const wheel = (pen, x, y, r, turn) => {
+    pen.save()
+    pen.translate(x,y)
+    pen.rotate(turn)
+    for (const [color,far] of [[ink,r],[sun,r*.84],[ink,r*.7]]) {
+      pen.fillStyle = color
+      pen.beginPath()
+      pen.arc(0,0,far,0,7)
+      pen.fill()
+    }
+    pen.fillStyle = paper
+    for (let i=0; i<5; i++) {
+      pen.beginPath()
+      pen.arc(0,-r*.42,r*.16,0,7)
+      pen.fill()
+      pen.rotate(Math.PI*.4)
+    }
+    pen.restore()
+  }
+  return kit.tape({
+    name:t('Musikteil','Music section'), look, font:'100px "League Gothic"', frame,
+    tall:[[.54,.5,.79,.43,.44,.5],[.43,.39,.825,.43,.46,.5]],
+    html:`<h2>${t('Dein Jahr läuft vom Band','Your year, hot off the press')}</h2><p class="text">${t('Jede Folge ist ein Farbpunkt: je besser deine Bewertung, desto höher der Ton. Deine Nummer eins macht die letzte Schlagzeile.','Every episode is a dot of ink: the better your rating, the higher the note. Your number one makes the last headline.')}</p>`,
+    sign:({name, rank}) => kit.letters(name,{font:'220px "League Gothic"', fill:ink, rank:String(rank), rankFill:'#d0006c', lead:.92, most:17}),
+    develop(title) {
+      const [canvas,pen] = kit.paper(960,540), {thing} = title, [grey,own] = kit.paper(thing.width,thing.height)
+      pen.fillStyle = '#f6f3ea'
+      pen.fillRect(0,0,960,540)
+      kit.raster(pen,title.picture,{w:960,h:540,step:8,inks})
+      title.picture = canvas
+      // Whoever does not play is printed in black and white.
+      own.drawImage(thing,0,0)
+      const image = own.getImageData(0,0,grey.width,grey.height), {data} = image
+      for (let i=0; i<data.length; i+=4) data[i] = data[i+1] = data[i+2] = 40+(data[i]*.3+data[i+1]*.59+data[i+2]*.11)*.84
+      own.putImageData(image,0,0)
+      const wide = Math.max(thing.width,thing.height)*.035
+      title.thing = kit.edge(thing,wide,'#ffffff')
+      title.grey = kit.edge(grey,wide,'#ffffff')
+    },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x,,size],i) => [x,v.cut-(v.tall ? 8 : 7.4)*u,size*(i ? .86 : 1)]) },
+    back(pen, v) {
+      const {W,H,cut,tall} = v, {width,height} = pen.canvas, {x,u,top,high,wide} = show(v)
+      v.box(paper,0,0,W,cut+2)
+      // Grey text beside the picture
+      const end = W-margin(W), columns = tall ? [[margin(W),x-wide/2-W*.03],[x+wide/2+W*.03,end]] : [0,1].map(i => { const from = x+wide/2+W*.022, one = (end-from-W*.018)/2; return [from+i*(one+W*.018),from+i*(one+W*.018)+one] })
+      pen.fillStyle = '#1c1a1970'
+      columns.forEach(([from,to],i) => {
+        for (let y=top+3, n=i*31; y<top+high-2; n++) {
+          const last = lots[n]<.16
+          pen.fillRect(from,y,(to-from)*(last ? .3+lots[n+50]*.5 : 1),2.4)
+          y += last ? 14 : 7.2
+        }
+      })
+      // The ground is printed as well: dots that grow towards the press. They take a while, so they are only painted once.
+      if (ground?.width!==width || ground.height!==height || ground.cut!==cut) {
+        ground = Object.assign(kit.paper(width,height)[0],{cut})
+        const own = ground.getContext('2d'), step = tall ? 15 : 17
+        own.scale(width/W,height/H)
+        own.fillStyle = sun
+        own.fillRect(0,cut,W,H-cut)
+        own.fillStyle = '#ffb000'
+        own.beginPath()
+        for (let row=0; row*step*.5<H-cut; row++) for (let i=0; i<=W/step; i++) {
+          const y = cut+row*step*.5, r = step*.44*Math.max(0,1-(y-cut)/((H-cut)*.72))
+          if (r<.6) continue
+          const left = (i+(row%2)*.5)*step
+          own.moveTo(left+r,y)
+          own.arc(left,y,r,0,7)
+        }
+        own.fill()
+      }
+      pen.drawImage(ground,0,cut*height/H,width,height-cut*height/H,0,cut,W,H-cut)
+      // The press
+      const y = cut-7.6*u, side = Math.min(92*u,W*.47)
+      v.box('#1c1a1940',x-side+2*u,cut-u,side*2,4.5*u,1.5*u)
+      v.box(ink,x-side,y,side*2,9.4*u,1.2*u)
+      v.box(steel,x-side+1.4*u,y+1.1*u,side*2-2.8*u,.9*u,.4*u)
+      for (const way of [-1,1]) ['#00a3dc','#e5147d',sun,'#ffffff'].forEach((color,i) => v.ball(color,x+way*side*.62+(i-1.5)*3.6*u,y+5.4*u,1.15*u))
+    },
+    behind(pen, v) {
+      const {x,u,top,high,wide} = show(v), {picture} = v.titles[v.act], side = Math.min(92*u,v.W*.47), [,,s] = v.at(0,v.far), y = v.cut
+      pen.drawImage(picture,x-wide/2,top,wide,high)
+      // A new picture is printed ink by ink, first the yellow, then the magenta, and the cyan at last.
+      ;['#ffffff',sun,'#ff0000'].forEach((color,i) => {
+        const from = Math.max(0,Math.min(1,v.since/260-i*.8))*high
+        if (from>=high) return
+        pen.globalCompositeOperation = i ? 'lighten' : 'source-over'
+        if (i || !v.since) { pen.fillStyle = i ? color : '#f6f3ea'; pen.fillRect(x-wide/2,top+(i ? 0 : from),wide,i ? high : high-from) }
+        else v.box('#f6f3ea',x-wide/2,top+from,wide,high-from)
+        pen.globalCompositeOperation = 'source-over'
+      })
+      Object.assign(pen,{strokeStyle:ink,lineWidth:Math.max(1.5,u*.34)})
+      pen.strokeRect(x-wide/2,top,wide,high)
+      for (const way of [-1,1]) wheel(pen,x+way*side*.9,y-2.4*u,6.4*u,v.run*.9*way)
+      // The two rolls from which the paper comes
+      for (const [up,tall,way] of [[4.4,3.4,1],[1.4,3.4,-1]]) {
+        v.box('#f6f3ea',x-s*1.16,y-up*u,s*2.32,tall*u,tall*u/2)
+        for (let i=0; i<7; i++) {
+          const k = ((i/7+v.run*.35*way)%1+1)%1
+          v.box('#1c1a1938',x-s*1.08,y-up*u+(.5-.5*Math.cos(k*Math.PI))*tall*u-.12*u,s*2.16,.24*u)
+        }
+      }
+    },
+    member(pen, v, {title,x,floor,size,on,i}) {
+      const {thing,grey} = title, scale = size/Math.max(thing.width,thing.height), [w,h] = [thing.width*scale,thing.height*scale], jump = on*v.beat*size*.07
+      pen.save()
+      pen.translate(x,floor-jump)
+      pen.rotate((on ? (v.bar%2 ? 1 : -1)*.03*on : 0)+(i%2 ? .03 : -.04))
+      pen.globalAlpha = 1
+      pen.drawImage(grey ?? thing,-w/2,-h,w,h)
+      pen.globalAlpha = on
+      if (on) pen.drawImage(thing,-w/2,-h,w,h)
+      pen.restore()
+    },
+    tape(pen, v) {
+      v.fill('#1c1a1938',-.985,1.05,v.near,v.far)
+      v.fill('#f6f3ea',-1,1,v.near,v.far)
+      // Four columns of small print. They make room for the lanes.
+      if (v.tracks<1) {
+        pen.fillStyle = `rgba(28,26,25,${.1*(1-v.tracks)})`
+        pen.beginPath()
+        v.rows(.115,(d,k) => {
+          for (let i=0; i<4; i++) {
+            const lot = lots[Math.abs(k*4+i*171)%997]
+            if (lot<.09) continue
+            const left = -.86+i*.44
+            v.add(left,left+(lot<.18 ? .12+lot : .4),d,d+.045)
+          }
+        },v.near-.1,Math.min(v.far,9))
+        pen.fill()
+      }
+      // The strip on which printers check their inks
+      v.rows(.3,(d,k) => { for (const side of [-.972,.94]) v.fill(look.lanes[(k%4+4)%4],side,side+.032,d,d+.2) },v.near-.3)
+    },
+    line(pen, v, {d,bar}) { if (bar) v.fill('#1c1a1966',-.9,.9,d-.004,d+.008) },
+    lay(pen, v, {image,wide,from,to}) {
+      v.fill('#f6f3ea',-.9,.9,from-.1,to+.1)
+      for (const d of [from-.1,to+.1]) v.fill(ink,-.88,.88,d-.012,d+.012)
+      v.print(image,-wide/2,wide/2,from,to)
+    },
+    note(pen, v, {x,from,to,ink:color,star:best,lit,hot,gone,soft}) {
+      const start = Math.max(v.near,from), [,,s] = v.at(x,start), long = to-from>.3 ? Math.max(start,to-.08) : start
+      if (gone) pen.globalAlpha *= .45
+      if (long>start) print(pen,v,lit ? blend(color,'#ffffff',.25) : color,dot(v,x,soft ? .05 : .065,start,long),s)
+      if (best) print(pen,v,look.star,star(v,x,.15*(1+hot*.35),start),s)
+      else if (long===start) print(pen,v,color,dot(v,x,(soft ? .065 : .09)*(1+hot*.35),start),s)
+    },
+    tracks(pen, v) { for (let i=0; i<5; i++) v.fill(ink,-.883+i*.44,-.877+i*.44,v.near,v.far) },
+    press(pen, v, lane, color, much) {
+      pen.globalAlpha *= much*.5
+      v.fill(color,-.87+lane*.44,-.45+lane*.44,v.near,2.6)
+    },
+    // Every page has these four dots at its bottom. They show whether the inks are where they should be.
+    pad(pen, v, {x,lane,ink:color,much}) {
+      const [,,s] = v.at(x,0)
+      v.shape(blend('#f6f3ea',color,much),dot(v,x,.185,0))
+      pen.beginPath()
+      for (const [a,b] of dot(v,x,.165,0)) pen.lineTo(a,b)
+      pen.closePath()
+      Object.assign(pen,{strokeStyle:color,lineWidth:s*.05})
+      pen.stroke()
+      for (const [a,b,c,d] of [[-.235,.235,-.005,.005],[-.005,.005,-.235,.235]]) v.fill(lane===3 && much>.5 ? '#ffffff' : ink,x+a,x+b,c,d)
+    },
+    gem(pen, v, {x,d,ink:color,star:best,lost}) {
+      const [,,s] = v.at(x,d)
+      if (lost) pen.globalAlpha *= .3
+      print(pen,v,color,dot(v,x,.165,d),s)
+      if (color===ink) v.shape('#4a4644',dot(v,x-.02,.1,d+.02))
+      if (!best) return
+      v.shape(ink,star(v,x,.205,d))
+      v.shape(look.star,star(v,x,.165,d))
+    },
+    tail(pen, v, {x,from,to,ink:color,held,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      v.fill(ink,x-.062,x+.062,from,to)
+      v.fill(held ? '#ffffff' : color===ink ? '#4a4644' : color,x-.045,x+.045,from,to)
+    },
+    // Cut along the dotted line. The scissors move in time.
+    head(pen, v) {
+      for (let i=0; i<24; i++) v.fill(ink,-.99+i*.0835,-.99+i*.0835+.048,-.008,.012)
+      const [X,Y,s] = v.at(-1.1,0), size = s*.0042, open = .1+.22*(1-v.beat)
+      pen.save()
+      pen.translate(Math.max(21*size,X),Y)
+      pen.scale(size,size)
+      Object.assign(pen,{strokeStyle:ink,lineWidth:3.6,lineCap:'round'})
+      for (const way of [-1,1]) {
+        pen.save()
+        pen.rotate(open*way)
+        pen.beginPath()
+        pen.moveTo(20,0)
+        pen.lineTo(-7,way*4)
+        pen.moveTo(-7,way*9)
+        pen.arc(-13,way*9,6,0,7)
+        pen.stroke()
+        pen.restore()
+      }
+      pen.restore()
+    },
+    // The dot of ink splashes, and snippets fly off.
+    spark(pen, v, {x,age,size,star:best,ink:color,seed}) {
+      const [X,Y,s] = v.at(x,0), far = 1-(1-age)**3, lot = i => lots[Math.floor(seed*900+i*37)%997]
+      pen.globalAlpha = Math.min(1,(1-age)*1.8)
+      pen.globalCompositeOperation = 'multiply'
+      const points = Array.from({length:26},(_,i) => { const angle = i/26*Math.PI*2, r = size*(i%2 ? .5 : .62+lot(i)*.6)*(.45+far*.55); return v.at(x+Math.cos(angle)*r,Math.sin(angle)*r).slice(0,2) })
+      v.shape(color,points)
+      for (let i=0; i<(best ? 14 : 8); i++) {
+        const angle = lot(i+40)*Math.PI*2, r = size*(.7+lot(i+80)*1.1)*far
+        v.shape(color,dot(v,x+Math.cos(angle)*r,.012+lot(i+120)*.026,Math.sin(angle)*r))
+      }
+      pen.globalCompositeOperation = 'source-over'
+      for (let i=0; i<(best ? 12 : 5); i++) {
+        const way = (lot(i+160)-.5)*2, up = Math.sin(Math.min(1,age*1.15)*Math.PI)*(.25+lot(i+200)*.4)
+        pen.save()
+        pen.translate(X+way*size*s*(.5+far),Y-up*s*size*1.6)
+        pen.rotate(way*7*age+i)
+        v.box(i%3 ? '#ffffff' : i%2 ? sun : color,-s*.022,-s*.016,s*.044,s*.032)
+        Object.assign(pen,{strokeStyle:ink,lineWidth:1})
+        pen.strokeRect(-s*.022,-s*.016,s*.044,s*.032)
+        pen.restore()
+      }
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head,load,raster,upright} = kit, {best,list,top,times,worst} = f, kind = kit.kind
   const quiz = kit.ask('worst','arcs','weekday'), name = t('Das Abendband','The Daily Rewind'), headline = `${whole(head.value)} ${head.unit}`
@@ -176,7 +422,7 @@ function scenes(kit) {
       [t('Grüße','Greetings'),t('an alle, die den Vorspann nie überspringen.','to everyone who never skips the opening.')]
     ].filter(Boolean).slice(0,6).map(([word,text]) => `<p class="ad"><b>${word}</b> ${escape(text)}</p>`).join('')}</div>`,
     start(el) { kit.play(stamp); kit.row(el.querySelectorAll('.ad'),[{opacity:0},{opacity:1}],{gap:90,delay:700,duration:300}) }
-  },{
+  },song(kit,folio(t('Musik','Music'))),{
     id:'end', name:t('Deine Zeitung','Your newspaper'),
     html:`<div class="keep">${souvenir('newspaper',f)}</div><div class="words"><h1>${t('Deine Zeitung','Your newspaper')}</h1><p class="text">${t(`Mehr stand ${f.year} nicht drin. Die nächste Ausgabe erscheint in einem Jahr.`,`That was all the news of ${f.year}. The next issue comes out in a year.`)}</p>${kit.ending}</div>`,
     start(el) { kit.play(whirl); kit.move(el.querySelector('.keep'),[{transform:'translateY(-70cqh) rotate(-28deg)'},{transform:'translateY(0) rotate(-5deg)',offset:.72},{transform:'translateY(-2.500cqh) rotate(-3deg)',offset:.84},{transform:'translateY(0) rotate(-5deg)'}],{delay:250,duration:900,easing:'ease-in'}) }

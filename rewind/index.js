@@ -51,9 +51,13 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   document.body.append(dialog)
   dialog.showModal()
 
-  let scenes = [], now = -1, scene, running = [], travel, axis, look
+  let scenes = [], now = -1, scene, running = [], made, look
   const player = {go, next:() => go(now+1), back:() => go(now-1), close:leave, visit:item => leave().then(() => visit?.(item)),
-    get now() { return now }, get length() { return scenes.length }, stage, root}
+    get now() { return now }, get length() { return scenes.length }, stage, root, part, style,
+    // In the middle of a game the bar and the cross are out of reach.
+    busy(on) { for (const el of [stage,bar,close]) el.toggleAttribute('data-busy',on) },
+    // Whoever presses play wants to hear something.
+    loud() { if (!soundOn()) { setSound(true); showSound() } }}
 
   // --- Pages ---
   function build(i) {
@@ -67,6 +71,8 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     if (i<0 || i>=scenes.length || i===now) return
     // Whoever is in a hurry does not wait for the page that is still moving.
     for (const animation of running) animation?.finish()
+    scenes[now]?.stop?.()
+    player.busy(false)
     const before = scene, ahead = i>now, {name,start} = scenes[i]
     now = i
     scene = build(i)
@@ -75,7 +81,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     settle(scene)
     for (const button of $$('[data-end]',scene)) button.onclick = () => ends[button.dataset.end]()
     for (const img of $$('[data-stills]',scene)) develop(img)
-    const moves = before && !atOnce && !still() ? (travel ?? slide)({from:before,to:scene,ahead,axis,stage}).filter(Boolean) : []
+    const moves = before && !atOnce && !still() ? (made.travel ?? slide)({from:before,to:scene,ahead,axis:made.axis,stage}).filter(Boolean) : []
     running = moves
     const arrived = Promise.all(moves.map(({finished}) => finished)).then(() => {},() => {}).then(() => before?.remove())
     start?.(scene,arrived)
@@ -89,6 +95,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     live.textContent = `${i+1} / ${scenes.length} · ${name}`
     if (before?.contains(root.activeElement) || !root.activeElement) stage.focus({preventScroll:true})
     // The pictures of the next page are fetched now.
+    scenes[i+1]?.ahead?.()
     if (scenes[i+1]) for (const [,src] of scenes[i+1].html.matchAll(/<img src="([^"]+)"/g)) new Image().src = src.replaceAll('&amp;','&')
   }
   const slide = ({from,to,ahead}) => {
@@ -136,19 +143,23 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   $('.back',bar).onclick = () => { play('toggle'); player.back() }
   $('.next',bar).onclick = () => { play('toggle'); player.next() }
   const sound = $('.sound',bar), showSound = () => sound.setAttribute('aria-pressed',soundOn())
-  sound.onclick = () => { setSound(!soundOn()); showSound(); play('mark') }
+  sound.onclick = () => { setSound(!soundOn()); showSound(); play('mark'); if (!soundOn()) scenes[now]?.hush?.() }
   showSound()
   close.onclick = () => leave()
   dialog.addEventListener('cancel',e => {
     e.preventDefault()
     const list = $('.chooser',root)
     if (list) list.dismiss()
-    else leave()
+    else if (!scenes[now]?.back?.()) leave()
   })
+  dialog.addEventListener('close',() => leave())
+  dialog.addEventListener('keyup',e => { scenes[now]?.key?.(e,false) })
   dialog.addEventListener('keydown',e => {
     const target = e.composedPath()[0]
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || target.matches?.('input') || $('.chooser',root)) return
-    const step = {ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1,...(axis==='y' && {ArrowDown:1,ArrowUp:-1})}[e.key]
+    // A page with keys of its own comes first.
+    if (scenes[now]?.key?.(e,true)) return e.preventDefault()
+    const step = {ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1,...(made.axis==='y' && {ArrowDown:1,ArrowUp:-1})}[e.key]
     if (!step) return
     e.preventDefault()
     go(now+step)
@@ -157,12 +168,12 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   // all on the first and the last page: that is where you rewind and where you turn the souvenir.
   let from = null
   stage.addEventListener('pointerdown',e => {
-    const held = e.target.closest('[data-hold],.kt-tape,input'), fixed = held && (!now || now===scenes.length-1)
+    const held = e.target.closest('[data-hold],.kt-tape,input'), fixed = held && (!now || now===scenes.length-1 || made.axis==='y' && scenes[now].stays) || 'busy' in stage.dataset
     from = e.isPrimary && e.pointerType!=='mouse' && !fixed ? {x:e.clientX,y:e.clientY,until:held ? e.timeStamp+280 : Infinity} : null
   })
   stage.addEventListener('pointerup',e => {
     if (!from || !e.isPrimary) return
-    const dx = e.clientX-from.x, dy = e.clientY-from.y, [far,side] = axis==='y' ? [dy,dx] : [dx,dy], late = e.timeStamp>from.until
+    const dx = e.clientX-from.x, dy = e.clientY-from.y, [far,side] = made.axis==='y' ? [dy,dx] : [dx,dy], late = e.timeStamp>from.until
     from = null
     if (!late && Math.abs(far)>46 && Math.abs(far)>Math.abs(side)*1.4) go(now-Math.sign(far))
   })
@@ -170,7 +181,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   // One turn of the wheel is one page. A touchpad keeps rolling for a while, that is ignored.
   let rolled = 0
   stage.addEventListener('wheel',e => {
-    if (e.target.closest('[data-scroll]')) return
+    if (e.target.closest('[data-scroll]') || 'busy' in stage.dataset) return
     const quiet = e.timeStamp-rolled>180, far = Math.abs(e.deltaY)>Math.abs(e.deltaX) ? e.deltaY : e.deltaX
     rolled = e.timeStamp
     if (quiet && Math.abs(far)>3) go(now+Math.sign(far))
@@ -184,11 +195,14 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     return tall
   }
   // Many pages are drawn differently for an upright window. If a tablet is turned, they come anew.
+  // Only the page with the song stays, it can do both and must not stop playing.
+  const pages = () => made.scenes(toolbox(facts,player)).filter(Boolean)
   let upright = measure()
   const refit = new ResizeObserver(() => {
     const before = upright
     upright = measure()
-    if (scene && upright!==before) show(look)
+    if (scene && upright!==before && scenes[now].stays) scenes = pages().map((page,i) => i===now ? scenes[now] : page)
+    else if (scene && upright!==before) show(look)
     else if (scene) settle(scene)
   })
   refit.observe(dialog)
@@ -200,6 +214,7 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
     left = new Promise(done => {
       removeEventListener('popstate',leave)
       refit.disconnect()
+      scenes[now]?.stop?.()
       const gone = () => { dialog.close(); dialog.remove(); done() }
       // Wait until the browser is back at the entry before this one, then the page can go on.
       if (history.state?.rewind) { addEventListener('popstate',gone,{once:true}); history.back() }
@@ -214,18 +229,20 @@ export async function openRewind(facts, {edition = editionOf(facts.year).id, pic
   // Without a number it stays on the page you are on.
   let asked = 0
   async function show(id, picture) {
-    const mine = ++asked, [{default:made},dress] = await Promise.all([import(part(id+'.js')),style(id+'.css')])
-    await loadFonts(made.fonts).catch(() => {})
+    const mine = ++asked, [{default:edition},dress] = await Promise.all([import(part(id+'.js')),style(id+'.css')])
+    await loadFonts(edition.fonts).catch(() => {})
     // Meanwhile somebody may have left or chosen another one.
     if (left || mine!==asked) return
+    scenes[now]?.stop?.()
+    player.busy(false)
     $('.edition',root)?.remove()
     dress.className = 'edition'
     root.insertBefore(dress,stage)
     look = id
     stage.replaceChildren()
     stage.dataset.edition = bar.dataset.edition = close.dataset.edition = id
-    ;({travel,axis} = made)
-    scenes = made.scenes(toolbox(facts,player)).filter(Boolean)
+    made = edition
+    scenes = pages()
     picture ??= now
     now = -1
     scene = null

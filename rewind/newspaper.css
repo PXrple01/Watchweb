@@ -42,7 +42,24 @@ table { width:100%;border-collapse:collapse;border-top:5px solid;font:400 min(4.
 
 .end { flex-direction:row;align-items:center;justify-content:center;gap:6cqw;background:var(--ink);color:#fff } .keep { width:min(48cqw,82cqh);rotate:0deg;transform:rotate(-5deg);filter:drop-shadow(0 24px 40px #000) } .end .words { flex:1 1 0!important } .end h1 { font-size:clamp(48px,min(8.6cqw,16cqh),170px) } .end .text { margin:.8em 0 1.4em } .ending .key { background:#0000;box-shadow:inset 0 0 0 2px #fff } .ending .key:first-child { background:var(--yellow);color:var(--ink);box-shadow:none } @media(hover:hover) { .ending .key:hover { background:#fff;color:var(--ink) } }
 
+/* The music section */
+.song { --plain:"Old Standard TT",serif;--ink:#1c1a19;--on:#1c1a19;--beside:#1c1a19;--pane:#f6f3ea;--pane-shadow:inset 0 0 0 2px #1c1a19;--pane-radius:0;--round:0;--praise:#d0006c;--focus:#d0006c;--dim:#1c1a1940;--cap:#1c1a19;--cap-ink:#fff;--cap-radius:0;--hint:#1c1a19;--hint-ink:#fff;--lamp:#d0006c;--edge:#f6f3ea;--small:22px;background:var(--paper) }
+.song .folio { position:absolute;z-index:1;top:20px;left:var(--side);right:var(--side);margin:0 }
+.song h2 { font:400 clamp(38px,min(4.4cqw,7.4cqh),74px)/.94 var(--head);text-wrap:balance } .song .text { margin-top:.5em;font-size:clamp(18px,min(1.42cqw,2.35cqh),23px);line-height:1.28 }
+.road::part(title) { font:400 clamp(38px,min(4.6cqw,7.6cqh),76px)/.92 var(--head) }
+.road::part(heading) { font:400 clamp(42px,min(5cqw,8.2cqh),80px)/.92 var(--head) }
+.road::part(text) { font:400 clamp(18px,min(1.42cqw,2.35cqh),23px)/1.28 var(--type) }
+.road::part(key) { min-height:54px;padding:0 24px;border-radius:0;background:var(--ink);color:#fff;font:400 28px/1 var(--head);letter-spacing:.015em }
+.road::part(quiet) { background:#f6f3ea;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink) }
+.road::part(level) { font:400 18px/1.25 var(--type) }
+.road::part(less) { font-size:18px }
+.road::part(cap) { font:400 20px/1 var(--head) }
+.road::part(number) { font-family:var(--head) }
+.road::part(board) { padding:2.2cqh clamp(12px,2.2cqw,36px) 2.6cqh;background:#f6f3ea;box-shadow:0 0 0 2px var(--ink),10px 10px 0 #1c1a1940 }
+@container stage (max-height:560px) { .song .folio { display:none } }
+
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(40px,8cqw,74px) } .song h2 { font-size:clamp(42px,9cqw,84px) } .song:is([data-state="game"],[data-state="rest"]) .folio { visibility:hidden }
   .band { grid-template:auto/1fr;gap:1.6cqh } .band h1 { grid-column:1;font-size:6.4cqw } .date { font-size:26cqw } .band .key { justify-self:start }
   .news { grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto } .front h2 { font-size:9.6cqw } .front header p { font-size:16px } .front header p b { font-size:26px;white-space:nowrap } .reports { grid-template-columns:repeat(2,1fr) } .reports>:nth-child(n) { padding:0 0 0 2cqw;border-left:1px solid #1c1a1980 } .reports>:nth-child(2n+1) { padding:0 2cqw 0 0;border:0 } .reports { font-size:clamp(18px,2.3cqw,24px) } .reports h3 { font-size:4.6cqw }
   .text { font-size:clamp(20px,2.7cqw,30px) } .league { grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) } table { font-size:clamp(24px,min(calc(40cqh/(var(--rows) + 1.500)),4.7cqw),46px) } .cup { justify-self:end;height:100%;min-height:0;margin:0 } .cup img { height:100%;width:auto }

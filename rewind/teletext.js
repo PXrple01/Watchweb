@@ -20,9 +20,10 @@ for (let i=0; i<signs.length; i+=2) small[signs[i]] = signs[i+1]
 
 // Old sets rounded off the steps with half dots. That is what makes the letters look right.
 const shapes = new Map()
+const dotsOf = sign => [...(small[sign] ?? font[sign] ?? small[sign.normalize('NFD')[0]] ?? font[sign.normalize('NFD')[0]] ?? small['·'])].map(digit => parseInt(digit,32))
 function shape(sign) {
   if (shapes.has(sign)) return shapes.get(sign)
-  const rows = [...(small[sign] ?? font[sign] ?? small[sign.normalize('NFD')[0]] ?? font[sign.normalize('NFD')[0]] ?? small['·'])].map(digit => parseInt(digit,32))
+  const rows = dotsOf(sign)
   const on = (x, y) => x>=0 && x<5 && rows[y]>>4-x&1, dots = []
   rows.forEach((row,y) => { for (const run of row.toString(2).padStart(5,'0').matchAll(/1+/g)) dots.push([run.index,y,run[0].length,1]) })
   for (let y=0; y<rows.length-1; y++) for (let x=0; x<4; x++) {
@@ -68,6 +69,114 @@ const field = Array.from({length:18},(_,y) => Array.from({length:76},(_,x) => {
   const side = Math.min(x,75-x), round = ((x-37.5)/7)**2+((y-8.5)/5)**2
   return !y || y===17 || !side || x===37 || x===38 || side<11 && (y===3 || y===14) || side===10 && y>3 && y<14 || round>.74 && round<1.2 ? 'g' : '.'
 }).join(''))
+
+// --- The song of the year: the charts, with a road into the depth. Everything on it has eight
+// colours, like the pages. ---
+const colours = {w:'#ffffff',y:'#ffff00',c:'#00ffff',g:'#00ff00',m:'#ff00ff',r:'#ff0000',b:'#0000ff',k:'#000000'}
+// In which order the dots of a small square light up when a colour lies between two others
+const order = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
+
+function song(kit, page, open) {
+  const {t,f} = kit, look = {tape:'#000000', line:'#0000ff', note:'#00ffff', star:'#ffff00', inks:['#00ffff','#00ff00','#ff00ff','#ffffff','#ff0000'], lanes:['#ff0000','#00ff00','#00ffff','#ff00ff']}
+  const grain = (W, H) => Math.max(2,Math.round(W/H<=6/7 ? W/280 : Math.min(W/360,H/215)))
+  // Where the title of the page ends
+  const under = ({W,H}) => Math.max(16,H*.02)+3.2/23*Math.min(H-Math.max(92,H*.13)-Math.max(4,H*.01),W*2)
+  const show = v => {
+    // While you play on an upright screen, the title of the page makes room.
+    if (v.tall) return v.show(1.6,.5,(under(v)-(v.W<560 ? 66 : 96))*(1-v.tilt))
+    const top = under(v)+v.H*.02, high = v.cut-top-v.H*.016
+    return {x:v.middle, top, high, wide:Math.min(v.W*.37,high*1.78)}
+  }
+  // One dot of a letter is one dot of the picture.
+  const write = (v, text, x, y, color, g, high = 1) => { [...text].forEach((sign,i) => dotsOf(sign).forEach((row,n) => { for (let k=0; k<5; k++) if (row>>4-k&1) v.box(color,x+(i*6+k)*g,y+n*g*high,g,g*high) })) }
+  return kit.tape({
+    name:t('Die Hitparade','The charts'), look, grain, long:1, frame:page(765,t(`HITPARADE ${f.year}`,`THE CHARTS ${f.year}`),'c','k',() => {}), enter:el => open(el,765),
+    wide:[[.5,.44,.745,.31,.44,.5],[.42,.35,.83,.31,.46,.5]], tall:[[.55,.51,.79,.43,.44,.5],[.47,.43,.83,.43,.46,.5]],
+    html:`<p class="text">${t('Jede Folge ist ein Block. Je besser deine Bewertung, desto höher der Ton. Zuletzt kommt Platz 1.','Every episode is a block. The better your rating, the higher the note. Number 1 comes last.')}</p>`,
+    // Photographs and things get dots, everything else is either on or off.
+    reduce(data, wide, high, v, ground) {
+      const edge = ground ? high : Math.round(v.cut/v.H*high)
+      for (let i=0, y=0; y<high; y++) for (let x=0; x<wide; x++, i+=4) {
+        const limit = y<edge ? 96+order[x%4+y%4*4]*5.4 : 127
+        for (let c=0; c<3; c++) data[i+c] = data[i+c]>limit ? 255 : 0
+        data[i+3] = data[i+3]>127 ? 255 : 0
+      }
+    },
+    develop(title) {
+      const {width,height} = title.thing, [canvas,pen] = kit.paper(width,height)
+      pen.filter = 'saturate(1.5) contrast(1.2) brightness(1.15)'
+      pen.drawImage(title.thing,0,0)
+      title.thing = kit.edge(canvas,Math.max(width,height)*.03,'#ffffff')
+    },
+    // The name drives towards you like a subtitle in its black box. Its letters grow dot by dot.
+    stands:true,
+    sign:() => kit.paper(170,30)[0],
+    lay(pen, v, {part,from,to}) {
+      if (from+to>v.far*1.25) return
+      const [X,Y,s] = v.at(0,(from+to)/2), {name,rank} = v.titles[part], lines = wrap(name,Math.min(20,Math.max(15,...name.split(' ').map(({length}) => length)))), wide = Math.max(...lines.map(({length}) => length))*6-1, g = grain(v.W,v.H), k = Math.max(1,Math.floor(s*1.5/g/(wide+8))), snap = value => Math.round(value/g)*g
+      const rows = [`${t('Platz','No.')} ${rank}`,...lines], high = lines.length*18+12, top = snap(Y)-high*k*g
+      v.box('#000000',snap(X)-(Math.floor(wide/2)+4)*k*g,top,(wide+8)*k*g,high*k*g)
+      rows.forEach((row,i) => write(v,row,snap(X)-Math.floor((row.length*6-1)/2)*k*g,top+(i ? i*18-6 : 2)*k*g,i ? look.star : look.inks[part%5],k*g,i ? 2 : 1))
+    },
+    spots(v) {
+      if (v.tall) return show(v).spots
+      const {x,top,high,wide} = show(v), {W,H,cut} = v, first = x+wide/2+W*.055, step = (W*.955-first)/4, room = cut-top-46*grain(W,H)
+      return [W<H*1.3 ? [W*.375,cut-2,W*.14] : [x-wide/2-high*.02,cut-2,high*.62],...[0,1,2,3].map(i => [first+(i+.35)*step,cut-3,Math.min(step*.94,high*.42,Math.max(room,high*.3))])]
+    },
+    back(pen, v) {
+      const {W,H,titles,act} = v, g = grain(W,H), {x,top,high,wide} = show(v), {picture} = titles[act], light = pen.createLinearGradient(0,v.cut,0,H*.96), snap = value => Math.round(value/g)*g
+      v.box('#000000',0,0,W,H)
+      light.addColorStop(0,'#0000ff')
+      light.addColorStop(1,'#000048')
+      pen.fillStyle = light
+      pen.fillRect(0,snap(v.cut),W,H)
+      v.box('#0000ff',snap(x-wide/2)-g*2,snap(top)-g*2,snap(wide)+g*4,snap(high)+g*4)
+      const rows = picture.width/(wide/high)
+      pen.drawImage(picture,0,Math.max(0,(picture.height-rows)*.4),picture.width,Math.min(picture.height,rows),snap(x-wide/2),snap(top),snap(wide),snap(high))
+      // The charts beside it. Nobody knows yet who will be number one. Below them stand the titles.
+      const from = snap(x+wide/2+W*.045), room = Math.floor((W*.968-from)/6/g)-2
+      if (v.tall || v.tilt || room<9) return
+      titles.forEach(({name,rank},i) => {
+        const y = snap(top)+(rank-1)*9*g, on = i===act
+        if (on) v.box(look.inks[i%5],from-g*2,y-g,(room+2)*6*g+g*2,9*g)
+        write(v,String(rank),from,y,on ? '#000000' : '#ffffff',g)
+        write(v,i<=act ? cut(name,room) : '·'.repeat(room),from+12*g,y,on ? '#000000' : i<act ? '#00ffff' : '#0000ff',g)
+      })
+    },
+    tape(pen, v) {
+      v.fill('#000000',-1,1,v.near,v.far)
+      v.rows(.7,(d,k) => { for (const side of [-1,1]) v.fill(k%2 ? '#ffffff' : '#0000ff',side*1,side*1.07,d,d+.7) })
+    },
+    line(pen, v, {d,bar}) { v.fill(bar ? '#00ffff' : '#0000ff',-1,1,d-.012,d+(bar ? .03 : .02)) },
+    note(pen, v, {x,from,to,wide,ink,lit,hot,gone}) {
+      if (gone) return v.fill('#0000ff',x-wide*.7,x+wide*.7,from,to)
+      const face = lit && hot>.35 ? '#ffffff' : ink
+      v.slab(x-wide,x+wide,from,to,.07,face,'#0000ff',.01)
+      for (let d=from+.42; d<to-.12; d+=.42) v.fill('#000000',x-wide,x+wide,d,d+.05,.07)
+    },
+    tracks(pen, v) { for (let i=0; i<5; i++) v.rows(.4,d => v.fill('#ffffff',-.888+i*.44,-.872+i*.44,d,d+.16)) },
+    press(pen, v, lane, ink, much) { if (much>.3) for (let d=.1; d<3; d+=.3) v.fill(ink,-.85+lane*.44,-.47+lane*.44,d,d+.1) },
+    pad(pen, v, {x,ink,much}) {
+      v.fill(ink,x-.2,x+.2,-.13,.13)
+      if (much<.35) v.fill('#000000',x-.165,x+.165,-.095,.095)
+    },
+    gem(pen, v, {x,d,ink,lost}) {
+      if (lost) return v.fill('#0000ff',x-.17,x+.17,d-.1,d+.1)
+      v.slab(x-.17,x+.17,d-.11,d+.11,.09,ink,'#0000ff',.012)
+      v.fill('#ffffff',x-.15,x+.15,d+.06,d+.1,.09)
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) { v.fill(lost ? '#0000ff' : held ? '#ffffff' : ink,x-.05,x+.05,from,to) },
+    head(pen, v) { v.fill('#ffffff',-1.07,1.07,-.012-v.beat*.01,.012) },
+    // Blocks fly apart, one step after the other.
+    spark(pen, v, {x,age,size,ink,star,seed}) {
+      const [X,Y,s] = v.at(x,0,.05), part = Math.floor(age*9)/9, far = (1-(1-part)**2)*size*s*1.7, many = star ? 16 : 9, b = Math.max(4,size*s*.17*(1-part))
+      for (let i=0; i<many; i++) {
+        const angle = seed*7+i/many*Math.PI*2
+        v.box(i%3 ? ink : '#ffffff',X+Math.cos(angle)*far-b/2,Y+Math.sin(angle)*far*.75-b/2,b,b)
+      }
+    }
+  })
+}
 
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,times} = f, kind = kit.kind
@@ -250,7 +359,7 @@ function scenes(kit) {
       lines.forEach(([label,text],i) => p.say(1,17+i*1.45,label,'g',1,1.35).say(13,17+i*1.45,cut(text,26),'w',1,1.35))
     }),
     start(el) { open(el,420) }
-  },{
+  },song(kit,page,open),{
     id:'end', name:t('Sendeschluss','Closedown'),
     html:page(899,t('SENDESCHLUSS','CLOSEDOWN'),'w','k',p => p.over(`<div class="keep" style="${p.place(1,4,17,14.5)}">${souvenir('teletext',f)}</div>`)
       .say(20,4.4,t('DAS WAR','THAT WAS'),'c',1,2).raw(giant(String(f.year),120,70,112,60,warm)).text(20,14,t('Die Balken im Fernseher zeigen, womit du dein Jahr verbracht hast.','The bars on the screen show what you spent your year with.'),19)
@@ -279,4 +388,4 @@ function blocks(canvas, src, position) {
 // A new page is written over the old one, row by row.
 const travel = ({to}) => [to.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:460,easing:'steps(23)',fill:'both'})]
 
-export default {scenes, travel}
+export default {fonts:{Teletext:'teletext.woff2','Teletext Tall':'teletext-tall.woff2'}, scenes, travel}

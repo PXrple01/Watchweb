@@ -2,6 +2,7 @@
 // out of it towards you. Every note is a strip of light on the tape. Drawn with WebGL, everything
 // that never changes during a song lies in one buffer.
 import { dice } from './dice.js'
+import { lanes, within } from './rules.js'
 
 const head = `#version 300 es
 precision highp float;
@@ -482,6 +483,30 @@ export class Scene {
   lay(tilt) {
     const {canvas:{width,height},look,ratio} = this
     return layout(width,height,look,ratio,tilt)
+  }
+
+  // How far you see while you play along, for the speed of a round, see rules.js
+  get distance() {
+    return this.lay(1)
+  }
+  // Heights and widths come as shares of the window. Does the tape lie there?
+  holds(down) {
+    return down*this.place.H>=this.place.cut
+  }
+  // How many seconds away from the camera is it at this height?
+  depth(down) {
+    const {place:v,pace} = this
+    return v.focus*v.rise/(Math.max(v.cut+v.H*.01,down*v.H)-v.line)/pace
+  }
+  // Every finger belongs to the track above it, however far down it touches the glass.
+  lane(across, down) {
+    const {place:v} = this, y = down*v.H
+    if (this.holds(down)) return within(Math.floor(((across*v.W-v.middle)/((Math.max(y,v.low)-v.line)/v.rise)+.88)/.44),0,lanes-1)
+  }
+  // Where the name of a key belongs while you play: right in front of its frame.
+  cap(lane) {
+    const v = this.lay(1), z = v.front-.24
+    return [(v.middle+middle(lane)*v.focus/z)/v.W,(v.line+v.focus*v.rise/z)/v.H]
   }
 
   // A note crosses the playhead.
