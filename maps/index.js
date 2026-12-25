@@ -91,7 +91,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
     <section class="map-card" hidden></section>`
   document.body.append(view)
   view.showModal()
-  const exit = enterRoom(() => leave())
+  const exit = enterRoom(e => leave(null,e.hasUAVisualTransition))
   const [desk,scroll,room,paper,stage,names,marker,carrier,fold,card] = ['desk','scroll','room','sheet','figures','names','reel','carrier','fold','card'].map(part => $('.map-'+part,view))
   const quick = still()
   view.classList.add('map-opening')
@@ -443,15 +443,16 @@ export async function openMap(show, outside, {from, visit, rate}) {
 
   // --- Opening and closing ---
 
+  // "away": some browsers have already moved the whole page aside when you swipe back.
   let picture
-  async function leave(after) {
+  async function leave(after, away) {
     if (!open) return
     open = false
     hurry = false
     finish()
     card.hidden = true
     view.classList.add('map-leaving')
-    if (!picture || still()) return gone(after)
+    if (!picture || still() || away) return gone(after)
     const place = table(at(wide()/2,high()/2)), parts = bundle(place)
     parts.fill(picture.canvas)
     // First the figures lie down.

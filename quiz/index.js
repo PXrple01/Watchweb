@@ -204,7 +204,8 @@ export async function show(shows, visit) {
 
   const write = async text => {
     if (!still()) await fade(words,0,{duration:180}).finished
-    words.textContent = text
+    // On its way back under the card the photo asks again.
+    words.textContent = here ? text : riddle()
     if (!still()) fade(words,1,{duration:260})
   }
   function ask(found) {
@@ -267,6 +268,7 @@ export async function show(shows, visit) {
     ask(await found)
   }
   open.onclick = async () => {
+    open.onclick = null
     await exit()
     visit(now.show,{n:now.episode.n})
   }

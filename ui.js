@@ -99,7 +99,8 @@ export function dialog(title, html, type = '') {
 export function enterRoom(leave) {
   history.pushState({room:true},'')
   addEventListener('popstate',leave)
-  return () => new Promise(done => {
+  let left
+  return () => left ??= new Promise(done => {
     removeEventListener('popstate',leave)
     if (!history.state?.room) return done()
     addEventListener('popstate',done,{once:true})
