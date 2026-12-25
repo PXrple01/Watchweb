@@ -187,23 +187,23 @@ async function checkEpisodes() {
 
 async function checkChapters() {
   if (!older(remembered(chaptersKey).checked,15)) return false
-  const lists = await requestChapters()
+  const {lists, volumes} = await requestChapters()
   await quiet()
   let changed = false
   for (const show of all.filter(isManga)) {
-    const fresh = lists[show.id] ?? [], due = JSON.stringify(leaflet(show))
+    const fresh = lists[show.id] ?? [], found = volumes[show.id], due = JSON.stringify(leaflet(show))
     show.looked = Date.now()
-    if (JSON.stringify(fresh)===JSON.stringify(show.fresh)) {
+    if (JSON.stringify([fresh,found])===JSON.stringify([show.fresh,show.found])) {
       changed ||= due!==JSON.stringify(leaflet(show))
       continue
     }
-    show.fresh = fresh
+    Object.assign(show,{fresh,found})
     // Chapters that were added by hand keep their places.
     extend(show,show.episodes.length)
     prepareRatings(show,guides[show.source.slug],show.ratings)
     changed = true
   }
-  remember(chaptersKey,{checked:Date.now(),lists})
+  remember(chaptersKey,{checked:Date.now(),lists,volumes})
   return changed
 }
 
@@ -1710,10 +1710,10 @@ async function start() {
     return prepareRatings(show,guides[source.slug],saved?.ratings)
   }))
   all.push(...catalog)
-  const {lists = {}, checked:looked = 0} = remembered(chaptersKey)
+  const {lists = {}, volumes = {}, checked:looked = 0} = remembered(chaptersKey)
   for (const [id,entry] of Object.entries(books)) {
     const saved = state.find(s => s.id === id), {kind,name,minutes} = entry
-    const show = extend({id, kind, name, minutes, media:'manga', entry, looked, fresh:lists[id] ?? [], ...restore(saved)},saved?.total)
+    const show = extend({id, kind, name, minutes, media:'manga', entry, looked, fresh:lists[id] ?? [], found:volumes[id], ...restore(saved)},saved?.total)
     show.seen = Object.fromEntries(Object.entries(show.seen).filter(([n])=>show.episodes[n-1]))
     all.push(prepareRatings(show,guides[entry.slug],saved?.ratings))
   }

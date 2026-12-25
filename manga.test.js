@@ -11,12 +11,12 @@ globalThis.window = {}
 globalThis.document = {querySelector:() => null, addEventListener() {}}
 globalThis.matchMedia = () => ({matches:true})
 const { alone, delivery, extend, highest, leaflet, lines, readingLog, upTo } = await import('./manga.js')
-const { choices, covers, heading, volumeRow, within } = await import('./volumes.js')
+const { choices, covers, heading, shelve, volumeRow, within } = await import('./volumes.js')
 
 const data = name => JSON.parse(readFileSync('data/'+name+'.json','utf8'))
 const catalog = data('manga'), guides = data('guides')
-function load(id, length = 0, entry = catalog[id]) {
-  const show = extend({id,kind:id,name:entry.name,media:'manga',minutes:entry.minutes,entry,seen:{},filmSeen:{},films:[]},length)
+function load(id, length = 0, entry = catalog[id], found) {
+  const show = extend({id,kind:id,name:entry.name,media:'manga',minutes:entry.minutes,entry,found,seen:{},filmSeen:{},films:[]},length)
   return prepareRatings(show,guides[entry.slug])
 }
 
@@ -115,14 +115,17 @@ test('one printed volume goes on where the one before it ends', () => {
   const least = {bluelock:41,pickmeup:6,overgeared:3}
   for (const id in catalog) {
     const show = load(id), {volumes,episodes} = show, ids = covers(show)
-    assert.ok(volumes.length>=least[id],id)
+    // A new manga may come without any. Then the robot looks for them.
+    assert.ok(volumes.length>=(least[id] ?? 0),id)
     volumes.forEach(({from,to},i) => assert.ok(from<=to && from===(i ? volumes[i-1].to+1 : episodes[0].no),id+' volume '+(i+1)))
     for (const {no,season} of episodes) {
       const at = volumes.findIndex(({from,to}) => Math.floor(no)>=from && Math.floor(no)<=to)+1
-      assert.ok(at ? season===at : season>volumes.length && no>volumes.at(-1).to,id+' '+no)
+      assert.ok(at ? season===at : season>volumes.length && no>(volumes.at(-1)?.to ?? -1),id+' '+no)
     }
-    // A cover for every volume or for none, and none of them twice
-    assert.ok([0,volumes.length].includes(ids.length),id)
+    // A cover for every volume or for none, and none of them twice. There can be volumes whose
+    // chapters nobody knows.
+    assert.ok(!ids.length || ids.length>=volumes.length,id)
+    assert.equal(catalog[id].volumes?.covers ?? '',ids.join())
     assert.equal(new Set(ids).size,ids.length)
     for (const one of ids) assert.match(one,/^[\w-]{12}$/)
   }
@@ -148,6 +151,38 @@ test('the list has a heading for every volume, and the choice next to the search
   const plain = load('pickmeup',0,{...catalog.pickmeup,volumes:undefined})
   assert.deepEqual(choices(plain).map(({label,list}) => [label,...list.map(({name}) => name)]),[[undefined,'1–100','101–200','201–232']])
   assert.equal(volumeRow(plain)+heading(plain,plain.episodes[0],'all'),'')
+})
+
+test('what the robot found goes on where the catalog ends', () => {
+  const show = load('bluelock'), found = {edition:'JP',width:.7,chapters:[...catalog.bluelock.volumes.chapters.split(','),'363-370'],covers:[...Array(41).fill('xxxxxxxxxxxx'),'yyyyyyyyyyyy']}
+  const before = covers(show), later = load('bluelock',0,{...catalog.bluelock},found)
+  assert.deepEqual(covers(later),[...before,'yyyyyyyyyyyy'])
+  assert.deepEqual([later.volumes.length,later.volumes.at(-1)],[42,{from:363,to:370}])
+  // The places of the chapters stay, only the volume of some is another one now.
+  assert.deepEqual(later.episodes.map(({n,no}) => [n,no]),show.episodes.map(({n,no}) => [n,no]))
+  assert.deepEqual([placeOf(later,363),placeOf(later,371)].map(n => later.episodes[n-1].season),[42,43])
+  assert.match(volumeRow(later),/--width:0\.663/)
+})
+
+test('a volume without known chapters only shows its book', () => {
+  const show = load('overgeared'), books = shelve(show)
+  assert.deepEqual(books.map(({value}) => value),['1','2','3','4','5','6','7','8','9','10','11','rest'])
+  assert.deepEqual(books.slice(2,5).map(({size,here,done}) => [size>0,here,done]),[[true,false,false],[false,false,false],[false,false,false]])
+  const row = volumeRow(show)
+  assert.equal(row.match(/<button class="volume"/g).length,4)
+  assert.equal(row.match(/<div class="volume" data-book="\d+" role="img" data-cover="[\w-]{12}"/g).length,8)
+  assert.equal(row.match(/Kapitel offen/g).length,8)
+  assert.match(row,/Bände <span>11<\/span>/)
+  assert.match(heading(show,show.episodes[39],'all'),/Nach Band 3.*Kapitel 39–352.*Welche Kapitel in Band 4–11 sind, ist noch nicht belegt/s)
+  // Whoever has read everything has also read those.
+  for (const {n} of show.episodes) show.seen[n] = 1
+  assert.ok(shelve(show).every(({done}) => done))
+  // A new manga whose covers are all that the robot found
+  const fresh = load('pickmeup',0,{...catalog.pickmeup,volumes:undefined},{edition:'EN',width:.7,chapters:[],covers:['','aaaaaaaaaaaa']})
+  assert.deepEqual(shelve(fresh).map(({value,size}) => value+size),['10','20'])
+  assert.match(volumeRow(fresh),/Englische Ausgabe.*id=aaaaaaaaaaaa.*--width:0\.7"/s)
+  assert.equal(heading(fresh,fresh.episodes[0],'all'),'')
+  assert.equal(choices(fresh)[0].list.length,3)
 })
 
 test('the search finds chapters by their own number', () => {

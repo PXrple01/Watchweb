@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { continued, lastNumber, readChapters, requestChapters } from './chapters.js'
+import { continued, lastNumber, readChapters, readVolumes, requestChapters, together } from './chapters.js'
 import { chaptersOn, grow } from './robot/chapters.js'
 
 globalThis.window = {}
@@ -41,6 +41,25 @@ test('a damaged list does no harm', () => {
     {a:[],b:[{no:5},{no:6,title:'x'.repeat(160)}]})
 })
 
+test('volumes go on where the one before ends, and a damaged list of them does no harm', () => {
+  const read = found => readVolumes({volumes:{a:found}}).a
+  assert.deepEqual(readVolumes(null),{})
+  assert.deepEqual([null,'text',{},{edition:'XX',chapters:'1-4'},{edition:'JP',chapters:'4-1'},{edition:'JP',covers:',,'}].map(read),Array(6).fill(undefined))
+  assert.deepEqual(read({edition:'JP',width:.634,chapters:'1-4,5,6-9,11-14',covers:'aaaaaaaaaaaa,,"><script>,b_b-bbbbbbbb,'}),
+    {edition:'JP',width:.634,chapters:['1-4','5','6-9'],covers:['aaaaaaaaaaaa','','','b_b-bbbbbbbb']})
+  assert.equal(read({edition:'KR',width:5,chapters:'0-3'}).width,undefined)
+})
+
+test('what the catalog says about the volumes stays, the robot goes on from there', () => {
+  const books = (chapters, covers, more = {}) => ({edition:'JP',chapters,covers,...more})
+  assert.equal(together(null,undefined),null)
+  assert.deepEqual(together(null,books(['1-4'],['a'],{width:.7})),books(['1-4'],['a'],{width:.7}))
+  assert.deepEqual(together(books(['1-4','5-9'],['a','']),books(['1-3','4-9','10-12'],['x','b','','d'],{edition:'EN',width:.7})),
+    books(['1-4','5-9','10-12'],['a','b','','d']))
+  // Its next volume begins somewhere else, so it counts in another way.
+  assert.deepEqual(together(books(['1-4'],[]),books(['1-5','6-9'],[])).chapters,['1-4'])
+})
+
 test('new chapters follow the catalog and keep every place', () => {
   const entry = catalog.bluelock, fresh = [{no:371},{no:372,date:'2026-12-23'},{no:372.5,title:'Extra'}]
   assert.equal(continued(entry,[]),entry)
@@ -55,11 +74,11 @@ test('new chapters follow the catalog and keep every place', () => {
 
 test('nothing but the public list is asked for', async () => {
   const asked = []
-  const lists = await requestChapters(async (url,options) => {
+  const found = await requestChapters(async (url,options) => {
     asked.push(url,options.credentials,options.referrerPolicy)
-    return {ok:true,json:async () => ({chapters:{bluelock:[{no:372}]}})}
+    return {ok:true,json:async () => ({chapters:{bluelock:[{no:372}]},volumes:{bluelock:{edition:'JP',covers:'aaaaaaaaaaaa'}}})}
   })
-  assert.deepEqual(lists,{bluelock:[{no:372}]})
+  assert.deepEqual(found,{lists:{bluelock:[{no:372}]},volumes:{bluelock:{edition:'JP',chapters:[],covers:['aaaaaaaaaaaa']}}})
   assert.match(asked[0],/^https:\/\/raw\.githubusercontent\.com\/.+\/chapters\/chapters\.json$/)
   assert.deepEqual(asked.slice(1),['omit','no-referrer'])
   await assert.rejects(requestChapters(async () => ({ok:false,status:404})))

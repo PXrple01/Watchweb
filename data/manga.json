@@ -281,7 +281,7 @@
       "353": "Super Dark Horse"
     }},
   "pickmeup": {"name": "Pick Me Up, Infinite Gacha", "kind": "pickmeup", "slug": "pick-me-up.26669", "origin": "KR", "year": 2022, "minutes": 5, "chapters": "1-232", "volumes": {"edition": "KR", "chapters": "1-13,14-26,27-37,38-50,51-63,64-75"}, "dates": {"224": "2026-10-22", "225": "2026-10-29", "226": "2026-11-05", "227": "2026-11-12", "228": "2026-11-19", "229": "2026-11-26", "230": "2026-12-03", "231": "2026-12-10", "232": "2026-12-17"}, "titles": {}},
-  "overgeared": {"name": "Overgeared", "kind": "overgeared", "slug": "overgeared-team-argo.24404", "origin": "KR", "year": 2020, "minutes": 5, "chapters": "0-352", "volumes": {"edition": "EN", "chapters": "0-15,16-28,29-38", "covers": "xW7dEAAAQBAJ,ZDruEAAAQBAJ,uMYAEQAAQBAJ", "more": true}, "dates": {"344": "2026-10-17", "345": "2026-10-24", "346": "2026-10-31", "347": "2026-11-07", "348": "2026-11-14", "349": "2026-11-21", "350": "2026-11-28", "351": "2026-12-05", "352": "2026-12-12"}, "titles": {
+  "overgeared": {"name": "Overgeared", "kind": "overgeared", "slug": "overgeared-team-argo.24404", "origin": "KR", "year": 2020, "minutes": 5, "chapters": "0-352", "volumes": {"edition": "EN", "chapters": "0-15,16-28,29-38", "covers": "xW7dEAAAQBAJ,ZDruEAAAQBAJ,uMYAEQAAQBAJ,bHUUEQAAQBAJ,XF0VEQAAQBAJ,4ikZEQAAQBAJ,KTorEQAAQBAJ,u7dZEQAAQBAJ,SKRrEQAAQBAJ,6jqZEQAAQBAJ,ylTEEQAAQBAJ"}, "dates": {"344": "2026-10-17", "345": "2026-10-24", "346": "2026-10-31", "347": "2026-11-07", "348": "2026-11-14", "349": "2026-11-21", "350": "2026-11-28", "351": "2026-12-05", "352": "2026-12-12"}, "titles": {
       "106": "A Name should be Meaningful and Cool",
       "107": "Opening Ceremony",
       "108": "A New Seed in a New Land",

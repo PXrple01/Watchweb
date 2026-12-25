@@ -131,9 +131,10 @@ export function setSource(show, {slug, seasons}) {
 // Manga chapters have a number of their own, because extras such as 58.5 stand between them.
 // Check marks belong to the place in this order. That is why new chapters only ever follow
 // at the end. "length" says how many chapters there are if the catalog is older than that.
+// "volumes" comes from together() in chapters.js.
 export const isManga = show => show.media==='manga'
 export const numberOf = (show, n) => show.episodes[n-1]?.no ?? n
-const ranges = text => text.split(',').map(range => {
+const ranges = list => String(list).split(',').filter(Boolean).map(range => {
   const [from,to = from] = range.split('-').map(Number)
   if (!(from>=0) || !(to>=from)) throw new Error('Ungültiger Kapitelbereich '+range)
   return {from,to}
@@ -145,7 +146,8 @@ export function setChapters(show, {slug, chapters, volumes, titles = {}, dates =
   // Every printed volume is a part of the list, like the seasons of a series. After the last
   // one, and in a manga without volumes, every hundred chapters are a part. An extra such as
   // 58.5 stands in the volume of chapter 58.
-  show.volumes = volumes ? ranges(volumes.chapters) : []
+  show.books = volumes
+  show.volumes = ranges(volumes?.chapters ?? [])
   const printed = show.volumes.length, open = printed ? hundred(show.volumes.at(-1).to+1) : 1, parts = []
   show.episodes = numbers.map((no,i) => {
     const season = show.volumes.findIndex(({to}) => no<to+1)+1 || printed+hundred(no)-open+1

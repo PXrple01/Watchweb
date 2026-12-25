@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'99dddab911',
+  'app.js':'6dbc27a787',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -151,14 +151,14 @@ const files = {
   'cabinet/zangetsu.webp':'54a1473f6b',
   'card.js':'ac26fcefac',
   'cassette.js':'156b7c925d',
-  'chapters.js':'7f71eb99d1',
+  'chapters.js':'4fc9b77a4c',
   'colors.js':'45797d317c',
   'data/aniworld.json':'466691cfd0',
   'data/bleach.json':'5aad0cc34b',
   'data/fmab.json':'35dee02576',
   'data/guides.json':'2fafaac608',
   'data/ippo.json':'2eba1220f5',
-  'data/manga.json':'0966189d30',
+  'data/manga.json':'54c2a1eb42',
   'data/monster.json':'ea253b6ca1',
   'data/naruto.json':'2e2182ce65',
   'data/onepiece.json':'868e973ad0',
@@ -239,7 +239,7 @@ const files = {
   'icons/maskable-512.png':'0fdb4f6e39',
   'idle.js':'9a58148b5f',
   'index.html':'aa5ad39acc',
-  'manga.js':'e8fc908a28',
+  'manga.js':'842aa4ccdc',
   'manifest.webmanifest':'f3b5c8a721',
   'maps/bleach.js':'765dffa3b8',
   'maps/bluelock.js':'1da847004d',
@@ -422,10 +422,10 @@ const files = {
   'space.js':'138401e62e',
   'stamp.js':'1d33bd2850',
   'stickers.js':'5abb2b7e44',
-  'style.css':'e8d9b24f9b',
+  'style.css':'bb7039ffd6',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'d63001314c',
-  'tracker.js':'d47b70d348',
+  'tracker.js':'f9732c9f86',
   'ui.js':'1f53658148',
   'vhs/automail.webp':'24592953c6',
   'vhs/belt.webp':'1dedd6f3fc',
@@ -460,7 +460,7 @@ const files = {
   'vhs/vhs.js':'ae9442b878',
   'vhs/watch.webp':'b78387cec7',
   'vhs/zangetsu.webp':'f5bac483f6',
-  'volumes.js':'3de92f6ad7'
+  'volumes.js':'0f95c12e1c'
 }
 const name = 'kassetto-app-2'
 const print = path => path+'?'+files[path]

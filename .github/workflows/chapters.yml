@@ -1,6 +1,6 @@
-# Looks for new manga chapters every three hours, see robot/chapters.js. The result lies in
-# a branch of its own called "chapters". The page reads it from there, so a new chapter
-# needs no new version of the page.
+# Looks for new manga chapters every three hours, see robot/chapters.js, and for printed volumes
+# with their covers, see robot/volumes.js. The result lies in a branch of its own called
+# "chapters". The page reads it from there, so a new chapter needs no new version of the page.
 name: New chapters
 on:
   schedule:
@@ -16,7 +16,7 @@ concurrency: chapters
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Look for new chapters
@@ -26,6 +26,15 @@ jobs:
           fi
           node robot/chapters.js old.json new.json > message.txt
           cat message.txt
+      # They come second and may fail or take too long. The chapters are saved anyway.
+      - name: Look for volumes and covers
+        continue-on-error: true
+        timeout-minutes: 9
+        run: |
+          node robot/volumes.js old.json new.json > volumes.txt || true
+          [ -s volumes.txt ] || exit 0
+          cat volumes.txt
+          { echo; cat volumes.txt; } >> message.txt
       - name: Save them
         if: github.ref == 'refs/heads/main'
         run: |

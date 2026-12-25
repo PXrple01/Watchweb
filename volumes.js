@@ -1,24 +1,30 @@
 // The printed volumes of a manga. Above its chapters stands a row of small books. Each one
 // says which chapters are in it, and a tap leaves only these in the list. In the list itself
 // every volume has a heading. What came out after the last volume lies at the end of the row
-// as loose pages. Which chapters belong to which volume is written in data/manga.json.
+// as loose pages. Which chapters belong to which volume is written in data/manga.json, or the
+// robot on GitHub found it, see robot/volumes.js. If nobody knows the chapters of a volume yet,
+// its book only shows itself.
 //
 // The covers are the real ones. Google Books shows them, and the page only knows their
 // addresses. A volume it has no picture of wears a cover of our own, and so do all of them
 // without a connection.
 import { $, $$, appear, asset, icon, t } from './ui.js'
+import { picture } from './chapters.js'
 import { figures } from './figures.js'
 import { later } from './idle.js'
 import { tracker } from './tracker.js'
 import { still } from './motion.js'
 
-// The language of the books, and how wide their covers are if they are one high
+// The language of the books, and how wide their covers are if they are one high. The robot
+// measures it for the ones that it finds.
 const editions = {
   JP:{name:['Japanische Ausgabe','Japanese edition'],width:.663},
   KR:{name:['Koreanische Ausgabe','Korean edition'],width:.714},
   EN:{name:['Englische Ausgabe','English edition'],width:.698}
 }
+// How many volumes there are whose chapters are known, and how many altogether
 const printed = show => show.volumes?.length ?? 0
+const total = show => Math.max(printed(show),covers(show).length)
 export const volumeName = no => t('Band ','Volume ')+String(no).padStart(2,'0')
 const restName = show => t('Nach Band ','After volume ')+printed(show)
 const spread = list => list.length>1 ? list[0].no+'–'+list.at(-1).no : String(list[0]?.no)
@@ -47,13 +53,16 @@ export function choices(show) {
 
 // The numbers of the volumes there, in their order. It wants to be named and linked wherever
 // its pictures are shown.
-export const covers = show => show.entry?.volumes?.covers?.split(',') ?? []
-const picture = id => `https://books.google.com/books/content?id=${id}&printsec=frontcover&img=1&zoom=1&fife=w256`
+export const covers = show => show.books?.covers ?? []
 const bookLink = (id, name) => `<a href="https://books.google.com/books?id=${id}" target="_blank" rel="noopener noreferrer"${name ? ` aria-label="${name} · Google Books"` : ''}>Google Books${icon('external')}</a>`
 
 // --- The headings in the list ----------------------------------------------------------------
 
 const read = (show, list) => list.filter(({n}) => show.seen[n]).length+' / '+list.length
+const unknown = show => {
+  const from = printed(show)+1, to = total(show), many = to>from
+  return to<from ? '' : `<small>${t(`Welche Kapitel in Band ${many ? from+'–'+to : to} sind, ist noch nicht belegt.`,`Which chapters are in volume${many ? 's '+from+'–'+to : ' '+to} is not confirmed yet.`)}</small>`
+}
 // Stands above the first chapter of every volume. "value" is what you chose next to the search.
 export function heading(show, ep, value) {
   const inList = within(show,value), before = show.episodes[ep.n-2], group = groupOf(show,ep)
@@ -63,7 +72,7 @@ export function heading(show, ep, value) {
   return `<div class="volume-line${alone ? ' alone' : ''}" data-group="${group}"><h3>${bound ? volumeName(group) : restName(show)}</h3>
     <span>${chapters(bound ? rangeOf(show,group) : spread(list))}</span>${id ? bookLink(id,volumeName(group)) : ''}<b>${read(show,list)}</b>
     ${alone ? `<button data-part="all">${t('Alle Kapitel','All chapters')}</button>` : ''}
-    ${bound || !show.entry?.volumes.more ? '' : `<small>${t(`Es gibt schon mehr Bände. Welche Kapitel darin sind, ist noch nicht belegt.`,`There are more volumes already. Which chapters are in them is not confirmed yet.`)}</small>`}</div>`
+    ${bound ? '' : unknown(show)}</div>`
 }
 
 // --- The row of books --------------------------------------------------------------------------
@@ -79,38 +88,42 @@ const loose = count => `<i></i><i></i><i></i><b>+${count}</b>`
 // The end of a ribbon hangs out of the volume you are at. It hides nothing of the cover.
 const ribbon = '<svg class="ribbon" viewBox="0 0 12 40" aria-hidden="true"><path d="M0 0h12v39l-6-6-6 6z"/><path d="M0 0h12v30H0z"/></svg>'
 
-// All books of the row. The last entry are the loose pages.
-function shelve(show) {
+// All books of the row. Those with unknown chapters have the size 0. The last entry are the
+// loose pages, but only if there is a volume that they come after.
+export function shelve(show) {
   const count = printed(show), {next,status} = tracker(show), here = status==='done' ? 0 : groupOf(show,show.episodes[next-1])
   const places = Array.from({length:count+1},() => [])
   for (const ep of show.episodes) places[groupOf(show,ep)-1].push(ep.n)
-  return places.map((list,i) => {
-    const no = i+1, seen = list.filter(n => show.seen[n]).length
-    return {no,value:no>count ? 'rest' : String(no),name:no>count ? restName(show) : volumeName(no),size:list.length,seen,done:list.length>0 && seen===list.length,here:no===here}
-  }).filter(({size}) => size)
+  const book = (list, no, rest) => {
+    const seen = list.filter(n => show.seen[n]).length, size = list.length
+    return {no,value:rest ? 'rest' : String(no),name:rest ? restName(show) : volumeName(no),size,seen,done:size ? seen===size : status==='done',here:size>0 && no===here}
+  }
+  const rest = places.pop(), open = Array.from({length:total(show)-count},(_,i) => book([],count+i+1))
+  return [...places.map((list,i) => book(list,i+1)),...open,...(count && rest.length ? [book(rest,count+1,true)] : [])]
 }
-const spoken = (show, {name,value,seen,size}) => `${name.replace(/ 0/,' ')}, ${chapters(rangeOf(show,value))}, `+t(`${seen} von ${size} gelesen`,`${seen} of ${size} read`)
+const spoken = (show, {name,value,seen,size}) => name.replace(/ 0/,' ')+', '+(size ? chapters(rangeOf(show,value))+', '+t(`${seen} von ${size} gelesen`,`${seen} of ${size} read`) :
+  t('Kapitel noch nicht belegt','chapters not confirmed yet'))
 
 const inside = (show, {no,value,name,size,done}, id) => `<span class="lying">${value==='rest' ? `<span class="sheets">${loose(size)}</span>` :
   `<span class="tome kt-${show.kind}${id ? ' real' : ''}" data-print="${(no-1)%3}" ${no%2 ? '' : 'data-light'}>${id ? '' : drawing(show,no,done)}</span>`}</span>
-  <strong>${name}${icon('check')}</strong><small>${t('Kapitel ','Ch. ')+rangeOf(show,value)}</small>`
+  <strong>${name}${icon('check')}</strong><small>${size ? t('Kapitel ','Ch. ')+rangeOf(show,value) : t('Kapitel offen','Ch. unknown')}</small>`
 
 // At first only the books that you will see are complete. The others are empty places that are
 // filled when they come near. There can be more than forty of them.
 export function volumeRow(show) {
-  if (!printed(show)) return ''
-  const {name,width} = editions[show.entry.volumes.edition], ids = covers(show), books = shelve(show)
+  if (!total(show)) return ''
+  const {name,width} = editions[show.books.edition], ids = covers(show), books = shelve(show)
   const from = Math.max(0,books.findIndex(({here}) => here)-2), places = books.map((book,i) => {
-    const id = book.value!=='rest' && ids[book.no-1] || ''
-    return `<button class="volume" data-part="${book.value}" aria-pressed="false" ${id ? `data-cover="${id}"` : ''}>${i>=from && i<from+13 ? inside(show,book,id) : ''}</button>`
+    const id = book.value!=='rest' && ids[book.no-1] || '', tag = book.size ? 'button' : 'div'
+    return `<${tag} class="volume" data-book="${book.value}" ${book.size ? `data-part="${book.value}" aria-pressed="false"` : 'role="img"'} ${id ? `data-cover="${id}"` : ''}>${i>=from && i<from+13 ? inside(show,book,id) : ''}</${tag}>`
   })
   return `<section class="volumes" aria-label="${t('Bände','Volumes')}">
-    <div class="volumes-top"><h3>${t('Bände','Volumes')} <span>${printed(show)}</span></h3>
-      <small>${t(...name)}${ids.length ? ` · ${t('Cover: ','Covers: ')}${bookLink(ids[0])}` : ''}</small>
+    <div class="volumes-top"><h3>${t('Bände','Volumes')} <span>${total(show)}</span></h3>
+      <small>${t(...name)}${ids.length ? ` · ${t('Cover: ','Covers: ')}${bookLink(ids.find(Boolean))}` : ''}</small>
       <button class="volumes-all" aria-expanded="false">${icon('layout-grid')}<span></span></button>
       <button class="volumes-turn" data-step="-1" aria-label="${t('Zurück','Back')}">${icon('arrow-left')}</button>
       <button class="volumes-turn" data-step="1" aria-label="${t('Weiter','Forward')}">${icon('arrow-right')}</button></div>
-    <div class="volumes-row" data-bind="${show.entry.origin==='JP' ? 'right' : 'left'}" style="--width:${width}">${places.join('')}</div>
+    <div class="volumes-row" data-bind="${show.entry.origin==='JP' ? 'right' : 'left'}" style="--width:${show.books.width ?? width}">${places.join('')}</div>
   </section>`
 }
 
@@ -118,7 +131,7 @@ export function volumeRow(show) {
 export function tendVolumes(show, section, signal) {
   if (!section) return null
   const row = $('.volumes-row',section), books = $$('.volume',row), all = $('.volumes-all',section), turns = $$('.volumes-turn',section)
-  const named = new Map(books.map(book => [book.dataset.part,book])), drawn = new Map(books.map(book => [book.dataset.part,{}]))
+  const named = new Map(books.map(book => [book.dataset.book,book])), drawn = new Map(books.map(book => [book.dataset.book,{}]))
   let part = 'all'
   const smooth = () => still() ? 'auto' : 'smooth'
   const place = book => book.offsetLeft-books[0].offsetLeft
@@ -141,14 +154,14 @@ export function tendVolumes(show, section, signal) {
     row.scrollTo({left:place(books[Math.max(0,i-1)]),behavior})
     ends()
   }
-  const fill = book => { if (!book.firstChild) book.innerHTML = inside(show,drawn.get(book.dataset.part),book.dataset.cover) }
+  const fill = book => { if (!book.firstChild) book.innerHTML = inside(show,drawn.get(book.dataset.book),book.dataset.cover) }
   const fillAll = () => books.forEach(fill)
   // A cover comes a little before you see it. Until then the book lies there in its binding.
   const dress = book => {
     const tome = $('.tome',book), img = new Image()
     const ours = () => {
       tome.classList.remove('real')
-      tome.innerHTML = drawing(show,Number(book.dataset.part),drawn.get(book.dataset.part).done)
+      tome.innerHTML = drawing(show,Number(book.dataset.book),drawn.get(book.dataset.book).done)
     }
     Object.assign(img,{className:'tome-cover',alt:'',decoding:'async',draggable:false,referrerPolicy:'no-referrer'})
     // A small grey picture means that there is none.
@@ -183,7 +196,7 @@ export function tendVolumes(show, section, signal) {
       const all = shelve(show)
       for (const book of all) {
         const el = named.get(book.value), old = drawn.get(book.value)
-        if (!el || old.seen===book.seen && old.here===book.here) continue
+        if (!el || old.seen===book.seen && old.here===book.here && old.done===book.done) continue
         const moved = old.here!==book.here, recoloured = old.done!==undefined && old.done!==book.done && $('.tome-figure',el)
         Object.assign(old,book)
         if (recoloured) $('.tome',el).innerHTML = drawing(show,book.no,book.done)
@@ -199,14 +212,14 @@ export function tendVolumes(show, section, signal) {
       // A hundred chapters are only a part of what came after the last volume.
       const some = Number(part)>printed(show) && read(show,show.episodes.filter(within(show,part)))
       for (const line of $$('.volume-line',section.parentElement)) {
-        const {seen,size} = all.find(({no}) => no===Number(line.dataset.group)), text = some || seen+' / '+size
+        const {seen,size} = all.find(({no,size}) => size && no===Number(line.dataset.group)), text = some || seen+' / '+size
         if ($('b',line).textContent!==text) $('b',line).textContent = text
       }
     },
     mark(value) {
       if (part===value) return
       part = value
-      for (const book of books) book.setAttribute('aria-pressed',book.dataset.part===value)
+      for (const book of books) if (book.dataset.part) book.setAttribute('aria-pressed',book.dataset.part===value)
     },
     reveal
   }

@@ -1644,7 +1644,7 @@ dialog.till { width:min(360px,92vw) }
 .volume-line small { flex-basis:100%;color:var(--sub);font-size:13px;font-weight:650 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
   .lying { transition:transform .35s cubic-bezier(.22,.74,.24,1) }
-  .volume:hover .lying { transform:translateY(-5px) }
+  button.volume:hover .lying { transform:translateY(-5px) }
 }
 /* On a tablet and a phone the row runs out of the page on both sides. */
 @media(max-width:980px) {

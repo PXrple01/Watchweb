@@ -2,7 +2,7 @@
 import { t, locale, icon, titleOf, label } from './ui.js'
 import { isManga, numberOf, placeOf, setChapters, tracker } from './tracker.js'
 import { motifOf } from './stickers.js'
-import { continued } from './chapters.js'
+import { continued, readBooks, together } from './chapters.js'
 
 // One is watched, the other is read. A manga without a known list of arcs has stages.
 export function words(show) {
@@ -87,11 +87,12 @@ export const caseOf = (show, variant = show.design[0]) => isManga(show) ? window
 // --- The chapters --------------------------------------------------------------------
 
 // The catalog knows the chapters up to the day it was written. What came out later is in
-// "fresh", see chapters.js. You can also add the next ones yourself, and another device may
-// have done so already. A typing mistake adds only a few.
+// "fresh" and the volumes that were found later in "found", see chapters.js. You can also add
+// the next chapters yourself, and another device may have done so already. A typing mistake
+// adds only a few.
 const spare = 500
 export function extend(show, length = 0) {
-  const entry = continued(show.entry,show.fresh)
+  const entry = {...continued(show.entry,show.fresh),volumes:together(readBooks(show.entry.volumes),show.found)}
   setChapters(show,entry)
   if (length>show.episodes.length) setChapters(show,entry,Math.min(length,show.episodes.length+spare))
   return show

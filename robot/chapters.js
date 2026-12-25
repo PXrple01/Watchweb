@@ -1,6 +1,7 @@
 // Looks for new chapters at MangaKatana. GitHub runs this a few times a day, see
 // .github/workflows/chapters.yml. It opens one page for each manga of the catalog and
-// notes nothing but number, title and date. The page reads the result, see chapters.js.
+// notes nothing but number, title and date. The page reads the result, see chapters.js. The
+// same file has the printed volumes, which volumes.js looks for.
 //   node robot/chapters.js old.json new.json
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -8,7 +9,7 @@ import { lastNumber, readChapters } from '../chapters.js'
 
 const months = 'JanFebMarAprMayJunJulAugSepOctNovDec'
 const signs = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '}
-const plain = html => html.replace(/<[^>]*>/g,'')
+export const plain = html => html.replace(/<[^>]*>/g,'')
   .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w+));/gi,(all,number,hex,name) => name ? signs[name] ?? all : String.fromCodePoint(number ?? parseInt(hex,16)))
   .replace(/\s+/g,' ').trim()
 
@@ -40,7 +41,7 @@ export function grow(entry, known, found) {
   return list
 }
 
-const pause = seconds => new Promise(done => setTimeout(done,seconds*1000))
+export const pause = seconds => new Promise(done => setTimeout(done,seconds*1000))
 async function open(slug, patience = 1) {
   try {
     const response = await fetch('https://mangakatana.com/manga/'+slug,{headers:{'User-Agent':'chapter-check/1.0'},signal:AbortSignal.timeout(30000)})
@@ -73,7 +74,7 @@ async function main([before, after]) {
   // Once a day the date is renewed as well. It shows that the robot is still at work.
   const checked = problems.length ? old.checked : now.toISOString()
   if (after && (JSON.stringify(result)!==JSON.stringify(old.chapters ?? {}) || !problems.length && age>.9)) {
-    writeFileSync(after,JSON.stringify({checked,chapters:result},null,1)+'\n')
+    writeFileSync(after,JSON.stringify({...old,checked,chapters:result},null,1)+'\n')
   }
   // A site can be away for a moment. After three days GitHub shall send a mail.
   if (problems.length && age>3) process.exitCode = 1
