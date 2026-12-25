@@ -28,9 +28,12 @@ function thin({notes, style}, rank, gap) {
   return notes.map((_,i) => i).filter(i => kept[i])
 }
 function choose(song, {rate, share}) {
-  const {notes,end,style:{bar,beat}} = song, long = end-notes[0].time
+  const {notes,measures,end} = song, long = end-notes[0].time
   if (rate===Infinity) return notes.map((_,i) => i)
-  const weight = ({at,star,length}) => (at%bar===0 ? 4 : at%beat===0 ? 2 : 0)+(star ? 1.5 : 0)+Math.min(1,length/beat)*.5
+  const weight = ({at,star,length,bar}) => {
+    const {at:start,beat} = measures[bar], into = at-start
+    return (into===0 ? 4 : into%beat===0 ? 2 : 0)+(star ? 1.5 : 0)+Math.min(1,length/beat)*.5
+  }
   const rank = notes.map((note,i) => [weight(note),i]).sort(([a,i],[b,j]) => b-a || i-j).map(([,i]) => i)
   let list
   for (let gap=.25; gap<2; gap+=.05) {
@@ -80,19 +83,19 @@ function lay(notes) {
 // both hands, and so do the accents of the whole band. Then two presses belong to one group.
 // "owner" says for every note of the tune which group brings it to sound.
 export function chart(song, level, from = 0) {
-  const {notes,measures,style:{bar,beat}} = song, picked = choose(song,levels[level]).filter(i => notes[i].time>=from-.02), line = lay(picked.map(i => notes[i]))
+  const {notes,measures} = song, picked = choose(song,levels[level]).filter(i => notes[i].time>=from-.02), line = lay(picked.map(i => notes[i]))
   const groups = [], gems = [], owner = new Int32Array(notes.length).fill(-1)
   let pair = -9
   picked.forEach((index,k) => {
-    const note = notes[index], next = notes[picked[k+1]]?.time ?? song.end+.3, gap = next-note.time, group = {index:k, note:index, time:note.time, star:note.star, gems:[]}
+    const note = notes[index], bar = measures[note.bar], next = notes[picked[k+1]]?.time ?? song.end+.3, gap = next-note.time, group = {index:k, note:index, time:note.time, star:note.star, gems:[]}
     // A long note is held, but there is time to let go before the next one comes.
-    const long = Math.min(note.last*.94,gap-.2), hold = note.length>=beat*1.4 && note.last>=.8 && long>=.5 ? long : 0, add = lane => {
+    const long = Math.min(note.last*.94,gap-.2), hold = note.length>=bar.beat*1.4 && note.last>=.8 && long>=.5 ? long : 0, add = lane => {
       const gem = {group, lane, time:note.time, hold, star:note.star, state:'open'}
       group.gems.push(gem)
       gems.push(gem)
     }
     add(line[k])
-    const accent = note.star || note.at%bar===0 && measures[note.bar].level===3
+    const accent = note.star || note.at===bar.at && bar.level===3
     if (levels[level].pairs && accent && gap>.28 && note.time-pair>.75 && note.time-(notes[picked[k-1]]?.time ?? -9)>.28) {
       add(lanes-1-line[k])
       pair = note.time

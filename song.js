@@ -20,6 +20,20 @@ const load = () => import(window.kassettoAssets?.['soundtrack/index.js'] ?? './s
 const key = 'kassetto-soundtrack'
 const remembered = () => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } }
 const remember = change => { try { localStorage.setItem(key,JSON.stringify({...remembered(),...change})) } catch {} }
+// The part of it that belongs to one song. The song of a year has a name as well, see rewind/tape.js.
+export function memoryOf(id) {
+  const {heard,pulled,best,level,lag} = remembered(), memory = {heard:heard?.[id],pulled,best:best?.[id],level,lag,
+    finished:() => remember({heard:{...remembered().heard,[id]:Date.now()}}),
+    learned:() => remember({pulled:true}),
+    played(level, round) {
+      memory.best = {...memory.best,[level]:round}
+      remember({best:{...remembered().best,[id]:memory.best}})
+    },
+    chose:level => remember({level:memory.level = level}),
+    tuned:lag => remember({lag:memory.lag = Math.round(lag*1000)/1000})
+  }
+  return memory
+}
 
 // A song begins with your first check mark. Until then there is nothing to hear.
 const silent = show => !Object.keys(show.seen).length
@@ -39,17 +53,8 @@ async function openSong(show, button) {
   button.ariaBusy = 'true'
   play('toggle')
   try {
-    const {openSoundtrack} = await load(), {heard,pulled,best,level,lag} = remembered(), memory = {heard:heard?.[show.id],pulled,best:best?.[show.id],level,lag,
-      finished:() => remember({heard:{...remembered().heard,[show.id]:Date.now()}}),
-      learned:() => remember({pulled:true}),
-      played(level, round) {
-        memory.best = {...memory.best,[level]:round}
-        remember({best:{...remembered().best,[show.id]:memory.best}})
-      },
-      chose:level => remember({level:memory.level = level}),
-      tuned:lag => remember({lag:memory.lag = Math.round(lag*1000)/1000})
-    }
-    await openSoundtrack(show,songName(show),memory)
+    const {openSoundtrack} = await load()
+    await openSoundtrack(show,songName(show),memoryOf(show.id))
   } catch {
     // Offline before the first use
     notify(t('Für die Tonspur brauchst du beim ersten Mal Internet.','You need to be online to listen for the first time.'))

@@ -3,7 +3,7 @@
 // chord that wants to go on.
 //
 // This file only writes the notes down. The tunes and the bands are in styles.js, the sound is
-// made in band.js.
+// made in band.js. The song of a whole year is put together in year.js.
 import { tracker } from '../tracker.js'
 import { styleOf } from './styles.js'
 import { dice } from './dice.js'
@@ -31,22 +31,29 @@ const stepCost = (from, to) => steps[Math.min(12,Math.abs(to-from))]+(Math.abs(t
 
 // Ratings are clustered, most people give between 7 and 9. That is why the place within your own
 // ratings counts more than the number itself.
-function heights(show, seen) {
-  const scores = seen.map(({n}) => show.ratings.episodes[n]).filter(Boolean).sort((a,b) => a-b)
-  return n => {
-    const score = show.ratings.episodes[n]
+function heights(ratings) {
+  const scores = ratings.filter(Boolean).sort((a,b) => a-b)
+  return score => {
     if (!score) return null
     if (scores.length<4) return (score-1)/9
     const below = scores.findIndex(other => other>=score), through = scores.findLastIndex(other => other<=score)
     return .75*((below+through)/2/(scores.length-1))+.25*(score-1)/9
   }
 }
+// What a song has to know about an episode. "scoreOf" finds your rating of it.
+export function noting(episodes, ratings, scoreOf) {
+  const height = heights(ratings)
+  return episodes.map(ep => {
+    const score = scoreOf(ep), high = height(score)
+    return {n:ep.n, height:high, star:score>=9 || (high!==null && high>.94), soft:ep.tag==='filler'}
+  })
+}
 
 // How strongly a verse is played, 1 to 3. Your ratings decide: the arcs you liked best always get
 // the whole band. Without ratings the song swells and calms down again by itself.
-function strengths(show, verses, height) {
+function strengths(show, verses) {
   const value = verses.map(({arc, list}) => {
-    const own = arc && show.ratings.arcs[arc.id], scores = list.map(({n}) => height(n)).filter(score => score!==null)
+    const own = arc && show.ratings.arcs[arc.id], scores = list.map(({height}) => height).filter(score => score!==null)
     return own ? (own-1)/9*.6+.4 : scores.length>=2 ? scores.reduce((a,b) => a+b,0)/scores.length : null
   })
   const sorted = value.filter(v => v!==null).sort((a,b) => a-b), best = sorted.at(-1), wave = [1,2,3,2,1,3,2,3]
@@ -121,58 +128,61 @@ function sing(wishes, poolOf) {
 const orders = {1:['A','C'], 2:['A','B'], 3:['B','A']}, breath = {1:[1,1,2], 2:[2,2,1], 3:[3,3,2]}
 
 export function compose(show) {
-  const style = styleOf(show), {bar:length, beat, parts, plan, root, reach} = style
-  const seen = show.episodes.filter(ep => show.seen[ep.n]), height = heights(show,seen), roll = dice(show.id)
+  const style = styleOf(show), seen = show.episodes.filter(ep => show.seen[ep.n]), scoreOf = ({n}) => show.ratings.episodes[n]
   // As long as a series is running, its last chord stays open, even if you are up to date.
   const done = tracker(show).status==='done' && !show.arcs.some(arc => arc.ongoing)
   // Verses in the order in which they were told. An arc that is interrupted sounds twice.
   const verses = []
-  for (const ep of seen) {
-    const arc = ep.arc ?? null, last = verses.at(-1)
-    if (last && last.arc===arc && (arc || last.list.length<32)) last.list.push(ep)
-    else verses.push({arc,list:[ep]})
+  for (const [i,note] of noting(seen,seen.map(scoreOf),scoreOf).entries()) {
+    const arc = seen[i].arc ?? null, last = verses.at(-1)
+    if (last && last.arc===arc && (arc || last.list.length<32)) last.list.push(note)
+    else verses.push({arc,list:[note]})
   }
-  const strength = strengths(show,verses,height), {intro} = style
+  for (const [i,level] of strengths(show,verses).entries()) Object.assign(verses[i],{level, counts:bars(verses[i].list.length,style.plan[level])})
+  return write({id:show.id, style, verses, done})
+}
+
+// Writes the verses down. Each of them knows its episodes, how loud it is and how many episodes
+// go into each of its bars. "order" and "levels" are for somebody who wants to say which parts of
+// the tune come one after the other, and how loud each of them is.
+export function write({id, style, verses, done, intro = style.intro}) {
+  const {bar:length, beat, parts, root, reach} = style, roll = dice(id)
   const notes = [], measures = [], wishes = [], sections = []
   for (let i=0; i<intro; i++) measures.push({at:i*length, chord:chord(parts.A.chords.split(' ')[0]), level:0, verse:-1, slot:i, intro:true, lead:i===intro-1})
 
   let time = intro*length, name = '', chords = [], slot = 0, partVerse = -1
   verses.forEach((verse,v) => {
-    const counts = bars(verse.list.length,plan[strength[v]]), final = v===verses.length-1
+    const {counts, level:loud} = verse, final = v===verses.length-1
     let index = 0, phrase = 0
-    sections.push({at:time, arc:verse.arc, level:strength[v], from:verse.list[0].n, count:verse.list.length})
+    sections.push({at:time, arc:verse.arc, level:loud, from:verse.list[0].n, count:verse.list.length})
     counts.forEach((count,b) => {
       // Parts only change where a phrase of four bars is over, however short an arc is.
       if (slot>=chords.length || (slot%4===0 && partVerse!==v)) {
-        name = orders[strength[v]].find(other => other!==name && parts[other]) ?? 'A'
         if (partVerse===v) phrase++
+        name = verse.order?.[phrase] ?? orders[loud].find(other => other!==name && parts[other]) ?? 'A'
         chords = parts[name].chords.split(' ')
         slot = 0
         partVerse = v
       }
       const last = final && b===counts.length-1, before = final && b===counts.length-2
       const harmony = chord(last && time>intro*length ? (done ? style.home : style.open) : before && done ? style.turn : chords[slot])
-      const level = breath[strength[v]][phrase%3]
+      const level = verse.levels?.[phrase] ?? breath[loud][phrase%3]
       measures.push({at:time, chord:harmony, level, verse:v, slot, part:name, count, fresh:b===0, fill:slot%4===3 || last, last})
       const tune = readBar(parts[name].tune[slot]).slice(0,count).sort((a,b) => a.at-b.at)
-      if (tune.length<count) throw new Error(`${show.id}: ${name}${slot} has only ${tune.length} notes, ${count} wanted`)
+      if (tune.length<count) throw new Error(`${id}: ${name}${slot} has only ${tune.length} notes, ${count} wanted`)
       tune.forEach(({at,step},i) => {
-        const ep = verse.list[index++], until = i<count-1 ? tune[i+1].at : length, score = height(ep.n)
-        const star = show.ratings.episodes[ep.n]>=9 || (score!==null && score>.94)
-        notes.push({n:ep.n, at:time+at, length:until-at, height:score, star, soft:ep.tag==='filler', verse:v, bar:measures.length-1})
+        const {n,height,star,soft} = verse.list[index++], until = i<count-1 ? tune[i+1].at : length
+        notes.push({n, at:time+at, length:until-at, height, star, soft, verse:v, bar:measures.length-1})
         // A little variation when a tune returns, more of it the more you have rated.
         const drift = phrase || v>8 ? (roll()<.12 ? (roll()<.5 ? -1 : 1) : 0) : 0
         wishes.push({chord:harmony, long:until-at>=beat*1.4, weight:at===0 ? 1 : at%beat===0 ? .7 : .25,
-          height:step-reach[0]+drift, bend:score===null ? null : (score-.42)*6.4, star})
+          height:step-reach[0]+drift, bend:height===null ? null : (height-.42)*6.4, star})
       })
       time += length
       slot++
     })
   })
-  measures.forEach((bar,i) => {
-    bar.next = measures[i+1]?.level ?? 0
-    bar.before = measures[i-1]?.level ?? 0
-  })
+  measures.forEach((bar,i) => Object.assign(bar,{next:measures[i+1]?.level ?? 0, before:measures[i-1]?.level ?? 0, length, beat}))
 
   // The pitches the voice may use. Around a foreign chord a note of the scale moves over to its
   // tone: in A minor, E7 turns G into G sharp.
@@ -225,8 +235,11 @@ export function compose(show) {
     note.last = when(note.at+note.length)-note.time
   }
   for (const section of sections) section.time = when(section.at)
-  return {id:show.id, style, notes, measures, sections, done, when, end:clock}
+  return {id, style, notes, measures, sections, done, when, end:clock}
 }
+
+// How many notes a bar of a tune has at most
+export const room = ({parts}, name, slot) => parts[name].tune[slot].split(' ').length
 
 // What the next episode would bring. It answers the open chord, and a good rating lies high in
 // the voice, a weak one low.

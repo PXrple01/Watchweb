@@ -12,6 +12,161 @@ const grooves = (count, from, to) => Array.from({length:count},(_,i) => `<circle
 const shine = '<g class="shine" fill="#fff" opacity=".1"><path d="M0 0L-70-290A298 298 0 0 1 60-292z"/><path d="M0 0L70 290A298 298 0 0 1-60 292z"/></g>'
 const vinyl = (label, className = '') => `<svg class="vinyl ${className}" viewBox="-300 -300 600 600" aria-hidden="true"><g class="spin"><circle r="298" fill="#17100d"/><g fill="none" stroke="#3b2c26" stroke-width="1.400">${grooves(34,126,290)}</g><g fill="none" stroke="#17100d" stroke-width="5"><circle r="236"/><circle r="182"/></g>${label}</g>${shine}<circle r="8" fill="#fdecc9"/></svg>`
 
+// --- The song of the year: it runs around in the groove until it meets the needle. ---
+
+function song(kit) {
+  const {t} = kit, middle = 2.46, rim = 3.74, far = 11, look = {tape:'#17100d', line:'#fdecc91c', note:'#f7b22f', star:'#fff6dd', shade:'#00000052',
+    inks:['#f7b22f','#f0701e','#5fb8a8','#f3a19a','#b9c44a'], lanes:['#f0701e','#f7b22f','#5fb8a8','#f3a19a']}
+  // The record lies on a table. All lengths on it are half as wide as the part with the tune, and
+  // what is behind its middle looks smaller.
+  const plate = ({W,H,tall,tilt}) => {
+    const unit = tall ? W*(W<560 ? .18 : .152) : Math.min(W*.112,H*.178)*(1+tilt*.05), flat = (tall ? .74 : .62)+tilt*.07
+    return {unit, flat, x:tall ? W*.97-3.46*unit : W*.42, y:H*(tall ? .61 : .535)}
+  }
+  const on = ({unit,flat,x,y}, across, deep) => { const s = unit*far/(far+deep); return [x+across*s,y+flat*far*(s-unit),s] }
+  // A circle around the middle looks like an ellipse from here.
+  const ring = (p, r) => { const [top,low] = [on(p,0,r)[1],on(p,0,-r)[1]]; return [p.x,(top+low)/2,r*p.unit/Math.sqrt(1-(r/far)**2),(low-top)/2,0,0,7] }
+  const star = (v, x, d, r, ink) => {
+    const [X,Y,s] = v.at(x,d,.03)
+    v.shape(ink,Array.from({length:10},(_,i) => { const size = (i%2 ? .46 : 1)*r*s, angle = i*Math.PI/5-Math.PI/2; return [X+Math.cos(angle)*size,Y+Math.sin(angle)*size*.8] }))
+  }
+  return kit.tape({
+    name:t('Die Single des Jahres','The single of the year'), look, font:'400 100px Shrikhand',
+    wide:[[.69,.44,.745,.31,.44,.5],[.47,.33,.83,.31,.46,.5]], tall:[[.73,.42,.74,.43,.44,.5],[.5,.36,.82,.43,.46,.5]],
+    html:`<h2>${t('Die Single des Jahres','The single of the year')}</h2><p class="text">${t('Jede Folge ist ein Ton in der Rille: je besser deine Bewertung, desto höher. Jeder Titel hat seine eigene Band, und zum Schluss dreht sich deine Nummer eins.','Every episode is a note in the groove: the better your rating, the higher. Every title has its own band, and your number one spins last.')}</p>`,
+    // The groove ends at the needle on the right, the notes come from the far side.
+    lie:{
+      flat:.7,
+      ends(v) {
+        this.flat = plate(v).flat
+        return {near:-1.3*middle, far:2.1*middle, back:1.45*middle, front:0}
+      },
+      at:(v, x, d) => on(plate(v),(middle+x)*Math.cos(d/middle),(middle+x)*Math.sin(d/middle))
+    },
+    // The title that plays stands on the label, the others wait behind the record.
+    spots(v) {
+      const p = plate(v), [,,s] = on(p,0,rim)
+      return [[p.x,on(p,0,-.92)[1],p.unit*.98],...(v.tall ? [-.3,1.2,-1.8,2.7] : [.5,1.5,-.5,2.5]).map(at => { const [X,Y] = on(p,at,Math.sqrt(rim*rim-at*at)); return [X,Y+2,s*(v.tall ? 1.12 : .84)] })]
+    },
+    back(pen, v) {
+      const {W,H,tall} = v, p = plate(v), draw = (color, r, wide) => {
+        pen.beginPath()
+        pen.ellipse(...ring(p,r))
+        if (wide) Object.assign(pen,{strokeStyle:color,lineWidth:wide})
+        else pen.fillStyle = color
+        pen[wide ? 'stroke' : 'fill']()
+      }
+      v.box('#0e6e66',0,0,W,H)
+      // The stripes of the seventies turn around the corner.
+      const wide = tall ? W*.036 : W*.026
+      for (const [i,ink] of ['#fdecc9','#f7b22f','#f0701e','#b5371a'].entries()) {
+        const r = (i+(tall ? .5 : 1.6))*wide
+        Object.assign(pen,{strokeStyle:ink,lineWidth:wide+.6})
+        pen.beginPath()
+        pen.moveTo(W-r-(tall ? 0 : wide*.5),-9)
+        pen.arc(W-(tall ? 0 : wide*.5),H*(tall ? .7 : .46),r,Math.PI,Math.PI/2,true)
+        pen.lineTo(W+9,H*(tall ? .7 : .46)+r)
+        pen.stroke()
+      }
+      pen.save()
+      pen.translate(p.unit*.07,p.unit*.13)
+      draw('#05211e80',rim)
+      pen.restore()
+      draw('#0b0705',rim)
+      draw('#17100d',rim-.03)
+      // Real grooves, and light that stands still while the record turns below it
+      for (let r=middle-1.05; r<middle+1.12; r+=.075) draw('#33251f',r,Math.max(.8,p.unit*.008))
+      for (const from of [.95,.95+Math.PI]) {
+        pen.beginPath()
+        for (let i=0; i<=14; i++) pen.lineTo(...on(p,Math.cos(from+i*.032)*rim*.99,Math.sin(from+i*.032)*rim*.99).slice(0,2))
+        for (let i=14; i>=0; i--) pen.lineTo(...on(p,Math.cos(from+i*.032)*1.35,Math.sin(from+i*.032)*1.35).slice(0,2))
+        pen.fillStyle = '#ffffff14'
+        pen.fill()
+      }
+    },
+    // The label turns with the music.
+    behind(pen, v) {
+      const p = plate(v), {picture} = v.titles[v.act], turn = v.run/middle, r = 1.24*p.unit
+      pen.save()
+      pen.translate(p.x,ring(p,1.24)[1])
+      pen.scale(1,p.flat)
+      v.ball('#fdecc9',0,0,r*1.07)
+      pen.rotate(turn)
+      pen.beginPath()
+      pen.arc(0,0,r,0,7)
+      pen.clip()
+      pen.drawImage(picture,(picture.width-picture.height)/2,0,picture.height,picture.height,-r,-r,r*2,r*2)
+      pen.restore()
+    },
+    tape() {},
+    line(pen, v, {d,bar}) {
+      const [a,b] = [v.at(-1.04,d),v.at(1.08,d)]
+      Object.assign(pen,{strokeStyle:bar ? '#fdecc945' : '#fdecc91f',lineWidth:bar ? 2 : 1.2})
+      pen.beginPath()
+      pen.moveTo(a[0],a[1])
+      pen.lineTo(b[0],b[1])
+      pen.stroke()
+    },
+    note(pen, v, {x,from,to,ink,star:gold,lit,hot,gone,soft}) {
+      const face = gone ? kit.blend(ink,look.tape,Math.min(.92,.6-to*.12)) : lit ? kit.blend(ink,'#ffffff',.25+hot*.6) : soft ? kit.blend(ink,look.tape,.35) : ink, r = gold ? .085 : .075, [start,end] = [Math.max(v.near,from),Math.min(v.far,to)]
+      if (hot>.05) {
+        pen.globalAlpha *= hot*.5
+        v.disc(x,start,r*4)
+        pen.fillStyle = ink
+        pen.fill()
+        pen.globalAlpha /= hot*.5
+      }
+      v.fill(face,x-r,x+r,start,end)
+      for (const d of [start,end]) {
+        v.disc(x,d,r)
+        pen.fillStyle = face
+        pen.fill()
+      }
+      if (gold && from>v.near) star(v,x,from,.2*(1+hot*.4),face)
+    },
+    tracks(pen, v) { for (let i=0; i<5; i++) v.fill('#fdecc938',-.888+i*.44,-.872+i*.44,v.near*.4,v.far) },
+    press(pen, v, lane, ink, much) {
+      pen.globalAlpha *= much*.4
+      v.fill(ink,-.87+lane*.44,-.45+lane*.44,-.2,2.6)
+    },
+    // Little singles in every colour
+    gem(pen, v, {x,d,ink,star:gold,lost}) {
+      const face = lost ? kit.blend(ink,look.tape,.7) : ink
+      for (const [r,up,color] of [[.18,0,kit.blend(face,'#000000',.5)],[.18,.06,face],[.12,.06,kit.blend(face,'#000000',.16)],[.075,.06,lost ? '#3a2c22' : '#fdecc9'],[.02,.06,'#17100d']]) {
+        v.disc(x,d,r,up)
+        pen.fillStyle = color
+        pen.fill()
+      }
+      if (gold && !lost) star(v,x,d,.15,'#f0701e')
+    },
+    tail(pen, v, {x,from,to,ink,held,lost}) { v.fill(kit.blend(ink,look.tape,lost ? .8 : held ? .1 : .45),x-.05,x+.05,from,to) },
+    head(pen, v) { v.shape('#fdecc9',[v.at(-1.06,-.014-v.beat*.012),v.at(1.14,-.014-v.beat*.012),v.at(1.14,.014),v.at(-1.06,.014)]) },
+    // The arm with the needle
+    front(pen, v) {
+      const p = plate(v), {W,H,tall} = v, [X,Y,s] = on(p,middle+1.22,0), [a,b] = tall ? [W*.9,H*.335] : [Math.min(W*.93,X+s*1.35),H*.2], lift = v.beat*2, u = s*.01
+      Object.assign(pen,{lineCap:'round',lineJoin:'round'})
+      for (const [color,wide,dx,dy] of [['#05211e59',9,10,14],['#a8947a',11,0,0],['#f4ead7',7,0,0]]) {
+        Object.assign(pen,{strokeStyle:color,lineWidth:wide*u})
+        pen.beginPath()
+        pen.moveTo(a+dx*u,b+dy*u)
+        pen.lineTo(X+(a-X)*.3+30*u*(tall ? .3 : 1)+dx*u,Y-62*u+dy*u-lift)
+        pen.lineTo(X+dx*u,Y-14*u+dy*u-lift)
+        pen.stroke()
+      }
+      v.ball('#05211e59',a+8*u,b+10*u,36*u)
+      v.ball('#a8947a',a,b,34*u)
+      v.ball('#f4ead7',a,b,25*u)
+      v.ball('#a8947a',a,b,10*u)
+      pen.save()
+      pen.translate(X,Y-8*u-lift)
+      pen.rotate(.24)
+      v.box('#fdecc9',-11*u,-30*u,22*u,44*u,5*u)
+      v.box('#b5371a',-11*u,2*u,22*u,12*u,[0,0,5*u,5*u])
+      pen.restore()
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head} = kit, {best,list,top,times} = f, kind = kit.kind
   const quiz = kit.ask('worst','arcs','month')
@@ -70,7 +225,7 @@ function scenes(kit) {
     html:`<svg viewBox="0 0 1000 470" role="img" aria-label="${escape(kind.name)}"><defs><path id="wave" d="M-60 330C160 130 330 160 500 270S840 400 1060 190"/></defs>${[[118,'#b5371a'],[88,'#f0701e'],[58,'#f7b22f'],[29,'#fdecc9'],[0,'#3a1a10']].map(([wide,color],i) => `<text class="funk" font-size="${Math.min(230,1520/kind.name.length)}" fill="${color}" stroke="${color}" stroke-width="${wide}" stroke-linejoin="round" style="--i:${i}"><textPath href="#wave" startOffset="50%" text-anchor="middle">${escape(kind.name)}</textPath></text>`).join('')}</svg>
       <div class="words"><h2>${t(`Auf Tour durch ${f.year}`,`On tour through ${f.year}`)}</h2><p class="text">${kind.text}</p></div>`,
     start() { kit.play(bass) }
-  },{
+  },song(kit),{
     id:'end', name:t('Deine Single','Your single'),
     html:`<div class="keep">${souvenir('record',f)}</div><div class="words"><h2>${t('Dein Jahr auf einer Single','Your year on a single')}</h2><p class="text">${t(`Jeder farbige Ring ist eine Serie, so breit wie deine Zeit mit ihr. Ganz außen: ${escape(top.name)}.`,`Every coloured ring is a series, as wide as your time with it. The outermost: ${escape(top.name)}.`)}</p>${kit.ending}</div>`,
     start(el) {

@@ -100,7 +100,20 @@ h1,h2 { font:700 clamp(32px,min(5cqw,8.4cqh),82px)/1.04 var(--sign);letter-spaci
 .next { grid-column:1/3;justify-self:center;display:flex;align-items:center;gap:.8em;padding:.6em .8em .5em;border-radius:0 0 12px 12px;color:var(--yellow);font:700 clamp(24px,min(3.4cqw,5.6cqh),54px)/1 var(--sign);letter-spacing:-.02em }
 .keep { rotate:-6deg } .keep svg { width:100%;filter:drop-shadow(0 16px 16px #0004) } .end .text { margin:1em 0 1.4em }
 
+/* The song on rails */
+.song { --ink:#161c24;--on:#fff;--beside:#161c24;--lamp:#161c24;--dim:#161c2433;--plain:var(--sign);--pane:#0d1218;--pane-shadow:inset 0 0 0 3px #3b4755;--pane-radius:8px;--praise:#c8101f;--focus:#0a66ff;--cap:#fff;--cap-ink:#161c24;--cap-radius:4px;--hint:#0d1218;--sheet:#1d252f;--sheet-pad:6px 16px 5px;--sheet-radius:6px }
+.song h2 { font-size:clamp(32px,min(3.6cqw,6.2cqh),60px) }
+.song .text { margin-top:.7em;font-size:clamp(16px,min(1.35cqw,2.2cqh),21px) }
+.road::part(title) { font-family:var(--sign);font-weight:700;letter-spacing:-.035em }
+.road::part(heading) { padding:.16em .4em .04em;border-radius:8px;background:#1d252f }
+.road::part(text) { font-weight:700;font-size:clamp(16px,min(1.35cqw,2.2cqh),21px) }
+.road::part(key) { min-height:58px;padding:3px 26px 0;border-radius:8px;background:var(--yellow);color:var(--black);font:700 clamp(18px,1.5cqw,22px)/1 var(--sign);letter-spacing:-.01em }
+.road::part(quiet) { background:#0d1218;color:#fff;box-shadow:inset 0 0 0 3px #fff }
+.road::part(level) { font-weight:700;font-size:16px }
+.road::part(number) { font-family:var(--sign);font-weight:700;letter-spacing:-.03em }
+
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(26px,5.6cqw,48px) } .song h2 { font-size:clamp(32px,6.6cqw,54px) }
   .start { grid-template-columns:1fr;justify-items:center;align-content:center;gap:4cqh } .clock { width:min(68cqw,46cqh) } .right { justify-self:stretch } .date { font-size:min(8.6cqw,8cqh);margin:2.4cqh 0 }
   .giant { font-size:min(25cqw,28cqh) } .small { font-size:4cqw } .unit { font-size:5.4cqw } .under { justify-content:flex-start;flex-direction:column;align-items:flex-start }
   .line-map { flex-direction:column;margin-top:4cqh;padding-top:0 } .line-map li { flex:none;height:7.6cqh;padding:0 0 0 58px;display:flex;gap:1em;align-items:flex-start } .line-map b span { display:inline } .line-map li::before { top:0;bottom:0;left:9px;right:auto;width:16px;height:auto } .line-map li::after { top:-6px;left:0 } .line-map li:last-child::before { display:none } .line-map b { font-size:1.15em } .line-map em { margin:0 }

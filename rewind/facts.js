@@ -61,6 +61,22 @@ function partOf(show, list) {
   }
 }
 
+// What the song of the year is made of: every episode of a title from this year, the arcs they
+// belong to and your ratings. The song itself is written in soundtrack/year.js.
+function tuneOf(show, list) {
+  const arcs = [], places = new Map(), ratings = show.ratings ?? {episodes:{},arcs:{}}
+  const episodes = list.filter(mark => mark.n).sort((a,b) => a.n-b.n).map(({n}) => {
+    const {title,en,no = n,arc,tag,untitled} = show.episodes[n-1], score = ratings.episodes[n]
+    if (arc && !places.has(arc)) {
+      places.set(arc,arcs.length)
+      arcs.push({...(!show.staged && {name:arc.name,en:arc.en}), score:ratings.arcs[arc.id] ?? null})
+    }
+    // Only what you rated can become a favourite that is called by its title.
+    return {n, no, ...(arc && {arc:places.get(arc)}), ...(tag && {tag}), ...(score && {score, title, en, untitled:!!untitled || numbered.test(title)})}
+  })
+  return {...self(show), scores:Object.values(ratings.episodes).filter(Boolean), arcs, episodes}
+}
+
 // What only real times can tell. A few days in December are not a year yet.
 function clock(alone) {
   const months = Array.from({length:12},() => ({count:0,seconds:0})), daily = months.map((_,i) => Array(new Date(new Date(alone[0]?.time ?? 0).getFullYear(),i+1,0).getDate()).fill(0)), days = new Map(), weekdays = Array(7).fill(0), hours = Array(24).fill(0)
@@ -134,6 +150,10 @@ export function yearFacts(shows, year, {now = Date.now(), receipts = {}, known =
     const last = Math.max(...arc.members.map(n => show.seen[n] ?? 0))
     return completed(show,arc) && list.some(mark => mark.n && mark.time===last && arc.members.includes(mark.n))
   }).map(arc => ({...self(show), arc:{name:arc.name,en:arc.en}, length:arc.members.length, staged:!!show.staged, score:show.ratings?.arcs[arc.id] ?? null})))
+  // The title with the most hours comes last. Three episodes are no verse yet.
+  const heard = parts.filter(({count}) => count), verses = heard.some(({count}) => count>3) ? heard.filter(({count}) => count>3) : heard
+  const song = verses.sort((a,b) => (b===list[0])-(a===list[0]) || b.seconds-a.seconds).slice(0,5).reverse()
+    .map(({id}) => lists.find(({show}) => show.id===id)).map(({show,list}) => tuneOf(show,list))
   const dated = episodes.filter(({show,n}) => !isManga(show) && show.episodes[n-1].date)
   const marathons = Object.values(receipts).filter(({start}) => yearOf(start)===year)
 
@@ -142,7 +162,7 @@ export function yearFacts(shows, year, {now = Date.now(), receipts = {}, known =
     seconds, hours, days:Math.floor(hours/24), rest:hours%24,
     episodes:sum(series,part => part.count), films:sum(series,part => part.films), chapters:sum(books,part => part.count),
     ratings:scored.length, average:mean(scored.map(({score}) => score)), tens:scored.filter(({score}) => score===10).length,
-    series, books, list, top:list[0], arcs, arc:most(arcs.filter(({score,staged}) => score && !staged),arc => arc.score),
+    series, books, list, top:list[0], song, arcs, arc:most(arcs.filter(({score,staged}) => score && !staged),arc => arc.score),
     best:scored.length ? rating(scored[0]) : null,
     ...(scored.length>4 && {middle:rating(scored[scored.length>>1]), worst:rating(scored.at(-1))}),
     fillers:dated.filter(({show,n}) => show.episodes[n-1].tag==='filler').length,

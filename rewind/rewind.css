@@ -30,6 +30,13 @@ img,svg,canvas { display:block }
 .ending { display:flex;flex-wrap:wrap;gap:12px }
 .key { display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;font-weight:800;font-size:17px;white-space:nowrap }
 
+/* The page with the song of the year. The words stand before the tape until it plays, see
+   tape.css for everything that lies on it. */
+.road { position:absolute!important;inset:0 }
+.song header { position:absolute!important;z-index:1;top:var(--top);left:var(--side);width:27cqw;pointer-events:none;transition:opacity .35s }
+.song:not([data-state=start]) header { opacity:0 }
+@container stage (max-aspect-ratio:6/7) { .song header { right:var(--side);width:auto } }
+
 /* The bar and the cross. An edition only changes the variables. */
 .bar {
   position:absolute;z-index:20;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);
@@ -48,9 +55,13 @@ img,svg,canvas { display:block }
 .bar li [aria-current]::before { background:var(--bar-now,#ff5a41) }
 .close { position:absolute;z-index:20;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);border-radius:var(--radius,14px) }
 .close svg { width:22px;height:22px }
+/* While you play along there is only the tape. */
+.bar,.close { transition:opacity .3s,visibility 0s }
+:is(.bar,.close)[data-busy] { opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s }
 /* A sign for sample numbers. In this corner it covers no words in any edition. */
 .stage>.note { position:absolute;z-index:19;bottom:max(31px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));padding:4px 12px;border-radius:6px;background:var(--bar,#1b1a20eb);color:var(--bar-ink,#fffaf0);font:700 13px/1.45 Manrope,sans-serif;white-space:nowrap;pointer-events:none }
 @media(hover:hover) { .bar>button:not(:disabled):hover,.close:hover { background:var(--bar-hover,#ffffff30) } .close:hover { background:var(--bar-now,#ff5a41) } }
+.stage[data-busy]>.note { opacity:0 }
 @media(max-width:760px) { .stage>.note { bottom:86px;left:50%;transform:translateX(-50%) } .bar { gap:4px;padding:6px } .bar ol { gap:2px;margin:0 2px } .bar li button { width:15px } }
 @media(max-width:380px) { .bar li button { width:12px } }
 @media(max-height:560px) { .bar { bottom:max(4px,env(safe-area-inset-bottom));padding:3px 7px } .stage { --bottom:calc(66px/var(--scale,1)) } }

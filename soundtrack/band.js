@@ -161,10 +161,12 @@ export class Band {
     end.connect(glue).connect(this.out).connect(stop).connect(context.destination)
   }
 
-  static async load(context, style) {
-    const [table,file] = await kit(style.kit)
+  // Bands with the same instruments share their recordings: "sounds" are those that are unpacked.
+  static async load(context, style, sounds = new Map()) {
+    const {kit:name} = style, [table,file] = await kit(name)
     // Decoding empties what it gets, so it gets a copy.
-    return new Band(context,style,table,await context.decodeAudioData(file.slice(0)))
+    if (!sounds.has(name)) sounds.set(name,context.decodeAudioData(file.slice(0)))
+    return new Band(context,style,table,await sounds.get(name))
   }
 
   strip(name) {
@@ -247,5 +249,28 @@ export class Band {
       this.swing?.forEach(node => node.stop())
       this.out.disconnect()
     },200)
+  }
+}
+
+// Several bands that take turns, see year.js. "now" is the one whose turn it is.
+export class Bands {
+  constructor(list) {
+    Object.assign(this,{list, context:list[0].context, now:0})
+  }
+  static async load(context, styles) {
+    const sounds = new Map()
+    return new Bands(await Promise.all(styles.map(style => Band.load(context,style,sounds))))
+  }
+  hit(event, time) {
+    return this.list[event.part].hit(event,time)
+  }
+  knock() {
+    this.list[this.now].knock()
+  }
+  hush(fade) {
+    return Math.max(...this.list.map(band => band.hush(fade)))
+  }
+  close() {
+    for (const band of this.list) band.close()
   }
 }

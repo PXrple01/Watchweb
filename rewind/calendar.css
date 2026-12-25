@@ -105,7 +105,20 @@ blockquote { margin:.35em 0 .7em;font:400 clamp(30px,min(4.4cqw,7cqh),72px)/1.08
 .keep { justify-self:center;rotate:-4deg } .keep svg { width:min(28cqw,46cqh);filter:drop-shadow(0 16px 18px #1b4a3c40) }
 .end .text { margin:.9em 0 1.4em }
 
+/* The song needs the whole kitchen, so the pad leaves the wall. */
+.stage[data-scene=song]::before,.stage[data-scene=song]::after { visibility:hidden }
+.song { inset:0;padding:var(--top) var(--side) var(--bottom);background:none;--on:#161412;--plain:var(--small);--pane:#fbfaf5;--pane-shadow:inset 0 0 0 3px #161412;--pane-radius:5px;--praise:#d8232a;--dim:#16141233;--edge:#fbfaf5;--cap:#161412;--cap-ink:#fff;--cap-radius:4px;--hint:#161412;--sheet:#fbfaf5;--sheet-pad:5px 16px 7px }
+.song h2 { font-size:clamp(34px,min(3.9cqw,6.6cqh),64px) }
+.song .text { margin-top:.7em;font-size:clamp(16px,min(1.4cqw,2.3cqh),21px);line-height:1.42 }
+.road::part(title) { font-family:var(--face);font-weight:400;letter-spacing:-.015em }
+.road::part(text) { font-weight:600;font-size:clamp(17px,min(1.45cqw,2.4cqh),22px) }
+.road::part(key) { min-height:56px;padding:0 24px;border:3px solid var(--red);border-radius:5px;background:var(--red);color:#fff;font:800 clamp(19px,1.6cqw,24px)/1 var(--small) }
+.road::part(quiet) { background:#fbfaf5;color:var(--red) }
+.road::part(level) { font-weight:600;font-size:17px }
+.road::part(number) { font-family:var(--face);font-weight:400;color:var(--red) }
+
 @container stage (max-aspect-ratio:6/7) {
+  .song { --name:clamp(26px,5.8cqw,50px) } .song h2 { font-size:clamp(34px,7cqw,58px) }
   .leaf .number { font-size:min(72cqw,46cqh);margin-top:7cqh } .leaf .weekday { margin-top:4cqh }
   .time { grid-template:auto auto auto 1fr auto/1fr 1fr;align-content:start } .time .top,.time>.text,.middle { grid-column:1/3 } .middle { order:0;margin:5cqh 0 } .time .data:first-of-type { order:1 } .data:last-of-type { order:2 } .time>.text { order:3;align-self:end } .time .number { font-size:min(54cqw,38cqh,calc(140cqw/var(--long))) }
   .nonstop { grid-template-columns:1fr;align-content:center;gap:5cqh } .planner li { height:min(6.4cqh,11cqw) }

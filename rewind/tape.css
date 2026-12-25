@@ -1,0 +1,122 @@
+/* The page with the song of the year, see tape.js. These rules say where everything stands. How it
+   looks is up to the edition: with the variables --ink (on the background), --on (on the tape),
+   --pane and --plain, and with ::part in its own style sheet. All sizes follow the stage. */
+:host { display:block;container:song/size;--deck:calc(max(86px/var(--scale,1),11cqh) + env(safe-area-inset-bottom)) }
+* { box-sizing:border-box;min-width:0 }
+[hidden] { display:none!important }
+main { position:absolute;inset:0;overflow:hidden;touch-action:none;font:600 16px/1.4 var(--plain,Manrope,sans-serif);color:var(--on,#fff);-webkit-user-select:none;user-select:none }
+main:focus { outline:none }
+button { font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent }
+p,h2 { margin:0 }
+:focus-visible { outline:3px solid var(--focus,#ffd25c);outline-offset:3px }
+.stage,.ground { position:absolute;inset:0;width:100%;height:100% }
+.stage { cursor:grab }
+[data-state=hold] .stage { cursor:grabbing }
+:is([data-state=start],[data-state=game]) .stage { cursor:default }
+
+/* Who is playing */
+.corner { position:absolute;top:var(--top);left:var(--side);width:var(--column,min(27cqw,440px));color:var(--ink,#fff);pointer-events:none;transition:opacity .35s }
+:is([data-state=start],[data-state=choose],[data-state=score],[data-state=end]) .corner { opacity:0 }
+.counter { font-size:clamp(26px,min(3.5cqw,6cqh),56px);line-height:1;overflow-wrap:break-word;text-wrap:balance }
+.verse { margin-top:.5em;font-size:clamp(16px,min(1.4cqw,2.3cqh),21px);line-height:1.35;font-variant-numeric:tabular-nums;text-wrap:balance }
+.favourite { margin-top:.6em;font-size:clamp(16px,min(1.4cqw,2.3cqh),21px);line-height:1.35;opacity:0;text-wrap:balance }
+.favourite b { margin-right:.35em;font-size:1.35em;line-height:1;color:var(--praise,var(--star)) }
+
+/* What stands on the tape before and after the song */
+.panel { position:absolute;left:50%;top:calc(var(--cut)*1cqh);bottom:calc(var(--deck) + 52px);width:min(88cqw,760px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.6cqh,18px);text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s }
+:is(.choose,.rest,.score) { top:calc(var(--low-cut)*1cqh) }
+:is([data-state=start] .start,[data-state=end] .end,[data-state=choose] .choose,[data-state=rest] .rest,[data-state=score] .score) { opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s }
+.panel p:empty { display:none }
+h2 { font-size:clamp(32px,min(4.4cqw,7cqh),62px);line-height:1;text-wrap:balance }
+.panel p { font-size:clamp(16px,min(1.35cqw,2.2cqh),20px);line-height:1.4;max-width:34em;text-wrap:balance }
+.panel p:not(.sums) { padding:var(--sheet-pad,0);border-radius:var(--sheet-radius,0);background:var(--sheet,none) }
+.ways { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 16px }
+.big,.join,.next { display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:52px;padding:0 24px;font-weight:800;font-size:17px;white-space:nowrap }
+.big { position:relative }
+.big svg { width:26px;height:26px;fill:currentColor }
+.join svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round }
+/* The instruments are still on their way. */
+.waiting .big { animation:wait .7s ease-in-out infinite alternate }
+@keyframes wait { to { opacity:.45 } }
+.less { padding:10px 12px;font-size:16px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px }
+
+/* Playing along, see soundtrack/game.js */
+kbd { display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:var(--cap-radius,7px);background:var(--cap,#fff6e0);color:var(--cap-ink,#17130c);font:800 17px/1 var(--plain,Manrope,sans-serif) }
+.levels { display:flex;gap:14px }
+.levels button { min-width:clamp(112px,13cqw,164px);padding:11px 14px 13px;border-radius:var(--pane-radius,12px);background:var(--pane,#fff2);box-shadow:var(--pane-shadow,inset 0 0 0 1.5px #fff4);font-size:15px;line-height:1.35;transition:filter .15s,transform .15s }
+.levels b { display:block;font-size:clamp(20px,1.7cqw,26px);line-height:1.15 }
+.levels [aria-busy=true] { animation:wait .7s ease-in-out infinite alternate }
+.choose .ways { gap:4px 8px;font-size:16px }
+.stars { display:flex;justify-content:center;gap:2px }
+.stars svg { width:17px;height:17px;fill:var(--dim,#ffffff40) }
+.stars .on { fill:var(--star) }
+.levels .stars { margin-top:4px }
+.score>.stars { gap:8px }
+.score>.stars svg { width:clamp(32px,5.6cqh,52px);height:auto }
+.score .sums { display:flex;gap:clamp(20px,3.4cqw,46px) }
+.sums span { font-size:16px }
+.sums b { display:block;font-size:clamp(26px,3.8cqh,38px);line-height:1.15 }
+:is(.caps,.points,.times,.halt) { opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s }
+[data-state=game] :is(.caps,.points,.times,.halt) { opacity:1;visibility:visible;transition:opacity .4s .25s }
+.caps kbd { position:absolute;top:0;left:0;width:32px;margin-left:-16px }
+@media not all and (any-hover:hover) { main:not(.typed) .caps { display:none } }
+.points,.times { position:absolute;bottom:12cqh;padding:var(--score-pad,0);background:var(--score,none);color:var(--beside,inherit);font-size:16px;line-height:1.35 }
+.points { left:var(--side) }
+.times { right:var(--side);text-align:right }
+:is(.points,.times) b { display:block;font-size:clamp(38px,6.4cqh,64px);line-height:1;font-variant-numeric:tabular-nums }
+.times[data-times="4"] b { color:var(--lamp,var(--star)) }
+/* Ten little lamps fill up until every hit is worth more. */
+.times i { display:block;width:128px;height:8px;margin:8px 0 6px auto;background:linear-gradient(90deg,var(--lamp,var(--star)) calc(var(--n,0)*10%),var(--dim,#ffffff40) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 11px,#0000 0 13px);mask:repeating-linear-gradient(90deg,#000 0 11px,#0000 0 13px) }
+.times span { display:block;min-height:22px }
+.halt { position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));width:50px;height:50px }
+[data-state=game] .halt { pointer-events:auto }
+.halt svg { display:block;width:26px;height:26px;margin:auto;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round }
+
+/* The lower edge */
+.tip { position:absolute;left:0;right:0;bottom:calc(var(--deck) + 58px);text-align:center;font-size:16px;opacity:0;pointer-events:none;transition:opacity .35s }
+[data-state=pause]:not(.knows) .tip { opacity:1 }
+.deck { position:absolute;left:var(--shore,max(var(--side),50% - 520px));right:var(--shore,max(var(--side),50% - 520px));bottom:var(--deck);height:48px;display:flex;align-items:center;gap:clamp(12px,1.6cqw,20px);transition:opacity .3s }
+:is(.play,.halt) { border-radius:var(--round,50%);background:var(--pane,#fff2);box-shadow:var(--pane-shadow,inset 0 0 0 1.5px #fff4) }
+.play { flex:none;display:grid;place-items:center;width:48px;height:48px }
+.play svg { width:26px;height:26px;fill:currentColor }
+.deck .join { flex:none;min-height:44px!important;padding:0 16px!important;font-size:var(--small,16px)!important }
+.time { flex:none;min-width:88px;white-space:nowrap;text-align:right;font-size:16px;font-variant-numeric:tabular-nums }
+:is([data-state=start],[data-state=end],[data-state=choose],[data-state=game],[data-state=rest],[data-state=score]) .deck :is(.play,.join,.time) { display:none }
+[data-state=game] .deck { opacity:0;pointer-events:none }
+:is([data-state=rest],[data-state=score]) .deck { pointer-events:none }
+.overview { position:relative;flex:1;height:44px;cursor:pointer;border-radius:4px }
+.overview canvas { position:absolute;inset:7px 0;width:100%;height:30px }
+.overview i { position:absolute;inset:0 auto 0 -1px;width:3px;border-radius:3px;background:var(--on,#fff);box-shadow:0 0 0 2px var(--edge,#0007) }
+.overview output { position:absolute;bottom:calc(100% + 6px);left:calc(var(--x,0)*100%);translate:calc(var(--x,0)*-100%);padding:5px 12px 6px;border-radius:var(--pane-radius,8px);background:var(--hint,#0b0a0c);color:var(--hint-ink,#fff);white-space:nowrap;font-size:17px;line-height:1.3;opacity:0;pointer-events:none;transition:opacity .15s }
+.overview:active output { opacity:1 }
+@media(hover:hover) {
+  .overview:hover output { opacity:1 }
+  :is(.levels button,.play,.halt):hover { filter:brightness(1.18) }
+}
+button:active { transform:scale(.97) }
+
+@container song (max-aspect-ratio:6/7) {
+  .corner { width:auto;right:calc(var(--side) + 50px) }
+  .counter { font-size:var(--name,clamp(28px,6.4cqw,60px)) }
+  .panel { width:var(--panel,min(92cqw,640px)) }
+  h2 { font-size:clamp(34px,7cqw,60px) }
+  /* Beside the near end of the tape there is no room for numbers, beside its far end there is. */
+  .points,.times { top:var(--score-top,calc(var(--low-cut)*1cqh + var(--aside,2cqh)));bottom:var(--score-low,auto) }
+  :is(.points,.times) b { font-size:clamp(28px,4.4cqh,52px) }
+  .times i { width:102px }
+}
+@container song (max-width:760px) {
+  .time,.deck .join span { display:none }
+  .deck .join { padding:0 13px!important }
+  .levels { align-self:stretch;gap:8px }
+  .levels button { flex:1;min-width:0;padding-inline:6px }
+  .levels .stars svg { width:min(17px,3.6cqw) }
+  .big,.join,.next { min-height:50px!important;padding:0 16px!important;font-size:min(17px,var(--keys,17px))!important }
+}
+@container song (max-width:760px) and (max-aspect-ratio:6/7) {
+  .panel { gap:9px }
+  .panel p:not(.sums) { padding-inline:8px }
+  .choose .ways span { width:100% }
+  .panel p { font-size:16px }
+}
+@media(prefers-reduced-motion:reduce) { * { transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important } }
