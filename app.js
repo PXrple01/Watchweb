@@ -1,5 +1,5 @@
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
-import { createProp, propChoices } from './props/index.js'
+import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
 import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
 import { closeBook, openBook, prepareStamp } from './reading.js'
@@ -122,7 +122,7 @@ let marathonEnd, streak = 0, reading = 0, printing = false
 function showToken() {
   const link = $('nav a[href="#ausweis"]'), count = all.length && waiting(all)
   $('.token-dot',link)?.remove()
-  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="token-dot" cx="21" cy="4.500" r="4.500"/>')
+  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="token-dot" cx="25.200" cy="5.400" r="5.400"/>')
   link.title = count ? t('Eine Marke für den Kapselautomaten wartet','A token for the capsule machine is waiting') : ''
 }
 // Runs after every change. Closes a marathon that is over, shows the one that is running and
@@ -303,7 +303,8 @@ function openAt(show, target) {
   openSeries(show)
 }
 
-function render() {
+// "fresh" means that you have just come to this page: a long list may follow a moment later.
+function render(fresh) {
   destroyScene?.()
   destroyScene = refreshDetail = visit = unroll = null
   const page = pageName()
@@ -324,13 +325,12 @@ function render() {
   wear(show,!!flight)
   if (show ? isManga(show) : shelf && manga) prepareStamp()
   if (show) {
-    renderDetail(show,flight && !goal)
+    const brief = !goal && (!!flight || fresh===true)
+    renderDetail(show,brief)
     if (goal) visit(goal)
-    else if (flight) {
-      if (isManga(show)) openBook(flight,$('.scene'),show)
-      else depth.arrive(insert(flight,$('.scene'),label(show,tracker(show).next),show.kind,blinks()))
-      quiet().then(unroll)
-    }
+    else if (flight && isManga(show)) openBook(flight,$('.scene'),show)
+    else if (flight) depth.arrive(insert(flight,$('.scene'),label(show,tracker(show).next),show.kind,blinks()))
+    if (brief) quiet().then(unroll)
     flight = goal = null
     return
   }
@@ -351,6 +351,7 @@ function render() {
       blank(t('Deine Watchlist ist leer','Your watchlist is empty'),t('Serien wiederherstellen','Restore series'),findShow)
   }
   if (manga) prepareDepth(visible.map(show => banners[show.kind][show.design[1]][0]))
+  prepareProps(visible.map(show => ({kind:show.kind,variant:show.design[2]})))
   const board = document.createElement('div')
   board.className = 'shelf'
   for (const show of visible) board.append(shelfItem(show))
@@ -678,9 +679,13 @@ function renderHistory() {
 function mountObject(button, show, jump) {
   const variant = show.design[2]
   const prop = propChoices[show.kind][variant]
-  const canvas = $('canvas',button)
-  const model = createProp(canvas,show.kind,variant)
-  if (!model) {
+  const canvas = propCanvas()
+  button.prepend(canvas)
+  let model = createProp(canvas,show.kind,variant,{failed:flat})
+  if (!model) flat()
+  function flat() {
+    model?.destroy()
+    model = null
     canvas.hidden = true
     const img = $('img',button)
     img.src = asset(prop.image)
@@ -719,7 +724,7 @@ function mountObject(button, show, jump) {
 // Movies whose details are open. They stay open when the page is drawn again.
 const unfolded = new Set()
 
-// "brief" starts with a short list, because a tape is about to slide in.
+// "brief" starts with a short list. The rest follows as soon as nothing moves any more.
 function renderDetail(show, brief) {
   const banner = banners[show.kind][show.design[1]]
   const {kind, episodes, source} = show
@@ -755,7 +760,7 @@ function renderDetail(show, brief) {
           </div>
         </div>
         <button class="prop" aria-expanded="false">
-          <canvas aria-hidden="true"></canvas><img alt="" hidden><span class="flat-number" hidden></span>
+          <img alt="" hidden><span class="flat-number" hidden></span>
         </button>
       </div>
       <div class="menu" hidden>
@@ -810,14 +815,17 @@ function renderDetail(show, brief) {
   const mapButton = $('.map-button')
   const header = $('.episode-header')
   let key = 'episodes', mode = 'all'
-  let waiting = [], shown = []
+  // Episodes without a card, cards in the list, and cards that come into the list a moment later
+  let waiting = [], shown = [], held = [], rolling
   const watch = new AbortController(), stop = destroyScene, {destroy} = depth
-  for (const type of ['scroll','resize']) addEventListener(type,nearby,{passive:true,signal:watch.signal})
+  addEventListener('scroll',() => passing(),{passive:true,signal:watch.signal})
+  addEventListener('resize',() => nearby(),{passive:true,signal:watch.signal})
   destroyScene = () => { watch.abort(); stop(); destroy() }
 
   function switchView(view) {
     key = view
     for (const b of $$('[data-view]',header)) b.setAttribute('aria-pressed',b.dataset.view===view)
+    if (view==='episodes' && rows.hidden) hold()
     rows.hidden = select.hidden = input.parentElement.hidden = view!=='episodes'
     offerNext()
     arcSection.hidden = view!=='arcs'
@@ -895,9 +903,10 @@ function renderDetail(show, brief) {
     const numbers = $('.numbers'), share = $('.percent')
     numbers.innerHTML = `<b style="min-width:${String(count).length}ch"></b> / ${included} ${included===1 ? one : many}`
     // "part" is less than 1 while the reel is still on its way to your place, see popup.js.
+    const write = (el, text) => { if (el.textContent!==text) el.textContent = text }
     const meter = $('.progress').count = part => {
-      numbers.firstChild.textContent = Math.round(count*part)
-      share.textContent = (Math.floor(ratio*part*1000)/10).toLocaleString(locale())+' %'
+      write(numbers.firstChild,String(Math.round(count*part)))
+      write(share,(Math.floor(ratio*part*1000)/10).toLocaleString(locale())+' %')
     }
     meter(1)
     $('.rail span').style.width = (100*ratio)+'%'
@@ -932,7 +941,7 @@ function renderDetail(show, brief) {
   // much for a phone. They move in together with the image when the card comes close.
   function episodeCard(ep) {
     const [small,title] = lines(show,ep)
-    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}" ${veiled(show,ep) ? 'hidden' : ''}><a href="${ep.url}" ${episodeTarget} title="${site} · ${manga ? label(show,ep.n) : `${t('Staffel','Season')} ${ep.season}, ${t('Folge','Episode')} ${ep.number}`}"><span class="thumb"></span><span class="ep-info"><small>${escape(small)}</small>${escape(title)}</span></a></div>`
+    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}" ${veiled(show,ep) ? 'hidden' : ''}><a href="${ep.url}" ${episodeTarget} title="${site} · ${manga ? label(show,ep.n) : `${t('Staffel','Season')} ${ep.season}, ${t('Folge','Episode')} ${ep.number}`}"><span class="thumb"></span><span class="ep-info"><small>${escape(small)}</small>${escape(title)}</span></a><span class="ep-tools"></span></div>`
   }
   function furnish(card) {
     if (!card.dataset.n || $('.mark',card)) return
@@ -940,16 +949,21 @@ function renderDetail(show, brief) {
     $('.thumb',card).innerHTML = manga ? pageTile(show,ep) : `<span class="still">${icon('film')}</span>
       ${tag ? `<span class="episode-tag ${tag}">${tag==='filler'?'Filler':t('Kanon + Filler','Canon + Filler')}</span>` : ''}
       <span class="play">${icon('play')}</span>`
-    card.insertAdjacentHTML('beforeend',`<button class="rate-ep">${icon('star')}<span></span></button><button class="mark">${icon('check')}</button>`)
+    $('.ep-tools',card).innerHTML = `<button class="rate-ep">${icon('star')}<span></span></button><button class="mark">${icon('check')}</button>`
     updateCard(card)
     if (!manga) loadStill($('.still',card),stills)
   }
 
   // Completes the cards around the screen. They are in order, so a few looks are enough
   // to find the first one. Observing each of a thousand cards would slow down scrolling.
-  function nearby() {
+  // The look goes further than needed, so that the next one can wait: several rows at once
+  // are far less work than one row in every frame.
+  let looked = NaN
+  const passing = () => { if (!(Math.abs(scrollY-looked)<400)) nearby() }
+  function nearby(reach = 1100) {
     if (rows.hidden) return
-    const reach = 700, close = []
+    looked = reach<1100 ? NaN : scrollY
+    const close = []
     let from = 0, to = shown.length
     while (from<to) {
       const middle = (from+to)>>1
@@ -994,16 +1008,26 @@ function renderDetail(show, brief) {
   }
   function more(count = waiting.length) {
     if (!waiting.length) return
+    const first = !shown.length
     rows.insertAdjacentHTML('beforeend',waiting.splice(0,count).map(ep=>episodeCard(ep)+show.films.filter(f=>f.after===ep.n).map(filmCard).join('')).join(''))
     shown = [...rows.children].filter(card=>!card.hidden)
-    nearby()
+    // At first only what you see right away. The rows below follow with the rest of the list.
+    nearby(first && brief ? 150 : undefined)
   }
   // Which cards are in the list: all of them, all but the fillers, or the matches of a search.
-  function sift(match = item => !veiled(show,item)) {
-    for (const card of rows.children) {
-      card.hidden = !match(card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film)))
-    }
-    shown = [...rows.children].filter(card=>!card.hidden)
+  // "gently" is for the start of the list: what you do not see yet may follow.
+  function sift(match = item => !veiled(show,item), gently) {
+    shown = [...rows.children].filter(card => match(card.dataset.n ? episodes[Number(card.dataset.n)-1] : show.films.find(f=>f.id===Number(card.dataset.film))))
+    held = []
+    if (gently) hold()
+    const visible = new Set(shown)
+    for (const card of rows.children) if (card.hidden===visible.has(card)) card.hidden = !card.hidden
+  }
+  function hold() {
+    held = shown.splice(48).concat(held)
+    for (const card of held) card.hidden = true
+    clearTimeout(rolling)
+    rolling = setTimeout(unroll,40)
   }
   function hint(text) {
     $('.no-match').textContent = text || ''
@@ -1013,10 +1037,19 @@ function renderDetail(show, brief) {
     t('Diese Staffel besteht nur aus Fillern. Sie sind gerade ausgeblendet.','This season is all filler, which is hidden at the moment.')
   // The rest of the list follows in portions, so that the page never stops for long.
   unroll = () => {
-    if (!rows.isConnected || !waiting.length) return
-    more(200)
-    flag()
-    setTimeout(unroll,60)
+    clearTimeout(rolling)
+    if (!rows.isConnected || !waiting.length && !held.length) return
+    if (held.length) {
+      for (const card of held.splice(0,90)) {
+        card.hidden = false
+        shown.push(card)
+      }
+      nearby()
+    } else {
+      more(60)
+      flag()
+    }
+    rolling = setTimeout(unroll,40)
   }
 
   function jumpTo(n,focus=false,film) {
@@ -1057,7 +1090,7 @@ function renderDetail(show, brief) {
     const numeric=isNumber(q)
     const n=numeric ? placeOf(show,toNumber(q)) : 0
     $('.jump-target',rows)?.classList.remove('jump-target')
-    if (!q || numeric) sift()
+    if (!q || numeric) sift(undefined,!q)
     else sift(item => [item.name,item.title,item.en].some(title=>title?.toLowerCase().includes(q)))
     hint((numeric ? !n : !shown.length) && (manga ? t('Kein passendes Kapitel gefunden.','No matching chapter.') : t('Keine passende Folge gefunden.','No matching episode.')))
     offerNext()
@@ -1144,18 +1177,28 @@ function renderDetail(show, brief) {
 const isNumber = text => /^\d+(?:[.,]\d+)?$/.test(text)
 const toNumber = text => Number(text.trim().replace(',','.'))
 
+// Pictures arrive one by one. They appear in small groups, so that the list is painted
+// a few times and not for every single one.
+let arrived = []
+function appear(el) {
+  if (arrived.push(el)>1) return
+  setTimeout(() => {
+    for (const still of arrived) still.classList.add('loaded')
+    arrived = []
+  },90)
+}
+
 function loadStill(el, sources = []) {
   if (!sources.length || el.dataset.source === sources[0]) return
   el.dataset.source = sources[0]
   $('img',el)?.remove()
   el.classList.remove('loaded')
   const img = new Image()
-  img.loading = 'lazy'
   img.decoding = 'async'
   img.alt = ''
   img.referrerPolicy = 'no-referrer'
   let i = 0
-  img.onload = () => el.classList.add('loaded')
+  img.onload = () => { if (img.isConnected) appear(el) }
   img.onerror = () => {
     if (i < sources.length && img.isConnected) img.src = sources[i++]
     else img.remove()
@@ -1783,7 +1826,7 @@ window.onhashchange = () => {
   settings(false)
   modal.close()
   filter.value = 'all'
-  render()
+  render(true)
   // The other shelf comes in from the side of its tab.
   if (from>=0 && to>=0 && from!==to) {
     $('.shelves').classList.add('moving')

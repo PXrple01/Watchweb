@@ -895,19 +895,21 @@ async function lendingLibrary(browser) {
       document.querySelector(button).click()
       const start = () => {
         const print = document.querySelector('.ritual '+mark), stamp = document.querySelector('.ritual .stamper')
-        if (!print || !stamp) return requestAnimationFrame(start)
+        // Everything stands still until the first picture of the page is there.
+        if (!print || !stamp || !stamp.getAnimations().some(({playState}) => playState==='running')) return requestAnimationFrame(start)
         const moving = document.getAnimations(), header = document.querySelector('header').getBoundingClientRect().bottom
         for (const animation of moving) animation.pause()
         const go = time => { for (const animation of moving) animation.currentTime = time }
         // The print waits for the stamp.
-        const hit = Math.max(...[print,...print.children].flatMap(el => el.getAnimations()).map(a => a.effect.getTiming().duration))
+        const hit = Math.max(...[print,...print.children].flatMap(el => el.getAnimations()).map(a => a.effect.getComputedTiming().endTime))
         let top = Infinity
         for (let time=0; time<hit; time+=40) {
           go(time)
           for (const page of document.querySelectorAll('.ritual :is(.kt-front,.kt-leaf)')) top = Math.min(top,page.getBoundingClientRect().top)
         }
         go(hit)
-        // Its picture can only be read right after it was drawn: later in the same frame.
+        // The stamp is only drawn from the moment when it comes. Its picture can only be read right
+        // after that: later in the same frame.
         setTimeout(() => requestAnimationFrame(() => {
           const paper = document.createElement('canvas').getContext('2d'), {width,height} = stamp
           Object.assign(paper.canvas,{width,height})
@@ -929,7 +931,7 @@ async function lendingLibrary(browser) {
             for (const animation of moving) animation.play()
             done(found)
           },100)
-        }),100)
+        }),hit)
       }
       start()
     }),[button,mark])

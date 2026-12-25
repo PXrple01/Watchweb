@@ -226,9 +226,11 @@ export class Game {
       this.sparked[lane] = now
       scene.flash(lane,star,.62)
     }
-    this.count()
+    // A long note earns points all the time. Nobody reads more than fifteen numbers per second.
+    if (now-(this.counted ?? 0)>66) this.count()
   }
   count() {
+    this.counted = performance.now()
     const {points,times,streak} = this.round, {pointsBox,timesBox} = this, text = number(points)
     if (pointsBox.textContent!==text) pointsBox.textContent = text
     if (this.shown===streak) return

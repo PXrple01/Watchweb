@@ -13,6 +13,13 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
 const unit=v=>times(v,1/(Math.hypot(...v)||1))
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u]
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0)
+// Where the outside of a surface is, if one line on it runs from b to a and another from d to c.
+// It is asked for every corner of a skin, so it does without small lists.
+const outside=(a,b,c,d)=>{
+  const x=a[0]-b[0], y=a[1]-b[1], z=a[2]-b[2], u=c[0]-d[0], v=c[1]-d[1], w=c[2]-d[2]
+  const i=y*w-z*v, j=z*u-x*w, k=x*v-y*u, size=Math.hypot(i,j,k), s=1/size
+  return size<1e-9?null:[i*s,j*s,k*s]
+}
 const range=(from,to,n,fn)=>Array.from({length:n+1},(_,i)=>fn(from+(to-from)*i/n,i))
 const circle=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*2*PI/n,i))
 // Places a finished piece somewhere else: turned around an axis, then moved.
@@ -44,8 +51,7 @@ export function kit(mesh) {
     const n=rows[0].length, last=rows.length-1
     const normals=rows.map((row,i)=>row.map((_,j)=>{
       const next=open?Math.min(n-1,j+1):(j+1)%n, before=open?Math.max(0,j-1):(j+n-1)%n
-      const out=cross(sub(rows[Math.min(last,i+1)][j],rows[Math.max(0,i-1)][j]),sub(row[next],row[before]))
-      return Math.hypot(...out)<1e-9?null:unit(out)
+      return outside(rows[Math.min(last,i+1)][j],rows[Math.max(0,i-1)][j],row[next],row[before])
     }))
     // All points of a pole lie in one place. It looks where its neighbours look.
     normals.forEach((row,i)=>{

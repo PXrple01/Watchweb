@@ -3,13 +3,14 @@
 // inside, the pages turn while the book comes up to you, the picture folds out like the
 // colour pages of a magazine, and everything on it stands up, see popup.js.
 import { $, $$, t, escape } from './ui.js'
-import { closeUp, glide, lift, move, stage, still, turned, usesRecorder } from './motion.js'
+import { closeUp, glide, lift, move, stage, still, turned, until, usesRecorder } from './motion.js'
 import { numberOf, tracker } from './tracker.js'
 import { readingLog, stampDate } from './manga.js'
 import { lieDown, standUp, touchable } from './popup.js'
 import { printed } from './depth.js'
 import { eye, pitch, roll, shift, size, steps, yaw } from './space.js'
-import { readyStamp, soft, strike, striking as stamping } from './stamp.js'
+import { buildStamp, readyStamp, soft, strike, striking as stamping } from './stamp.js'
+import { later } from './idle.js'
 import { hush, play } from './sound.js'
 
 const swing = 'cubic-bezier(.45,0,.2,1)', leafing = 'cubic-bezier(.42,0,.38,1)'
@@ -209,17 +210,16 @@ function press(set, book, place, row, text, before, hit) {
 
 // Building the stamp and mixing its colours takes a moment. It happens while you quietly
 // look at the shelf.
-let warming
-function warmUp() {
+function mixColours() {
   const stamp = readyStamp()
   if (!stamp || stamp.canvas.isConnected) return
   document.body.append(stamp.canvas)
   stamp.dye()
   stamp.canvas.remove()
+  stamp.warm()
 }
 export function prepareStamp() {
-  clearTimeout(warming)
-  if (usesRecorder() && !still()) warming = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(warmUp),900)
+  if (usesRecorder() && !still()) later('stamp',[buildStamp,mixColours])
 }
 
 const today = () => stampDate(Date.now())
@@ -249,7 +249,7 @@ export function openBook(flying, scene, show) {
   const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable(scene)), {layer,animate,done} = set
   const picture = gatefold(book.jacket,scene,view,place)
   layer.append(copy)
-  play('book',time,show.kind)
+  set.begun.push(() => play('book',time,show.kind))
   set.skipped = hush
   // The shadow on the shelf stays behind.
   animate(book.tape,[{opacity:1},{opacity:0}],{duration:200,pseudoElement:'::before'})
@@ -262,7 +262,7 @@ export function openBook(flying, scene, show) {
     const row = $$('.kt-card-row',book.first)[past.length]
     row.innerHTML = `<b>${text}</b><b>${today()}</b>`
     row.classList.add('fresh')
-    for (const mark of row.children) animate(mark,hidden,{duration:time.hit,fill:'backwards'})
+    for (const mark of row.children) animate(mark,hidden,until(time.hit))
     press(set,copy,place,place.row(past.length),text,before,time.hit)
   }
   // While the pages turn the book comes up, until its pages are as high as the picture.
@@ -270,12 +270,12 @@ export function openBook(flying, scene, show) {
   travel(animate,book,x => between(place.desk,place.open,turning(x)),{...rising,fill:'forwards'})
   book.cover(animate,180+droop,180,{...rising,fill:'forwards'})
   book.leaf(animate,true,{duration:leafs,delay:time.leaf})
-  for (const cut of book.cuts) animate(cut,hidden,{duration:time.cover,fill:'backwards'})
+  for (const cut of book.cuts) animate(cut,hidden,until(time.cover))
   // The last leaf brings the picture. It lies below the card until that one turns.
-  animate(picture.fold,hidden,{duration:time.leaf,fill:'backwards'})
+  animate(picture.fold,hidden,until(time.leaf))
   picture.page(animate,true,{duration:leafs,delay:time.sheet})
   // The picture covers the pages now. Its flaps come out from behind their edges.
-  for (const flap of picture.flaps) animate(flap,hidden,{duration:time.flaps,fill:'backwards'})
+  for (const flap of picture.flaps) animate(flap,hidden,until(time.flaps))
   for (const node of book.jacket.children) if (node!==picture.fold && node!==book.ground) animate(node,hidden,{duration:1,delay:time.flaps,fill:'forwards'})
   animate(book.ground,[{opacity:1},{opacity:0}],{duration:unfolding*.7,delay:time.flaps-60,fill:'forwards'})
   picture.wings(animate,true,{duration:unfolding,delay:time.flaps,easing:'cubic-bezier(.3,.5,.25,1)'})
@@ -322,11 +322,11 @@ export function closeBook(tape, picture, show) {
   const place = layout(flying,view,middle,side)
   const book = bind(flying,place,readingLog(show,5),stamped ? `<span class="kt-return"><b>${t('Zurück','Returned')}</b><i>${today()}</i></span>` : '')
   const set = stage(shelf+100), {layer,animate,done} = set
-  play('unbook',time,visible)
+  set.begun.push(() => play('unbook',time,visible))
   set.skipped = hush
   layer.append(copy)
   // The shadow on the shelf waits for the book.
-  animate(book.tape,hidden,{duration:time.end,pseudoElement:'::before'})
+  animate(book.tape,hidden,{...until(time.end),fill:'both',pseudoElement:'::before'})
   const ground = book.ground.style.transform
   if (visible) {
     const parts = gatefold(book.jacket,$('.scene',article),view,place)
@@ -339,7 +339,7 @@ export function closeBook(tape, picture, show) {
     parts.wings(animate,false,{duration:time.sheet-time.wings,delay:time.wings,easing:'cubic-bezier(.45,0,.6,.7)'})
     for (const flap of parts.flaps) animate(flap,hidden,{duration:1,delay:time.sheet,fill:'forwards'})
     parts.page(animate,false,{duration:leafs,delay:time.sheet})
-    for (const node of book.jacket.children) if (node!==parts.fold && node!==book.ground) animate(node,hidden,{duration:time.sheet,fill:'backwards'})
+    for (const node of book.jacket.children) if (node!==parts.fold && node!==book.ground) animate(node,hidden,until(time.sheet))
     book.leaf(animate,false,{duration:leafs,delay:time.leaf})
     // Now the page with the picture lies below the card.
     animate(parts.fold,hidden,{duration:1,delay:lies,fill:'forwards'})
@@ -350,7 +350,7 @@ export function closeBook(tape, picture, show) {
   } else animate(copy,[{opacity:0},{opacity:1}],{duration:140})
   const fill = visible ? 'forwards' : 'both'
   if (stamped) {
-    animate($('.kt-return',book.first),hidden,{duration:time.hit,fill:'backwards'})
+    animate($('.kt-return',book.first),hidden,until(time.hit))
     // This time it prints the day: the first two numbers of the date are on its wheels.
     press(set,copy,place,place.row(2.5),today().slice(0,5),'',time.hit)
   }
@@ -364,7 +364,7 @@ export function closeBook(tape, picture, show) {
     const now = x*flight
     return now<rising ? between(place.desk,above,swinging(now/rising)) : between(above,place.shelf,soft((now-rising)/landing))
   },{duration:flight,delay:time.fly,fill})
-  animate($('.kt-model',tape),hidden,{duration:time.end})
+  animate($('.kt-model',tape),hidden,{...until(time.end),fill:'both'})
   animate(tape,[{opacity:0},{opacity:1}],{duration:190,delay:time.end-190,easing:'ease-in'})
   closeUp(tape,animate,shelf)
   return new Promise(done)

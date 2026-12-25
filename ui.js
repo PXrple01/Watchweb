@@ -1,11 +1,12 @@
 // Small helpers that every part of the page shares.
+import { drawings } from './icons.js'
 import { play } from './sound.js'
 import { isManga, numberOf } from './tracker.js'
 
 export const $ = (selector, root = document) => root.querySelector(selector)
 export const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
 export const asset = path => window.kassettoAssets?.[path] ?? path
-export const icon = name => `<svg class="icon icon-${name}" aria-hidden="true"><use href="${asset('assets/icons.svg')}#icon-${name}"></use></svg>`
+export const icon = name => `<svg class="icon icon-${name}" viewBox="0 0 24 24" aria-hidden="true">${drawings[name]}</svg>`
 export const escape = text => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 export const modal = $('#modal')
 export let english = false

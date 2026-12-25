@@ -3,6 +3,7 @@
 // on a paper: the lending card in reading.js and the slip in night.js. Its colours are those
 // of the video recorder and follow the design of the page.
 import { geometry } from './props/geometry.js'
+import { begin, busy, finish } from './props/programs.js'
 import { pitch, project, roll, shift, steps } from './space.js'
 
 // In the space of the stamp x points right, y up from the paper and z down the page.
@@ -14,7 +15,7 @@ layout(location=3) in float part;
 uniform highp int scene;
 uniform mat4 place,screen;
 uniform float press;
-uniform vec4 wheels[7];
+uniform vec4 wheels[7],reach;
 out vec3 pos,N,v;
 flat out float finish;
 flat out vec4 wheel;
@@ -33,9 +34,10 @@ void main(){
     p=vec3(p.x,p.y*c+p.z*s+1.3,p.z*c-p.y*s+.31);
     n=vec3(0.,n.y*c+n.z*s,n.z*c-n.y*s);
   }else if(scene==2){
-    // The paper around the stamp
-    p=vec3(float(gl_VertexID%2)*9.-4.,0.,float(gl_VertexID/2)*8.-5.);
-    pos=v=p;
+    // As much of the paper as the shadow reaches
+    v=vec3(float(gl_VertexID%2),float(gl_VertexID/2),0.);
+    p=vec3(mix(reach.xy,reach.zw,v.xy),0.).xzy;
+    pos=p;
     gl_Position=screen*vec4(p,1.);
     return;
   }else{
@@ -71,43 +73,18 @@ uniform mat4 place;
 uniform float press;
 uniform vec3 view,shell[2],lacquer[2];
 uniform vec4 edge;
-uniform sampler2D digits,label;
+uniform sampler2D digits,label,shadow;
 in vec3 pos,N,v;
 flat in float finish;
 flat in vec4 wheel;
 out vec4 color;
 const vec3 sun=vec3(-.452,.843,.291);
-
-// How much of a box is between the light and this point: a soft shadow without a picture.
-float box(vec2 p,vec2 middle,vec2 size,float soft){
-  vec2 q=p-middle, e=tanh(clamp((q+size)/soft,-9.,9.))-tanh(clamp((q-size)/soft,-9.,9.));
-  return .25*e.x*e.y;
-}
-float ball(vec2 p,vec2 middle,float size,float soft){
-  return smoothstep(size+soft,size-soft,length(p-middle));
-}
 ${reflections}
 void main(){
   if(scene==2){
-    // Every part of the stamp throws its own shadow. The higher it is, the softer and farther.
-    float high=place[3].y, dark;
-    vec2 away=-sun.xz/sun.y, at=place[3].xz;
-    dark=box(pos.xz,at+away*(high+.12),vec2(.97,.71),.05+.24*high);
-    float sum=pow(dark,8.);
-    for(int i=0;i<9;i++){
-      float t=float(i)/8., y=high+.35+1.35*t;
-      sum+=pow(box(pos.xz,at+vec2(0.,-.29*t*t)+away*y,vec2(.86,.58-.27*t*t),.12+.2*y),8.);
-    }
-    for(int i=0;i<4;i++){
-      float y=high+1.9+.2*float(i)-press;
-      sum+=pow(ball(pos.xz,at+vec2(0.,-.29)+away*y,i<1?.12:.41,.12+.13*y)*.8,8.);
-    }
-    dark=min(1.,pow(sum,.125)*.94);
-    float touch=box(pos.xz,at,vec2(.95,.69),.07)*exp(-7.*high);
-    // High up there is so much light around the stamp that no shadow is left.
+    // The shadow lies on the paper and not on the air beside it.
     vec2 inside=min(pos.xz-edge.xy,edge.zw-pos.xz)/fwidth(pos.xz);
-    float left=(1.-smoothstep(.6,2.4,high))*clamp(min(inside.x,inside.y)+.5,0.,1.);
-    color=vec4(vec3(.09,.05,.09),1.)*(1.-(1.-.46*dark)*(1.-.5*touch))*left;
+    color=vec4(vec3(.09,.05,.09),1.)*texture(shadow,v.xy).r*clamp(min(inside.x,inside.y)+.5,0.,1.);
     return;
   }
   // The triangle itself knows which of its sides you see.
@@ -169,18 +146,65 @@ void main(){
   color=vec4(c,1.);
 }`
 
-export function compile(gl, vertex, fragment) {
-  const program = gl.createProgram()
-  for (const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
-    const shader = gl.createShader(kind)
-    gl.shaderSource(shader,source)
-    gl.compileShader(shader)
-    gl.attachShader(program,shader)
-    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+// The shadow is soft everywhere, so it is worked out once for every picture as a small one of
+// its own and then only laid on the paper. x and y run over its reach, see "shadowReach".
+const shade = {size:[224,176], vertex:`#version 300 es
+uniform vec4 reach;
+out vec2 at;
+void main(){
+  vec2 corner=vec2(gl_VertexID%2,gl_VertexID/2);
+  at=mix(reach.xy,reach.zw,corner);
+  gl_Position=vec4(corner*2.-1.,0.,1.);
+}`, fragment:`#version 300 es
+precision highp float;
+uniform vec3 stamp;
+uniform float press;
+in vec2 at;
+out vec4 color;
+// How much of a box is between the light and this point: a soft shadow without a picture.
+float box(vec2 middle,vec2 size,float soft){
+  vec2 q=at-middle, e=tanh(clamp((q+size)/soft,-9.,9.))-tanh(clamp((q-size)/soft,-9.,9.));
+  return .25*e.x*e.y;
+}
+float ball(vec2 middle,float size,float soft){
+  return smoothstep(size+soft,size-soft,length(at-middle));
+}
+void main(){
+  // Every part of the stamp throws its own shadow. The higher it is, the softer and farther.
+  float high=stamp.y;
+  vec2 away=vec2(${[.452,-.291].map(way => (way/.843).toFixed(6))}), foot=stamp.xz;
+  float dark=box(foot+away*(high+.12),vec2(.97,.71),.05+.24*high), sum=pow(dark,8.);
+  for(int i=0;i<9;i++){
+    float t=float(i)/8., y=high+.35+1.35*t;
+    sum+=pow(box(foot+vec2(0.,-.29*t*t)+away*y,vec2(.86,.58-.27*t*t),.12+.2*y),8.);
   }
-  gl.linkProgram(program)
-  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program))
-  return program
+  for(int i=0;i<4;i++){
+    float y=high+1.9+.2*float(i)-press;
+    sum+=pow(ball(foot+vec2(0.,-.29)+away*y,i<1?.12:.41,.12+.13*y)*.8,8.);
+  }
+  dark=min(1.,pow(sum,.125)*.94);
+  float touch=box(foot,vec2(.95,.69),.07)*exp(-7.*high);
+  // High up there is so much light around the stamp that no shadow is left.
+  color=vec4((1.-(1.-.46*dark)*(1.-.5*touch))*(1.-smoothstep(.6,2.4,high)));
+}`}
+const highest = 2.4
+// Where the paper is dark at all: left, top, right and bottom. Beyond it nobody can see it.
+export function shadowReach([x, high, z], press = 0) {
+  const [across,down] = [.452/.843,-.291/.843], edge = 2.8
+  const spots = [[0,.97,.71,.05+.24*high,high+.12],[0,.95,.69,.07,0]]
+  for (let i=0; i<9; i++) {
+    const t = i/8, y = high+.35+1.35*t
+    spots.push([-.29*t*t,.86,.58-.27*t*t,.12+.2*y,y])
+  }
+  for (const i of [0,1,2,3]) {
+    const y = high+1.9+.2*i-press, size = i<1 ? .12 : .41
+    spots.push([-.29,size,size,(.12+.13*y)/edge,y])
+  }
+  const most = (way, list) => Math[way](...spots.map(list))
+  return [
+    x+most('min',([,wide,,soft,y]) => across*y-wide-edge*soft), z+most('min',([back,,deep,soft,y]) => back+down*y-deep-edge*soft),
+    x+most('max',([,wide,,soft,y]) => across*y+wide+edge*soft), z+most('max',([back,,deep,soft,y]) => back+down*y+deep+edge*soft)
+  ]
 }
 
 function sheet(width, height) {
@@ -228,13 +252,30 @@ export function dyes(element, ...list) {
   return {names,mixed}
 }
 
-function build() {
+// Builds the stamp in small steps, so that the page can go on between them. Whoever needs it
+// at once answers a step with "true".
+function* build() {
   const canvas = document.createElement('canvas')
   canvas.className = 'stamper'
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
   if (!gl) return null
-  const program = compile(gl,vertex,fragment), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
+  const program = begin(gl,vertex,fragment), shader = begin(gl,shade.vertex,shade.fragment), at = name => gl.getUniformLocation(program,name)
+  yield
+  const mesh = geometry('stamp')
+  while (!(yield) && (busy(gl,program) || busy(gl,shader)));
+  finish(gl,program)
+  finish(gl,shader)
+  // The small picture of the shadow
+  const dark = gl.createFramebuffer(), spots = Object.fromEntries(['reach','stamp','press'].map(name => [name,gl.getUniformLocation(shader,name)]))
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,...shade.size)
+  for (const [name,value] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D,name,value)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dark)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,gl.getParameter(gl.TEXTURE_BINDING_2D),0)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   gl.useProgram(program)
+  gl.uniform1i(at('shadow'),2)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
   for (const [index,offset] of [0,3,6,7].entries()) {
@@ -258,24 +299,49 @@ function build() {
   })
   gl.enable(gl.DEPTH_TEST)
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
-  const uniform = Object.fromEntries(['scene','place','screen','press','view','edge','shell','lacquer','wheels'].map(name => [name,at(name)]))
+  const uniform = Object.fromEntries(['scene','place','screen','press','view','edge','reach','shell','lacquer','wheels'].map(name => [name,at(name)]))
+  const colours = ['case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3']
   let dyed
   const machine = {
-    canvas, lost:false,
+    canvas,
+    get lost() { return gl.isContextLost() },
     // Takes over the colours of the design. The canvas has to be on the page for that.
     dye() {
-      const {names,mixed} = dyes(canvas,'case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3')
-      if (names.join()===dyed) return
-      dyed = names.join()
+      const style = getComputedStyle(canvas), written = colours.map(name => style.getPropertyValue('--'+name)).join()
+      if (written===dyed) return
+      dyed = written
+      const {names,mixed} = dyes(canvas,...colours)
       const [dark,light,deep,shine] = mixed
       gl.uniform3fv(uniform.shell,[...dark,...light])
       gl.uniform3fv(uniform.lacquer,[...deep.map(v => v*.6),...shine])
       textures[0](digitStrip())
       textures[1](nameplate(names[4],names.slice(5)))
     },
+    // The graphics chip only gets ready with the first picture. A tiny one is enough.
+    warm() {
+      const blank = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
+      Object.assign(canvas,{width:8,height:8})
+      machine.draw({place:blank,screen:blank,view:[0,1,0],wheels:numberWheels('0').map(wheel => wheel(1))})
+      gl.flush()
+    },
     // place: from the stamp to the paper, screen: from the paper to the picture,
     // edge: where the paper ends (left, top, right, bottom)
     draw({place,screen,view,edge = [-9,-9,9,9],press = 0,wheels}) {
+      const spot = place.slice(12,15), low = spot[1]<highest, reach = low && shadowReach(spot,press)
+      if (low) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,dark)
+        gl.viewport(0,0,...shade.size)
+        gl.useProgram(shader)
+        gl.uniform4fv(spots.reach,reach)
+        gl.uniform3fv(spots.stamp,spot)
+        gl.uniform1f(spots.press,press)
+        gl.disable(gl.DEPTH_TEST)
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+        gl.enable(gl.DEPTH_TEST)
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+        gl.useProgram(program)
+        gl.uniform4fv(uniform.reach,reach)
+      }
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.uniformMatrix4fv(uniform.place,false,place)
@@ -283,8 +349,7 @@ function build() {
       gl.uniform3fv(uniform.view,view)
       gl.uniform4fv(uniform.edge,edge)
       gl.uniform1f(uniform.press,press)
-      // High above the paper it has no shadow, see the fragment shader.
-      if (place[13]<2.4) {
+      if (low) {
         gl.enable(gl.BLEND)
         gl.depthMask(false)
         gl.uniform1i(uniform.scene,2)
@@ -299,21 +364,28 @@ function build() {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,22,wheels.length)
     }
   }
-  canvas.addEventListener('webglcontextlost',() => { machine.lost = true })
-  // The graphics chip only gets ready with the first picture. A tiny one is enough.
-  Object.assign(canvas,{width:8,height:8})
-  const blank = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
-  machine.draw({place:blank,screen:blank,view:[0,1,0],wheels:numberWheels('0').map(wheel => wheel(1))})
   return machine
 }
 
-let machine
+let machine, building
+// One more step. The answer is "false" as long as something is left to do.
+export function buildStamp(hurry) {
+  if (machine?.lost) machine = building = undefined
+  if (machine!==undefined) return true
+  try {
+    building ??= build()
+    const {done,value} = building.next(hurry)
+    if (done) machine = value
+    return done
+  } catch (error) {
+    console.warn('3D',error)
+    machine = null
+    return true
+  }
+}
 // Is built once, the first time somebody looks at the manga. Without WebGL there is no stamp.
 export function readyStamp() {
-  if (machine?.lost) machine = undefined
-  if (machine===undefined) {
-    try { machine = build() } catch (error) { console.warn('3D',error); machine = null }
-  }
+  while (!buildStamp(true));
   return machine
 }
 
@@ -345,44 +417,65 @@ export const striking = {before:570,after:420}
 const mix = (a, b, x) => a+(b-a)*x, part = (time, from, to) => Math.max(0,Math.min(1,(time-from)/(to-from)))
 export const soft = x => x*x*(3-2*x)
 const arriving = x => 1-(1-x)**2.2
-export function strike({layer,animate}, {paper,turn,depth,top,side,edge,text,before,hit}) {
-  const stamp = readyStamp(), {canvas} = stamp
+// Its own size. The crank stands out on the right.
+const corners = [-1,1.08].flatMap(x => [0,2.75].flatMap(y => [-.75,.75].map(z => [x,y,z])))
+export function strike({layer,animate,begun}, {paper,turn,depth,top,side,edge,text,before,hit}) {
+  const stamp = readyStamp(), {canvas} = stamp, {before:early,after} = striking, duration = early+after
+  // How far it has to go until nothing of it is left on the screen
+  const [x,y] = project(paper,[0,0,0]), size = Math.abs(project(paper,[1,0,0])[0]-x), far = Math.min(8,((y-top)/size+.6)/.9)
+  // Where it stands at a moment, and how far you press it down
+  const moment = time => {
+    const away = 1-arriving(part(time,-early,-150)), down = part(time,-140,0)**2, up = part(time,95,after)**2
+    const gone = Math.max(away,up), lean = -side*(9*away+5*up)
+    return {
+      place:steps(shift(-side*gone*1.7,mix(.5,far,away)*(1-down)+far*up,-gone*far*.33),roll(lean),pitch(-8*gone)),
+      press:.2*soft(part(time,-14,40))*(1-soft(part(time,85,190)))
+    }
+  }
   // The picture is as large as the space in which it moves, but never larger than the window.
-  const reach = [[-3.4,0,1.6],[4,0,1.2],[-3.4,0,-2.4],[4,0,-2.4],[-3.4,4,-1],[3.4,4,-1]].map(point => project(paper,point))
-  const [xs,ys] = [0,1].map(i => reach.map(point => point[i]))
-  const left = Math.max(0,Math.floor(Math.min(...xs))), right = Math.min(innerWidth,Math.ceil(Math.max(...xs)))
-  const bottom = Math.min(innerHeight,Math.ceil(Math.max(...ys)))
-  const width = right-left, height = bottom-top, sharp = Math.min(3,Math.max(2,devicePixelRatio))
+  let left = innerWidth, right = 0, bottom = top+1
+  for (let i=0; i<=40; i++) {
+    const {place,press} = moment(i/40*duration-early), spot = place.slice(12,15), pose = steps(paper,place)
+    const points = corners.map(corner => project(pose,corner))
+    if (spot[1]<highest) {
+      const [a,b,c,d] = shadowReach(spot,press)
+      points.push(...[[a,0,b],[c,0,b],[a,0,d],[c,0,d]].map(corner => project(paper,corner)))
+    }
+    const low = Math.max(...points.map(point => point[1]))
+    if (low<top) continue
+    left = Math.min(left,...points.map(point => point[0]))
+    right = Math.max(right,...points.map(point => point[0]))
+    bottom = Math.max(bottom,low)
+  }
+  left = Math.max(0,Math.floor(left)-2)
+  right = Math.min(innerWidth,Math.ceil(right)+2)
+  bottom = Math.min(innerHeight,Math.ceil(bottom)+2)
+  const width = right-left, height = bottom-top, sharp = Math.min(3,Math.max(2,devicePixelRatio),Math.sqrt(3e6/(width*height)))
   Object.assign(canvas,{width:Math.round(width*sharp),height:Math.round(height*sharp)})
   Object.assign(canvas.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
   layer.append(canvas)
   stamp.dye()
   const screen = steps([2/width,0,0,0, 0,-2/height,0,0, 0,0,-1/depth,0, -1,1,0,1],shift(-left,-top),paper)
-  const wheels = numberWheels(text,before), {before:early,after} = striking, duration = early+after
+  const wheels = numberWheels(text,before)
   // The way you look at the paper
   const view = [turn[2],turn[10],turn[6]]
-  // How far it has to go until nothing of it is left on the screen
-  const [x,y] = project(paper,[0,0,0]), size = Math.abs(project(paper,[1,0,0])[0]-x), far = Math.min(8,((y-top)/size+.6)/.9)
   const clock = animate(canvas,[{opacity:0},{opacity:1,offset:50/duration},{opacity:1,offset:1-50/duration},{opacity:0}],{duration,delay:hit-early})
-  const draw = time => {
-    const away = 1-arriving(part(time,-early,-150)), down = part(time,-140,0)**2, up = part(time,95,after)**2
-    const gone = Math.max(away,up), lean = -side*(9*away+5*up)
-    const spot = steps(shift(-side*gone*1.7,mix(.5,far,away)*(1-down)+far*up,-gone*far*.33),roll(lean),pitch(-8*gone))
-    const give = soft(part(time,-14,40))*(1-soft(part(time,85,190)))
-    stamp.draw({place:spot,screen,view,edge,press:give*.2,wheels:wheels.map(wheel => wheel(part(time,-430,-120)))})
-  }
+  const draw = time => stamp.draw({...moment(time),screen,view,edge,wheels:wheels.map(wheel => wheel(part(time,-430,-120)))})
   // Somebody who taps quickly may already be at the next paper, with the same stamp.
   const mine = stamp.busy = {}
   const tick = () => {
     if (stamp.busy!==mine) return
-    // A canvas that nobody sees needs no memory.
-    if (!canvas.isConnected) return void Object.assign(canvas,{width:1,height:1})
     const time = (clock.currentTime ?? 0)-hit
-    // Once it is gone the clock stands still. Drawing on would hold up whatever moves next.
-    if (time>=-early && time<after) draw(time)
+    // A canvas that nobody sees needs no memory, and it holds up whatever moves next.
+    if (time>=after || !canvas.isConnected) {
+      canvas.remove()
+      return void Object.assign(canvas,{width:1,height:1})
+    }
+    if (time>=-early) draw(time)
     requestAnimationFrame(tick)
   }
+  // The first picture makes room for all others. The next one is only needed when it comes.
   draw(-early)
-  requestAnimationFrame(tick)
+  begun.push(() => setTimeout(tick,Math.max(0,hit-early-30)))
   return canvas
 }

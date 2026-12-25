@@ -317,17 +317,19 @@ export class Player {
 
   roll() {
     cancelAnimationFrame(this.frame)
-    let before = 0, slow = 0
+    let before = 0, slow = 0, count = 0, sum = 0
     const step = now => {
       const passed = before ? now-before : 0
       before = now
       this.since = passed ? Math.min(.1,passed/1000) : 1/60
-      // A weaker device gets a slightly coarser picture instead of a jerky one.
-      if (passed<200) slow = Math.max(0,slow+(passed>26 ? 1 : -.5))
-      if (slow>30 && this.scene?.sharp>1) {
-        this.scene.sharp = Math.max(1,this.scene.sharp-.5)
-        this.scene.resize()
-        slow = 0
+      if (passed && passed<200) {
+        slow = Math.max(0,slow+(passed>26 ? 1 : -.5))
+        sum += passed
+        count++
+      }
+      if (slow>30 && !this.steady && this.scene) {
+        this.ease(sum/count)
+        slow = sum = count = 0
       }
       if (this.playing) this.travel(now)
       else if (this.speed) this.spin()
@@ -336,14 +338,30 @@ export class Player {
     this.frame = requestAnimationFrame(step)
   }
 
+  // A weaker device gets a slightly coarser picture instead of a jerky one. If that does not help,
+  // something else sets the pace, such as a tablet that saves its battery. Then the picture gets its
+  // sharpness back. "passed" is how long one picture takes.
+  ease(passed) {
+    const {scene,slower} = this
+    if (slower && passed>slower.passed*.85) {
+      scene.sharp = slower.sharp
+      this.steady = true
+    } else if (scene.sharp>1) {
+      this.slower = {passed,sharp:scene.sharp}
+      scene.sharp = Math.max(1,scene.sharp-.5)
+    } else this.steady = true
+    scene.resize()
+  }
+
   // The place in the song that you hear at a moment of the page. The clock of the sound moves in
-  // little steps, so it only steers the clock of the page.
+  // little steps, so it only steers the clock of the page: so softly that the tape never trembles,
+  // and faster when they are too far apart.
   heard(stamp) {
     return stamp/1000+this.drift-this.anchor
   }
   steer() {
-    const drift = context.currentTime-(context.outputLatency || context.baseLatency || 0)-performance.now()/1000
-    this.drift = Math.abs(drift-this.drift)<.1 ? this.drift+(drift-this.drift)*.08 : drift
+    const drift = context.currentTime-(context.outputLatency || context.baseLatency || 0)-performance.now()/1000, off = drift-this.drift, away = Math.abs(off)
+    this.drift = away<.1 ? this.drift+off*(away<.03 ? .012 : .08) : drift
   }
 
   travel(now) {
@@ -405,11 +423,12 @@ export class Player {
     if (extra) this.shown = this.rest+extra.length*(1-(1-run)**2)*.86
     const over = position>=end && (playing || state==='end' || state==='score')
     scene?.draw(over ? this.shown : position,{light:this.light,beat,extra,words:this.words,...game.view(since,calm.matches)})
-    this.needle.style.transform = `translateX(${Math.min(position,end)/this.full*this.wide}px)`
-    const time = clock(Math.min(position,end))+' / '+clock(end)
-    if (this.timeBox.textContent!==time) {
-      this.timeBox.textContent = time
-      this.overviewBox.setAttribute('aria-valuenow',Math.round(Math.min(position,end)))
+    // The page only has something to do when you can see a difference.
+    const reached = Math.min(position,end), spot = Math.round(reached/this.full*this.wide*4)/4, time = clock(reached)+' / '+clock(end)
+    if (spot!==this.spot) this.needle.style.transform = `translateX(${this.spot = spot}px)`
+    if (time!==this.time) {
+      this.timeBox.textContent = this.time = time
+      this.overviewBox.setAttribute('aria-valuenow',Math.round(reached))
     }
     return run<1 || scene?.hits.length>0 || game.moves
   }
@@ -544,7 +563,8 @@ export class Player {
       trace.push([event.timeStamp,move])
       if (trace.length>6) trace.shift()
       this.pull(this.position+move)
-      this.paint()
+      // A finger may move more often than the screen shows a picture.
+      this.roll()
     })
     for (const type of ['pointerup','pointercancel']) stage.addEventListener(type,event => {
       this.game.lift(event)

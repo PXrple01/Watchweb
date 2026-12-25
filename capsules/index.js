@@ -7,7 +7,7 @@
 import { $, $$, escape, icon, t } from '../ui.js'
 import { glide, still } from '../motion.js'
 import { hush, play } from '../sound.js'
-import { createProp } from '../props/index.js'
+import { createProp, propCanvas } from '../props/index.js'
 import { pitch, roll, shift, size, steps, yaw } from '../space.js'
 import { editionName, pictureOf, stand } from '../cabinet.js'
 import { editions, figureOf } from '../figures.js'
@@ -98,11 +98,12 @@ export async function enter({from, take, find, label, home, left = () => 0, othe
   room.className = 'capsule-room'
   room.setAttribute('aria-label',t('Kapselautomat','Capsule machine'))
   room.innerHTML = `<div class="room-wall" tabindex="-1" autofocus></div><div class="room-light"></div>
-    <div class="room-stage"><div class="figurine room-figure">${stand}<img alt="" draggable="false"><canvas></canvas></div></div>
+    <div class="room-stage"><div class="figurine room-figure">${stand}<img alt="" draggable="false"></div></div>
     <div class="room-words" role="status"></div>
     <button class="room-close glass" aria-label="${t('Schließen','Close')}" title="${t('Schließen','Close')}">${icon('x')}</button>`
   const [wall,light,stage,words,close,figure] = ['wall','light','stage','words','close','figure'].map(name => $('.room-'+name,room))
-  const picture = $('img',figure), screen = $('canvas',figure), foot = $$('.figurine-rod,.figurine-foot',figure)
+  const picture = $('img',figure), screen = propCanvas('room'), foot = $$('.figurine-rod,.figurine-foot',figure)
+  figure.append(screen)
   let open = true, state, prop, running = [], hurry
   // The style sheet knows what each of them shows: machine, capsule, opening, figure.
   const enterState = value => { room.dataset.state = state = value }

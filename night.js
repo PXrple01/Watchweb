@@ -4,7 +4,7 @@
 import { $, escape, scoreText, t, titleOf, duration } from './ui.js'
 import { numberOf } from './tracker.js'
 import { amount, average, clock, date, laySlip, pair, progress, serial } from './slip.js'
-import { glide, stage, usesRecorder } from './motion.js'
+import { glide, stage, until, usesRecorder } from './motion.js'
 import { eye, pitch, roll, shift, size, steps } from './space.js'
 import { readyStamp, strike } from './stamp.js'
 import { hush, play } from './sound.js'
@@ -94,7 +94,7 @@ export function stampNight(id, night, shows, {example, open, sound} = {}) {
   animate(sheet,[at(lift,tilt,turn),at(0,0,-1.2,1)],{duration:end-rise,delay:rise,easing:'cubic-bezier(.45,0,.2,1)',fill:'forwards'})
   const mark = $('.loan-mark',sheet), hidden = [{opacity:0},{opacity:0}]
   if (stamp) {
-    animate(mark,hidden,{duration:hit,fill:'backwards'})
+    animate(mark,hidden,until(hit))
     // Where the mark is, seen from the middle of the paper
     let [x,y] = [mark.offsetWidth/2-sheet.offsetWidth/2,mark.offsetHeight/2-height/2]
     for (let node = mark; node!==sheet; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop }
@@ -104,8 +104,8 @@ export function stampNight(id, night, shows, {example, open, sound} = {}) {
       edge:[-(wide/2+x)/foot,-(height/2+y)/foot,(wide/2-x)/foot,(height/2-y)/foot]})
     for (const node of [slip,canvas]) animate(node,[{translate:'0 0'},{translate:'0 3px'},{translate:'0 0'}],{duration:240,delay:hit,easing:'ease-out',fill:'none'})
   }
-  animate($('.slip-close',slip),hidden,{duration:end-160,fill:'backwards'})
-  if (sound) play('night',{hit:stamp ? hit : 0,rise})
+  animate($('.slip-close',slip),hidden,until(end-160))
+  if (sound) set.begun.push(() => play('night',{hit:stamp ? hit : 0,rise}))
   set.skipped = hush
   done(() => { lying.busy = false })
 }

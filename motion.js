@@ -18,6 +18,10 @@ export function setRecorder(on) {
   try { localStorage.setItem(key, on ? 'recorder' : 'turn') } catch {}
 }
 
+// The time in which something stays away. The wait comes before the animation: one that already
+// runs is calculated again for every picture, also when nothing in it changes.
+export const until = time => ({delay:Math.max(0,time-1),duration:1,fill:'backwards'})
+
 // Same list of functions in every keyframe, so the browser can interpolate them.
 export const move = (x,y,scale) => `translate(${x}px,${y}px) scale(${scale})`
 export const turned = (z,x,y) => `rotateZ(${z}deg) rotateX(${x}deg) rotateY(${y}deg)`
@@ -75,14 +79,24 @@ export function stage(hold = 0, grace = 0, last = hold) {
   layer.setAttribute('aria-hidden','true')
   // Next to the body, so the recorder keeps the design and not the colours of the tape.
   document.documentElement.append(layer)
-  const running = [], began = performance.now()
+  const running = []
+  let began, ended = false
+  // The first picture of a new page takes the browser a moment. Until it is there everything
+  // stands still in its first place, so nobody misses the beginning. Sounds belong in "begun".
+  requestAnimationFrame(() => requestAnimationFrame(now => {
+    began = now
+    if (ended) return
+    for (const animation of running) if (animation.playState==='paused') animation.play()
+    for (const start of set.begun) start()
+  }))
   // Whatever else has to end then belongs in "skipped".
   const end = finish = () => {
+    ended = true
     for (const animation of running) animation.finish()
     set.skipped?.()
   }
   const skip = e => {
-    const time = performance.now()-began
+    const time = began ? performance.now()-began : 0
     if (time<grace) return
     if (time<(e.target.closest?.('.scene') ? last : hold) && !e.target.closest?.('header')) {
       e.stopPropagation()
@@ -93,9 +107,10 @@ export function stage(hold = 0, grace = 0, last = hold) {
   }
   document.addEventListener('pointerdown',skip,true)
   const set = {
-    layer,
+    layer, begun:[],
     animate(element, frames, options) {
       const animation = element.animate(frames,{fill:'both',...options})
+      if (!began) animation.pause()
       running.push(animation)
       return animation
     },
@@ -129,9 +144,13 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
   const middle = {x:view.left+view.width/2, y:view.top+view.height/2}
   const {x,y,slot,scale} = target(rect,middle,view.width)
   const picture = recorder ? 1040 : 780
-  const {layer,animate,done} = stage(picture+300)
+  const set = stage(picture+300), {layer,animate,done} = set
   const jacket = copy.querySelector('.kt-case')
-  play('insert',recorder,kind)
+  let display
+  set.begun.push(() => {
+    play('insert',recorder,kind)
+    if (display && !clock) setTimeout(()=>display(text,'play'),850)
+  })
   if (recorder) {
     const {box,lid,flap,cast,show,key} = buildRecorder(layer,middle,slot)
     box.after(copy)
@@ -143,8 +162,8 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
     animate(flap,[{transform:'rotateX(-88deg)'},{transform:'rotateX(0deg)'}],{duration:110,delay:790,easing:'ease-in',fill:'forwards'})
     animate(cast,shadow,{duration:470,delay:230})
     animate(key('play'),pressed,{duration:130,delay:810,fill:'none'})
+    display = show
     if (clock) show(clock,'blink')
-    else setTimeout(()=>show(text,'play'),850)
     animate(copy,[
       {transform:move(0,0,1),filter:'brightness(1)',easing:'cubic-bezier(.45,0,.2,1)'},
       {transform:move(x,y+slot*.045,scale*1.2),filter:'brightness(1)',offset:.55,easing:'cubic-bezier(.5,0,.6,1)'},
@@ -154,7 +173,7 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
     // The closed lid hides the tape. Take it away before the recorder fades.
     animate(copy,[{opacity:1},{opacity:0}],{duration:1,delay:910,fill:'forwards'})
     // In front of the machine first, under the open lid from here on.
-    animate(copy,[{zIndex:3},{zIndex:3}],{duration:520,fill:'none'})
+    animate(copy,[{zIndex:3},{zIndex:3}],until(520))
     snow(scene,animate,picture)
   } else {
     layer.append(copy)
@@ -169,7 +188,7 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
   // The cassette slips down into its case.
   animate(copy.querySelector('.kt-cassette'),[{transform:'translateY(-5%)'},{transform:'translateY(-1%)'}],{duration:220,easing:'ease-in'})
   // The picture widens from a line and opens like an old television.
-  animate(scene,[{opacity:0},{opacity:0}],{duration:picture,fill:'backwards'})
+  animate(scene,[{opacity:0},{opacity:0}],until(picture))
   tube(scene,animate,[
     {across:.5, along:.496, flash:.9, easing:glide},
     {across:.08, along:.492, flash:.9, offset:.32, easing:glide},
@@ -280,9 +299,10 @@ export function eject(tape, picture, farewell = 'EJECT') {
   const {view} = picture
   const visible = view.bottom>0 && view.top<innerHeight, noise = recorder && visible ? 380 : 0
   const [start,out,end] = (recorder ? [310,540,1210] : [150,410,1020]).map(time=>time+noise)
-  const sound = setTimeout(()=>play('eject',recorder),noise)
   const shelf = out+(recorder ? 230 : 170)
-  const {layer,animate,done} = stage(shelf+100)
+  const set = stage(shelf+100), {layer,animate,done} = set
+  let sound
+  set.begun.push(() => { sound = setTimeout(()=>play('eject',recorder),noise) })
   // The list may have been scrolled far down. Keep the recorder in view.
   const room = Math.min(view.width,innerWidth)
   const top = document.querySelector('header').getBoundingClientRect().bottom+slotFor(room)*.4
@@ -317,12 +337,12 @@ export function eject(tape, picture, farewell = 'EJECT') {
   ],timing)
   if (recorder) {
     // Hidden behind the closed lid, and in front of the machine once it is out.
-    animate(copy,[{opacity:0},{opacity:0}],{duration:start-50,fill:'backwards'})
-    animate(copy,[{zIndex:3},{zIndex:3}],{duration:end-out,delay:out-60,fill:'forwards'})
+    animate(copy,[{opacity:0},{opacity:0}],until(start-50))
+    animate(copy,[{zIndex:3},{zIndex:3}],{duration:1,delay:out-60,fill:'forwards'})
   }
   // The cassette peeks out of its case again. The shadow is there before the tape.
   animate(copy.querySelector('.kt-cassette'),[{transform:'translateY(-1%)'},{transform:'translateY(-5%)'}],{duration:260,delay:end-450,easing:'ease-out'})
-  animate(tape.querySelector('.kt-model'),[{opacity:0},{opacity:0}],{duration:end})
+  animate(tape.querySelector('.kt-model'),[{opacity:0},{opacity:0}],{...until(end),fill:'both'})
   animate(tape,[{opacity:0},{opacity:1}],{duration:190,delay:end-190,easing:'ease-in'})
   closeUp(tape,animate,shelf)
   return new Promise(done).then(()=>clearTimeout(sound))

@@ -3,7 +3,7 @@
 // of paper that turns into the real thing, the line with your progress and the buttons. Before
 // the book closes all of it lies down again. reading.js opens and closes the book around it.
 import { $ } from './ui.js'
-import { glide } from './motion.js'
+import { glide, until } from './motion.js'
 import { standing } from './depth.js'
 
 const names = {
@@ -37,6 +37,7 @@ const figure = {duration:900, next:140, wait:300}
 const waits = scene => standing(scene).length ? figure.wait : 0
 // They turn around the line on which they stand, see "feet" in depth.js.
 const upright = degrees => `perspective(1400px) rotateX(${degrees}deg)`
+const away = [{visibility:'hidden'},{visibility:'hidden'}]
 // From here on you can see all the buttons.
 export const touchable = scene => plan.more[0]+160+waits(scene)
 
@@ -44,7 +45,7 @@ export function standUp(animate, scene, start) {
   const part = partsOf(scene), meter = $('.progress',scene)
   standing(scene).forEach((el,i) => {
     const delay = start+i*figure.next
-    animate(el,[{visibility:'hidden'},{visibility:'hidden'}],{duration:delay,fill:'backwards'})
+    animate(el,away,until(delay))
     animate(el,[
       {transform:upright(90),easing:'cubic-bezier(.3,.55,.35,1)'},
       {transform:upright(-4),easing:'ease-in-out',offset:.7},
@@ -56,7 +57,7 @@ export function standUp(animate, scene, start) {
   const timing = (name, easing = glide) => ({delay:start+plan[name][0],duration:plan[name][1],easing,fill:'backwards'})
   // Until its turn a part is not there yet, also not for a finger.
   const appear = (name, frames, easing) => {
-    animate(part[name],[{visibility:'hidden'},{visibility:'hidden'}],{duration:start+plan[name][0],fill:'backwards'})
+    animate(part[name],away,until(start+plan[name][0]))
     return animate(part[name],frames,timing(name,easing))
   }
   for (const [name,edge] of Object.entries(strips)) appear(name,unfold(edge),'linear')
@@ -71,11 +72,13 @@ export function standUp(animate, scene, start) {
   const {left,rotate} = part.reel.style, way = parseFloat(left)/100*part.rail.clientWidth
   const roll = animate(part.reel,[{translate:-way+'px 0',rotate:'0deg'},{translate:'0 0',rotate}],timing('roll'))
   const count = () => {
-    const done = roll.effect.getComputedTiming().progress ?? 1
+    const done = roll.playState==='finished' ? 1 : roll.effect.getComputedTiming().progress ?? 1
     meter.count(done)
     if (done<1) requestAnimationFrame(count)
   }
-  count()
+  // They start when the reel does. Until then there is nothing to count.
+  meter.count(0)
+  animate(part.reel,[{opacity:1},{opacity:1}],{duration:1,delay:start+plan.roll[0],fill:'none'}).finished.then(count,() => {})
 }
 
 // The same way back, but quickly and all together.

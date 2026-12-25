@@ -344,10 +344,11 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | --- | --- |
 | `app.js` | Verbindet alles: Regale, Serienseite, Verlauf und Einstellungen |
 | `manga.js` | Was bei Manga anders ist: Wörter, Kapitel und die Leihkarte |
-| `ui.js` | Kleine Helfer für Texte, Dialoge und Meldungen |
+| `ui.js`, `icons.js` | Kleine Helfer für Texte, Dialoge und Meldungen, und die Symbole auf den Knöpfen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
+| `idle.js` | Arbeiten, die warten können: Sie laufen in kleinen Stücken, solange du die Seite nicht berührst |
 | `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
 | `popup.js` | Das Banner als Aufklappbuch: Titel, 3D-Objekt, Fortschritt und Knöpfe stellen sich auf |
 | `sound.js` | Alle Geräusche |
@@ -374,7 +375,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |
-| `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben. Ihre Namen stehen in `choices.js` |
+| `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben. Ihre Namen stehen in `choices.js`. `programs.js` startet die Programme für den Grafikchip |
 | `depth/` | Die ausgeschnittenen Figuren der Banner und die Stellen dahinter |
 | `AGENTS.md` | Kurze Regeln für Programmierhelfer, die an diesem Projekt arbeiten |
 | `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu die Skripte für die Manga-Schriftzüge, die Ebenen der Banner und die Figuren der Vitrine und zwei Anleitungen für die Bilder |

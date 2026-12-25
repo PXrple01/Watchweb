@@ -46,7 +46,6 @@ const files = [
     .filter(name=>/\.(png|webp)$|-(kana|logo)\.svg$/.test(name)).map(name=>dir+'/'+name))
 ]
 const assets = Object.fromEntries(files.map(path => [path, url(path)]))
-assets['assets/icons.svg'] = ''
 // The recap loads its editions when they are opened. Here they come along as addresses, too.
 const text = (type, source) => `data:text/${type};base64,` + Buffer.from(source).toString('base64')
 for (const name of readdirSync('rewind')) {
@@ -73,14 +72,12 @@ assets['capsules/room.css'] = text('css', styles('capsules/room.css'))
 assets['soundtrack/index.js'] = text('javascript', inlineImports('soundtrack/index.js'))
 assets['soundtrack/soundtrack.css'] = text('css', read('soundtrack/soundtrack.css'))
 for (const name of readdirSync('soundtrack')) if (/\.(mp3|json)$/.test(name)) assets['soundtrack/' + name] = url('soundtrack/' + name)
-const sprite = read('assets/icons.svg').replace('<svg ', '<svg hidden style="display:none" ')
 const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','maps/licenses.txt','soundtrack/licenses.txt','data/SOURCES.md']
   .map(read).join('\n')
 const portable = read('index.html')
   .replaceAll('assets/tape.svg', url('assets/tape.svg'))
   .replace(/<link rel="(preload|modulepreload|manifest|apple-touch-icon)".*>/g, '')
   .replace(/<link rel="stylesheet" href="(.+?)"(.*?)>/g, (_, path, more) => `<style${more}>${styles(path)}</style>`)
-  .replace('<body>', '<body>' + sprite)
   .replace('<script defer src="vhs/vhs.js"></script>', () =>
     '<script>window.kassettoAssets=' + JSON.stringify(assets) + ';\n' + read('vhs/vhs.js') + '</script>')
   .replace('<script defer src="books/books.js"></script>', () => '<script>' + read('books/books.js') + '</script>')

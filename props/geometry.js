@@ -4,25 +4,48 @@ import { library, kit } from './library.js'
 
 // Axis convention: Y points up and Z comes out of the picture.
 const { PI, cos, sin } = Math
-const sub = (a,b) => a.map((v,i) => v - b[i])
-const cross = ([x,y,z],[u,v,w]) => [y*w-z*v, z*u-x*w, x*v-y*u]
 const [gap, gold, wood, red, black, paper, jade, ruby, seal, label] = [0,1,2,3,4,5,6,7,8,9]
 
 // "key" is one of the models, or a function that builds a new one with the same tools.
 export function geometry(key) {
-  const vertices = []
+  let vertices = new Float32Array(1<<17), size = 0
   let part = 0, place = null
 
+  // Runs for every corner of a model, so it does without small lists of its own.
+  function corner(from, [x,y,z], own, i, j, k, finish) {
+    if (own) {
+      [i,j,k] = own
+      if (place) {
+        [i,j,k] = place([from[0]+i,from[1]+j,from[2]+k])
+        i -= x
+        j -= y
+        k -= z
+      }
+    }
+    vertices[size] = x
+    vertices[size+1] = y
+    vertices[size+2] = z
+    vertices[size+3] = i
+    vertices[size+4] = j
+    vertices[size+5] = k
+    vertices[size+6] = finish
+    vertices[size+7] = part
+    size += 8
+  }
   // Without its own normals a triangle is flat.
   function tri(a,b,c,finish,normals) {
-    const spots = place ? [a,b,c].map(place) : [a,b,c]
-    const n = cross(sub(spots[1],spots[0]), sub(spots[2],spots[0]))
-    if (Math.hypot(...n) < 1e-8) return
-    spots.forEach((spot,i) => {
-      let own = normals?.[i]
-      if (own && place) own = sub(place([a,b,c][i].map((v,k) => v+own[k])),spot)
-      vertices.push(...spot,...(own ?? n),finish,part)
-    })
+    const p = place ? place(a) : a, q = place ? place(b) : b, r = place ? place(c) : c
+    const x = q[0]-p[0], y = q[1]-p[1], z = q[2]-p[2], u = r[0]-p[0], v = r[1]-p[1], w = r[2]-p[2]
+    const i = y*w-z*v, j = z*u-x*w, k = x*v-y*u
+    if (i*i+j*j+k*k < 1e-16) return
+    if (size+24>vertices.length) {
+      const more = new Float32Array(vertices.length*2)
+      more.set(vertices)
+      vertices = more
+    }
+    corner(a,p,normals?.[0],i,j,k,finish)
+    corner(b,q,normals?.[1],i,j,k,finish)
+    corner(c,r,normals?.[2],i,j,k,finish)
   }
 
   function quad(a,b,c,d,finish) {
@@ -189,5 +212,5 @@ export function geometry(key) {
       tri([0,-.32,0],[.1*cos(t),-.654-.032*sin(3*t),.1*sin(t)],[.1*cos(t+1),-.576,.1*sin(t+1)],red)
     }
   }
-  return new Float32Array(vertices)
+  return vertices.slice(0,size)
 }

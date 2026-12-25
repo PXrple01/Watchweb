@@ -375,7 +375,10 @@ dialog.finder { width:min(560px,94vw) }
 .ep-info { display:block;line-height:1.35;font-size:15px;overflow-wrap:anywhere }
 .ep small { display:block;margin:10px 0 4px;color:var(--sub);font-weight:800;font-size:13px }
 .ep.up-next small { color:var(--accent-text) }
-.thumb { position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:var(--wash);isolation:isolate }
+/* The picture and the buttons of a card arrive late. Both have a size of their own, so that the
+   browser does not have to arrange the whole list again each time. */
+.thumb { position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:var(--wash);isolation:isolate;contain:strict }
+.ep-tools { position:absolute;inset:0 0 auto;height:0;contain:size layout style }
 .still { position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);z-index:-1 }
 .still .icon { width:34px;height:34px;opacity:.24 }
 .still img { position:absolute;width:100%;height:100%;object-fit:cover;opacity:0 }
@@ -1147,7 +1150,8 @@ dialog.mixer { width:min(460px,94vw) }
 .egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
 nav a[aria-current] .icon-id-card { fill:none }
-nav .icon-id-card { overflow:visible } nav .token-dot { fill:#eaa51d;stroke:var(--bg);stroke-width:2.200 }
+nav .icon-id-card { overflow:visible } nav .token-dot { fill:#eaa51d;stroke:var(--bg);stroke-width:2.640 }
+@media(max-width:405px) { nav .token-dot { cx:29.650px;cy:4.240px;r:6.350px;stroke-width:3.110 } }
 @media(max-width:900px) {
   .member { grid-template-columns:minmax(0,1fr) }
   .card-stand { width:min(100%,560px);margin-inline:auto }

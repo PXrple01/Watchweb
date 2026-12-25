@@ -3,7 +3,8 @@
 // something changes, so a machine that nobody touches costs nothing.
 import { geometry } from '../props/geometry.js'
 import { eye, pitch, shift, size, steps, yaw } from '../space.js'
-import { compile, dyes, nameplate, reflections } from '../stamp.js'
+import { dyes, nameplate, reflections } from '../stamp.js'
+import { begin, finish } from '../props/programs.js'
 import { capsule, glass, knob, machine, mouth, reel, token } from './model.js'
 
 // A camera in front of the machine. "scale" is how many pixels one unit has in the plane of the
@@ -172,8 +173,8 @@ const uniforms = ['scene','screen','poses','tints','turns','open','eye','shell',
 export function build(canvas) {
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
   if (!gl) return null
-  const program = compile(gl,vertex,fragment), at = name => gl.getUniformLocation(program,name)
-  const uniform = Object.fromEntries(uniforms.map(name => [name,at(name)]))
+  // The graphics chip translates the program while the shapes are made.
+  const program = begin(gl,vertex,fragment)
   // All shapes lie behind each other in one buffer.
   const shapes = {machine,small:capsule(false),large:capsule(true),token,glass}, range = {}
   const meshes = Object.entries(shapes).map(([name,shape]) => [name,geometry(shape)])
@@ -184,6 +185,8 @@ export function build(canvas) {
     range[name] = [end/8,mesh.length/8]
     end += mesh.length
   }
+  finish(gl,program)
+  const uniform = Object.fromEntries(uniforms.map(name => [name,gl.getUniformLocation(program,name)]))
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,all,gl.STATIC_DRAW)

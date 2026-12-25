@@ -6,6 +6,7 @@
 import { $, $$, asset } from './ui.js'
 import { imageFor } from './banners.js'
 import { quiet, still } from './motion.js'
+import { later } from './idle.js'
 
 // The planes in front of the background, from the back to the front. The number says how far
 // each one moves compared to the nearest.
@@ -48,10 +49,8 @@ function load(name) {
 }
 
 // A book needs its figures at once, because they stand up when it opens.
-let preparing
 export function prepareDepth(names) {
-  clearTimeout(preparing)
-  if (!still()) preparing = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => names.forEach(load)),700)
+  if (!still()) later('depth',names.map(name => () => { load(name) }))
 }
 
 // What is printed on the page of a book, and what stands on it
