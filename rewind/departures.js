@@ -18,7 +18,7 @@ function song(kit) {
   // A long train with a window for everybody. In a wide window its front is on the left, so that
   // there is still room for words.
   const measure = ({W,cut,tall,middle:x}) => {
-    const u = tall ? W*.0068 : cut*.01, wide = (tall ? 48 : 64)*u, high = wide*.5625, room = W/2-wide/2-3*u, pitch = Math.min(30*u,room/(tall ? 2 : 4)), low = cut-(tall ? 25 : 31)*u
+    const u = tall ? W*.0068 : Math.min(cut*.01,W*.0035), wide = (tall ? 48 : 64)*u, high = wide*.5625, room = W/2-wide/2-3*u, pitch = Math.min(30*u,room/(tall ? 2 : 4)), low = cut-(tall ? 25 : 31)*u
     const place = tall ? [1,-1,2,-2] : [1,2,3,4]
     return {u, x, wide, high, low, pitch, top:low-high, places:place.map(n => x+Math.sign(n)*(wide/2+2*u+pitch*(Math.abs(n)-.5)))}
   }
@@ -100,7 +100,8 @@ function song(kit) {
       const count = cells(v), cell = (tall ? 4.3 : 4.5)*u, tile = 7.4*u, long = (count+2.6)*cell, from = x-long/2, up = roof-tile-(tall ? 3 : 4.6)*u, step = v.since/52
       for (const at of [.12,.88]) v.box(black,x+(at-.5)*long-u*.7,tall ? up : 0,1.4*u,tall ? roof-up+u : up+u)
       v.box('#0d1218',from-2.2*u,up-1.8*u,long+4.4*u,tile+3.6*u,2*u)
-      const {name,rank} = v.titles[v.act], text = (rank+' '+(name.length>count ? name.slice(0,count+1).replace(/[\s:,–-]+\S{0,4}$/,'') : name)).toUpperCase().slice(0,count+2).padEnd(count+2)
+      const {name,rank} = v.titles[v.act], brief = name.length>count ? name.slice(0,count+1).replace(/[\s:,–-]+\S{0,4}$/,'') : name
+      const text = (rank+' '+(brief.length>count ? brief.slice(0,count-1)+'.' : brief)).toUpperCase().padEnd(count+2)
       Object.assign(pen,{font:`700 ${(tile*.76).toFixed(1)}px Overpass`,textAlign:'center',textBaseline:'alphabetic'})
       ;[...text].forEach((letter,i) => {
         if (i===1) return

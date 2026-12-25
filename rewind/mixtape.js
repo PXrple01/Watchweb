@@ -63,11 +63,11 @@ function song(kit) {
     // Things somebody drew while listening
     back(pen, v) {
       round = 0
-      const {W,H,cut,tall} = v, faint = '#24304a4d', place = (x, y, draw) => { pen.save(); pen.translate(W*x,cut+(H-cut)*y); pen.scale(H/(tall ? 1300 : 900),H/(tall ? 1300 : 900)); draw(); pen.restore() }
-      place(tall ? .06 : .1,tall ? .37 : .22,() => stroke(pen,Array.from({length:46},(_,i) => [Math.cos(i*.42)*i*.9,Math.sin(i*.42)*i*.9]),3,faint,3))
-      place(tall ? .925 : .91,tall ? .37 : .2,() => { for (let i=0; i<3; i++) stroke(pen,Array.from({length:11},(_,n) => { const far = (n%2 ? 9 : 21)*(1-i*.2), angle = n*Math.PI/5-Math.PI/2+i; return [(i-1)*46+Math.cos(angle)*far,i%2*26+Math.sin(angle)*far] }),i*9,faint,3) })
-      if (!tall) place(.93,.42,() => stroke(pen,Array.from({length:31},(_,i) => [i*5-75,Math.sin(i*1.05)*13]),70,faint,3))
-      if (!tall) place(.045,.46,() => { for (const side of [-1,1]) stroke(pen,Array.from({length:14},(_,i) => { const at = i/13*Math.PI; return [side*24*Math.sin(at)**3,-(20*Math.cos(at)-7*Math.cos(2*at)-3*Math.cos(3*at)-Math.cos(4*at))] }),side*20,faint,3) })
+      const {W,H,cut,tall} = v, faint = '#24304a4d', low = tall ? .37 : W<H*1.55 ? .4 : .21, place = (x, y, draw) => { pen.save(); pen.translate(W*x,cut+(H-cut)*y); pen.scale(H/(tall ? 1300 : 900),H/(tall ? 1300 : 900)); draw(); pen.restore() }
+      place(tall ? .06 : .1,low,() => stroke(pen,Array.from({length:46},(_,i) => [Math.cos(i*.42)*i*.9,Math.sin(i*.42)*i*.9]),3,faint,3))
+      place(tall ? .925 : .91,low,() => { for (let i=0; i<3; i++) stroke(pen,Array.from({length:11},(_,n) => { const far = (n%2 ? 9 : 21)*(1-i*.2), angle = n*Math.PI/5-Math.PI/2+i; return [(i-1)*46+Math.cos(angle)*far,i%2*26+Math.sin(angle)*far] }),i*9,faint,3) })
+      if (!tall) place(.93,low+.2,() => stroke(pen,Array.from({length:31},(_,i) => [i*5-75,Math.sin(i*1.05)*13]),70,faint,3))
+      if (!tall) place(.045,low+.24,() => { for (const side of [-1,1]) stroke(pen,Array.from({length:14},(_,i) => { const at = i/13*Math.PI; return [side*24*Math.sin(at)**3,-(20*Math.cos(at)-7*Math.cos(2*at)-3*Math.cos(3*at)-Math.cos(4*at))] }),side*20,faint,3) })
     },
     behind(pen, v) {
       if (!kit.still()) round = Math.floor(v.time*5)%5

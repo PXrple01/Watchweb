@@ -33,7 +33,9 @@ img,svg,canvas { display:block }
 /* The page with the song of the year. The words stand before the tape until it plays, see
    tape.css for everything that lies on it. */
 .road { position:absolute!important;inset:0 }
-.song header { position:absolute!important;z-index:1;top:var(--top);left:var(--side);width:27cqw;pointer-events:none;transition:opacity .35s }
+/* The less wide the window, the closer the picture comes to the words. */
+.song { --column:max(23.5cqw,min(27cqw,44cqw - 28cqh)) }
+.song header { position:absolute!important;z-index:1;top:var(--top);left:var(--side);width:var(--column);pointer-events:none;transition:opacity .35s }
 .song:not([data-state=start]) header { opacity:0 }
 @container stage (max-aspect-ratio:6/7) { .song header { right:var(--side);width:auto } }
 

@@ -149,7 +149,7 @@ function song(kit) {
         if (n<2) for (let i=0; i<(tall ? 3 : 6); i++) {
           const left = W*((i+lots[act*40+n*9+i]*.7+.1)/(tall ? 3 : 6)), s = row*(.34+n*.13)*(.8+lots[act*31+n*7+i]*.4)*(tall || left>W*.36 ? 1 : .7)
           // None of them stands behind the words.
-          if (Math.abs(left-x)>wide*.36 && (tall || n || left>W*.36)) tree(pen,left,place(left)+row*.05,s,n ? crown : blend(crown,color,.35),kind)
+          if (Math.abs(left-x)>wide*.36 && (tall || n && W<H*1.9 || left>W*.36)) tree(pen,left,place(left)+row*.05,s,n ? crown : blend(crown,color,.35),kind)
         }
       })
       // The table is corrugated cardboard.

@@ -30,9 +30,9 @@ h1 { font:700 clamp(34px,min(5cqw,8.4cqh),92px)/1.12 var(--brush);letter-spacing
 .end { background:linear-gradient(#12072e,#3a0f4d 70%,#8a2a55);display:grid;grid-template-columns:auto minmax(0,1fr);gap:6cqw;align-items:center } .keep { width:min(41cqw,66cqh);filter:drop-shadow(0 24px 34px #0a041bcc) } .end .text { margin:.7em 0 1.4em } .end .crowd { opacity:.95 } .end .words,.end .keep { pointer-events:none;z-index:1 } .end .ending { pointer-events:auto;width:fit-content }
 
 /* Fireworks to music */
-.song { --plain:"Kaisei Decol",serif;--weight:500;--ink:#fff3dc;--on:#fff3dc;--pane:#3a0f4dcc;--pane-shadow:inset 0 0 0 2px #ffd36b80;--pane-radius:10px;--praise:#ffd36b;--focus:#ffd36b;--dim:#fff3dc33;--cap:#fff3dc;--cap-ink:#2a0a1c;--cap-radius:7px;--hint:#c93020;--edge:#12072e;--column:25cqw }
+.song { --plain:"Kaisei Decol",serif;--weight:500;--ink:#fff3dc;--on:#fff3dc;--pane:#3a0f4dcc;--pane-shadow:inset 0 0 0 2px #ffd36b80;--pane-radius:10px;--praise:#ffd36b;--focus:#ffd36b;--dim:#fff3dc33;--cap:#fff3dc;--cap-ink:#2a0a1c;--cap-radius:7px;--hint:#c93020;--edge:#12072e;--column:24cqw }
 .song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:20cqw }
-.song header { width:26cqw } .song h1 { font-size:clamp(30px,min(3.2cqw,5.4cqh),58px) } .song .text { margin-top:.6em;font-size:clamp(18px,min(1.45cqw,2.4cqh),24px);line-height:1.42 }
+.song h1 { font-size:clamp(28px,min(3cqw,5.2cqh),56px) } .song .text { margin-top:.6em;font-size:clamp(18px,min(1.45cqw,2.4cqh),24px);line-height:1.42 }
 .road::part(title) { font:700 clamp(32px,min(3.6cqw,6cqh),64px)/1.1 var(--plain);letter-spacing:-.015em;text-shadow:0 0 5px #12072e,0 0 18px #12072e }
 .road::part(heading) { color:#ffd36b }
 .road::part(text) { font-weight:500;font-size:clamp(17px,min(1.36cqw,2.3cqh),22px);text-shadow:0 0 4px #12072e,0 0 12px #12072e }
@@ -45,6 +45,7 @@ h1 { font:700 clamp(34px,min(5cqw,8.4cqh),92px)/1.12 var(--brush);letter-spacing
 .road::part(number) { font:700 clamp(34px,5.4cqh,54px)/1.05 var(--plain) }
 .road::part(board) { padding:2.2cqh clamp(12px,2.2cqw,36px) 2.6cqh;border-radius:14px;background:#1d0a36f5;box-shadow:inset 0 0 0 2px #ffd36b,0 20px 44px #0a041bcc }
 
+@container stage (max-aspect-ratio:13/10) { .song { --column:22cqw } .song h1 { font-size:27px } }
 @container stage (max-aspect-ratio:6/7) {
   .song { --name:clamp(30px,6.4cqw,58px) } .song header { width:auto } .song h1 { font-size:clamp(30px,6.4cqw,58px) } .song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw }
   .text { font-size:clamp(20px,2.6cqw,30px) } .front { grid-template-columns:minmax(0,1fr) auto;gap:1.4cqh 4cqw } .front h1 { grid-column:1/3;font-size:5cqw } .date { font-size:8.8cqw } .string i { width:6.6cqw } .string li { font-size:clamp(14px,2cqw,20px) }

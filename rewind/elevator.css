@@ -49,8 +49,9 @@ h1 { font:400 clamp(36px,min(5.8cqw,9.6cqh),104px)/1 var(--deco);text-wrap:balan
 .road::part(round) { color:var(--light) }
 .road::part(number) { font-family:var(--deco);font-weight:400;color:var(--light) }
 
+@container stage (max-aspect-ratio:3/2) { .song { --score-top:auto;--score-low:12cqh } }
 @container stage (max-aspect-ratio:6/7) {
-  .song { --name:clamp(28px,6cqw,52px);--score-top:auto;--score-low:5cqh;--panel:min(86cqw,640px) } .song,.song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw } .song h2 { font-size:clamp(34px,7cqw,58px) }
+  .song { --name:clamp(28px,6cqw,52px);--score-low:5cqh;--panel:min(86cqw,640px) } .song,.song:is([data-state=choose],[data-state=rest],[data-state=score]) { --shore:7.5cqw } .song h2 { font-size:clamp(34px,7cqw,58px) }
   .text { font-size:clamp(20px,2.7cqw,30px) } .dial { width:64cqw } .panel { grid-template-columns:minmax(0,1fr) auto;gap:1cqh 3cqw } .panel h1 { grid-column:1/3;font-size:5cqw } .date { font-size:11cqw } .time h1 b { font-size:min(34cqw,28cqh) } .time h1 { font-size:8cqw }
   .stairs { grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:4cqh } .stairs h1 { font-size:11cqw } .board { grid-template-columns:1fr;gap:3cqh;align-content:center } .frame li { font-size:3.6cqw;height:6.4cqh } .board figure { display:grid;grid-template-columns:24cqw auto;justify-content:center;align-items:center } figcaption { margin:0;padding:14px 26px }
   .facade { grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:4cqh } .house { grid-row:1;margin:3cqh 0 0 } .calls ul { flex-direction:column;gap:2.6cqh } .calls { --wide:min(40cqw,20cqh);gap:3.4cqh } .calls button b { font-size:5cqw }

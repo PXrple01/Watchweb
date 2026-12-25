@@ -70,10 +70,11 @@ class View {
   }
 
   // Something of this shape hangs on the horizon, and the titles stand in front of it in a row. The
-  // upright window keeps the space above it for words, and "more" if there is something else.
+  // upright window keeps the space above it for words, and "more" if there is something else. In
+  // all others the words stand beside it, so it must not become too wide.
   show(shape, share = .58, more = 0) {
     const {W,cut,tall,tilt,middle:x} = this, u = tall ? W*.0062 : cut*.01, row = tall ? W*.215 : cut*.34
-    const high = tall ? Math.min(W*.56/shape,cut*.3,cut-row-more-mix(W<560 ? 262 : 236,W<560 ? 160 : 198,tilt)) : cut*share, [near,far] = tall ? [33*u,61*u] : [44*u,74*u]
+    const high = tall ? Math.min(W*.56/shape,cut*.3,cut-row-more-mix(W<560 ? 262 : 236,W<560 ? 160 : 198,tilt)) : Math.min(cut*share,W*.36/shape), [near,far] = tall ? [33*u,61*u] : [44*u,74*u]
     return {x, u, high, wide:high*shape, top:cut-row-high,
       spots:[[x,cut-1.5*u,29*u],[x+near,cut-3.5*u,23*u],[x-near,cut-3.5*u,23*u],[x+far,cut-5*u,23*u],[x-far,cut-5*u,23*u]]}
   }

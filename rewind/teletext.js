@@ -113,15 +113,15 @@ function song(kit, page, open) {
     sign:() => kit.paper(170,30)[0],
     lay(pen, v, {part,from,to}) {
       if (from+to>v.far*1.25) return
-      const [X,Y,s] = v.at(0,(from+to)/2), {name,rank} = v.titles[part], lines = wrap(name,15), wide = Math.max(...lines.map(({length}) => length))*6-1, g = grain(v.W,v.H), k = Math.max(1,Math.floor(s*1.5/g/(wide+8))), snap = value => Math.round(value/g)*g
+      const [X,Y,s] = v.at(0,(from+to)/2), {name,rank} = v.titles[part], lines = wrap(name,Math.min(20,Math.max(15,...name.split(' ').map(({length}) => length)))), wide = Math.max(...lines.map(({length}) => length))*6-1, g = grain(v.W,v.H), k = Math.max(1,Math.floor(s*1.5/g/(wide+8))), snap = value => Math.round(value/g)*g
       const rows = [`${t('Platz','No.')} ${rank}`,...lines], high = lines.length*18+12, top = snap(Y)-high*k*g
       v.box('#000000',snap(X)-(Math.floor(wide/2)+4)*k*g,top,(wide+8)*k*g,high*k*g)
       rows.forEach((row,i) => write(v,row,snap(X)-Math.floor((row.length*6-1)/2)*k*g,top+(i ? i*18-6 : 2)*k*g,i ? look.star : look.inks[part%5],k*g,i ? 2 : 1))
     },
     spots(v) {
       if (v.tall) return show(v).spots
-      const {x,high,wide} = show(v), {W,cut} = v, first = x+wide/2+W*.055, step = (W*.955-first)/4
-      return [[x-wide/2-high*.02,cut-2,high*.62],...[0,1,2,3].map(i => [first+(i+.35)*step,cut-3,Math.min(step*.94,high*.42)])]
+      const {x,top,high,wide} = show(v), {W,H,cut} = v, first = x+wide/2+W*.055, step = (W*.955-first)/4, room = cut-top-46*grain(W,H)
+      return [W<H*1.3 ? [W*.375,cut-2,W*.14] : [x-wide/2-high*.02,cut-2,high*.62],...[0,1,2,3].map(i => [first+(i+.35)*step,cut-3,Math.min(step*.94,high*.42,Math.max(room,high*.3))])]
     },
     back(pen, v) {
       const {W,H,titles,act} = v, g = grain(W,H), {x,top,high,wide} = show(v), {picture} = titles[act], light = pen.createLinearGradient(0,v.cut,0,H*.96), snap = value => Math.round(value/g)*g
@@ -133,12 +133,12 @@ function song(kit, page, open) {
       v.box('#0000ff',snap(x-wide/2)-g*2,snap(top)-g*2,snap(wide)+g*4,snap(high)+g*4)
       const rows = picture.width/(wide/high)
       pen.drawImage(picture,0,Math.max(0,(picture.height-rows)*.4),picture.width,Math.min(picture.height,rows),snap(x-wide/2),snap(top),snap(wide),snap(high))
-      // The charts beside it. Nobody knows yet who will be number one.
+      // The charts beside it. Nobody knows yet who will be number one. Below them stand the titles.
       const from = snap(x+wide/2+W*.045), room = Math.floor((W*.968-from)/6/g)-2
       if (v.tall || v.tilt || room<9) return
       titles.forEach(({name,rank},i) => {
-        const y = snap(top)+(rank-1)*10*g, on = i===act
-        if (on) v.box(look.inks[i%5],from-g*2,y-g,(room+2)*6*g+g*2,10*g)
+        const y = snap(top)+(rank-1)*9*g, on = i===act
+        if (on) v.box(look.inks[i%5],from-g*2,y-g,(room+2)*6*g+g*2,9*g)
         write(v,String(rank),from,y,on ? '#000000' : '#ffffff',g)
         write(v,i<=act ? cut(name,room) : '·'.repeat(room),from+12*g,y,on ? '#000000' : i<act ? '#00ffff' : '#0000ff',g)
       })

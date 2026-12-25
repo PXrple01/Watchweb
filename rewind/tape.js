@@ -104,10 +104,30 @@ class YearPlayer extends Player {
   tell() {
     const {song:{sections,notes},state,act = sections.length-1} = this, {title,arc} = sections[act], note = notes[this.seen], now = note?.part===act ? this.entry(note) : null
     const line = [arc && titleOf(arc),now && place(now)].filter(Boolean).join(', ')
-    if (this.counterBox.textContent!==title.name) this.counterBox.textContent = title.name
+    if (this.counterBox.textContent!==title.name) {
+      this.counterBox.textContent = title.name
+      this.fit()
+    }
     if (this.verseBox.textContent!==line) this.verseBox.textContent = line
     this.overviewBox.setAttribute('aria-valuetext',[title.name,line].filter(Boolean).join(', '))
     if (now?.score && note.star && note!==this.praised && ['play','game','hold'].includes(state)) this.praise(note,now.score,now.untitled ? place(now) : titleOf(now))
+  }
+
+  // A long word never breaks in the middle and no name needs more than three lines, it becomes
+  // smaller instead. That has to be important, because the style sheet of the edition comes from
+  // outside and is stronger.
+  fit() {
+    const box = this.counterBox
+    box.style.removeProperty('font-size')
+    for (let i=0; i<6; i++) {
+      const {fontSize,lineHeight} = getComputedStyle(box), {clientWidth,scrollWidth,clientHeight} = box, share = Math.min(clientWidth/scrollWidth,clientHeight>parseFloat(lineHeight)*3.5 ? .88 : 1)
+      if (!(share<1)) return
+      box.style.setProperty('font-size',Math.floor(parseFloat(fontSize)*share*10)/10+'px','important')
+    }
+  }
+  chart() {
+    super.chart()
+    this.fit()
   }
 
   // At a glance you see the tune itself, in the colour of every title.
@@ -147,6 +167,7 @@ export function openTape(host, {facts, skin, sheet, pictures, zoom, calm, hooks}
   const hidden = () => { if (document.hidden) player.pause() }
   document.addEventListener('visibilitychange',hidden)
   player.dress()
+  document.fonts.ready.then(() => player.fit())
   return {
     player,
     key:(event, down) => player.key(event,down),
