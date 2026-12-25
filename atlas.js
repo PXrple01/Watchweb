@@ -1,8 +1,9 @@
 // The maps on the page itself: the folded map above the arcs and the way into the big one. The
-// maps are drawn in maps/ and only load when somebody unfolds one.
+// maps are drawn in maps/ and only load when somebody looks at the arcs.
 import { $, t, icon, escape, titleOf, notify } from './ui.js'
 import { tracker } from './tracker.js'
 import { completed } from './ratings.js'
+import { later } from './idle.js'
 
 // The portable page brings the files along.
 const load = () => import(window.kassettoAssets?.['maps/index.js'] ?? './maps/index.js')
@@ -66,6 +67,9 @@ export function folded(show) {
         t('Du bist hier: ','You are here: ')+escape(titleOf(arc))+' · '+t(`${been} von ${all} Orten bereist`,`${been} of ${all} places visited`)}</span></span>
     ${icon('expand')}`
 }
+
+// While you look at the arcs the map can already be fetched. Without a connection it is no loss.
+export const prepareMap = show => later('map',[() => { load().then(({fetchMap}) => fetchMap(show)).catch(() => {}) }])
 
 let opening = false
 export async function unfold(show, from, options) {

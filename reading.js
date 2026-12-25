@@ -237,6 +237,11 @@ const follow = leafs/2
 
 export function openBook(flying, scene, show) {
   const {copy} = flying, stamped = usesRecorder() && !!readyStamp(), view = scene.getBoundingClientRect()
+  // Only what is on the screen fades in. The whole list would be a layer of immense size.
+  const cards = $$('.crumbs,.episode-header,.grid>*').filter(el => {
+    const {top,height} = el.getBoundingClientRect()
+    return height && top<innerHeight
+  })
   const time = {cover:270}
   time.hit = stamped ? time.cover+covering+250 : 0
   time.leaf = stamped ? time.hit+260 : time.cover+covering-120
@@ -287,13 +292,8 @@ export function openBook(flying, scene, show) {
   animate(copy,[{opacity:1},{opacity:0}],{duration:gone-end,delay:end,fill:'forwards'})
   animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:gone,fill:'forwards'})
   standUp(animate,scene,end)
-  // Only what is on the screen fades in. The whole list would be a layer of immense size.
   // One card follows the other, and all are released at the very end. Otherwise they take
   // longer than a frame, and the picture above stops for a moment.
-  const cards = $$('.crumbs,.episode-header,.grid>*').filter(el => {
-    const {top,height} = el.getBoundingClientRect()
-    return height && top<innerHeight
-  })
   cards.forEach((el,i) => animate(el,[{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],
     {duration:420,delay:time.flaps+i*Math.min(45,400/cards.length),easing:glide}))
   done()

@@ -838,9 +838,8 @@ dialog .sync-error { color:var(--danger) }
 
 /* Progress as a rolling reel, watched episodes with a stamp */
 .rail { position:relative;overflow:visible }
-.rail span { transition:width .8s cubic-bezier(.22,.74,.24,1) }
 .rail i {
-  position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;transition:left .8s cubic-bezier(.22,.74,.24,1),rotate .8s cubic-bezier(.22,.74,.24,1);
+  position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;
   background:radial-gradient(circle,#1a1430 0 2.5px,transparent 3px),repeating-conic-gradient(#1a1430 0 18deg,#fff2cf 18deg 60deg);
   border:3px solid #fff2cf;box-shadow:0 1px 4px #0007;
 }

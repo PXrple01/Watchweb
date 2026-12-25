@@ -1,9 +1,9 @@
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
-import { lift, insert, eject, quiet, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
+import { lift, insert, eject, quiet, still, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
 import { closeBook, openBook, prepareStamp } from './reading.js'
-import { localizeTheme, wear } from './theme.js'
+import { localizeTheme, wear, prepareColors } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
@@ -27,7 +27,7 @@ import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
 import { renderYears, showYear, unwatchedYear } from './recap.js'
-import { hasMap, folded, unfold as unfoldMap } from './atlas.js'
+import { hasMap, folded, prepareMap, unfold as unfoldMap } from './atlas.js'
 import { songButton, offerSong } from './song.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
@@ -352,6 +352,7 @@ function render(fresh) {
   }
   if (manga) prepareDepth(visible.map(show => banners[show.kind][show.design[1]][0]))
   prepareProps(visible.map(show => ({kind:show.kind,variant:show.design[2]})))
+  prepareColors(visible)
   const board = document.createElement('div')
   board.className = 'shelf'
   for (const show of visible) board.append(shelfItem(show))
@@ -721,6 +722,30 @@ function mountObject(button, show, jump) {
   }
 }
 
+// The reel rolls along the tape. One turn covers its own circumference. Only transforms move,
+// so the page does not have to be arranged again in every frame.
+const reels = new WeakMap()
+function roll(rail, ratio) {
+  const [tape,reel] = rail.children, last = reels.get(rail)
+  // If it is still on its way it goes on from where it is.
+  const before = !last ? ratio : last.from+(last.to-last.from)*(last.way?.effect.getComputedTiming().progress ?? 1)
+  const now = {from:before,to:ratio}, long = Math.max(before,ratio)
+  if (last?.to===ratio) return
+  reels.set(rail,now)
+  const room = before!==ratio && !still() && rail.clientWidth
+  tape.style.width = 100*(room ? long : ratio)+'%'
+  reel.style.left = 100*ratio+'%'
+  reel.style.rotate = ratio*1440+'deg'
+  if (!room) return
+  const options = {duration:800,easing:'cubic-bezier(.22,.74,.24,1)',fill:'forwards'}
+  const grow = tape.animate([{transform:`scaleX(${before/long})`},{transform:`scaleX(${ratio/long})`}],options)
+  now.way = reel.animate([{translate:(before-ratio)*room+'px 0',rotate:before*1440+'deg'},{translate:'0 0',rotate:ratio*1440+'deg'}],{...options,fill:'none'})
+  grow.finished.then(() => {
+    if (reels.get(rail)===now) tape.style.width = 100*ratio+'%'
+    grow.cancel()
+  },() => {})
+}
+
 // Movies whose details are open. They stay open when the page is drawn again.
 const unfolded = new Set()
 
@@ -803,7 +828,6 @@ function renderDetail(show, brief) {
       ${manga ? `<button class="add-chapter">${icon('plus')}<span></span></button>` : ''}
     </section>`
   const updateProp = mountObject($('.prop'),show,()=>jump())
-  depth = deepen($('.scene'),banner[0])
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
@@ -817,15 +841,16 @@ function renderDetail(show, brief) {
   let key = 'episodes', mode = 'all'
   // Episodes without a card, cards in the list, and cards that come into the list a moment later
   let waiting = [], shown = [], held = [], rolling
-  const watch = new AbortController(), stop = destroyScene, {destroy} = depth
+  const watch = new AbortController(), stop = destroyScene
   addEventListener('scroll',() => passing(),{passive:true,signal:watch.signal})
   addEventListener('resize',() => nearby(),{passive:true,signal:watch.signal})
-  destroyScene = () => { watch.abort(); stop(); destroy() }
+  destroyScene = () => { watch.abort(); stop(); depth?.destroy() }
 
   function switchView(view) {
     key = view
     for (const b of $$('[data-view]',header)) b.setAttribute('aria-pressed',b.dataset.view===view)
     if (view==='episodes' && rows.hidden) hold()
+    if (view==='arcs' && mapButton) prepareMap(show)
     rows.hidden = select.hidden = input.parentElement.hidden = view!=='episodes'
     offerNext()
     arcSection.hidden = view!=='arcs'
@@ -909,10 +934,7 @@ function renderDetail(show, brief) {
       write(share,(Math.floor(ratio*part*1000)/10).toLocaleString(locale())+' %')
     }
     meter(1)
-    $('.rail span').style.width = (100*ratio)+'%'
-    // The reel rolls along the tape. One turn covers its own circumference.
-    $('.rail i').style.left = (100*ratio)+'%'
-    $('.rail i').style.rotate = ratio*1440+'deg'
+    roll($('.rail'),ratio)
     $('.progress').setAttribute('aria-label',manga ? t(`${count} von ${included} Kapiteln gelesen. Stand eintragen`,`${count} of ${included} chapters read. Set progress`) :
       t(`${count} von ${included} Folgen gesehen. Stand eintragen`,`${count} of ${included} episodes watched. Set progress`))
     $('.next').innerHTML = icon(manga ? 'book-open' : 'play')+label(show,next)
@@ -1075,6 +1097,7 @@ function renderDetail(show, brief) {
     sift()
     hint()
     jumpTo(n,true,film)
+    nearby()
   }
   const jump = () => visit({n:tracker(show).next})
   refreshDetail = () => {
@@ -1167,6 +1190,8 @@ function renderDetail(show, brief) {
   setupMenu(show, banner)
   rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
+  // It asks where things are. By now everything is there, so the browser works it out once.
+  depth = deepen($('.scene'),banner[0])
   showStreak()
   if (show.userAdded) findStills(show).then(() => {
     for (const still of $$('.still',rows)) loadStill(still,episodes[Number(still.closest('.ep').dataset.n)-1].stills)

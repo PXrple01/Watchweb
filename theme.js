@@ -3,6 +3,7 @@
 import { $, $$, t, icon, modal, dialog, notify, scoreText } from './ui.js'
 import { palette, tapePalette, readability, repair, goal, isDark, groundAt, accentAt, sliderFor, spectrum, toHex } from './colors.js'
 import { still, wipe } from './motion.js'
+import { later } from './idle.js'
 import { play } from './sound.js'
 import { isFound } from './finds.js'
 
@@ -33,6 +34,7 @@ export function coverColors({kind, design:[print]}) {
   }
   return covers.get(key)
 }
+export const prepareColors = shows => later('colours',shows.map(show => () => { coverColors(show) }))
 
 function dress(element, colors) {
   for (const name of ['bg','paper','ink','sub','accent','accent-text','on-accent','accent-bright','danger']) {
@@ -40,6 +42,11 @@ function dress(element, colors) {
     else element.style.removeProperty('--'+name)
   }
 }
+
+// The ground of a design from the settings is written in style.css. To read it the browser has
+// to work out the whole page, so that only happens once.
+const grounds = {}
+const ground = design => grounds[design] ??= getComputedStyle(document.body).getPropertyValue('--bg').trim()
 
 // The design covers the whole page. A tape only colours what lies in the body.
 // The recorder stands outside of it and always keeps the design.
@@ -49,10 +56,11 @@ function paint(draft) {
   const tape = !draft && playing && tint
   page.dataset.tone = dark ? 'dark' : 'light'
   page.toggleAttribute('data-mixed',!!own || !['light','dark'].includes(page.dataset.theme))
-  dress(page,own && palette(own.ground,own.accent))
+  const mixed = own && palette(own.ground,own.accent), worn = tape && tapePalette(coverColors(playing),dark)
+  dress(page,mixed)
   document.body.toggleAttribute('data-mixed',!!tape)
-  dress(document.body,tape && tapePalette(coverColors(playing),dark))
-  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim()
+  dress(document.body,worn)
+  $('meta[name=theme-color]').content = worn ? worn.bg : mixed ? mixed.bg : ground(page.dataset.theme)
 }
 
 // The page blends into the colours of the tape while the tape moves.

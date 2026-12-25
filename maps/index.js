@@ -58,9 +58,12 @@ const roll = [.45,.05,.3,1], ride = [.42,.06,.42,1], bezier = curve => `cubic-be
 
 // --- The view -----------------------------------------------------------------------------
 
+// Loads what a map needs, before somebody unfolds it.
+export const fetchMap = show => Promise.all([prepare(show),styled ??= style().catch(error => { styled = null; throw error })])
+
 // "from" is the folded map on the page, "visit" opens an episode, "rate" the dialog for an arc.
 export async function openMap(show, outside, {from, visit, rate}) {
-  const name = t(...outside.name), [ready] = await Promise.all([prepare(show),styled ??= style().catch(error => { styled = null; throw error })])
+  const name = t(...outside.name), [ready] = await fetchMap(show)
   const {sheet, arcs, story, way, colors, look} = ready, [w,h] = sheet.size
   let now = survey(show)
   const before = remembered()[show.id], fresh = before && (before.here!==now.here || Object.keys(now.tones).some(id => now.tones[id]!==(before.tones[id] ?? 0)))
@@ -602,22 +605,33 @@ export async function openMap(show, outside, {from, visit, rate}) {
   // --- Curtain up ---
 
   const here = sheet.places.find(({id}) => id===now.here), unfolds = !quick, place = table([here.x,here.y]), sharp = fineness(clamp(usual()*dense,4/3,16/9),w*h)
+  // The press only starts when the folded map is on its way. Until then it would hold it up.
+  let start
+  const flying = new Promise(done => { start = done })
+  if (!unfolds) start()
   // The first look is as it was the last time. Then your progress is printed on it.
   const last = arcs.has(before?.here) ? before.here : now.here, tones = before?.tones ?? {}
-  const old = fresh && !quick ? print({tones,here:last},Math.max(.7,place[2]*Math.min(dense,2))) : null, begin = old ? last : now.here
-  const later = (old ?? Promise.resolve()).then(() => print(now,sharp))
+  const old = fresh && !quick ? flying.then(() => print({tones,here:last},Math.max(.7,place[2]*Math.min(dense,2)))) : null, begin = old ? last : now.here
+  const later = (old ?? flying).then(() => print(now,sharp))
   // The figures of the first look, and those that are new or look different now
   const team = (old ?? later).then(print => mould(print,sharp)), news = old ? later.then(print => mould(print,sharp,({id}) => now.tones[id]!==tones[id])) : null
   if (unfolds) {
-    play('swing',[.04])
+    // The light goes out at once. Then the map is folded, which takes a moment.
+    move(desk,[{opacity:0},{opacity:1}],{duration:460})
+    const dusk = running
+    running = []
+    await frame()
+    await breath()
+    if (!open) return
     const parts = bundle(place)
     parts.play(true)
     const folds = running
-    running = []
+    running = dusk
     for (const animation of folds) animation.pause()
     fold.classList.add('ready')
-    move(desk,[{opacity:0},{opacity:1}],{duration:460})
+    play('swing',[.04])
     move(carrier,...fly(parts.size))
+    frame().then(frame).then(start)
     const [first,figures] = await Promise.all([old ?? later,sheet.scroll && team,settle()])
     if (!open) return
     parts.fill(first.canvas)
