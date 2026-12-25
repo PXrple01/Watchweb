@@ -63,6 +63,248 @@ const inset = (quad, far) => quad.map((_,i) => {
 })
 const outline = (pen, quad) => { pen.beginPath(); quad.forEach(([x,y],i) => pen[i ? 'lineTo' : 'moveTo'](x,y)); pen.closePath() }
 
+// --- The song of the year is an opening: the places count down, the lines are drawn anew with every
+// beat, and whatever sounds gets its sound word. ---
+
+function song(kit) {
+  const {t} = kit, white = '#ffffff', grey = '#8a848f', deep = '#8e0418', still = kit.still(), look = {tape:white, line:'#14121640', note:ink, star:red, inks:[ink,grey,ink,grey,ink], lanes:[ink,white,white,ink]}
+  const light = (r, g, b) => r*.3+g*.59+b*.11, show = v => v.show(16/9,.5), roll = kit.dice(7), lots = Array.from({length:499},() => roll())
+  // The first pages of a magazine are printed in two colours.
+  const duo = [[red,.26,(...c) => 1.22-light(...c)*1.32],[ink,Math.PI/4,(...c) => .92-light(...c)*2.1]]
+  // Real pages are line art with a screen of dots on it: whatever is dark keeps its sharp lines.
+  const printed = (image, step, inks) => {
+    const {width:w,height:h} = image, [canvas,pen] = kit.paper(w,h), [lines,own] = kit.paper(w,h)
+    pen.fillStyle = white
+    pen.fillRect(0,0,w,h)
+    kit.raster(pen,image,{w,h,step,inks})
+    own.drawImage(image,0,0)
+    const all = own.getImageData(0,0,w,h), {data} = all
+    for (let i=0; i<data.length; i+=4) {
+      const dark = (.36-light(data[i],data[i+1],data[i+2])/255)*7
+      data[i] = 20
+      data[i+1] = 18
+      data[i+2] = 22
+      data[i+3] *= dark<0 ? 0 : dark>1 ? 1 : dark
+    }
+    own.putImageData(all,0,0)
+    pen.drawImage(lines,0,0)
+    return [canvas,pen]
+  }
+  const cutout = (thing, inks) => {
+    const size = Math.max(thing.width,thing.height), [canvas,pen] = printed(thing,size/50,inks)
+    pen.globalCompositeOperation = 'destination-in'
+    pen.drawImage(thing,0,0)
+    return kit.edge(kit.edge(canvas,size*.035,white),size*.016,ink)
+  }
+  const said = new Map(), say = word => {
+    if (!said.has(word)) said.set(word,kit.letters(word,{font:'150px "Dela Kana"',fill:ink,line:white,lineWidth:13}))
+    return said.get(word)
+  }
+  // The panels: the picture, beside it the place, and on upright pages lines on both sides
+  const panels = v => {
+    const {W,tall} = v, box = show(v), {x,top,high,wide} = box, gap = Math.max(9,W*.009), lean = high*.07, side = Math.max(tall ? 20 : 76,Math.min(120,W*.065)), [left,right] = [x-wide/2,x+wide/2], low = top+high
+    return {...box, lean, photo:[[left+lean,top],[right+lean,top],[right-lean,low],[left-lean,low]], place:[[right+lean+gap,top],[W-side,top],[W-side,low],[right-lean+gap,low]], beside:tall && [[side,top],[left+lean-gap,top],[left-lean-gap,low],[side,low]]}
+  }
+  const panel = (pen, quad, draw) => {
+    pen.save()
+    outline(pen,quad)
+    pen.clip()
+    draw()
+    pen.restore()
+    outline(pen,quad)
+    Object.assign(pen,{strokeStyle:ink,lineWidth:5,lineJoin:'miter'})
+    pen.stroke()
+  }
+  let beats = 1, last = 0
+  // Comic blocks and stars have a thick outline.
+  const inked = (v, color, points, s, thick = .02) => {
+    v.shape(color,points)
+    Object.assign(v.pen,{strokeStyle:ink,lineWidth:Math.max(1.2,s*thick),lineJoin:'round'})
+    v.pen.stroke()
+  }
+  const star = (v, x, d, r, up = .02) => {
+    const [X,Y,s] = v.at(x,d,r+up), points = far => Array.from({length:10},(_,i) => { const long = (i%2 ? .47 : 1)*far*s, angle = (i/5-.5)*Math.PI; return [X+Math.cos(angle)*long,Y+Math.sin(angle)*long] })
+    v.shape(white,points(r*1.32))
+    inked(v,red,points(r),s)
+  }
+  const block = (v, color, x, wide, d0, d1, up) => {
+    const at = (a, b, c) => v.at(a,b,c).slice(0,2), [l,r] = [x-wide,x+wide], [,,s] = v.at(x,d0)
+    inked(v,ink,[at(l,d0,0),at(r,d0,0),at(r,d0,up),at(l,d0,up)],s)
+    inked(v,color,[at(l,d0,up),at(r,d0,up),at(r,d1,up),at(l,d1,up)],s)
+  }
+  return kit.tape({
+    name:t('Das Opening','The opening'), look, font:'100px "Dela Gothic One"', golden:t('rote','red ones'),
+    html:`<h1>${t('Das Opening deines Jahres','The opening of your year')}</h1><p class="text">${t('Jede Folge ist ein Ton: je besser deine Bewertung, desto höher klingt er. Das Finale gehört deiner Nummer eins.','Every episode is a note: the better your rating, the higher it sounds. The finale belongs to your number one.')}</p>`,
+    tall:[[.51,.47,.77,.43,.44,.5],[.43,.39,.825,.43,.46,.5]],
+    sign:({name, rank}) => kit.letters(name,{font:'150px "Dela Gothic One"', fill:white, rank:String(rank), rankFill:'#ff3d55', lead:1.02, most:13}),
+    long:v => v.tall ? 1.9 : 2.7,
+    develop(title) {
+      const {thing,picture} = title
+      Object.assign(title,{picture:printed(picture,8,duo)[0],thing:cutout(thing,duo),grey:cutout(thing,prints),place:kit.trim(kit.letters(String(title.rank),{font:'400px "Dela Gothic One"',fill:red,line:ink,lineWidth:15}),500)})
+    },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x,y,size],i) => [x,v.cut-(i ? 1 : .4)*u,size*(i ? .94 : 1.1)]) },
+    back(pen, v) {
+      const {W,H,cut} = v
+      v.box(white,0,0,W,cut)
+      fade(pen,W,cut,{size:13,color:'#dedae3',from:-1.1,to:.75,amount:(x,y) => y})
+      v.box(red,0,cut,W,H-cut)
+      pen.save()
+      pen.translate(0,cut)
+      pen.beginPath()
+      pen.rect(0,0,W,H-cut)
+      pen.clip()
+      fade(pen,W,H-cut,{size:15,color:deep,from:.8,to:-.7,amount:(x,y) => y})
+      pen.restore()
+    },
+    behind(pen, v) {
+      const {W,H,cut,middle:x,line:y,since} = v, {photo,place,beside,top,high,wide} = panels(v), {picture,place:number} = v.titles[v.act]
+      // Every beat draws the lines anew.
+      if (v.beat>last+.2 && !still) beats = beats%40+1
+      last = v.beat
+      pen.fillStyle = deep
+      pen.beginPath()
+      for (let i=0; i<44; i++) {
+        const lot = n => lots[(i*7+n+beats*13)%499], angle = Math.PI*(.02+.96*(i+lot(0))/44), sin = Math.sin(angle), from = (cut-y+H*(.03+lot(1)*.16))/sin, thick = .002+lot(2)**2*.012, far = W+H, at = (a, r) => [x+Math.cos(a)*r,y+Math.sin(a)*r]
+        pen.moveTo(...at(angle,from))
+        pen.lineTo(...at(angle-thick,far))
+        pen.lineTo(...at(angle+thick,far))
+      }
+      pen.fill()
+      // New panels slam onto the page.
+      const slam = 1+.16*Math.max(0,1-since/170)-.03*Math.sin(Math.min(1,Math.max(0,(since-170)/160))*Math.PI), hop = since<420 && since>170 ? Math.sin(since/22)*4*(1-(since-170)/250) : 0
+      const rayed = (quad, count, seed, inner) => {
+        const [left,right] = [Math.min(quad[0][0],quad[3][0]),Math.max(quad[1][0],quad[2][0])]
+        pen.fillStyle = white
+        pen.fillRect(left,top,right-left,high)
+        pen.translate(left,top)
+        rays(pen,right-left,high,{dice:kit.dice,seed,count,...inner})
+        pen.translate(-left,-top)
+        return [(left+right)/2,right-left]
+      }
+      if (beside) panel(pen,beside,() => {
+        const [centre,room] = rayed(beside,60,beats%5+20,{x:.5,y:.5,wide:.46,high:.3}), word = say('ドン'), wide = room*.86*(1+v.beat*.06)
+        pen.drawImage(word,centre-wide/2,top+high/2-wide*word.height/word.width*.47,wide,wide*word.height/word.width)
+      })
+      panel(pen,place,() => {
+        const [centre,room] = rayed(place,v.tall ? 60 : 84,beats%6+1,{x:.5,y:.5,wide:v.tall ? .46 : .27,high:v.tall ? .3 : .42}), size = Math.min(high*.72,room*.62*number?.height/number?.width || 0)*(1+Math.max(0,1-since/230)*1.6)*(1+v.beat*.05)
+        if (size) pen.drawImage(number,centre-size*number.width/number.height/2,top+(high-size)/2,size*number.width/number.height,size)
+      })
+      pen.save()
+      pen.translate(x,top+high/2+hop)
+      pen.scale(slam,slam)
+      pen.translate(-x,-top-high/2)
+      panel(pen,photo,() => {
+        pen.drawImage(picture,x-wide*.57,top-high*.07,wide*1.14,high*1.14)
+        if (since<90) v.box(white,x-wide,top,wide*2,high)
+      })
+      pen.restore()
+      v.box(ink,0,cut-3,W,6)
+    },
+    member(pen, v, {title,x,y,size,on,tilt,squash}) {
+      const {thing,grey:plain = thing} = title, scale = size/Math.max(thing.width,thing.height), [w,h] = [thing.width*scale,thing.height*scale]
+      pen.save()
+      pen.translate(x,y)
+      pen.rotate(tilt)
+      pen.scale(1/squash,squash)
+      pen.drawImage(plain,-w/2,-h,w,h)
+      pen.globalAlpha = on
+      if (on) pen.drawImage(thing,-w/2,-h,w,h)
+      pen.restore()
+    },
+    tape(pen, v) {
+      v.fill(ink,-1.05,1.12,v.near,v.far)
+      v.fill(white,-1,1,v.near,v.far)
+      // Speed lines
+      pen.fillStyle = `rgba(20,18,22,${.17*(1-v.tracks*.6)})`
+      pen.beginPath()
+      v.rows(.55,(d,k) => {
+        for (let n=0; n<4; n++) {
+          const lot = i => lots[Math.abs(k*11+n*37+i*5)%499], x = -.96+lot(0)*1.92, long = .25+lot(1)*1.1
+          v.add(x,x+.004+lot(2)*.009,d,d+long)
+        }
+      },v.near-1.4)
+      pen.fill()
+    },
+    line(pen, v, {d,bar}) { v.fill(bar ? '#14121690' : '#14121630',-1,1,d-.004,d+(bar ? .014 : .006)) },
+    lay(pen, v, {image,wide,from,to}) {
+      v.fill(ink,-1.05,1.05,from-.1,to+.1)
+      v.print(image,-wide/2,wide/2,from,to)
+    },
+    // The notes stand on the paper the way they float beside whoever sings in a manga.
+    note(pen, v, {x,from,to,star:best,lit,hot,gone,soft}) {
+      const start = Math.max(v.near,lit ? Math.max(0,from) : from), [X,Y,s] = v.at(x,start), r = s*(soft ? .052 : .066)*(1+hot*.4)
+      if (gone) pen.globalAlpha *= Math.max(0,.3+from*.6)
+      if (to-from>.3 && !gone) {
+        const [a,b] = [v.at(x,start,0),v.at(x,to,0)], wide = s*.052
+        v.shape(best ? red : ink,[[a[0]-wide,a[1]],[a[0]+wide,a[1]],[b[0]+b[2]*.008,b[1]],[b[0]-b[2]*.008,b[1]]])
+      }
+      if (best) return star(v,x,start,.15*(1+hot*.4))
+      const stem = X+r*1.12, top = Y-r*5
+      pen.beginPath()
+      pen.ellipse(X,Y-r*.85,r*1.28,r*.94,-.36,0,7)
+      if (r>2.2) {
+        pen.moveTo(stem-r*.16,Y-r)
+        pen.lineTo(stem-r*.16,top)
+        pen.quadraticCurveTo(stem+r*.5,top+r*1.1,stem+r*1.5,top+r*1.7)
+        pen.quadraticCurveTo(stem+r*1.75,top+r*2.5,stem+r*1.2,top+r*3.3)
+        pen.quadraticCurveTo(stem+r*1.3,top+r*2,stem+r*.14,top+r*1.9)
+        pen.lineTo(stem+r*.14,Y-r)
+        pen.closePath()
+      }
+      Object.assign(pen,{strokeStyle:white,lineWidth:r*.55,lineJoin:'round',fillStyle:lit ? red : ink})
+      pen.stroke()
+      pen.fill()
+    },
+    tracks(pen, v) { for (let i=1; i<4; i++) v.fill(ink,-.886+i*.44,-.874+i*.44,v.near,v.far) },
+    press(pen, v, lane, color, much) {
+      pen.globalAlpha *= much*.32
+      v.fill(red,-.87+lane*.44,-.45+lane*.44,v.near,v.far*.6)
+    },
+    pad(pen, v, {x,ink:color,much}) {
+      const [,,wide] = v.disc(x,0,.185)
+      Object.assign(pen,{fillStyle:much>.25 ? red : white,strokeStyle:ink,lineWidth:Math.max(3,wide*.16)})
+      pen.fill()
+      pen.stroke()
+      v.disc(x,0,.105)
+      pen.fillStyle = color
+      pen.fill()
+      pen.lineWidth = Math.max(1.5,wide*.05)
+      pen.stroke()
+    },
+    gem(pen, v, {x,d,ink:color,star:best,lost}) {
+      if (lost) pen.globalAlpha *= .25
+      block(v,best ? white : color,x,.165,d-.1,d+.1,.07)
+      if (best) star(v,x,d,.14,.05)
+      else if (color===ink) v.fill('#ffffff38',x-.13,x+.13,d+.045,d+.07,.07)
+    },
+    tail(pen, v, {x,from,to,held,lost}) {
+      if (lost) pen.globalAlpha *= .25
+      v.fill(ink,x-.06,x+.06,from,to)
+      v.fill(held ? red : white,x-.034,x+.034,from,to)
+    },
+    head(pen, v) {
+      v.fill(ink,-1.05,1.05,-.012-.01*v.beat,.016+.01*v.beat)
+      v.fill(red,-1,1,-.004,.007)
+    },
+    spark(pen, v, {x,age,size,star:best,seed}) {
+      const [X,Y,s] = v.at(x,0,.08), lot = i => lots[Math.floor(seed*480+i*17)%499], grow = age<.14 ? .5+age/.28 : 1-Math.max(0,age-.45)*1.7
+      if (grow<=0) return
+      const r = size*s*.78*grow, points = far => Array.from({length:26},(_,i) => { const long = r*far*(i%2 ? .56 : .8+lot(i)*.42), angle = i/13*Math.PI+seed; return [X+Math.cos(angle)*long,Y+Math.sin(angle)*long*.8] })
+      inked(v,white,points(1),s,.024)
+      v.shape(red,points(.62))
+      // Not every note is loud enough for a word, otherwise nobody could read them.
+      if (!best && lot(3)>.24) return
+      const image = say((best ? ['キラーン','ジャーン'] : ['ドン','バン','ジャン','ダン','ポン'])[Math.floor(lot(5)*(best ? 2 : 5))]), way = x>0 ? -1 : 1, high = s*(best ? .32 : .25)*Math.min(1,.4+age*7), wide = high*image.width/image.height
+      pen.save()
+      pen.translate(Math.min(v.W-wide*.55,Math.max(wide*.55,X+way*(r*.7+wide*.45))),Y-s*(.34+age*.08))
+      pen.rotate((lot(8)-.5)*.34)
+      pen.globalAlpha = Math.min(1,(1-age)*3)
+      pen.drawImage(image,-wide/2,-high/2,wide,high)
+      pen.restore()
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head,upright} = kit, {best,list,top,times} = f, kind = kit.kind, {stage} = kit.player
   // On a phone more than four panels would be too narrow for their names.
@@ -201,7 +443,7 @@ function scenes(kit) {
     html:`<svg class="web" viewBox="${stage.clientWidth<=760 ? '-60 -22 320 244' : '-34 -22 268 244'}" role="img" aria-label="${escape(skills.map(([name,value]) => name+' '+grade(value)).join(', '))}"><g class="net">${[82,61.5,41,20.5].map(far => `<path d="${web(far)}"/>`).join('')}${skills.map((_,i) => `<path d="M100 100L${corner(i,82)}"/>`).join('')}</g><path class="shape" d="M${skills.map(([,value],i) => corner(i,value*82)).join('L')}z"/>${skills.map(([name,value],i) => { const [x,y] = corner(i,i%3 ? 90 : 91).split(' ').map(Number); return `<text x="${x}" y="${y+(i===0 ? -14 : i===3 ? 13 : 0)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${name}</text><text class="grade" x="${x}" y="${y+(i===0 ? 1 : i===3 ? 27 : 14)}" text-anchor="${i%3 ? i<3 ? 'start' : 'end' : 'middle'}">${grade(value)}</text>` }).join('')}</svg>
       <div class="words"><h1 data-fit>${escape(kind.name)}</h1><p class="text">${kind.text}</p><div class="gear">${kit.object(top)}<p><b>${t('Ausrüstung','Equipment')}</b>${escape(top.name)}</p></div></div>`,
     start(el) { kit.play(nib); kit.move(el.querySelector('.shape'),[{transform:'scale(0) rotate(-40deg)'},{transform:'none'}],{delay:350,duration:900,easing:'cubic-bezier(.2,1.5,.4,1)'}) }
-  },{
+  },song(kit),{
     id:'end', name:t('Dein Band','Your volume'),
     html:`<canvas class="rays" aria-hidden="true"></canvas>${sound('つづく')}<div class="keep">${souvenir('manga',f)}</div><div class="words"><h1>${t('Fortsetzung folgt','To be continued')}</h1><p class="text">${t(`Dein Band ${f.year} ist voll. Band ${f.year+1} beginnt mit der nächsten Folge.`,`Your volume ${f.year} is full. Volume ${f.year+1} begins with the next episode.`)}</p>${kit.ending}</div>`,
     start(el) { kit.play(don); rayed(el.querySelector('.rays'),{x:upright ? .5 : .27,y:upright ? .32 : .46,wide:.2,high:upright ? .22 : .36,count:120,seed:8,color:'#a30a1f'}); kit.move(el.querySelector('.keep'),[{transform:'scale(1.6) rotate(12deg)',opacity:0},{transform:'rotate(-4deg)',opacity:1}],{duration:380,easing:'cubic-bezier(.3,1.5,.5,1)'}) }

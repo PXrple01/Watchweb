@@ -64,6 +64,281 @@ const heights = t => [
   [8849,'Mount Everest',t('der Mount Everest','Mount Everest'),1.6,['#4a5a97','M0 100L22 52 32 48 52 0 66 22 76 40 100 100z','#fff','M38 34L52 0 66 22 74 37 64 32 56 44 48 30z']]
 ]
 
+// --- The song of the year is a music box: a folded strip of paper runs through it. Every episode
+// is a dot on it, and when it is its turn it is punched out. ---
+
+// Every title plays in front of its own scenery: sky, rays, three hills, trees and their shape
+const worlds = [
+  ['#ffd06b','#ffdc8f','#f0a24e','#e07b3f','#c95a35','#ffe7a3','round'],
+  ['#8fd6f5','#a6e0f9','#7cc9b4','#4fb08c','#2f8a63','#9ddc6b','round'],
+  ['#ffb8a6','#ffc8ba','#e58f8f','#c46a80','#8e4d7b','#ffc23d','round'],
+  ['#b9e6c9','#caeed7','#86cfa6','#4fae86','#238069','#ff9fb5','round'],
+  ['#c3cdf0','#d2daf6','#9aa9dd','#7385c6','#4b5ea6','#ffffff','fir']
+]
+function song(kit) {
+  const {f,t,blend} = kit, gold = '#ffc23d', cream = '#fffaf0', dyes = [coral,teal,'#4a7fd6','#f0912b','#7a5cc0'], inks = f.song.map((_,i,all) => dyes[(all.length-1-i)%5]), look = {tape:cream, line:'#22304f22', note:coral, star:'#f0a500', inks, lanes:[coral,teal,'#f0912b','#4a7fd6']}
+  const roll = kit.dice(f.year+3), lots = Array.from({length:499},() => roll()), show = v => v.show(16/9,.5)
+  const star = (v, color, x, y, r, turn = 0) => v.shape(color,Array.from({length:10},(_,i) => { const far = i%2 ? r*.47 : r, angle = (i/5-.5)*Math.PI+turn; return [x+Math.cos(angle)*far,y+Math.sin(angle)*far] }))
+  // Paper has a light and a dark half as soon as it was folded once.
+  const dot = (v, color, x, d, r) => {
+    const {pen} = v
+    v.disc(x+.022,d-.03,r)
+    pen.fillStyle = '#141c3438'
+    pen.fill()
+    const [X,Y,wide,tall] = v.disc(x,d,r)
+    pen.fillStyle = color
+    pen.fill()
+    pen.beginPath()
+    pen.ellipse(X,Y,wide,tall,0,-Math.PI/2,Math.PI/2)
+    pen.fillStyle = '#141c3424'
+    pen.fill()
+    return [X,Y,wide,tall]
+  }
+  const strip = (v, color, x, half, from, to) => {
+    v.fill('#141c3438',x-half+.022,x+half+.022,from-.03,to)
+    v.fill(color,x-half,x+half,from,to)
+    v.fill('#141c3424',x,x+half,from,to)
+  }
+  // The best ones stand on their dot, like the figures in a book that folds out.
+  const upright = (v, x, d, r) => {
+    const [X,Y,wide] = dot(v,ink,x,d,r), size = wide*1.3
+    star(v,'#141c3440',X+size*.14,Y-size*.42,size)
+    star(v,gold,X,Y-size*.55,size)
+    v.shape('#ffffff59',[[X,Y-size*1.55],[X,Y-size*.55],[X-size*.28,Y-size*.93]])
+    return [X,Y-size*.55,size]
+  }
+  // A tree on a hill
+  const tree = (pen, x, foot, s, color, kind) => {
+    const trunk = new Path2D(), crown = new Path2D()
+    trunk.rect(x-s*.05,foot-s*.6,s*.1,s*.75)
+    if (kind==='fir') for (let i=0; i<3; i++) { const low = foot-s*(.16+i*.27), half = s*(.36-i*.08); crown.moveTo(x-half,low); crown.lineTo(x,low-s*.46); crown.lineTo(x+half,low); crown.closePath() }
+    else for (const [dx,dy,r] of [[0,-.82,.34],[-.24,-.6,.23],[.25,-.58,.24]]) { crown.moveTo(x+(dx+r)*s,foot+dy*s); crown.arc(x+dx*s,foot+dy*s,r*s,0,7) }
+    lay(pen,trunk,'#6b4630',.3)
+    lay(pen,crown,color,.35)
+  }
+  let old = 0
+  return kit.tape({
+    name:t('Deine Spieluhr','Your music box'), look, font:'900 100px "Londrina Solid"', settles:900, by:'x',
+    html:`<h1>${t('Die Spieluhr deines Jahres','The music box of your year')}</h1><p class="text">${t('Jede Folge ist ein Punkt: je besser deine Bewertung, desto höher der Ton. Nummer eins spielt zuletzt.','Every episode is a dot: the better your rating, the higher the note. Number one plays last.')}</p>`,
+    wide:[[.5,.44,.745,.3,.43,.5],[.4,.33,.83,.31,.46,.5]],
+    tall:[[.53,.49,.785,.41,.43,.5],[.43,.39,.825,.43,.46,.5]],
+    sign:({name,rank}) => kit.letters(name,{font:'900 150px "Londrina Solid"', fill:ink, rank:String(rank), rankFill:'#c93a27', lead:.98, most:16}),
+    develop(title) { title.thing = kit.edge(title.thing,10) },
+    turn(act, before) { old = before },
+    spots(v) { const {u,spots} = show(v); return spots.map(([x],i) => i ? [x,v.cut-(i>2 ? 4.4 : 6.4)*u,20*u] : [x,v.cut-6.5*u,29*u]) },
+
+    back(pen, v) {
+      const {W,H,cut,tall,act} = v, {x,u,top,high,wide} = show(v), row = cut-top-high, [sky,ray,...hills] = worlds[(f.song.length-1-act)%5], [crown,kind] = hills.splice(3), middle = top+high*.6, far = Math.hypot(W,cut)
+      v.box(sky,0,0,W,cut+2)
+      for (let i=0; i<16; i++) { const a = i/8*Math.PI; v.shape(ray,[[x,middle],[x+Math.cos(a-.1)*far,middle+Math.sin(a-.1)*far],[x+Math.cos(a+.1)*far,middle+Math.sin(a+.1)*far]]) }
+      // Clouds on strings, where no words are
+      for (const [at,down,s] of tall ? [[.09,.5,4.4],[.92,.3,4.8]] : [[.76,.42,6],[.9,.3,7.4]]) {
+        const left = at*W, y = tall ? top+high*down : cut*down, r = s*u*.62, path = new Path2D()
+        for (const side of [-.8,.9]) v.box('#ffffffb0',left+side*r,0,1.5,y)
+        for (const [dx,dy,k] of [[-1.1,.18,.55],[-.35,-.2,.8],[.55,-.02,.68],[1.2,.24,.46]]) { path.moveTo(left+(dx+k)*r,y+dy*r); path.arc(left+dx*r,y+dy*r,k*r,0,7) }
+        path.rect(left-1.3*r,y+.1*r,2.7*r,.6*r)
+        lay(pen,path,'#ffffff',.5)
+      }
+      hills.forEach((color,n) => {
+        const up = row*[.82,.56,.3][n], at = edge(act*2.3+n*4+f.year%9,row*.13), path = new Path2D(), place = left => cut-up+at(left*1100/Math.max(W,700))
+        path.moveTo(-40,cut+60)
+        for (let left=-40; left<=W+60; left+=W/60) path.lineTo(left,place(left))
+        path.lineTo(W+60,cut+60)
+        path.closePath()
+        lay(pen,path,color,.7)
+        if (n<2) for (let i=0; i<(tall ? 3 : 6); i++) {
+          const left = W*((i+lots[act*40+n*9+i]*.7+.1)/(tall ? 3 : 6)), s = row*(.34+n*.13)*(.8+lots[act*31+n*7+i]*.4)*(tall || left>W*.36 ? 1 : .7)
+          // None of them stands behind the words.
+          if (Math.abs(left-x)>wide*.36 && (tall || n || left>W*.36)) tree(pen,left,place(left)+row*.05,s,n ? crown : blend(crown,color,.35),kind)
+        }
+      })
+      // The table is corrugated cardboard.
+      v.box('#d3a26e',0,cut,W,H-cut)
+      const most = Math.ceil(W/2/v.at(0,v.far)[2]/.3)
+      for (let i=-most; i<=most; i++) v.fill('#7a4f2326',i*.3,i*.3+.05,v.near,v.far)
+      v.box('#141c3426',0,cut,W,1.1*u)
+      pen.save()
+      pen.beginPath()
+      pen.rect(0,0,W,cut)
+      pen.clip()
+      curtain(pen,W,H,tall,.5)
+      pen.restore()
+    },
+    // The picture hangs on two strings. The next one comes down as soon as the last one is up.
+    behind(pen, v) {
+      const {W,H,cut,tall,act,titles,since,beat} = v, {x,u,top,high,wide} = show(v), gone = Math.min(1,since/300), come = Math.min(1,Math.max(0,(since-240)/620)), rim = Math.max(5,1.5*u)
+      const hang = (title, lift, turn) => {
+        const up = lift*(top+high+12*u)
+        pen.save()
+        pen.translate(x,-up)
+        pen.rotate(turn)
+        for (const side of [-.36,.36]) v.box('#fffaf0',side*wide-1,-20,2,top+30)
+        v.box('#141c3426',-wide/2-rim+.7*u,top-rim+1.6*u,wide+rim*2,high+rim*2)
+        v.box('#ffffff',-wide/2-rim,top-rim,wide+rim*2,high+rim*2)
+        pen.drawImage(title.picture,-wide/2,top,wide,high)
+        // A rosette with the place, cut out with pinking shears
+        const r = high*.17, X = -wide/2+r*.45, Y = top+r*.45, teeth = (far, color, dx = 0) => v.shape(color,Array.from({length:32},(_,i) => { const out = i%2 ? far : far*.88; return [X+dx+Math.cos(i*Math.PI/16)*out,Y+dx+Math.sin(i*Math.PI/16)*out] }))
+        teeth(r,'#141c3440',r*.1)
+        teeth(r,'#c93a27')
+        v.ball('#ffffff',X,Y,r*.68)
+        Object.assign(pen,{fillStyle:ink,font:`900 ${r*1.02}px "Londrina Solid"`,textAlign:'center',textBaseline:'middle'})
+        pen.fillText(title.rank,X,Y+r*.04)
+        pen.textAlign = 'left'
+        pen.restore()
+      }
+      pen.save()
+      pen.beginPath()
+      pen.rect(0,H*(tall ? .062 : .1)*.4,W,cut)
+      pen.clip()
+      if (gone<1) hang(titles[old],gone*gone,0)
+      if (since>240) hang(titles[act],(1-come)**3,(1-come)*Math.sin(come*9)*.03+(beat-.5)*.006)
+      pen.restore()
+    },
+    // Puppets on sticks. Whoever holds them sits behind the table.
+    member(pen, v, {title:{thing},i,x,y,size,on,tilt}) {
+      const scale = size/Math.max(thing.width,thing.height), [w,h] = [thing.width*scale,thing.height*scale], u = show(v).u, pulse = i%2 ? v.beat : v.off, sway = on ? (v.beat-v.off)*.07*on : (pulse-.5)*.09
+      pen.save()
+      pen.beginPath()
+      pen.rect(0,0,v.W,v.cut+.6*u)
+      pen.clip()
+      pen.translate(x,v.cut+20*u)
+      pen.rotate(tilt*.5+sway*.5)
+      pen.translate(0,y-v.cut-20*u)
+      v.box('#141c3430',.3*u,-h*.4,.9*u,h*.4+26*u)
+      v.box('#d9b382',-.45*u,-h*.4,.9*u,h*.4+26*u)
+      pen.drawImage(thing,-w/2,-h,w,h)
+      pen.restore()
+    },
+    tape(pen, v) {
+      const {near,far,tracks} = v
+      v.fill('#141c343d',-1.02,1.26,near,far)
+      v.fill(cream,-1.13,1.13,near,far)
+      // Folded like a fan: every second sheet lies in the shade.
+      v.rows(3.1,(d,k) => {
+        if (k&1) v.fill('#22304f12',-1.13,1.13,d,d+3.1)
+        v.fill('#22304f30',-1.13,1.13,d-.014,d+.01)
+        v.fill('#ffffff',-1.13,1.13,d+.01,d+.035)
+      },near-3.1)
+      if (tracks<1) {
+        pen.globalAlpha = 1-tracks
+        for (let i=0; i<8; i++) v.fill('#4a7fd659',-.755+i*.2143,-.745+i*.2143,near,far)
+        pen.globalAlpha = 1
+      }
+      v.rows(.42,d => {
+        for (const side of [-1.03,1.03]) {
+          v.disc(side,d,.036)
+          pen.fillStyle = '#8d6238'
+          pen.fill()
+        }
+      },near-.1)
+    },
+    line(pen, v, {d,bar}) { v.fill(bar ? '#22304f59' : '#22304f1f',-.92,.92,d-.006,d+(bar ? .014 : .006)) },
+    lay(pen, v, {image,wide,from,to}) {
+      const half = (from+to)/2, flag = (dx, dd, color) => v.shape(color,[[-.99,from-.13],[.99,from-.13],[.87,half],[.99,to+.13],[-.99,to+.13],[-.87,half]].map(([x,d]) => v.at(x+dx,Math.min(v.far,Math.max(v.near,d+dd))).slice(0,2)))
+      flag(.03,-.05,'#141c3433')
+      flag(0,0,gold)
+      v.print(image,-wide/2,wide/2,from,to)
+    },
+    note(pen, v, {x,from,to,ink:color,star:best,soft,gone,lit}) {
+      const r = best ? .12 : soft ? .072 : .092, long = to-from>.3, start = lit ? Math.max(0,from) : from
+      if (gone || lit) {
+        const end = gone ? to : Math.min(0,to)
+        if (long) {
+          v.fill('#8d6238',x-r*.8,x+r*.8,from,end)
+          v.fill('#d3a26e',x-r*.6,x+r*.8,from,end)
+        }
+        else {
+          v.disc(x,from,r)
+          pen.fillStyle = '#8d6238'
+          pen.fill()
+          v.disc(x+r*.12,from-r*.2,r*.86)
+          pen.fillStyle = '#d3a26e'
+          pen.fill()
+        }
+        if (gone) return
+      }
+      if (long) strip(v,color,x,r*.8,start,to)
+      else if (!lit && !best) dot(v,color,x,from,r)
+      if (best && (long || !lit)) upright(v,x,start,r)
+    },
+    tracks(pen, v) { for (let i=1; i<4; i++) v.fill('#22304f33',-.884+i*.44,-.876+i*.44,v.near,v.far) },
+    press(pen, v, lane, color, much) {
+      pen.globalAlpha *= much*.34
+      v.fill(color,-.86+lane*.44,-.46+lane*.44,-.2,3.6)
+    },
+    pad(pen, v, {x,ink:color,much}) {
+      dot(v,color,x,0,.2)
+      v.disc(x,0,.15)
+      pen.fillStyle = blend('#5b3d22',color,much*.9)
+      pen.fill()
+      v.disc(x+.012,-.022,.134)
+      pen.fillStyle = blend('#b98a55',color,much*.9)
+      pen.fill()
+    },
+    gem(pen, v, {x,d,ink:color,star:best,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      if (best) return upright(v,x,d,.145)
+      const [X,Y,wide,tall] = dot(v,color,x,d,.18)
+      v.ball('#fffaf0',X,Y,wide*.34,tall*.34)
+    },
+    tail(pen, v, {x,from,to,ink:color,held,lost}) {
+      if (lost) pen.globalAlpha *= .3
+      strip(v,held ? blend(color,'#ffffff',.4) : color,x,.055,from,to)
+    },
+    // A stick and two wheels pull the paper through.
+    head(pen, v) {
+      const {run,tracks,beat,tall} = v
+      v.fill('#141c3430',-1.2,1.24,-.07,-.03)
+      v.fill('#a87b4d',-1.24,1.24,-.028,-.004,.02)
+      v.fill('#e5c394',-1.24,1.24,-.008,.022,.03)
+      // Beside a wide tape the points stand here during a round.
+      if (!tall) pen.globalAlpha *= 1-tracks
+      for (const side of [-1.24,1.24]) {
+        const [place,Y,s] = v.at(side,0,.13), r = s*.125, X = Math.max(r*1.2,Math.min(v.W-r*1.2,place)), wheel = (color, dx) => v.shape(color,Array.from({length:40},(_,i) => { const far = i%4<2 ? r : r*.8, a = i*Math.PI/20+run*1.6*Math.sign(side); return [X+dx+Math.cos(a)*far,Y+dx+Math.sin(a)*far] }))
+        wheel('#141c3447',r*.16)
+        wheel('#c93a27',0)
+        v.ball('#ffffff',X,Y,r*.5)
+        v.ball(gold,X,Y,r*(.3+.1*beat))
+      }
+    },
+    // The dot jumps out of its hole and turns over, with a few snippets around it.
+    spark(pen, v, {x,age,size,star:best,ink:color,seed}) {
+      const [X,Y,s] = v.at(x,0,.03), r = s*(best ? .13 : .1)*(size/.4)**.4, far = 1-(1-age)**2, lot = i => lots[Math.floor(seed*480+i*19)%499]
+      if (best) {
+        pen.globalAlpha = .75*(1-age)
+        for (let i=0; i<12; i++) { const a = i*Math.PI/6+seed, out = s*(.2+.5*far), hub = Y-s*.2; v.shape(i%2 ? gold : '#ffffff',[[X+Math.cos(a-.09)*out,hub+Math.sin(a-.09)*out],[X+Math.cos(a)*s*.12*far,hub+Math.sin(a)*s*.12*far],[X+Math.cos(a+.09)*out,hub+Math.sin(a+.09)*out]]) }
+      }
+      pen.globalAlpha = Math.min(1,(1-age)*2.4)
+      for (let i=0; i<(best ? 18 : 8); i++) {
+        const a = -Math.PI*(.08+lot(i+9)*.84), out = far*s*(.2+lot(i+40)*.4)*(best ? 1.3 : 1)
+        leaves(pen,X+Math.cos(a)*out,Y+Math.sin(a)*out+age*age*s*.34,s*(.026+lot(i+80)*.026),lot(i+120)*6+age*6,best ? [gold,coral,teal,'#4a7fd6','#ffffff'][i%5] : i%3 ? color : blend(color,'#ffffff',.45),false)
+      }
+      const up = Y-Math.sin(age*Math.PI*.62)*s*(best ? .5 : .36), lean = (lot(3)-.5)*s*.3*far, turn = Math.cos(age*9)
+      if (best) star(v,gold,X+lean,up,r*1.5,Math.sin(age*6)*.4)
+      else {
+        v.ball(turn>0 ? color : blend(color,'#ffffff',.55),X+lean,up,r,r*Math.max(.12,Math.abs(turn)))
+        v.ball('#ffffff33',X+lean-r*.3,up,r*.55,r*.7*Math.max(.12,Math.abs(turn)))
+      }
+    },
+    // Grass in front, the strip and the sticks come out behind it.
+    front(pen, v) {
+      const {W,cut,beat} = v, {u} = show(v), near = worlds[(f.song.length-1-v.act)%5][4], step = 2.1*u
+      for (const [color,low,high,lean] of [[blend(near,'#141c34',.28),-.2,3,-beat],[blend(near,'#9ddc6b',.3),1,2.6,beat]]) {
+        pen.beginPath()
+        pen.moveTo(-10,cut+2.2*u)
+        for (let x=-step, i=0; x<W+step; x+=step, i++) {
+          pen.lineTo(x,cut+low*u)
+          pen.lineTo(x+step*(.5+.22*lean)+(i*7%5-2)*u*.2,cut+low*u-high*u*(.6+(i*5%7)*.09))
+        }
+        pen.lineTo(W+10,cut+2.2*u)
+        pen.closePath()
+        pen.fillStyle = color
+        pen.fill()
+      }
+    }
+  })
+}
+
 function scenes(kit) {
   const {f,t,escape,point,whole,head,many,upright} = kit, {best,list,times} = f, kind = kit.kind, {stage} = kit.player
   const quiz = kit.ask('opening','fillers','tens'), amount = part => part.manga ? kit.chapters(part.count) : kit.hours(Math.max(1,Math.round(part.seconds/3600)))
@@ -154,7 +429,7 @@ function scenes(kit) {
       again(true)
       el.querySelector('.toy').onclick = () => again()
     }
-  },{
+  },song(kit),{
     id:'end', name:t('Deine Bühne','Your stage'),
     html:`${layers(['#a9e0f3','#c4ebf7','#def5fb'],330,170,60,14)}<div class="keep">${souvenir('paper',f)}</div><div class="words"><h1>${t('Deine kleine Bühne','Your little stage')}</h1><p class="text">${t('Jeder Hügel ist eine Serie. Je höher, desto länger lief sie hier.','Every hill is a series. The higher, the longer it was on.')}</p>${kit.ending}</div>`,
     start(el) { kit.play(chime); kit.move(el.querySelector('.keep'),[{transform:'translateY(-110cqh) rotate(9deg)'},{transform:'translateY(0) rotate(-5deg)',offset:.55},{transform:'rotate(3deg)',offset:.78},{transform:'none'}],{duration:1600,easing:'ease-out'}) }
@@ -167,9 +442,8 @@ const grass = () => `<svg class="grass" viewBox="0 0 1440 120" preserveAspectRat
 const bush = (dark, light) => `<svg viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden="true"><path fill="#7a5236" d="M44 200V90h12v110z"/><path fill="${dark}" d="M50 0L92 74H72l24 48H4l24-48H8z"/><path fill="${light}" d="M50 14L78 66H62l20 40H18l20-40H22z"/></svg>`
 
 // The frame of the theatre. It is drawn once for every size of the window.
-function curtain(pen, w, h, upright) {
-  const side = w*(upright ? .075 : .085), high = h*(upright ? .062 : .1), folds = 4
-  pen.clearRect(0,0,w,h)
+function curtain(pen, w, h, upright, share = 1) {
+  const side = w*(upright ? .075 : .085)*share, high = h*(upright ? .062 : .1)*share, folds = 4
   const cloth = (path, color) => { pen.save(); pen.shadowColor = '#101830a0'; pen.shadowBlur = 26*pen.getTransform().a; pen.fillStyle = color; pen.fill(path); pen.restore() }
   for (const right of [0,1]) for (let i=folds-1; i>=0; i--) {
     const out = side*(.42+.58*(i+1)/folds), path = new Path2D(), x = v => right ? w-v : v

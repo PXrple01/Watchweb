@@ -145,11 +145,11 @@ export function shot(sources = []) {
 // and a function that tells from red, green and blue (0 to 1) how much of it is needed.
 const black = [['#141216',Math.PI/4,(r,g,b) => 1-(r*.3+g*.59+b*.11)]]
 function raster(pen, img, {x = 0, y = 0, w, h, step, focus = 50, inks = black}) {
-  const cols = Math.ceil(w/step), rows = Math.ceil(h/step), small = document.createElement('canvas'), look = small.getContext('2d',{willReadFrequently:true})
+  const {naturalWidth:wide = img.width,naturalHeight:high = img.height} = img, cols = Math.ceil(w/step), rows = Math.ceil(h/step), small = document.createElement('canvas'), look = small.getContext('2d',{willReadFrequently:true})
   small.width = cols
   small.height = rows
   look.imageSmoothingQuality = 'high'
-  const scale = Math.max(cols/img.naturalWidth,rows/img.naturalHeight), iw = img.naturalWidth*scale, ih = img.naturalHeight*scale
+  const scale = Math.max(cols/wide,rows/high), iw = wide*scale, ih = high*scale
   look.drawImage(img,(cols-iw)/2,(rows-ih)*focus/100,iw,ih)
   const {data} = look.getImageData(0,0,cols,rows), far = Math.hypot(w,h)/2, within = (n, most) => n<0 ? 0 : n>=most ? most-1 : n
   pen.save()

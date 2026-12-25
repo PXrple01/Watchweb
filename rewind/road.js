@@ -159,11 +159,18 @@ class View {
   print(image, x0, x1, d0, d1, [left,top,wide,tall] = [0,0,image.width,image.height]) {
     const to = Math.min(d1,this.far), from = Math.max(d0,this.near)
     if (to<=from) return
-    const start = this.at(0,to)[1], end = Math.min(this.H,this.at(0,from)[1]), step = Math.max(1.5,(end-start)/170)
+    const {pen} = this, start = this.at(0,to)[1], end = Math.min(this.H,this.at(0,from)[1]), step = Math.max(1.5,(end-start)/170)
+    // Every row leans the way the tape does there. Otherwise bends would have steps.
+    let a = this.seek(start), upper = this.at((x0+x1)/2,a)
     for (let y=start; y<end; y+=step) {
-      const a = this.seek(y), b = this.seek(Math.min(end,y+step)), [X,,s] = this.at(x0,(a+b)/2)
+      const b = this.seek(Math.min(end,y+step)), lower = this.at((x0+x1)/2,b), across = (x1-x0)*(upper[2]+lower[2])/2
       const row = within((d1-a)/(d1-d0),0,1)*tall, next = within((d1-b)/(d1-d0),0,1)*tall
-      this.pen.drawImage(image,left,top+Math.min(row,tall-1),wide,Math.max(1,next-row),X,y,(x1-x0)*s,Math.min(step,end-y)+.7)
+      pen.save()
+      pen.transform(1,0,(lower[0]-upper[0])/Math.max(.1,lower[1]-upper[1]),1,upper[0],y)
+      pen.drawImage(image,left,top+Math.min(row,tall-1),wide,Math.max(1,next-row),-across/2,0,across,Math.min(step,end-y)+.7)
+      pen.restore()
+      a = b
+      upper = lower
     }
   }
 }
@@ -430,7 +437,7 @@ export class Road {
     paint(1,'front')
     this.settle(pen)
     // Somebody is still in the air, or the edition itself is not finished with a change.
-    this.moving = this.jumps || v.since<(skin.settles ?? 0)
+    this.moving = this.jumps || v.since<(skin.settles ?? 0) || !!skin.busy?.(v)
   }
 
   // Old machines had few colours. Here an edition goes over every dot of the finished picture.

@@ -23,7 +23,7 @@ export class Game {
       tune:1,tracks:0,tilt:0,mood:.8,fuzz:0,tick:0})
     player.root.insertAdjacentHTML('beforeend',`<div class="caps" aria-hidden="true">${caps.map(cap => `<kbd>${cap}</kbd>`).join('')}</div>
       <div class="points" aria-hidden="true"><b>0</b><span>${t('Punkte','points')}</span></div>
-      <div class="times" aria-hidden="true"><b>×1</b><i></i><span></span></div>
+      <div class="times" aria-hidden="true"><b></b><i></i><span></span></div>
       <button class="halt" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>`)
     $('.halt',player.root).onclick = () => player.pause()
     this.capsBox = $('.caps',player.root)
@@ -52,7 +52,7 @@ export class Game {
       <p>${player.root.classList.contains('typed') || matchMedia('(any-hover:hover)').matches ?
         t('Drück die Taste, sobald der Ton in seinem Rahmen liegt:','Press the key as soon as the note lies in its frame:')+' '+caps.map(cap => `<kbd>${cap}</kbd>`).join(' ') :
         t('Tipp auf die Spur, sobald der Ton in seinem Rahmen liegt.','Tap the track as soon as the note lies in its frame.')}<br>
-        ${t('Lange Töne hältst du, goldene zählen doppelt.','Hold the long notes. Golden ones count twice.')}</p>
+        ${t(`Lange Töne hältst du, ${this.player.skin?.golden ?? 'goldene'} zählen doppelt.`,`Hold the long notes, ${this.player.skin?.golden ?? 'golden ones'} count twice.`)}</p>
       <div class="levels">${Object.keys(levels).map(level => {
         const count = chart(song,level,this.from).gems.length
         return `<button data-level="${level}"><b>${t(...names[level])}</b>${number(count)} ${count===1 ? t('Ton','note') : t('Töne','notes')}${best[level] ? stars(best[level].stars) : ''}</button>`
@@ -231,7 +231,7 @@ export class Game {
     if (pointsBox.textContent!==text) pointsBox.textContent = text
     if (this.shown===streak) return
     this.shown = streak
-    $('b',timesBox).textContent = '×'+times
+    $('b',timesBox).textContent = (this.player.skin?.by ?? '×')+times
     timesBox.dataset.times = times
     timesBox.style.setProperty('--n',times===4 ? 10 : streak%10)
     $('span',timesBox).textContent = streak>=5 ? number(streak)+' '+t('am Stück','in a row') : ''
