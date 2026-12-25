@@ -15,6 +15,7 @@ import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
 import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
 import { openCabinet, waiting } from './cabinet.js'
+import { hidePocket, pullOut, putBack, showPocket } from './pocket.js'
 import { collection, setCollection } from './figures.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime, osd } from './osd.js'
@@ -47,13 +48,11 @@ function localize() {
   $('.shelves').setAttribute('aria-label',t('Regal wählen','Choose a shelf'))
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
-  $('nav a[href="#ausweis"]').lastChild.textContent = t('Ausweis','Card')
   $('.themes').setAttribute('aria-label',t('Design','Appearance'))
   $('#search').title = t('Suchen','Search')
   $('#search').setAttribute('aria-label',$('#search').title)
   localizeTheme()
   filter.setAttribute('aria-label',t('Nach Status filtern','Filter by status'))
-  showWaiting()
 }
 // Both shelves share one place. The tab and these texts say which one you see.
 function labelShelf(manga) {
@@ -91,7 +90,9 @@ const personal = () => ({finds:finds(), name:memberName(), receipts:receipts(), 
 // one is celebrated.
 const collected = new Set()
 let party
-const album = () => badges(overview(active(),Object.keys(finds()).length,secrets.length)).filter(badge=>badge.earned)
+// The totals follow a moment after a check mark. The small card in the pocket shows them as well.
+let totals
+const album = () => badges(totals = overview(active(),Object.keys(finds()).length,secrets.length)).filter(badge=>badge.earned)
 const rememberAlbum = () => { for (const {id} of album()) collected.add(id) }
 function celebrate() {
   const fresh = album().filter(({id})=>!collected.has(id))
@@ -113,18 +114,10 @@ function save() {
 // --- Marathon and reading night, see marathon.js, receipt.js and night.js ------------
 
 let marathonEnd, streak = 0, reading = 0, printing = false
-// A small dot in the navigation says that a new figure has come.
-function showWaiting() {
-  const link = $('nav a[href="#ausweis"]'), count = all.length && waiting(all)
-  $('.new-dot',link)?.remove()
-  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="new-dot" cx="25.200" cy="5.400" r="5.400"/>')
-  link.title = count ? t('In deiner Vitrine steht eine neue Figur','There is a new figure in your cabinet') : ''
-}
 // Runs after every change. Closes a marathon that is over, shows the one that is running and
 // prints what is waiting.
 function checkMarathon() {
   if (!all.length) return
-  showWaiting()
   const {count,chapters,ends,finished} = settle(active())
   streak = count
   reading = chapters
@@ -278,7 +271,7 @@ function saveLocal() {
 const shelfLink = show => '#serie/' + show.id
 const shelfOf = show => isManga(show) ? '#manga' : '#watchlist'
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
-let destroyScene, depth
+let destroyScene, depth, lastShelf = '#watchlist'
 let refreshDetail, visit, unroll
 let flight, goal, installPrompt
 
@@ -306,12 +299,15 @@ function render(fresh) {
   const show = active().find(s => shelfLink(s) === location.hash)
   const manga = page === 'manga', shelf = !show && (manga || page === 'watchlist')
   for (const link of $$('nav a')) {
-    if (link.hash === (manga ? '#watchlist' : '#' + page)) link.setAttribute('aria-current','page')
+    if (link.hash === (page === 'verlauf' ? '#verlauf' : '#watchlist')) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
   }
-  $('.page-title').hidden = !!show
+  $('.page-title').hidden = !!show || page === 'ausweis'
   $('.actions').hidden = $('.shelves').hidden = !shelf
-  if (shelf) labelShelf(manga)
+  if (shelf) {
+    labelShelf(manga)
+    lastShelf = manga ? '#manga' : '#watchlist'
+  } else if (show || page !== 'ausweis') hidePocket()
   $('h1').innerHTML = '<span>'+(manga ? pages.manga.replace(/^\S+ /,'<small>$&</small>') : pages[page])+'</span>'
   document.title = (show?.name ?? pages[page]) + ' · Kassetto'
   $('#filter span').textContent = filter.selectedOptions[0].text
@@ -331,10 +327,16 @@ function render(fresh) {
   }
   if (page === 'verlauf') return renderHistory()
   if (page === 'ausweis') {
-    renderCard(library,active(),{replay:reveal,changed(){ save(); rerender() }})
+    renderCard(library,active(),{back:lastShelf,replay:reveal,changed(){ save(); rerender() }})
     // A series that you took off the shelf keeps its figures.
-    return openCabinet($('.cabinet',library),all,save)
+    openCabinet($('.cabinet',library),all,save)
+    return fresh===true ? pullOut($('.card',library)) : hidePocket()
   }
+  fillShelf(manga)
+  showPocket((totals?.favourite ?? totals?.manga)?.show,memberName(),waiting(all)>0)
+}
+
+function fillShelf(manga) {
   const items = active().filter(show => isManga(show) === manga)
   const visible = items.filter(s => filter.value === 'all' || tracker(s).status === filter.value)
   if (!visible.length) {
@@ -1832,8 +1834,8 @@ filter.onchange = render
 $('#draw').onclick = drawSeries
 let place = location.hash
 window.onhashchange = () => {
-  const article = $('.series article')
-  const view = $('.scene')?.getBoundingClientRect()
+  const article = $('.series article'), card = $('.member .card')
+  const view = $('.scene')?.getBoundingClientRect(), spot = card?.getBoundingClientRect()
   if (article) {
     // The picture leaves with its object and in the colours of its page.
     article.style.setProperty('--accent-bright',getComputedStyle(article).getPropertyValue('--accent-bright'))
@@ -1853,6 +1855,7 @@ window.onhashchange = () => {
     play('hop')
     arrive($$('.shelf-item'),to-from)
   }
+  if (card && to>=0) putBack(card,spot)
   if (!left) return
   const tape = $(`.shelf [data-show="${left.id}"] .kt-tape`)
   // A tape from a lower row returns to a place that is in view.

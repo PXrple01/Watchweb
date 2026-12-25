@@ -434,7 +434,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
 }
 @media(max-width:760px) {
   .top { height:112px;grid-template-columns:1fr auto;grid-template-rows:62px 50px }
-  nav { grid-row:2;grid-column:span 2;justify-content:space-around }
+  nav { grid-row:2;grid-column:span 2;justify-content:flex-start;gap:28px }
   .page-title { margin:24px 0;flex-wrap:wrap;gap:18px }
   .page-title h1 { font-size:31px;gap:12px }
   .actions { justify-content:space-between;gap:8px }
@@ -516,9 +516,6 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
 @media(max-width:405px) {
   .brand { font-size:26px }
   .brand svg { width:33px }
-  nav { gap:10px;justify-content:space-between }
-  nav a { font-size:13px }
-  nav a .icon { width:17px }
   .actions .btn { font-size:12px;padding-inline:8px;gap:3px }
   .tools { gap:7px }
   #filter .icon:first-child { display:none }
@@ -1086,7 +1083,8 @@ dialog.mixer { width:min(460px,94vw) }
 .scale::after { content:"";position:absolute;left:50%;top:-3px;width:2px;height:12px;background:var(--sub) }
 
 /* Member card. Its body turns like a tape, the page around it stays calm. */
-.member { width:min(100%,560px);margin-inline:auto;padding:6px 0 26px }
+.member { position:relative;z-index:1;width:min(100%,560px);margin-inline:auto;padding:0 0 26px }
+.member h1 { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%) }
 .card { display:block;width:100%;aspect-ratio:856/540;container-type:inline-size;position:relative;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;user-select:none;font-weight:700 }
 .card * { pointer-events:none }
 .card::before { content:"";position:absolute;inset:calc(8% + 8cqw) calc(5% + 8cqw) calc(2% + 8cqw) calc(7% + 8cqw);border-radius:5cqw;background:#190e0799;box-shadow:0 0 8cqw 8cqw #190e0799;transform:rotate(-2deg) }
@@ -1097,7 +1095,7 @@ dialog.mixer { width:min(460px,94vw) }
 .card-face { position:absolute;inset:0;overflow:hidden;border-radius:3.700cqw;backface-visibility:hidden;color:#fff6e4;background:radial-gradient(120% 140% at 12% 0,color-mix(in srgb,var(--kt-ink) 80%,white),var(--kt-ink) 62%);box-shadow:inset 0 0 0 1px #fff3,inset 0 1px 0 #fff6 }
 .card-front { transform:translateZ(.4cqw) }
 .card-back { transform:rotateY(180deg) translateZ(.4cqw) }
-.card-face>svg { position:absolute;inset:0;width:100%;height:100%;fill:currentColor;font-family:"Barlow Condensed",sans-serif }
+.card-face>svg,.small-logo>svg { position:absolute;inset:0;width:100%;height:100%;fill:currentColor;font-family:"Barlow Condensed",sans-serif }
 .card-face::before { content:"";position:absolute;inset:0;z-index:2;background:url(vhs/grain.webp) 0 0/160px;opacity:.8 }
 .card-front::after { content:"";position:absolute;inset:0;z-index:3;opacity:0;transition:opacity .35s;mix-blend-mode:screen;background:radial-gradient(circle at var(--light-x,50%) var(--light-y,50%),#fff7 0,transparent 42%),linear-gradient(115deg,transparent 25%,#ff5d8f3d 40%,#6fe7ff47 50%,#fff07a3d 60%,transparent 75%);background-size:auto,220% 220%;background-position:0 0,var(--light-x,50%) var(--light-y,50%) }
 .card.lit .card-front::after { opacity:1 }
@@ -1140,9 +1138,37 @@ dialog.mixer { width:min(460px,94vw) }
 .egg text { font:800 11px Manrope,sans-serif;fill:var(--sub) }
 .egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
-nav a[aria-current] .icon-id-card { fill:none }
-nav .icon-id-card { overflow:visible } nav .new-dot { fill:#eaa51d;stroke:var(--bg);stroke-width:2.640 }
-@media(max-width:405px) { nav .new-dot { cx:29.650px;cy:4.240px;r:6.350px;stroke-width:3.110 } }
+/* The pocket in the corner of both shelves, see pocket.js. "--pocket" is the width of the card
+   in it. On a wide screen it fits next to the shelf. */
+:root { --pocket:clamp(96px,60px + 10.500vw,190px) }
+@media(min-width:1440px) { :root { --pocket:clamp(150px,(100vw - 1111px)*.470,224px) } }
+#pocket { position:fixed;z-index:5;right:0;bottom:0;display:block;width:calc(var(--pocket)*1.100);height:calc(var(--pocket)*.770);pointer-events:none;transition:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none }
+#pocket:focus-visible { outline:none } #pocket:focus-visible .card { outline:3px solid #3c9df8;outline-offset:2px;border-radius:4cqw }
+.pocket-card { position:absolute;left:5.900%;top:12.200%;width:90.900%;transition:transform .45s cubic-bezier(.22,.74,.24,1) }
+.pocket-card .card,.pocket-paper { pointer-events:auto }
+.pocket-card .card-model { perspective:none }
+.pocket-card .card-body { transform:rotateZ(-4deg);transform-style:flat;transition:none }
+.pocket-card .card-face { transform:none;backface-visibility:visible }
+.small-logo { position:absolute;inset:0;color:#fff6e4;transform:scale(1.360);transform-origin:5.140% 7.780%;backface-visibility:hidden }
+.small-face { transform:translateZ(.500cqw) } .carried .card-front .maker { visibility:hidden }
+.pocket-flap,.pocket-flap svg { position:absolute;inset:0;width:100%;height:100%;overflow:visible }
+.pocket-shade { fill:none;stroke:#0f0905;stroke-opacity:.045;stroke-linejoin:round }
+.fold-1 { stop-color:var(--paper) } .fold-2 { stop-color:color-mix(in srgb,var(--paper) 88%,#1b1206) }
+.pocket-rim { fill:none;stroke:color-mix(in srgb,var(--ink) 16%,var(--paper));stroke-width:1.100 }
+.pocket-seam { fill:none;stroke:var(--sub);stroke-width:1.300;stroke-dasharray:4 3.500;stroke-opacity:.6 }
+.pocket-flap b { position:absolute;left:81.600%;top:81%;color:var(--ink);font-size:max(12px,calc(var(--pocket)*.064));font-weight:800;line-height:1;transform:translate(-50%,-50%) rotate(-41.300deg) }
+/* Something new waits on the page of the card. */
+#pocket.fresh .pocket-card::after { content:"";position:absolute;left:-1%;top:7.500%;width:clamp(11px,calc(var(--pocket)*.075),15px);aspect-ratio:1;border:2px solid var(--bg);border-radius:50%;background:#eaa51d;transform:translate(-50%,-50%) }
+#pocket.empty { pointer-events:none } .empty .pocket-card { visibility:hidden }
+.pocket-flight { position:absolute;display:block }
+@media(max-width:1439px) {
+  /* In front of the shelf the card stays small and only comes out at the end of the page. */
+  #pocket:not(.out,:focus-visible) .pocket-card { transform:translate(27%,30%) }
+  .shelf { padding-bottom:calc(5cqw + var(--pocket)*.340) }
+}
+@media(hover:hover) { #pocket:hover .pocket-card { transform:translate(-3%,-5%)!important } }
+@media(max-width:680px) { .pocket-flap b { display:none } }
+@media(display-mode:standalone) and (max-width:760px) { #pocket { bottom:calc(60px + env(safe-area-inset-bottom)) } }
 @media(max-width:680px) {
   .member { padding-top:0 }
   .album ul { grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 8px }

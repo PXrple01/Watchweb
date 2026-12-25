@@ -44,6 +44,19 @@ const stripe = d => {
 }
 export const logo = '<path fill-rule="evenodd" transform="translate(9 0) skewX(-11)" d="M3 0H39Q42 0 42 3V29Q42 32 39 32H3Q0 32 0 29V3Q0 0 3 0M11 7a6 6 0 1 0 0 12h20a6 6 0 1 0 0-12ZM9 25l-1 4h26l-1-4ZM14.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM34.300 13a3.300 3.300 0 1 0-6.600 0 3.300 3.300 0 1 0 6.600 0ZM16 9h10v8H16z"/>'
 
+const stripes = `<path class="s1" d="${stripe(0)}"/><path class="s2" d="${stripe(24)}"/><path class="s3" d="${stripe(48)}"/>`
+const maker = `<g class="maker" transform="translate(44 42) scale(1.36)">${logo}<text x="58" y="29">Kassetto</text></g>`
+// Long names become narrower, never wider than the room next to the photo.
+const signature = () => {
+  const name = member || t('Dein Name','Your name'), size = Math.min(92,1120/name.length)
+  return `<text class="name${member ? '' : ' empty'}" x="250" y="${170+size*.8}" font-size="${size.toFixed(1)}">${escape(name.toUpperCase())}</text>`
+}
+const photo = show => `<i class="kt-photo">${window.coverArt(show?.kind ?? 'member',show?.design[0])}</i>`
+
+// The front of the small card in the pocket: the same without the fine print. The logo lies on
+// top, because it is larger there. See pocket.js.
+export const smallFace = show => `<span class="card-face card-front small-face"><svg viewBox="0 0 856 540">${stripes}${signature()}</svg>${photo(show)}</span><span class="small-logo"><svg viewBox="0 0 856 540">${maker}</svg></span>`
+
 // Text in a drawing does not wrap by itself.
 function wrapped(text, length, rows) {
   const lines = ['']
@@ -56,22 +69,18 @@ function wrapped(text, length, rows) {
 const block = (x, y, text, length, rows, step) => wrapped(text,length,rows).map((line,i) => `<tspan x="${x}" y="${y+i*step}">${escape(line)}</tspan>`).join('')
 
 function front(totals, number, since, collected) {
-  const name = member || t('Dein Name','Your name')
-  // Long names become narrower, never wider than the room next to the photo.
-  const size = Math.min(92,1120/name.length), {show} = totals.favourite ?? totals.manga ?? {}
+  const {show} = totals.favourite ?? totals.manga ?? {}
   const figure = (x,value,label) => `<text class="figure" x="${x}" y="484">${value}</text><text class="label" x="${x}" y="514">${label}</text>`
-  return `<svg viewBox="0 0 856 540">
-    <path class="s1" d="${stripe(0)}"/><path class="s2" d="${stripe(24)}"/><path class="s3" d="${stripe(48)}"/>
-    <g class="maker" transform="translate(44 42) scale(1.36)">${logo}<text x="58" y="29">Kassetto</text></g>
+  return `<svg viewBox="0 0 856 540">${stripes}${maker}
     <text class="label kind" x="812" y="70" text-anchor="end">${t('Mitgliedsausweis','Member card')}</text>
     <text class="label" x="252" y="160">${t('Mitglied','Member')}</text>
-    <text class="name${member ? '' : ' empty'}" x="250" y="${170+size*.8}" font-size="${size.toFixed(1)}">${escape(name.toUpperCase())}</text>
+    ${signature()}
     <text class="label" x="252" y="306">${t('Seit','Since')}</text><text class="field" x="252" y="336">${since}</text>
     <text class="label" x="452" y="306">${t('Nummer','Number')}</text><text class="field" x="452" y="336">${number}</text>
     ${figure(46,Math.floor(totals.seconds/3600).toLocaleString(locale()),t('Stunden','Hours'))}
     ${figure(290,totals.episodes.toLocaleString(locale()),t('Folgen','Episodes'))}
     ${figure(520,collected,'Sticker'+(t('','s')))}
-  </svg><i class="kt-photo">${window.coverArt(show?.kind ?? 'member',show?.design[0])}</i><i class="seal"></i>`
+  </svg>${photo(show)}<i class="seal"></i>`
 }
 
 function back(totals, album, number) {
@@ -91,9 +100,9 @@ function back(totals, album, number) {
   </svg>`
 }
 
-// "replay" shows a surprise, "changed" saves the name. The place for the figures is filled by
-// cabinet.js.
-export function renderCard(library, shows, {replay, changed}) {
+// "back" is the shelf you came from, "replay" shows a surprise, "changed" saves the name. The
+// place for the figures is filled by cabinet.js.
+export function renderCard(library, shows, {back:shelf, replay, changed}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
   const collected = album.filter(badge=>badge.earned).length, all = totals.arcs+collected
@@ -101,7 +110,8 @@ export function renderCard(library, shows, {replay, changed}) {
   // The first check mark gives you your number. It is the same on every device.
   const number = started ? String(Math.floor(totals.first/1000)).slice(-8).replace(/(\d{4})(\d{4})/,'$1 $2') : '0000 0000'
   const since = started ? new Date(totals.first).toLocaleDateString(locale(),{month:'2-digit',year:'numeric'}) : '–'
-  library.innerHTML = `<section class="member">
+  library.innerHTML = `<div class="crumbs"><a href="${shelf}">${icon('arrow-left')}<span>${shelf==='#manga' ? t('Manga-Regal','Manga shelf') : 'Watchlist'}</span></a></div>
+    <section class="member"><h1>${t('Mein Ausweis','My card')}</h1>
       <div class="card-stand">
         <button class="card kt-${face?.kind ?? 'member'}" data-print="${face?.design[0] ?? 0}" aria-pressed="false"
           aria-label="${t('Mitgliedsausweis','Member card')} · ${t('Umdrehen','Turn over')}">

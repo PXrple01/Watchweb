@@ -243,6 +243,13 @@ export const sounds = {
     }
     sheet(out,t+(rise+60)/1000,.4,.06)
   },
+  // The member card slides out of its paper pocket and lands on the page, or back again.
+  card(out, t, back) {
+    const slide = back ? .46 : .03
+    noise(out,t+slide,.3,back ? 2300 : 1100,back ? 900 : 2500,.055,{q:.7,attack:.1})
+    clack(out,t+(back ? .02 : .78),back ? .06 : .11,1.25)
+    if (back) clack(out,t+.77,.09,.75)
+  },
   // A figure moves to the glass shelf or away from it.
   shelve(out, t) {
     noise(out,t,.6,380,950,.05,{q:.7,attack:.3})

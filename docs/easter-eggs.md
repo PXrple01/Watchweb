@@ -1,6 +1,6 @@
 # Lösungen zu den Easter Eggs
 
-**Achtung, hier steht alles verraten!** Hinweise ohne Lösung gibt es auf der Seite unter „Ausweis“ ganz unten. Tippe dort auf ein Ei. Die Nummern sind dieselben wie hier.
+**Achtung, hier steht alles verraten!** Hinweise ohne Lösung gibt es auf der Seite deines Ausweises ganz unten. Der Ausweis steckt im Regal unten rechts. Tippe dort auf ein Ei. Die Nummern sind dieselben wie hier.
 
 - **Geheimwort eingeben:** Oben auf die Lupe tippen, das Wort schreiben und Enter drücken. Groß- und Kleinschreibung ist egal.
 - **Folge abhaken:** Setze den Haken bei genau dieser Folge. Mehrere Folgen auf einmal zu markieren zählt nicht. Hast du sie schon gesehen, nimm den Haken weg und setze ihn neu.

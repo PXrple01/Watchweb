@@ -256,7 +256,9 @@ Ein weiteres Design braucht drei Einträge:
 
 ## Ausweis, Vitrine, Sticker und Easter Eggs
 
-Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskarte. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
+In beiden Regalen steckt unten rechts deine **Mitgliedskarte** in einer kleinen Tasche. Ein Tipp zieht sie heraus: Sie fliegt auf ihre eigene Seite und wird groß. Der Pfeil oben links steckt sie zurück. Ein goldener Punkt an der Karte heißt, dass eine neue Figur in der Vitrine steht.
+
+Die Karte zählt alle Serien zusammen. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
 - **Vitrine:** Hier stehen kleine Figuren der 3D-Objekte, siehe unten.
 - **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
@@ -356,6 +358,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `onward.js` | Anschlusskarte nach der letzten Folge |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
+| `pocket.js` | Die Tasche unten rechts in beiden Regalen, aus der die Mitgliedskarte fliegt |
 | `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
 | `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 81 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
