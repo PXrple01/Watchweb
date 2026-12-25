@@ -1,0 +1,35 @@
+// What stands on the horizon of a song: the picture that you chose for the series, see banners.js.
+// "focus" is the place in it where the tape begins, "horizon" its vanishing line and "floor" its
+// lower edge. The colours belong to the notes: low ones, all others, favourites and the playhead.
+export const looks = {
+  bleach:{focus:.52, horizon:.8, floor:.98, whole:true, zoom:1.06, night:'#050b24', low:'#3f8cff', note:'#fff0d8', star:'#ff9a2e', head:'#cfe4ff'},
+  bleach2:{focus:.492, horizon:.74, floor:.93, whole:true, sides:[.16,.16], zoom:1.1, night:'#030a1c', low:'#4f7dff', note:'#e9f4ff', star:'#ffb13c', head:'#cfe4ff'},
+  bleach3:{focus:.5, horizon:.8, floor:.95, whole:true, zoom:1.08, night:'#0c0712', low:'#ff5d92', note:'#ffeaf2', star:'#ffc24a', head:'#ffd3e2'},
+  ippo:{focus:.52, horizon:.8, floor:.94, whole:true, zoom:1.08, night:'#0c1512', low:'#e2435a', note:'#eef7ef', star:'#ffc23a', head:'#dff2e6'},
+  ippo2:{focus:.7, horizon:.8, floor:.92, whole:true, zoom:1.08, night:'#120804', low:'#ff7a2e', note:'#fff1de', star:'#ffc93a', head:'#ffe0bd'},
+  ippo3:{focus:.55, horizon:.8, floor:.95, whole:true, zoom:1.06, night:'#2a0706', low:'#ff6a4d', note:'#ffe9d2', star:'#ffc23a', head:'#ffd9c2'},
+  monster:{focus:.5, horizon:.62, floor:.93, whole:true, zoom:1.08, night:'#0b0d0c', low:'#8fa39a', note:'#f3ecd9', star:'#f3b64a', head:'#e6e2d0'},
+  monster2:{focus:.5, horizon:.72, floor:.87, whole:true, zoom:1.16, night:'#08090a', low:'#8a9a94', note:'#efeee2', star:'#f3b64a', head:'#dfe3d6'},
+  monster3:{focus:.565, horizon:.8, floor:.915, whole:true, sides:[.2,.16], zoom:1.06, night:'#0a0809', low:'#8b8f96', note:'#f1ebdb', star:'#f3b64a', head:'#e9dfc8'},
+  fmab:{focus:.5, horizon:.76, floor:.92, whole:true, zoom:1.1, night:'#0a0f1c', low:'#7f8cff', note:'#f3f0e2', star:'#ffc23e', head:'#d9dfff'},
+  fmab2:{focus:.47, horizon:.8, floor:.95, whole:true, sides:[.24,.2], zoom:1.12, night:'#050916', low:'#6f8cff', note:'#e6ecff', star:'#ffc04a', head:'#d5dfff'},
+  fmab3:{focus:.5, horizon:.8, floor:.94, whole:true, zoom:1.08, night:'#170a0c', low:'#e0455a', note:'#f4f0ea', star:'#ffc23e', head:'#ffdfe0'},
+  onepiece:{focus:.5, horizon:.79, floor:1, night:'#04101c', low:'#58b8f0', note:'#fff0cd', star:'#ffb92e', head:'#fff4dc'},
+  sea:{focus:.52, horizon:.8, floor:.985, night:'#04101c', low:'#58c4e6', note:'#fff0cd', star:'#ffb92e', head:'#fff4dc'},
+  sword:{focus:.6, horizon:.72, floor:1, night:'#1a0805', low:'#ff7a4a', note:'#ffeccb', star:'#ffc52e', head:'#ffe2b8'},
+  naruto:{focus:.5, horizon:.72, floor:1, night:'#180706', low:'#ff7038', note:'#ffeccd', star:'#ffc12e', head:'#ffdcae'},
+  leaf:{focus:.557, horizon:.7, floor:1, night:'#06140a', low:'#9ed878', note:'#fff0cc', star:'#ff9f2e', head:'#fff0cf'},
+  night:{focus:.52, horizon:.72, floor:1, night:'#070616', low:'#6a7dff', note:'#d9f3ff', star:'#ffc24a', head:'#c4ecff'},
+  bluelock:{focus:.48, horizon:.7, floor:1, night:'#050a12', low:'#4f9ad8', note:'#e4f5d2', star:'#ffd75a', head:'#d8f0ff'},
+  bluelock2:{focus:.517, horizon:.6, floor:1, night:'#0a0e0f', low:'#5d9a9c', note:'#ffe6bf', star:'#ffb03a', head:'#ffd9a4'},
+  bluelock3:{focus:.507, horizon:.69, floor:1, night:'#050509', low:'#8d7dff', note:'#d3f24b', star:'#ffd75a', head:'#e8ff9a'},
+  pickmeup:{focus:.495, horizon:.62, floor:1, night:'#12041a', low:'#c04ff0', note:'#fff0cc', star:'#ffd23c', head:'#ffe9ff'},
+  pickmeup2:{focus:.5, horizon:.7, floor:1, night:'#050b08', low:'#4fae82', note:'#ffe6bd', star:'#ffb42e', head:'#ffd9a0'},
+  pickmeup3:{focus:.484, horizon:.78, floor:1, night:'#1c0207', low:'#38c7b0', note:'#ffeec4', star:'#ffd23c', head:'#ffe9bd'},
+  overgeared:{focus:.45, horizon:.74, floor:1, night:'#140504', low:'#ff6a2e', note:'#ffeabf', star:'#ffc93a', head:'#ffdc9e'},
+  overgeared2:{focus:.45, horizon:.7, floor:1, night:'#0a0c12', low:'#7f93b8', note:'#ffefc9', star:'#ffb83a', head:'#ffe9bf'},
+  overgeared3:{focus:.475, horizon:.7, floor:1, night:'#120a1c', low:'#7fc08a', note:'#ffeebc', star:'#ffb42e', head:'#ffe6a8'},
+  train:{focus:.5, horizon:.66, floor:1, night:'#160706', low:'#ff7a4a', note:'#ffe9c4', star:'#ffd03c', head:'#ffdca8'},
+  mountain:{focus:.55, horizon:.74, floor:1, night:'#061226', low:'#ff9cc8', note:'#fff3f8', star:'#ffb92e', head:'#ffeaf4'},
+  city:{focus:.5, horizon:.74, floor:1, night:'#0b0820', low:'#7da4ff', note:'#ffc4ea', star:'#ffc24a', head:'#ffe0f4'}
+}

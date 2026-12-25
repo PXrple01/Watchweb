@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'24a1ced591',
+  'app.js':'a92cbc520e',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -19,7 +19,7 @@ const files = {
   'assets/fmab.webp':'c7e584db32',
   'assets/fmab2.webp':'f630efaca8',
   'assets/fmab3.webp':'ff4dd5cce9',
-  'assets/icons.svg':'915880e62b',
+  'assets/icons.svg':'c3806dafe1',
   'assets/ippo-logo.png':'b2b51a3783',
   'assets/ippo.webp':'dca108a334',
   'assets/ippo2.webp':'f8dafd3707',
@@ -86,7 +86,7 @@ const files = {
   'icons/icon-512.png':'34c410aabc',
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
-  'index.html':'89999c6e58',
+  'index.html':'f8718b2bd9',
   'manga.js':'76c87ebbde',
   'manifest.webmanifest':'f3b5c8a721',
   'marathon.js':'4005f99dd1',
@@ -94,7 +94,7 @@ const files = {
   'news.js':'b297c2f619',
   'osd.js':'54004dbf88',
   'particles.js':'23cafb44ae',
-  'popup.js':'7e27d6eb61',
+  'popup.js':'f64f1844c6',
   'props/anvil.png':'c7c13dc59a',
   'props/badge.png':'85ba930756',
   'props/bell.png':'cc4442e28f',
@@ -201,11 +201,46 @@ const files = {
   'rewind/words.js':'e62da8647c',
   'search.js':'49650262cd',
   'secrets.js':'b154d40e8f',
+  'song.js':'5773c3a13b',
   'sound.js':'2037619a9e',
+  'soundtrack/band.js':'f346ca5395',
+  'soundtrack/bleach.json':'406ef20739',
+  'soundtrack/bleach.mp3':'1e2b214141',
+  'soundtrack/bluelock.json':'df6e9b1f91',
+  'soundtrack/bluelock.mp3':'aa9d69042e',
+  'soundtrack/dice.js':'dff2b1e035',
+  'soundtrack/evening.json':'6eac105ca6',
+  'soundtrack/evening.mp3':'279d33b5e8',
+  'soundtrack/files.js':'9ad9b9bc2b',
+  'soundtrack/fmab.json':'5cd0a37333',
+  'soundtrack/fmab.mp3':'9a68cdf0f7',
+  'soundtrack/game.js':'936080ccd4',
+  'soundtrack/index.js':'205e086ccd',
+  'soundtrack/ippo.json':'91ca11d680',
+  'soundtrack/ippo.mp3':'91a4eb3953',
+  'soundtrack/looks.js':'cd2f452ac9',
+  'soundtrack/mix.js':'f34cc53c59',
+  'soundtrack/monster.json':'8c49b36be4',
+  'soundtrack/monster.mp3':'d48c2dc348',
+  'soundtrack/naruto.json':'06f35b0ac8',
+  'soundtrack/naruto.mp3':'d650ad1032',
+  'soundtrack/onepiece.json':'24575bb8cb',
+  'soundtrack/onepiece.mp3':'5068795d6c',
+  'soundtrack/overgeared.json':'f8771aeef5',
+  'soundtrack/overgeared.mp3':'3d7065792a',
+  'soundtrack/pickmeup.json':'59396df691',
+  'soundtrack/pickmeup.mp3':'f0a1fb6201',
+  'soundtrack/player.js':'966a5fae6a',
+  'soundtrack/rules.js':'7539b8175e',
+  'soundtrack/scene.js':'508d1e9bde',
+  'soundtrack/score.js':'4f90ac9ac2',
+  'soundtrack/soundtrack.css':'b5968f2b19',
+  'soundtrack/styles.js':'96462e6643',
+  'soundtrack/voice.js':'f3c3b80b5e',
   'space.js':'138401e62e',
   'stamp.js':'cc763739be',
   'stickers.js':'5abb2b7e44',
-  'style.css':'b1db573a6b',
+  'style.css':'01ccd99694',
   'sync.js':'00a44c4d48',
   'theme.js':'9d14075e91',
   'tracker.js':'1f9106a2e5',
@@ -246,8 +281,8 @@ const files = {
 }
 const name = 'kassetto-app-2'
 const print = path => path+'?'+files[path]
-// Large pictures and the recap of the year wait for their first use.
-const later = /^(assets\/(?!.*-logo).+\.webp|props\/.+\.png|rewind\/.+)$/
+// Large pictures, the recap of the year and the songs wait for their first use.
+const later = /^(assets\/(?!.*-logo).+\.webp|props\/.+\.png|(rewind|soundtrack)\/.+)$/
 
 const hex = buffer => [...new Uint8Array(buffer)].map(byte=>byte.toString(16).padStart(2,'0')).join('')
 

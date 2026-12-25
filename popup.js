@@ -7,7 +7,7 @@ import { glide } from './motion.js'
 
 const names = {
   title:'h1', object:'.prop', words:'.meter-text', rail:'.rail', done:'.rail span', reel:'.rail i',
-  next:'.next', list:'.episodes', more:'.more'
+  next:'.next', list:'.episodes', song:'.song', more:'.more'
 }
 const partsOf = scene => Object.fromEntries(Object.entries(names).map(([name,selector]) => [name,$(selector,scene)]))
 
@@ -28,7 +28,7 @@ const middle = 'translateY(-50%) '
 // The button for the next chapter comes early. The object takes its time and is the last one.
 const plan = {
   title:[40,680], object:[160,1600], line:[320,480], words:[380,460], reel:[380,260], roll:[500,900],
-  next:[500,500], list:[590,500], more:[700,460]
+  next:[500,500], list:[590,500], song:[660,460], more:[700,460]
 }
 // From here on you can see all the buttons.
 export const touchable = plan.more[0]+160
@@ -43,7 +43,7 @@ export function standUp(animate, scene, start) {
     return animate(part[name],frames,timing(name,easing))
   }
   for (const [name,edge] of Object.entries(strips)) appear(name,unfold(edge),'linear')
-  appear('more',[{transform:coin(90)},{transform:coin(0)}])
+  for (const name of ['song','more']) appear(name,[{transform:coin(90)},{transform:coin(0)}])
   // The object does it by itself, see props/index.js. Without WebGL it is a flat picture.
   const clock = appear('object',[{opacity:1},{opacity:1}],'linear')
   if (!part.object.rise(clock)) animate(part.object,unfold(50,middle),{...timing('object','linear'),duration:plan.title[1]})
@@ -67,7 +67,7 @@ export function lieDown(animate, scene, duration) {
   const fold = (name, frame) => animate(part[name],[{transform:frame(0)},{transform:frame(90)}],timing)
   for (const [name,edge] of Object.entries(strips)) fold(name,degrees => hinge(edge,degrees))
   fold('object',degrees => middle+hinge(50,degrees))
-  fold('more',coin)
+  for (const name of ['song','more']) fold(name,coin)
   animate(part.rail,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{...timing,pseudoElement:'::before'})
   animate(part.done,[{transform:'scaleX(1)'},{transform:'scaleX(0)'}],timing)
   animate(part.reel,[{scale:1},{scale:0}],timing)

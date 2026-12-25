@@ -220,6 +220,22 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
 .scene-actions { position:absolute;top:1.38cqw;right:1.48cqw;gap:.7cqw;z-index:2 }
 .scene-actions button { width:clamp(34px,3.32cqw,41px);aspect-ratio:1;border-radius:50%;border:1px solid #ffffff38 }
 .scene-actions .icon { width:53%;height:53% }
+/* The name of the song. It is as high as the round button next to it. */
+.scene-actions .song {
+  width:auto;
+  aspect-ratio:auto;
+  align-self:stretch;
+  gap:.5em;
+  padding:0 1.05em 0 .8em;
+  border-radius:99px;
+  font-size:clamp(13px,1.2cqw,15px);
+  font-weight:750;
+  letter-spacing:-.01em;
+  white-space:nowrap;
+}
+.scene-actions .song .icon { width:1.2em;height:1.2em }
+.song[aria-busy] .icon { animation:hum .8s .3s ease-in-out infinite alternate }
+@keyframes hum { to { opacity:.25 } }
 .prop {
   width:17cqw;
   height:17cqw;
@@ -262,6 +278,8 @@ dialog {
   overscroll-behavior:contain;
 }
 dialog::backdrop { background:#0b0c13c4 }
+/* The song brings its own darkness, see soundtrack/index.js. */
+dialog.soundtrack::backdrop { background:none;backdrop-filter:none }
 dialog.wide { width:min(94vw,1500px) }
 .full-art { width:100%;display:block;border-radius:10px }
 .dialog-top, .shortcuts { display:flex;align-items:center;justify-content:space-between;gap:12px }

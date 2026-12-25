@@ -22,6 +22,7 @@ import { append, following, requestEpisodes } from './episodes.js'
 import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
 import { renderYears, showYear, unwatchedYear } from './recap.js'
+import { songButton, offerSong } from './song.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -696,6 +697,7 @@ function renderDetail(show, brief) {
       <div class="scene">
         <img class="art" style="object-position:50% ${bannerFocus[banner[0]]??50}%" src="${imageFor(banner)}" alt="${bannerName(banner)}">
         <div class="scene-actions">
+          ${songButton(show)}
           <button class="more glass" aria-expanded="false" aria-label="${manga ? t('Manga-Optionen','Manga options') : t('Serienoptionen','Series options')}">${icon('ellipsis')}</button>
         </div>
         <div class="details">
@@ -862,6 +864,7 @@ function renderDetail(show, brief) {
     $('.next').href = episodes[next-1].url
     $('.next').title = t(`Bei ${site} öffnen`,`Open on ${site}`)
     updateProp(episodes[next-1])
+    offerSong(show)
     const pending = show.arcs.filter(arc=>wantsRating(show,arc) && finishedByHand(show,arc)).length
     badge.textContent = pending
     badge.hidden = !pending
