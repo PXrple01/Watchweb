@@ -1,7 +1,7 @@
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
-import { lift, insert, eject, quiet, still, foil, turnable, shuffle, reward, arrive, usesRecorder, setRecorder } from './motion.js'
+import { lift, insert, eject, quiet, still, foil, turnable, reward, arrive, usesRecorder, setRecorder } from './motion.js'
 import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear, prepareColors } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
@@ -44,7 +44,6 @@ function localize() {
   $('#settings').setAttribute('aria-label',t('Einstellungen','Settings'))
   updateSyncButton()
   updateRecorder()
-  $('#draw span').textContent = t('Zufall','Surprise me')
   $('.shelves').setAttribute('aria-label',t('Regal wählen','Choose a shelf'))
   $('nav').setAttribute('aria-label',t('Bibliothek','Library'))
   $('a[href="#verlauf"]').lastChild.textContent = t('Verlauf','History')
@@ -61,8 +60,6 @@ function labelShelf(manga) {
     if ((link.hash==='#manga')===manga) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
   }
-  $('#draw').title = manga ? t('Kassetto wählt einen Manga für dich','Let Kassetto pick a manga') : t('Kassetto wählt eine Serie für dich','Let Kassetto pick a series')
-  $('#draw').setAttribute('aria-label',$('#draw').title)
   const labels = manga ? t(['Alle Manga','Geplant','Angefangen','Alles gelesen'],['All manga','Planned','Reading','All caught up']) :
     t(['Alle Serien','Geplant','Angefangen','Abgeschlossen'],['All series','Planned','Watching','Finished'])
   Array.from(filter.options).forEach((option,i)=>option.textContent=labels[i])
@@ -391,16 +388,6 @@ function markSeen(show, n, refresh) {
     save()
     refresh()
   })
-}
-
-async function drawSeries() {
-  const shelf = $('.shelf')
-  if (!shelf || shelf.classList.contains('drawing')) return
-  const open = active().map(show=>({show,tape:$(`[data-show="${show.id}"] .kt-tape`,shelf)}))
-    .filter(({show,tape})=>tape && tracker(show).status!=='done')
-  if (!open.length) return notify(pageName()==='manga' ? t('Hier ist schon alles gelesen.','Everything here is already read.') : t('Hier ist schon alles gesehen.','Everything here is already watched.'))
-  const {show,tape} = open[Math.floor(Math.random()*open.length)]
-  if (await shuffle(shelf,open.map(entry=>entry.tape),tape)) openSeries(show,tape)
 }
 
 // Remember which stickers were already on the tape. Only new ones get a show.
@@ -1831,7 +1818,6 @@ document.addEventListener('kassetto:find', () => {
 })
 $('#search').onclick = findShow
 filter.onchange = render
-$('#draw').onclick = drawSeries
 let place = location.hash
 window.onhashchange = () => {
   const article = $('.series article'), card = $('.member .card')

@@ -1,5 +1,5 @@
-// The Tonspur on the page itself: the button with the name of a song and the way into it. The
-// song and its band live in soundtrack/ and only load when somebody wants to listen.
+// The Tonspur on the page itself: the button on the banner, the name of a song and the way into
+// it. The song and its band live in soundtrack/ and only load when somebody wants to listen.
 import { $, t, icon, notify } from './ui.js'
 import { still, glide } from './motion.js'
 import { play } from './sound.js'
@@ -38,8 +38,8 @@ export function memoryOf(id) {
 // A song begins with your first check mark. Until then there is nothing to hear.
 const silent = show => !Object.keys(show.seen).length
 export function songButton(show) {
-  const name = songName(show), label = t('Tonspur: ','Soundtrack: ')+name
-  return `<button class="song glass" title="${label}" aria-label="${label}" ${silent(show) ? 'hidden' : ''}>${icon('music')}<span>${name}</span></button>`
+  const label = t('Tonspur: ','Soundtrack: ')+songName(show)
+  return `<button class="song glass" title="${label}" aria-label="${label}" ${silent(show) ? 'hidden' : ''}>${icon('music')}</button>`
 }
 export function offerSong(show) {
   const button = $('.scene .song'), before = button.hidden

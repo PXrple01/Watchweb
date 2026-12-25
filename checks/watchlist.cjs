@@ -712,7 +712,7 @@ async function watched(page, id, count, more = {}) {
   await page.waitForSelector('.series .scene',{timeout:20000})
 }
 
-// The song of a series: the button with its name, the first note, the open end, and the way back
+// The song of a series: the round button on the banner, the first note, the open end, and the way back
 // to the page.
 async function soundtrack(browser) {
   const p = await open(browser,false,false), loaded = []
@@ -721,7 +721,8 @@ async function soundtrack(browser) {
   await watched(p,'monster',0)
   assert.ok(await p.isHidden('.song'))
   await p.click('.ep[data-n="1"] .mark')
-  assert.equal(await p.innerText('.song'),'Spieluhr')
+  assert.equal(await p.getAttribute('.song','aria-label'),'Tonspur: Spieluhr')
+  assert.equal(await p.innerText('.song'),'')
   await checkWidths(p)
   await p.setViewportSize({width:1000,height:660})
   assert.deepEqual(loaded,[])
@@ -815,7 +816,7 @@ async function longSong(browser) {
   // A finished series has a last chord. The words follow the language of the page.
   await p.evaluate(() => localStorage.setItem('kassetto-language','en'))
   await watched(p,'fmab',64)
-  assert.equal(await p.innerText('.song'),'Clockwork')
+  assert.equal(await p.getAttribute('.song','aria-label'),'Soundtrack: Clockwork')
   await listen(p)
   // Slide along the overview to its end.
   const strip = await p.locator(overview).boundingBox(), right = strip.x+strip.width-2, middle = strip.y+strip.height/2

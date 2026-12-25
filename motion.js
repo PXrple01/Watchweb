@@ -2,7 +2,7 @@ import { buildRecorder } from './recorder.js'
 import { unpack } from './cassette.js'
 import { play } from './sound.js'
 
-// The cassette ritual: insert, eject, shuffle. Everything here is decoration.
+// The cassette ritual: insert and eject. Everything here is decoration.
 // The ritual of a book is written in reading.js.
 // Pages are already usable while an animation runs, and reduced motion skips it.
 const calm = matchMedia('(prefers-reduced-motion:reduce)')
@@ -504,25 +504,6 @@ export function foil(tape) {
     tape.classList.remove('lit')
     for (const name of ['--lean-x','--lean-y']) tape.style.removeProperty(name)
   })
-}
-
-// Hop from tape to tape, slower and slower, and stop at the chosen one.
-export async function shuffle(shelf, tapes, chosen) {
-  if (still() || tapes.length<2) return true
-  shelf.classList.add('drawing')
-  const end = tapes.indexOf(chosen)
-  const hops = Math.max(9,tapes.length*2)
-  for (let i=hops; i>=0; i--) {
-    const tape = tapes[((end-i)%tapes.length+tapes.length)%tapes.length]
-    for (const other of tapes) other.classList.toggle('drawn',other===tape)
-    play('hop',i ? 1 : .6)
-    if (i) await pause(70+190*(1-i/hops)**2)
-    if (!shelf.isConnected) return false
-  }
-  chosen.scrollIntoView({block:'center',behavior:'smooth'})
-  await pause(650)
-  shelf.classList.remove('drawing')
-  return shelf.isConnected
 }
 
 // The other shelf comes in from the side of its tab, the nearest place first.

@@ -179,7 +179,7 @@ Vor der letzten Seite spielt jede Ausgabe **dein Jahr als Lied**. Bis zu fünf T
 
 ## Tonspur
 
-Aus dem, was du geschaut hast, wird **Musik**. Oben rechts im Banner jeder Serie steht der Name ihres Liedes, zum Beispiel „Seemannslied“ bei One Piece. Der Knopf erscheint mit deinem ersten Haken. Ein Tipp darauf öffnet das Lied im ganzen Fenster: Das Banner hängt am Horizont, und auf einem Tonband kommen dir die Töne entgegen.
+Aus dem, was du geschaut hast, wird **Musik**. Oben rechts im Banner jeder Serie ist ein kleiner runder Knopf mit einer Note. Er erscheint mit deinem ersten Haken. Ein Tipp darauf öffnet das Lied der Serie im ganzen Fenster, bei One Piece zum Beispiel das „Seemannslied“: Das Banner hängt am Horizont, und auf einem Tonband kommen dir die Töne entgegen.
 
 - **Jede Folge ist ein Ton.** Je besser deine Bewertung, desto höher klingt er. Ab 9,0 leuchtet er golden, und ihr Titel wird eingeblendet. Filler klingen leiser. Beim Manga ist jedes Kapitel ein Ton.
 - **Jeder Arc ist eine Strophe.** Bei deinen liebsten Arcs spielt die ganze Band, bei den anderen nur ein Teil davon.
@@ -241,7 +241,6 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 
 ## Regal und Animationen
 
-- **Zufall** zieht eine noch nicht abgeschlossene Serie aus dem Regal.
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
 - Geräusche lassen sich im Zahnrad pro Gerät ausschalten. `sound.js` erzeugt sie im Browser, es gibt keine Tondateien.
@@ -384,7 +383,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `news.js` | Der Zettel „Neu erschienen“ |
 | `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
 | `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften. `tape.js` spielt das Lied des Jahres, `road.js` und `ink.js` zeichnen das Band |
-| `song.js` | Die Tonspur auf der Seite: der Knopf mit dem Namen des Liedes |
+| `song.js` | Die Tonspur auf der Seite: der Knopf mit der Note und die Namen der Lieder |
 | `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. `year.js` setzt das Lied des Jahres zusammen. Dazu die Instrumente |
 | `robot/`, `.github/workflows/` | Der Helfer auf GitHub, der nach neuen Kapiteln sieht |
 | `sw.js` | Kopie der Seite auf dem Gerät |
