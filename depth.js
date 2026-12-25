@@ -4,6 +4,7 @@
 // When a tape starts they come together softly, and the figures of a manga stand up from the
 // page, see popup.js. How the planes are made is written in artwork/tiefe.md.
 import { $, $$, asset } from './ui.js'
+import { imageFor } from './banners.js'
 import { quiet, still } from './motion.js'
 
 // The planes in front of the background, from the back to the front. The number says how far
@@ -36,7 +37,9 @@ function load(name) {
   if (!sets.has(name)) {
     const pictures = filesOf(name).map(file => Object.assign(new Image(),{alt:'',draggable:false,decoding:'sync',src:asset(file)}))
     const set = {pictures,ready:false}
-    set.loading = Promise.all(pictures.map(picture => picture.decode())).then(() => { set.ready = true })
+    // The banner itself belongs to it, because a figure never stands in front of an empty frame.
+    const whole = new Promise((there, missing) => Object.assign(new Image(),{onload:there,onerror:missing,src:imageFor([name])}))
+    set.loading = Promise.all([whole,...pictures.map(picture => picture.decode())]).then(() => { set.ready = true })
     // Without a connection the picture simply stays flat. The next visit tries again.
     set.loading.catch(() => sets.delete(name))
     sets.set(name,set)
@@ -146,7 +149,7 @@ export function deepen(scene, name) {
   }
   if (set.ready) build()
   // Too late for the ritual: wait until it is over, so that nothing appears in the middle of it.
-  else set.loading.then(quiet).then(() => { if (!watch.signal.aborted) build(true) },() => {})
+  else Promise.all([set.loading,$('.art',ground).decode()]).then(quiet).then(() => { if (!watch.signal.aborted) build(true) },() => {})
   return {
     // As if a camera came to rest while the picture opens
     arrive(delay) {

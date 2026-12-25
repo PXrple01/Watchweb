@@ -706,7 +706,7 @@ async function playAlong(browser) {
   await p.keyboard.press('Escape')
   await reach(p,'rest')
   const [stopped,earned] = [await time(p),await points(p)]
-  assert.ok(await p.isVisible('dialog.soundtrack .close'))
+  await p.waitForSelector('dialog.soundtrack .close')
   await p.waitForTimeout(600)
   assert.equal(await time(p),stopped)
   // It goes on a little earlier, and what you have earned stays.

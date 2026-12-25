@@ -143,7 +143,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   const usual = () => sheet.scroll ? clamp(high()*.8/h,.5,1) : clamp(sheet.zoom ?? .62,whole(),nearest)
   let zoom = usual(), pad = [0,0]
   // Puts one point of the map at one point of the screen. "snug" keeps the bare table out of the
-  // picture as far as the sheet reaches.
+  // picture as far as the sheet reaches, and a sheet that fits lies in the middle.
   function aim(next, [mx,my], [sx,sy] = [wide()/2,high()*.47], snug = false) {
     zoom = next
     const edge = [Math.min(wide()*.3,140),Math.min(high()*.3,190)]
@@ -154,7 +154,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
     ;[scroll.scrollLeft,scroll.scrollTop] = goal_for([mx,my],[sx,sy],snug)
   }
   function goal_for([mx,my], [sx,sy], snug) {
-    const within = (goal, pad, size, room) => snug && size>room ? clamp(goal,pad-14,pad+size-room+14) : goal
+    const within = (goal, pad, size, room) => !snug ? goal : size>room ? clamp(goal,pad-14,pad+size-room+14) : pad+(size-room)/2
     return [within(pad[0]+mx*zoom-sx,pad[0],w*zoom,wide()),within(pad[1]+my*zoom-sy,pad[1],h*zoom,high())]
   }
   const at = (sx, sy) => [(scroll.scrollLeft+sx-pad[0])/zoom,(scroll.scrollTop+sy-pad[1])/zoom]

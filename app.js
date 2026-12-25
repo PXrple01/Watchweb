@@ -736,7 +736,7 @@ function renderDetail(show, brief) {
     </div>
     <article class="${kind}${manga ? ' reads' : ''}" aria-label="${escape(show.name)}">
       <div class="scene" style="--focus:${bannerFocus[banner[0]]??50}%">
-        <div class="plane"><img class="art" src="${imageFor(banner)}" alt="${bannerName(banner)}"></div>
+        <div class="plane"><img class="art" src="${imageFor(banner)}" alt="${bannerName(banner)}" decoding="sync"></div>
         <div class="scene-actions">
           ${songButton(show)}
           <button class="more glass" aria-expanded="false" aria-label="${manga ? t('Manga-Optionen','Manga options') : t('Serienoptionen','Series options')}">${icon('ellipsis')}</button>

@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'b6846fa40c',
+  'app.js':'1de81908a6',
   'assets/barlow.woff2':'11eec8b016',
   'assets/bleach-logo.png':'045069920f',
   'assets/bleach.webp':'42748778af',
@@ -165,7 +165,7 @@ const files = {
   'data/naruto.json':'2e2182ce65',
   'data/onepiece.json':'868e973ad0',
   'data/stickers.json':'d2a7ebcfe3',
-  'depth.js':'05a1b9856f',
+  'depth.js':'e1b20fb653',
   'depth/bleach-1.webp':'86987ddbb1',
   'depth/bleach-2.webp':'c6e93bd9a6',
   'depth/bleach.webp':'6c101451b1',
@@ -246,7 +246,7 @@ const files = {
   'maps/fell.woff2':'aac6bb5bd6',
   'maps/figures.js':'ccdfc6b098',
   'maps/fmab.js':'5d5ec5438e',
-  'maps/index.js':'a1ccc4d0de',
+  'maps/index.js':'c9b6bb776e',
   'maps/ippo.js':'5ed9c22eed',
   'maps/kit.js':'74e8f1cf8b',
   'maps/maps.css':'13c6671455',
