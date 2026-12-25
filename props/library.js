@@ -23,6 +23,19 @@ const around={
   z:a=>([x,y,z])=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),z]
 }
 const star=(x,y,r,inner=.46,n=5)=>circle(n*2,(a,i)=>[x+(i%2?inner:1)*r*sin(a),y+(i%2?inner:1)*r*cos(a)])
+// An outline with round corners. Every corner is a point and its radius. Each point of the
+// outline knows where outside is, so the edges of a body can be rounded evenly.
+const outline=corners=>corners.flatMap(([a,b,r],i)=>{
+  const p=[a,b], [before,after]=[corners.at(i-1),corners[(i+1)%corners.length]].map(q=>unit(sub(q.slice(0,2),p)))
+  const half=Math.acos(dot(before,after))/2, c=add(p,times(unit(add(before,after)),r/sin(half)))
+  const [from,to]=[before,after].map(way=>sub(add(p,times(way,r/Math.tan(half))),c))
+  const turned=Math.atan2(from[0]*to[1]-from[1]*to[0],dot(from,to))
+  return range(0,turned,6,t=>{
+    const out=times([from[0]*cos(t)-from[1]*sin(t),from[0]*sin(t)+from[1]*cos(t)],1/r)
+    return {out,p:add(c,times(out,r))}
+  })
+})
+const flat=(w,d,r)=>outline([[w,d,r],[-w,d,r],[-w,-d,r],[w,-d,r]].reverse())
 
 export function kit(mesh) {
   const {tri,loft}=mesh
@@ -74,7 +87,16 @@ export function kit(mesh) {
     skin(range(0,PI/2,5,a=>row(a)),top)
     skin(range(PI/2,PI,5,a=>row(a)),bottom)
   }
-  return {...mesh,skin,lathe,tube,prism,ball}
+  // A body with an outline and soft edges on both ends. "at" puts the outline into space.
+  function solid(points,half,soft,f,at) {
+    const ring=(t,inset)=>points.map(({p,out})=>at(add(p,times(out,-inset)),t))
+    const bend=range(0,PI/2,5,a=>[half-soft+soft*sin(a),soft*(1-cos(a))])
+    const rows=[...bend.map(([t,i])=>ring(-t,i)).reverse(),...bend.map(([t,i])=>ring(t,i))]
+    skin(rows,f)
+    const middle=times(points.map(({p})=>p).reduce(add),1/points.length)
+    for(const [row,t] of [[rows[0],-half],[rows.at(-1),half]])loft([row,row.map(()=>at(middle,t))],f)
+  }
+  return {...mesh,skin,lathe,tube,prism,ball,solid,outline,flat}
 }
 
 function football({skin,loft,rim,disk,rivet,move}) {
@@ -475,29 +497,7 @@ function headset({skin,plate,box,rivet,lathe,move}) {
 
 // The number stamp of the lending library, see stamp.js. It stands on y=0, its base is two
 // units wide and the display looks up to you. Part 1 is the handle, it gives way.
-function stamp({skin,loft,lathe,turn,plate,rivet,move,place}) {
-  // An outline with round corners. Every corner is a point and its radius. Each point of the
-  // outline knows where outside is, so the edges of a body can be rounded evenly.
-  const outline=corners=>corners.flatMap(([a,b,r],i)=>{
-    const p=[a,b], [before,after]=[corners.at(i-1),corners[(i+1)%corners.length]].map(q=>unit(sub(q.slice(0,2),p)))
-    const half=Math.acos(dot(before,after))/2, c=add(p,times(unit(add(before,after)),r/sin(half)))
-    const [from,to]=[before,after].map(way=>sub(add(p,times(way,r/Math.tan(half))),c))
-    const turned=Math.atan2(from[0]*to[1]-from[1]*to[0],dot(from,to))
-    return range(0,turned,6,t=>{
-      const out=times([from[0]*cos(t)-from[1]*sin(t),from[0]*sin(t)+from[1]*cos(t)],1/r)
-      return {out,p:add(c,times(out,r))}
-    })
-  })
-  // A body with this outline and soft edges on both ends. "at" puts the outline into space.
-  function solid(points,half,soft,f,at) {
-    const ring=(t,inset)=>points.map(({p,out})=>at(add(p,times(out,-inset)),t))
-    const bend=range(0,PI/2,5,a=>[half-soft+soft*sin(a),soft*(1-cos(a))])
-    const rows=[...bend.map(([t,i])=>ring(-t,i)).reverse(),...bend.map(([t,i])=>ring(t,i))]
-    skin(rows,f)
-    const middle=times(points.map(({p})=>p).reduce(add),1/points.length)
-    for(const [row,t] of [[rows[0],-half],[rows.at(-1),half]])loft([row,row.map(()=>at(middle,t))],f)
-  }
-  const flat=(w,d,r)=>outline([[w,d,r],[-w,d,r],[-w,-d,r],[w,-d,r]].reverse())
+function stamp({solid,loft,lathe,turn,plate,rivet,move,place}) {
   const level=y=>([x,z],t)=>[x,y+t,z]
   solid(flat(.92,.66,.12),.07,.025,red,level(.07))
   solid(flat(1,.74,.16),.095,.05,black,level(.225))

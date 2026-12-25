@@ -91,7 +91,8 @@ function back(totals, album, number) {
   </svg>`
 }
 
-// "open" jumps to an episode, "replay" shows a surprise, "changed" saves the name.
+// "open" jumps to an episode, "replay" shows a surprise, "changed" saves the name. The place for
+// the figures is filled by cabinet.js.
 export function renderCard(library, shows, {open, replay, changed}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
@@ -127,6 +128,7 @@ export function renderCard(library, shows, {open, replay, changed}) {
       <dl class="totals">${rows.map(([sign,label,value]) => `<div>${icon(sign)}<dt>${label}</dt><dd>${value}</dd></div>`).join('')}
         ${best ? `<div>${icon('sparkles')}<dt>${t('Beste Folge','Best episode')}</dt><dd><button class="best">${escape(best.show.name)} ${best.episode.n} · ${scoreText(best.score)}</button></dd></div>` : ''}</dl>
     </section>
+    <section class="cabinet"></section>
     <section class="album"><h2>${t('Besondere Sticker','Special stickers')} <span>${collected} / ${album.length}</span></h2>
       <ul>${album.map(({index,motif,name,how,now,goal,earned}) => `<li class="${earned ? 'earned' : ''}">${earned ? special(index,motif) : vacant(index)}
         <b>${t(...name)}</b><small>${t(...how)}</small>${!earned && goal>1 ? `<span class="meter"><i style="width:${now/goal*100}%"></i></span><em>${now.toLocaleString(locale())} / ${goal.toLocaleString(locale())}</em>` : ''}</li>`).join('')}</ul>

@@ -17,6 +17,9 @@ uniform vec3 phase;
 // The object as a figure of a pop-up book: how far it lies, its turn, its depth, its colours
 uniform vec4 figure;
 uniform float border;
+// How far you have turned it on its stand
+uniform float turn;
+uniform float space;
 out vec3 pos,N,v;
 flat out float finish;
 mat2 rotate(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
@@ -160,6 +163,11 @@ void main(){
     pos.x-=.056*idle;
     pos*=1.125-.164*a-.05*sin(a*3.14159);
   }
+  if(turn!=0.){
+    mat2 around=rotate(turn);
+    pos.xz=around*pos.xz;
+    N.xz=around*N.xz;
+  }
   // Light and colours stay those of the finished object, only its shape is flat at first.
   vec3 p=pos;
   if(figure.w<1.){
@@ -170,7 +178,7 @@ void main(){
     p.yz=rotate(-figure.x)*p.yz;
     p.y-=.95;
   }
-  gl_Position=vec4(p.xy,-.49*p.z,1.-.121*p.z);
+  gl_Position=vec4(p.xy/space,-.49*p.z,1.-.121*p.z);
 }`
 
 export const fragment = `#version 300 es
@@ -184,6 +192,8 @@ uniform highp int item;
 uniform vec3 phase;
 uniform vec4 figure;
 uniform float border;
+// The figures from the capsule machine: 1 is only printed in black, 2 is made of gold.
+uniform float edition;
 uniform sampler2D ink;
 uniform vec4 faceA,faceB;
 in vec3 pos,N,v;
@@ -333,7 +343,13 @@ void main(){
     c=texture(ink,vec2(uv.x,.5+.5*uv.y)).rgb;
     if(!chest)c*=.69+.33*smoothstep(-.02,.16,.429-pos.y);
   }
-  if(figure.w<1.){
+  if(edition==2.){
+    // What was dark stays dark, so everything on it can still be read.
+    float tone=dot(c,vec3(.34,.5,.16));
+    c=mix(vec3(.27,.1,.015),vec3(1.,.69,.17),smoothstep(.04,.8,.5*key+.62*tone));
+    c+=vec3(.24,.3,.28)*smoothstep(.55,1.,key)*smoothstep(.1,.4,tone)+vec3(.42,.36,.16)*(shine*light+spec);
+  }
+  if(figure.w<1.||edition==1.){
     // Before it gets its colours it is printed like a page of a manga: ink, dots and paper.
     // The colours rise from its foot.
     float tone=dot(c,vec3(.34,.5,.16));
@@ -341,7 +357,7 @@ void main(){
     float spot=length(fract(grid)-.5), size=.86-1.02*tone, soft=max(.09,length(fwidth(grid))*.5);
     float inked=max(smoothstep(size+soft,size-soft,spot),smoothstep(.8,.93,rim));
     vec3 print=mix(vec3(1.,.965,.894),vec3(.1,.075,.125),inked)*lit;
-    float level=mix(-1.25,1.25,figure.w);
+    float level=edition==1.?-9.:mix(-1.25,1.25,figure.w);
     c=mix(print,c,smoothstep(level+.14,level-.14,pos.y));
   }
   color=vec4(c,1.);

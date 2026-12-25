@@ -9,10 +9,13 @@ import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
 import { words, lines, caseOf, stampDate, extend, highest, upTo, parts, page as pageTile, alone, leaflet } from './manga.js'
 import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
+import { deepen, prepareDepth } from './depth.js'
 import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
 import { overview, badges } from './badges.js'
 import { renderCard, memberName, setMemberName } from './card.js'
+import { coin, openCabinet, waiting } from './cabinet.js'
+import { collection, setCollection, untried } from './figures.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime, osd } from './osd.js'
 import { compass, filmDetails, flashInfo } from './films.js'
@@ -29,13 +32,7 @@ import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } fro
 
 const library = $('#library')
 const filter = $('#filter select')
-const propName = obj => english ? ({
-  onepiece:'Treasure chest',naruto:'Scroll',compass:'Compass',hat:'Straw hat',ramen:'Ramen',headband:'Headband',
-  zangetsu:'Zangetsu',phone:'Soul pager',badge:'Substitute badge',glove:'Boxing glove',bell:'Ring bell',timer:'Stopwatch',
-  casebag:'Medical bag',book:'Picture book',tape:'Cassette',watch:'Pocket watch',journal:'Notebook',circle:'Transmutation circle',
-  football:'Football',board:'Substitution board',padlock:'Combination lock',capsule:'Capsule machine',herocard:'Hero card',tower:'Tower',
-  anvil:'Anvil',helmet:'Helmet',headset:'VR headset'
-})[obj.key] || obj.name : obj.name
+const propName = obj => t(obj.name,obj.english)
 function localize() {
   document.documentElement.lang = t('de','en')
   for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),tint:t('Farbe vom Cover','Colours of the cover'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),recorder:t('Rekorder & Stempel','Recorder & stamp'),
@@ -55,6 +52,7 @@ function localize() {
   $('#search').setAttribute('aria-label',$('#search').title)
   localizeTheme()
   filter.setAttribute('aria-label',t('Nach Status filtern','Filter by status'))
+  showToken()
 }
 // Both shelves share one place. The tab and these texts say which one you see.
 function labelShelf(manga) {
@@ -85,8 +83,8 @@ function updateRecorder() {
   $('small',button).textContent = usesRecorder() ? t('Einlegen und abstempeln','Insert and stamp') : t('Nur drehen und aufklappen','Only turn and open')
 }
 
-// Finds, receipts and the name on the card travel together with the watched episodes.
-const personal = () => ({finds:finds(), name:memberName(), receipts:receipts(), nights:nights()})
+// Finds, receipts, figures and the name on the card travel together with the watched episodes.
+const personal = () => ({finds:finds(), name:memberName(), receipts:receipts(), nights:nights(), figures:collection()})
 
 // Special stickers are not stored. Remember the ones you had, so that only a new
 // one is celebrated.
@@ -97,6 +95,11 @@ const rememberAlbum = () => { for (const {id} of album()) collected.add(id) }
 function celebrate() {
   const fresh = album().filter(({id})=>!collected.has(id))
   rememberAlbum()
+  // Your first token gets a message. After that the dot in the navigation is enough.
+  if (!localStorage.getItem('kassetto-token') && untried(all)) {
+    localStorage.setItem('kassetto-token','1')
+    toast(coin,t('Wartet bei deinem Ausweis','Waiting next to your card'),t('Marke für den Kapselautomaten','Token for the capsule machine'),'coin')
+  }
   if (!fresh.length) return
   if (fresh.length>2) toast(special(fresh[0].index,fresh[0].motif),t('Besondere Sticker','Special stickers'),fresh.length+t(' neue für dein Album',' new ones for your album'),'stick')
   else for (const {index,motif,name} of fresh) toast(special(index,motif),t('Besonderer Sticker','Special sticker'),t(...name),'stick')
@@ -114,10 +117,18 @@ function save() {
 // --- Marathon and reading night, see marathon.js, receipt.js and night.js ------------
 
 let marathonEnd, streak = 0, reading = 0, printing = false
+// A small dot in the navigation says that the capsule machine has something for you.
+function showToken() {
+  const link = $('nav a[href="#ausweis"]'), count = all.length && waiting(all)
+  $('.token-dot',link)?.remove()
+  if (count) $('.icon',link).insertAdjacentHTML('beforeend','<circle class="token-dot" cx="21" cy="4.500" r="4.500"/>')
+  link.title = count ? t('Eine Marke für den Kapselautomaten wartet','A token for the capsule machine is waiting') : ''
+}
 // Runs after every change. Closes a marathon that is over, shows the one that is running and
 // prints what is waiting.
 function checkMarathon() {
   if (!all.length) return
+  showToken()
   const {count,chapters,ends,finished} = settle(active())
   streak = count
   reading = chapters
@@ -271,7 +282,7 @@ function saveLocal() {
 const shelfLink = show => '#serie/' + show.id
 const shelfOf = show => isManga(show) ? '#manga' : '#watchlist'
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
-let destroyScene
+let destroyScene, depth
 let refreshDetail, visit, unroll
 let flight, goal, installPrompt
 
@@ -316,14 +327,18 @@ function render() {
     if (goal) visit(goal)
     else if (flight) {
       if (isManga(show)) openBook(flight,$('.scene'),show)
-      else insert(flight,$('.scene'),label(show,tracker(show).next),show.kind,blinks())
+      else depth.arrive(insert(flight,$('.scene'),label(show,tracker(show).next),show.kind,blinks()))
       quiet().then(unroll)
     }
     flight = goal = null
     return
   }
   if (page === 'verlauf') return renderHistory()
-  if (page === 'ausweis') return renderCard(library,active(),{open:openAt,replay:reveal,changed(){ save(); rerender() }})
+  if (page === 'ausweis') {
+    renderCard(library,active(),{open:openAt,replay:reveal,changed(){ save(); rerender() }})
+    // A series that you took off the shelf keeps its figures.
+    return openCabinet($('.cabinet',library),all,save)
+  }
   const items = active().filter(show => isManga(show) === manga)
   const visible = items.filter(s => filter.value === 'all' || tracker(s).status === filter.value)
   if (!visible.length) {
@@ -334,6 +349,7 @@ function render() {
     }) : manga ? blank(t('Dein Manga-Regal ist leer','Your manga shelf is empty'),t('Manga wiederherstellen','Restore manga'),findShow) :
       blank(t('Deine Watchlist ist leer','Your watchlist is empty'),t('Serien wiederherstellen','Restore series'),findShow)
   }
+  if (manga) prepareDepth(visible.map(show => banners[show.kind][show.design[1]][0]))
   const board = document.createElement('div')
   board.className = 'shelf'
   for (const show of visible) board.append(shelfItem(show))
@@ -718,8 +734,8 @@ function renderDetail(show, brief) {
       </div>
     </div>
     <article class="${kind}${manga ? ' reads' : ''}" aria-label="${escape(show.name)}">
-      <div class="scene">
-        <img class="art" style="object-position:50% ${bannerFocus[banner[0]]??50}%" src="${imageFor(banner)}" alt="${bannerName(banner)}">
+      <div class="scene" style="--focus:${bannerFocus[banner[0]]??50}%">
+        <div class="plane"><img src="${imageFor(banner)}" alt="${bannerName(banner)}"></div>
         <div class="scene-actions">
           <button class="more glass" aria-expanded="false" aria-label="${manga ? t('Manga-Optionen','Manga options') : t('Serienoptionen','Series options')}">${icon('ellipsis')}</button>
         </div>
@@ -780,6 +796,7 @@ function renderDetail(show, brief) {
       ${manga ? `<button class="add-chapter">${icon('plus')}<span></span></button>` : ''}
     </section>`
   const updateProp = mountObject($('.prop'),show,()=>jump())
+  depth = deepen($('.scene'),banner[0])
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
@@ -792,9 +809,9 @@ function renderDetail(show, brief) {
   const header = $('.episode-header')
   let key = 'episodes', mode = 'all'
   let waiting = [], shown = []
-  const watch = new AbortController(), stop = destroyScene
+  const watch = new AbortController(), stop = destroyScene, {destroy} = depth
   for (const type of ['scroll','resize']) addEventListener(type,nearby,{passive:true,signal:watch.signal})
-  destroyScene = () => { watch.abort(); stop() }
+  destroyScene = () => { watch.abort(); stop(); destroy() }
 
   function switchView(view) {
     key = view
@@ -1490,6 +1507,7 @@ function applyDocument(doc) {
   if (typeof doc.name==='string') setMemberName(doc.name)
   if (doc.receipts) setReceipts(doc.receipts)
   if (doc.nights) setNights(doc.nights)
+  if (doc.figures) setCollection(doc.figures)
   checkMarathon()
   localizeTheme()
   all.forEach(rememberStickers)

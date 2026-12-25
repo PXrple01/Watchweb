@@ -123,6 +123,7 @@ function target(rect, middle, room) {
 }
 
 // "kind" chooses the sound of the series. A "clock" blinks instead of the text.
+// Returns when the picture begins to open, in milliseconds.
 export function insert({copy,rect,from}, scene, text, kind, clock) {
   const view = scene.getBoundingClientRect()
   const middle = {x:view.left+view.width/2, y:view.top+view.height/2}
@@ -180,6 +181,7 @@ export function insert({copy,rect,from}, scene, text, kind, clock) {
     animate(el,[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:420,delay:picture-120,easing:glide})
   }
   done()
+  return picture
 }
 
 // The tube of an old television: four shutters in the colour of the page and a flash.

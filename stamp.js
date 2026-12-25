@@ -47,6 +47,23 @@ void main(){
   gl_Position=screen*vec4(pos,1.);
 }`
 
+// What everything polished reflects. The capsule machine stands in the same room.
+export const reflections = `
+// The room that polished metal reflects: a bright window at the top left, dark walls, paper.
+vec3 room(vec3 r){
+  vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
+  c=mix(c,vec3(.52,.55,.62),smoothstep(.02,.75,r.y));
+  c+=vec3(1.,.98,.93)*smoothstep(.78,.86,dot(r,normalize(vec3(-.62,.62,.5))));
+  c+=vec3(.34,.38,.46)*smoothstep(.86,.93,dot(r,normalize(vec3(.86,.42,.3))));
+  return c;
+}
+// The window itself, as a sharp highlight on everything round and glossy
+float window(vec3 r){
+  vec3 to=normalize(vec3(-.5,.76,.42)), across=normalize(cross(vec3(0.,1.,0.),to));
+  vec2 q=abs(vec2(dot(r,across),dot(r,cross(to,across))))-vec2(.15,.2);
+  return dot(r,to)>0.?smoothstep(.035,-.035,max(q.x,q.y)):0.;
+}`
+
 const fragment = `#version 300 es
 precision highp float;
 uniform highp int scene;
@@ -69,20 +86,7 @@ float box(vec2 p,vec2 middle,vec2 size,float soft){
 float ball(vec2 p,vec2 middle,float size,float soft){
   return smoothstep(size+soft,size-soft,length(p-middle));
 }
-// The room that polished metal reflects: a bright window at the top left, dark walls, paper.
-vec3 room(vec3 r){
-  vec3 c=mix(vec3(.96,.92,.84),vec3(.07,.07,.1),smoothstep(-.2,.03,r.y));
-  c=mix(c,vec3(.52,.55,.62),smoothstep(.02,.75,r.y));
-  c+=vec3(1.,.98,.93)*smoothstep(.78,.86,dot(r,normalize(vec3(-.62,.62,.5))));
-  c+=vec3(.34,.38,.46)*smoothstep(.86,.93,dot(r,normalize(vec3(.86,.42,.3))));
-  return c;
-}
-// The window itself, as a sharp highlight on everything round and glossy
-float window(vec3 r){
-  vec3 to=normalize(vec3(-.5,.76,.42)), across=normalize(cross(vec3(0.,1.,0.),to));
-  vec2 q=abs(vec2(dot(r,across),dot(r,cross(to,across))))-vec2(.15,.2);
-  return dot(r,to)>0.?smoothstep(.035,-.035,max(q.x,q.y)):0.;
-}
+${reflections}
 void main(){
   if(scene==2){
     // Every part of the stamp throws its own shadow. The higher it is, the softer and farther.
@@ -165,7 +169,7 @@ void main(){
   color=vec4(c,1.);
 }`
 
-function compile(gl) {
+export function compile(gl, vertex, fragment) {
   const program = gl.createProgram()
   for (const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(kind)
@@ -194,7 +198,7 @@ function digitStrip() {
   for (let i=0; i<10; i++) ctx.fillText(i,52,i*160+134,100)
   return ctx.canvas
 }
-function nameplate(ink, stripes) {
+export function nameplate(ink, stripes) {
   const ctx = sheet(1040,240)
   ctx.fillStyle = ink
   ctx.font = 'italic 900 190px "Barlow Condensed", sans-serif'
@@ -208,12 +212,28 @@ function nameplate(ink, stripes) {
   return ctx.canvas
 }
 
+// Colours of the design as the browser writes them, and as three numbers for the graphics
+// chip. The element has to be on the page for that.
+export function dyes(element, ...list) {
+  const names = list.map(name => {
+    element.style.color = `var(--${name})`
+    return getComputedStyle(element).color
+  })
+  element.style.color = ''
+  const ctx = sheet(1,1), mixed = names.map(colour => {
+    ctx.fillStyle = colour
+    ctx.fillRect(0,0,1,1)
+    return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255)
+  })
+  return {names,mixed}
+}
+
 function build() {
   const canvas = document.createElement('canvas')
   canvas.className = 'stamper'
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
   if (!gl) return null
-  const program = compile(gl), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
+  const program = compile(gl,vertex,fragment), mesh = geometry('stamp'), at = name => gl.getUniformLocation(program,name)
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW)
@@ -244,22 +264,14 @@ function build() {
     canvas, lost:false,
     // Takes over the colours of the design. The canvas has to be on the page for that.
     dye() {
-      const colours = ['case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3'].map(name => {
-        canvas.style.color = `var(--${name})`
-        return getComputedStyle(canvas).color
-      })
-      canvas.style.color = ''
-      if (colours.join()===dyed) return
-      dyed = colours.join()
-      const ctx = sheet(1,1), [dark,light,deep,shine] = colours.slice(0,4).map(colour => {
-        ctx.fillStyle = colour
-        ctx.fillRect(0,0,1,1)
-        return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v => v/255)
-      })
+      const {names,mixed} = dyes(canvas,'case-4','case-1','key-2','key-1','print','stripe-1','stripe-2','stripe-3')
+      if (names.join()===dyed) return
+      dyed = names.join()
+      const [dark,light,deep,shine] = mixed
       gl.uniform3fv(uniform.shell,[...dark,...light])
       gl.uniform3fv(uniform.lacquer,[...deep.map(v => v*.6),...shine])
       textures[0](digitStrip())
-      textures[1](nameplate(colours[4],colours.slice(5)))
+      textures[1](nameplate(names[4],names.slice(5)))
     },
     // place: from the stamp to the paper, screen: from the paper to the picture,
     // edge: where the paper ends (left, top, right, bottom)

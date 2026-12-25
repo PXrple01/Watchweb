@@ -7,6 +7,7 @@ import { closeUp, glide, lift, move, stage, still, turned, usesRecorder } from '
 import { numberOf, tracker } from './tracker.js'
 import { readingLog, stampDate } from './manga.js'
 import { lieDown, standUp, touchable } from './popup.js'
+import { printed } from './depth.js'
 import { eye, pitch, roll, shift, size, steps, yaw } from './space.js'
 import { readyStamp, soft, strike, striking as stamping } from './stamp.js'
 import { hush, play } from './sound.js'
@@ -149,10 +150,10 @@ function gatefold(jacket, source, view, {page,unit,flat,side}) {
   const half = view.width/2, wide = page<half-1
   const [a,b,c] = wide ? [half-page,half,half+page].map(snap) : [0,snap(half),view.width]
   const piece = (from, to, className) => {
-    const scene = source.cloneNode(false), art = $('.art',source).cloneNode()
+    const scene = source.cloneNode(false)
+    scene.append(...printed(source).map(plane => plane.cloneNode(true)))
     // Otherwise Safari shows an empty page until the picture is ready.
-    art.decoding = 'sync'
-    scene.append(art)
+    for (const picture of $$('img',scene)) picture.decoding = 'sync'
     const screen = element('screen',{left:-from,width:view.width},element(source.parentElement.className,{},scene))
     return element('fold '+className,{left:from,width:to-from,height:view.height},screen,element('dim'))
   }
@@ -245,7 +246,7 @@ export function openBook(flying, scene, show) {
   const past = readingLog(show), {text,before} = numbers(show)
   const side = copy.firstChild.dataset.bind==='right' ? 1 : -1
   const place = layout(flying,view,{x:view.left+view.width/2,y:view.top+view.height/2},side)
-  const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable), {layer,animate,done} = set
+  const book = bind(flying,place,past), set = stage(time.flaps,0,end+touchable(scene)), {layer,animate,done} = set
   const picture = gatefold(book.jacket,scene,view,place)
   layer.append(copy)
   play('book',time,show.kind)
@@ -278,10 +279,13 @@ export function openBook(flying, scene, show) {
   for (const node of book.jacket.children) if (node!==picture.fold && node!==book.ground) animate(node,hidden,{duration:1,delay:time.flaps,fill:'forwards'})
   animate(book.ground,[{opacity:1},{opacity:0}],{duration:unfolding*.7,delay:time.flaps-60,fill:'forwards'})
   picture.wings(animate,true,{duration:unfolding,delay:time.flaps,easing:'cubic-bezier(.3,.5,.25,1)'})
-  // The picture in the book becomes the real one, and everything on that one stands up.
-  animate(scene,hidden,{duration:end-20,fill:'backwards'})
-  animate(copy,[{opacity:1},{opacity:0}],{duration:180,delay:end,fill:'forwards'})
-  animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:end+180,fill:'forwards'})
+  // The picture in the book becomes the real one, and everything on that one stands up. Painting
+  // it takes a moment, so it is already there before, but so pale that nobody sees it. It gets
+  // its full strength in the middle of the animation: Safari can be late at the end of one.
+  const gone = end+180, [early,there] = [time.sheet/gone,(end-20)/gone]
+  animate(scene,[{opacity:0},{opacity:0,offset:early},{opacity:.005,offset:early},{opacity:.005,offset:there},{opacity:1,offset:there},{opacity:1}],{duration:gone,easing:'linear',fill:'backwards'})
+  animate(copy,[{opacity:1},{opacity:0}],{duration:gone-end,delay:end,fill:'forwards'})
+  animate(copy,[{visibility:'hidden'},{visibility:'hidden'}],{duration:1,delay:gone,fill:'forwards'})
   standUp(animate,scene,end)
   // Only what is on the screen fades in. The whole list would be a layer of immense size.
   // One card follows the other, and all are released at the very end. Otherwise they take

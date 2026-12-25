@@ -167,16 +167,15 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
   background:#023b67;
   box-shadow:0 4px 10px #20150813,0 1px 2px #20150812;
 }
-.art,.scene::before {
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  z-index:-2;
-}
+/* The picture and the figures in front of it lie on planes that shift a little, see depth.js.
+   They are larger than the frame. "--room" says how much more they have below than above. */
+.plane { position:absolute;inset:-1.5% -1% -4%;--room:2.670;z-index:-2;will-change:transform }
+.plane img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus);user-select:none;-webkit-user-drag:none }
+.scene { touch-action:pan-y pinch-zoom }
 .scene::before {
   content:"";
+  position:absolute;
+  inset:0;
   background:linear-gradient(90deg,rgba(0,20,50,.86),rgba(2,27,64,.55) 22%,transparent 46%),
     linear-gradient(-90deg,#02163430,transparent 23%);
   z-index:-1;
@@ -455,7 +454,7 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
   .crumbs .btn { min-height:38px }
   .scene { --shade:#091e37;height:calc(44cqw + 100px);background:var(--shade) }
   .naruto .scene { --shade:#321520 }
-  .art { height:47cqw;object-position:52% 50% }
+  .plane { inset:-1cqw -2.600cqw auto;height:50cqw;--room:1.400 }
   .scene::before,.naruto .scene::before {
     background:linear-gradient(to bottom,transparent 28cqw,var(--shade) 47cqw),
                linear-gradient(90deg,#09081770,transparent 38%);
@@ -928,23 +927,23 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 #settings .row:nth-child(6) { --i:5 } #settings .row:nth-child(7) { --i:6 }
 
 /* Video recorder, drawn in recorder.js. One em is a fiftieth of the slot. The number stamp in
-   stamp.js is a model and takes the same colours from here. */
-.vcr,.stamper {
+   stamp.js and the capsule machine are models and take the same colours from here. */
+.vcr,.stamper,.gacha {
   --top-1:#aaa498;--top-2:#ebe6da;--case-1:#f8f4eb;--case-2:#e4dfd3;--case-3:#cfc9bc;--case-4:#a8a295;
   --edge:#fff;--rim:#3d372c59;--slit:#6a6458;--print:#2b292d;--ground:#33291c;
   --key-1:#57545e;--key-2:#2c2a31;--sign:#f1ece2;
   --lamp:#6dffc9;--lamp-ground:#07130f;--eject-1:#ff6a4d;--eject-2:#cf2b18;--eject-sign:#fff;
-  position:absolute;
 }
+.vcr,.stamper { position:absolute }
 .vcr { width:92em;height:30em;margin:-15.5em 0 0 -46em }
-:root[data-tone=dark] :is(.vcr,.stamper) {
+:root[data-tone=dark] :is(.vcr,.stamper,.gacha) {
   --top-1:color-mix(in srgb,var(--ink) 7%,var(--bg));--top-2:color-mix(in srgb,var(--ink) 21%,var(--paper));
   --case-1:color-mix(in srgb,var(--ink) 28%,var(--paper));--case-2:color-mix(in srgb,var(--ink) 15%,var(--paper));
   --case-3:color-mix(in srgb,var(--ink) 9%,var(--paper));--case-4:color-mix(in srgb,var(--ink) 3%,var(--bg));
   --edge:color-mix(in srgb,var(--ink) 50%,transparent);--rim:#000a;--slit:var(--bg);--print:color-mix(in srgb,var(--ink) 80%,var(--paper));--ground:#000;
   --key-1:color-mix(in srgb,var(--ink) 36%,var(--paper));--key-2:color-mix(in srgb,var(--ink) 19%,var(--paper));--sign:var(--ink);
 }
-:root[data-mixed] :is(.vcr,.stamper) {
+:root[data-mixed] :is(.vcr,.stamper,.gacha) {
   --lamp:color-mix(in srgb,var(--accent-bright) 84%,white);--lamp-ground:color-mix(in srgb,var(--accent) 7%,#070708);
   --eject-1:color-mix(in srgb,var(--accent) 88%,white);--eject-2:color-mix(in srgb,var(--accent) 78%,black);--eject-sign:var(--on-accent);
 }
@@ -996,6 +995,7 @@ body { padding-inline:env(safe-area-inset-left) env(safe-area-inset-right) }
 .fold { top:0;overflow:hidden;backface-visibility:hidden }
 .fold .screen { top:0 }
 .fold .scene { box-shadow:none }
+.fold .plane { will-change:auto }
 .dim { position:absolute;inset:0;z-index:3;background:#07050a;opacity:0 }
 /* Paper bends into the middle of the book. */
 .fold.left .dim { background:linear-gradient(-90deg,#07050a99,#07050a33 5%,transparent 15%) }
@@ -1129,6 +1129,7 @@ dialog.mixer { width:min(460px,94vw) }
 .egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
 nav a[aria-current] .icon-id-card { fill:none }
+nav .icon-id-card { overflow:visible } nav .token-dot { fill:#eaa51d;stroke:var(--bg);stroke-width:2.200 }
 @media(max-width:900px) {
   .member { grid-template-columns:minmax(0,1fr) }
   .card-stand { width:min(100%,560px);margin-inline:auto }
@@ -1142,6 +1143,62 @@ nav a[aria-current] .icon-id-card { fill:none }
   .egg-box { padding:10px }
 }
 
+/* The capsule machine and the cabinet with its figures, see cabinet.js. The machine is a model
+   and draws itself, see capsules/. The inside of the cabinet is dark in every design. */
+.cabinet { padding-top:30px }
+.cabinet h2 span { margin-left:8px;color:var(--sub);font-size:.72em;letter-spacing:-.01em }
+.shop { display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr);align-items:center;gap:clamp(20px,3.500cqw,44px);margin-top:18px }
+.vend { position:relative;display:block;width:100%;aspect-ratio:7/10;padding:0;border:0;border-radius:24px;background:none;color:inherit }
+.vend:disabled { cursor:default;opacity:1 }
+.vend::before { content:"";position:absolute;inset:auto 12% 1%;height:9%;border-radius:50%;background:radial-gradient(closest-side,#00000052,#0000) }
+.vend .gacha { position:absolute;inset:0;width:100%;height:100% }
+.vendor-words { display:grid;justify-items:center;gap:8px;margin-top:6px;text-align:center }
+.vendor-words p { margin:0;font-weight:700;text-wrap:balance }
+.vendor-words small { max-width:250px;color:var(--sub);font-size:12.500px;line-height:1.4;text-wrap:balance }
+.tokens { display:flex;justify-content:center;min-height:30px }
+.tokens:empty { display:none }
+.coin { width:30px;height:30px;fill:#f0b93c;filter:none }
+.coin+.coin { margin-left:-11px }
+.coin circle { stroke:#8a5a12;stroke-width:1.200 } .coin .edge { fill:none;stroke:#fff1c4;stroke-width:1 } .coin path { fill:#7a4d0c }
+.showcase { position:relative;padding:12px;border-radius:20px;background:linear-gradient(var(--frame-1),var(--frame-2));box-shadow:inset 0 0 0 1px #ffffff59,inset 0 -1px 0 1px #00000026,0 18px 34px -14px #0000006b;--frame-1:#f4eee2;--frame-2:#c9c2b4 }
+:root[data-tone=dark] .showcase { --frame-1:color-mix(in srgb,var(--ink) 30%,var(--paper));--frame-2:color-mix(in srgb,var(--ink) 11%,var(--paper));box-shadow:inset 0 0 0 1px #ffffff24,0 18px 34px -14px #000 }
+.tiers { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:11px;overflow:hidden;background:#120f17;box-shadow:0 0 0 2px #0a080d }
+/* Light from a small lamp above, the wall behind and the front edge of the glass shelf */
+.tier { position:relative;padding:18px 8px 34px;background:linear-gradient(#0000,#0008 92%),color-mix(in srgb,var(--back) 34%,#15111b) }
+.tier-light { position:absolute;inset:0;opacity:0;background:radial-gradient(90% 82% at 50% 0,#ffe3ad5c,#ffd89a1f 55%,#0000 80%),linear-gradient(#0000 40%,#0007),color-mix(in srgb,var(--back) 62%,#1d1723);transition:opacity .9s }
+.tier.lit .tier-light { opacity:1 }
+.tier-light::before { content:"";position:absolute;inset:0 22% auto;height:3px;border-radius:0 0 3px 3px;background:#fff3d4;box-shadow:0 0 9px 1px #ffdf9c }
+.tier::after { content:"";position:absolute;inset:auto 0 24px;height:9px;background:linear-gradient(#f2fbffb0,#b9d6dd4d 18%,#7fa3ac33);box-shadow:0 5px 9px #0008 }
+.tier:nth-child(3n+2) { box-shadow:inset 1px 0 #ffffff12,inset -1px 0 #ffffff12 }
+.tier-name { position:absolute;inset:auto 0 5px;z-index:1;display:flex;justify-content:center;padding-inline:10px }
+.tier-name b { overflow:hidden;padding:1px 9px 2px;border-radius:3px;background:#f3ead6;color:#2a2230;box-shadow:0 1px 2px #0009;font-size:11px;font-weight:800;line-height:1.500;letter-spacing:.01em;white-space:nowrap;text-overflow:ellipsis }
+.figurines { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px }
+.figurine { position:relative;z-index:1;display:block;aspect-ratio:1/1.200;padding:0;border:0;background:none }
+.figurine img,.figurine-shape { position:absolute;left:5%;top:0;width:90%;aspect-ratio:1 }
+.figurine img { user-select:none;-webkit-user-drag:none }
+.figurine-foot { position:absolute;left:15%;bottom:0;width:70%;overflow:visible;--top:color-mix(in srgb,var(--paint) 88%,#fff);--side:color-mix(in srgb,var(--paint) 62%,#0c0a10) }
+.figurine-foot .side { fill:var(--side) } .figurine-foot .top { fill:var(--top) }
+.figurine-foot .ring,.figurine-foot .glint { fill:none;stroke:#ffffff59;stroke-width:1.500 } .figurine-foot .glint { stroke:#ffffff4d;stroke-width:3;stroke-linecap:round }
+.figurine.gold .figurine-foot { --top:#f4c247;--side:#8f5b10 } .figurine.print .figurine-foot { --top:#f6eedd;--side:#231d2b }
+.figurine.print .figurine-foot .ring { stroke:#231d2b80 }
+.figurine-rod { position:absolute;left:calc(50% - 1.500px);top:40%;bottom:13%;width:3px;background:linear-gradient(90deg,#f4f5f8,#8b8e99 60%,#4c4e59) }
+/* What you do not have yet is only a shape of dark paper. */
+.missing .figurine-shape { background:#ffffff17;-webkit-mask:var(--shape) center/contain no-repeat;mask:var(--shape) center/contain no-repeat }
+.missing .figurine-foot { --top:#3b3542;--side:#241f2b } .missing .figurine-foot :is(.ring,.glint) { stroke:#ffffff1f } .missing .figurine-rod { opacity:.28 }
+.figurine.away>* { visibility:hidden }
+.also { position:absolute;left:50%;bottom:1%;display:flex;gap:4px;padding:3px 5px;border-radius:9px;background:#120f17d9;transform:translateX(-50%) }
+.also i { width:6px;height:6px;border-radius:50%;background:#ffffff38 } .also .colour.got { background:#ff7a4d } .also .print.got { background:linear-gradient(90deg,#17121c 50%,#fff 50%) } .also .gold.got { background:#ffd257 }
+@media (hover:hover) { .figurine:not(.missing) img { transition:transform .25s } .figurine:hover img { transform:translateY(-3%) } }
+@media (max-width:1000px) {
+  .shop { grid-template-columns:minmax(0,1fr) }
+  .vendor { display:grid;grid-template-columns:minmax(0,1.250fr) minmax(0,1fr);align-items:center;gap:14px } .vend { max-width:240px;justify-self:center }
+  .vendor-words { justify-items:start;text-align:left } .tokens { justify-content:start }
+}
+@media (max-width:680px) {
+  .tiers { grid-template-columns:minmax(0,1fr) } .tier { padding-inline:14px } .tier:nth-child(n) { box-shadow:none } .tier+.tier { border-top:2px solid #0a080d }
+  .showcase { padding:9px;border-radius:17px }
+}
+
 /* A card for rewards. It lies above everything and leads to the member card. */
 .toast {
   position:fixed;z-index:30;inset:92px max(20px,6vw) auto auto;margin:0;width:max-content;max-width:min(380px,calc(100vw - 24px));padding:10px 16px 10px 12px;gap:13px;
@@ -1152,7 +1209,7 @@ nav a[aria-current] .icon-id-card { fill:none }
 .toast b { display:block;font-size:16px;line-height:1.3 }
 .toast .icon { width:17px;height:17px;color:var(--sub) }
 .toast-art { flex:none }
-.toast-art :is(.egg,.sticker) { display:block;width:50px;height:54px }
+.toast-art :is(.egg,.sticker,.coin) { display:block;width:50px;height:54px }
 .leaving { opacity:0;transition:opacity .25s,translate .25s;translate:0 -14px }
 @media(prefers-reduced-motion:no-preference) {
   .toast { animation:arrive .5s cubic-bezier(.2,1.3,.4,1) }
@@ -1487,7 +1544,7 @@ dialog.till { width:min(360px,92vw) }
 .bluelock .scene { --shade:#0a1539 }
 .pickmeup .scene { --shade:#1c0b3d }
 .overgeared .scene { --shade:#2d0d08 }
-:is(.bluelock,.pickmeup,.overgeared) .scene::before { background:linear-gradient(90deg,var(--shade),transparent 44%),linear-gradient(-90deg,#0b081838,transparent 24%) }
+@media(min-width:681px) { :is(.bluelock,.pickmeup,.overgeared) .scene::before { background:linear-gradient(90deg,var(--shade),transparent 44%),linear-gradient(-90deg,#0b081838,transparent 24%) } }
 :is(.bluelock,.pickmeup,.overgeared) .logo { filter:drop-shadow(0 1px 3px #000a) }
 .position .icon { fill:color-mix(in srgb,currentColor 18%,transparent) }
 

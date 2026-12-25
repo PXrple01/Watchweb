@@ -915,6 +915,67 @@ async function memberCard(browser) {
   await p.close()
 }
 
+// The figure on a banner moves in front of its background and comes back to rest.
+async function bannerDepth(browser) {
+  const p = await open(browser,false)
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.evaluate(()=>{ location.hash = 'serie/ippo' })
+  await p.waitForFunction(()=>document.querySelectorAll('.scene .plane.figure').length===2)
+  const settled = await p.evaluate(()=>[...document.querySelectorAll('.scene .plane img')].every(picture => picture.complete && picture.naturalWidth>1000))
+  assert.ok(settled)
+  const box = await p.locator('.scene').boundingBox()
+  await p.mouse.move(box.x+30,box.y+box.height/2)
+  // Three planes: the background goes one way, both figures the other way, the nearest most.
+  const planes = test => p.waitForFunction(test => {
+    const [ground,far,near] = [...document.querySelectorAll('.scene .plane')].map(el => parseFloat(el.style.translate) || 0)
+    return test==='apart' ? ground*near<-20 && Math.abs(near)>Math.abs(far) && far*near>0 : !ground && !far && !near
+  },test)
+  await planes('apart')
+  await p.mouse.move(box.x+30,Math.max(1,box.y-60))
+  await planes('rest')
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.evaluate(()=>{ location.hash = 'serie/monster' })
+  await p.waitForSelector('.kt-onepiece,.scene h1')
+  assert.equal(await p.locator('.scene .plane').count(),1)
+  await p.close()
+}
+
+// A token buys a capsule, and its figure stands in the cabinet afterwards.
+async function cabinet(browser) {
+  const p = await open(browser,true), count = () => p.innerText('.cabinet h2 span')
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.waitForSelector('.token-dot',{state:'attached'})
+  await p.tap('nav a[href="#ausweis"]')
+  await p.waitForSelector('.vend .gacha')
+  assert.equal(await count(),'0 / 81')
+  await p.tap('.insert')
+  // Every tap ends what is moving at the moment.
+  await p.waitForSelector('.capsule-room .room-token')
+  await p.tap('.room-stage')
+  await p.tap('.room-open')
+  await p.waitForSelector('[data-state=opening]')
+  await p.tap('.room-stage')
+  await p.waitForSelector('[data-state=figure]')
+  assert.match(await p.innerText('.room-words'),/Figur 1 von 81/)
+  await p.tap('.room-home')
+  await p.waitForSelector('.capsule-room',{state:'detached'})
+  assert.equal(await count(),'1 / 81')
+  assert.equal(await p.locator('.token-dot').count(),0)
+  assert.equal(await p.locator('.figurine[data-key]').count(),1)
+  // A figure comes out again when you tap it. Without movement it is simply there.
+  await p.emulateMedia({reducedMotion:'reduce'})
+  await p.reload()
+  await p.tap('.figurine[data-key]')
+  await p.waitForSelector('[data-state=figure] .room-home')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('.capsule-room',{state:'detached'})
+  // The first check mark of the day brings the next token.
+  await p.evaluate(()=>{ location.hash = 'serie/monster' })
+  await p.tap('.ep[data-n="1"] .mark')
+  await p.waitForSelector('.token-dot',{state:'attached'})
+  await p.close()
+}
+
 async function syncDevices(browser) {
   let sha = 0, content
   const connect = async touch => {
@@ -993,7 +1054,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,syncDevices,marathon,sideStories,memberCard,touch,colours,finder]
+  const parts = [desktop,mangaShelf,lendingLibrary,popUpBook,news,rewindYear,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   const worker = async () => { for (let part; part = parts.shift();) await part(browser) }
   try {

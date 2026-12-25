@@ -30,7 +30,7 @@ Die Onlineversion verwendet einen eigenen lokalen Speicher im Browser. Der Sehst
 ## Lokaler Start
 
 - `npm start` baut die Dateien und startet den Webserver unter [localhost auf Port 5173](http://localhost:5173/). Benötigt werden Node.js ab 18 und Python 3. Es gibt keine zu installierenden Laufzeitpakete.
-- `npm run build` erzeugt die statische Website in `dist/`. Die portable Ausgabe `dist/Kassetto.html` enthält Schriften, Modelle, Ersatzansichten für die Modelle, Logos, Banner, Episodendaten und Lizenztexte.
+- `npm run build` erzeugt die statische Website in `dist/`. Die portable Ausgabe `dist/Kassetto.html` enthält Schriften, Modelle, Ersatzansichten für die Modelle, Logos, Banner, Sammelfiguren, Episodendaten und Lizenztexte. Sie ist deshalb fast 60 MB groß.
 - Die Episodenvorschauen werden bei Bedarf über das Internet geladen. Auch für die verlinkten Episoden bei AniWorld ist eine Internetverbindung erforderlich.
 
 ## Folgen ansehen
@@ -112,6 +112,12 @@ Hakst du die letzte Folge eines Anime ab, schiebt der Videorekorder eine Fahrkar
 - Im Banner bleibt danach ein Knopf mit einer Fahrkarte. Er holt die Karte jederzeit wieder heraus, auch wenn du deinen Stand auf einmal eingetragen hast.
 - Die Nummern gelten nur für die Folge, nach der sie geprüft wurden. Kommen neue Folgen dazu, gibt es keine Karte, bis jemand die neue Nummer in `data/guides.json` einträgt. Woher sie stammen, steht in [data/SOURCES.md](data/SOURCES.md#anschluss-im-manga).
 
+## Banner mit Tiefe
+
+Die Figur steht vor ihrem Hintergrund, als wäre sie ausgeschnitten. Wischst du über das Banner, scrollst du oder bewegst du die Maus darüber, verschieben sich beide ein wenig gegeneinander und kommen ruhig wieder zurück. Das gibt es bei allen 27 Bannern der neun Serien. Öffnet sich ein Manga, stehen die Figuren aus der Seite auf.
+
+Die Ebenen sind Bilder in `depth/`. Es werden immer nur die des Banners geladen, das du gerade siehst. Bis sie da sind, ohne Internet und bei reduzierter Bewegung bleibt das ganze Bild stehen. Wie ein neues Banner Tiefe bekommt, steht in [artwork/tiefe.md](artwork/tiefe.md).
+
 ## Landkarten
 
 Zu jeder Serie und jedem Manga gibt es eine gezeichnete Landkarte. Sie liegt zusammengefaltet auf der Serienseite unter „Arcs“. Ein Tipp faltet sie auf. Liegt das Papier flach, stehen die Orte auf wie in einem Pop-up-Buch. Jede Karte ist anders gebaut: One Piece ist eine Seekarte, Naruto eine Bildrolle, Blue Lock ein Turnierbaum, Pick Me Up ein Turm und Overgeared ein Bergwerk.
@@ -164,7 +170,7 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 
 **Folgen:** Beim Öffnen fragt Kassetto höchstens alle sechs Stunden bei Animation Digital Network nach neuen Folgen von One Piece. Titel und Bild sind dabei. Der englische Titel fehlt, dann steht dort der deutsche. Die Folgen werden der neuesten Staffel und dem offenen Arc zugeordnet. Beginnt bei AniWorld eine neue Staffel oder in der Geschichte ein neuer Arc, muss das in `data/aniworld.json` und `data/guides.json` eingetragen werden.
 
-**Kapitel:** MangaKatana lässt sich nicht direkt aus einer anderen Webseite abfragen. Deshalb sieht ein kleiner Helfer auf GitHub alle drei Stunden dort nach (`robot/chapters.js`, gestartet von `.github/workflows/chapters.yml`). Er notiert nur Nummer, Titel und Datum in einem eigenen Zweig namens `chapters`. Kassetto liest diese Liste beim Öffnen, höchstens alle 15 Minuten. Dein Stand wird dabei nirgendwohin geschickt, und die Seite selbst muss nicht neu veröffentlicht werden.
+**Kapitel:** MangaKatana lässt sich nicht direkt aus einer anderen Webseite abfragen. Deshalb sieht ein kleiner Helfer auf GitHub mehrmals am Tag dort nach (`robot/chapters.js`, gestartet von `.github/workflows/chapters.yml`). Eingeplant ist er alle drei Stunden. GitHub lässt einige dieser Termine aus, in den ersten Tagen lagen meist sechs bis sieben Stunden dazwischen. Er notiert nur Nummer, Titel und Datum in einem eigenen Zweig namens `chapters`. Kassetto liest diese Liste beim Öffnen, höchstens alle 15 Minuten. Dein Stand wird dabei nirgendwohin geschickt, und die Seite selbst muss nicht neu veröffentlicht werden.
 
 - Der Helfer kennt jeden Manga aus `data/manga.json`. Ein neuer Manga braucht hier keinen weiteren Eintrag.
 - Die Liste wächst nur am Ende, damit kein Haken verrutscht. Ein Zwischenkapitel, das erst nach dem nächsten Kapitel hochgeladen wird, fehlt deshalb.
@@ -202,12 +208,26 @@ Ein weiteres Design braucht drei Einträge:
 
 Die Seite **Ausweis** zählt alle Serien zusammen. Oben liegt deine Mitgliedskarte. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
-- **Besondere Sticker:** 24 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
+- **Vitrine:** Hier stehen die Figuren aus dem [Kapselautomaten](#kapselautomat).
+- **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
 - **Easter Eggs:** 31 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
+
+## Kapselautomat
+
+Neben deinem Ausweis steht ein Automat, und daneben die Vitrine. Für jeden Tag, an dem du mindestens eine Folge, einen Film oder ein Kapitel einzeln abhakst, bekommst du eine **Marke**. Wirf sie ein: Die Kurbel dreht das große Rad weiter, eine Kapsel fällt in die Schale, und ein Tipp öffnet sie. Darin ist eines der 27 3D-Objekte als kleine Figur. Sie kommt schwarz-weiß gedruckt heraus, dann steigt die Farbe hinein.
+
+- Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 81. Keine kommt doppelt.
+- Kapseln aus Serien, die du an diesem Tag geschaut oder gelesen hast, kommen dreimal so oft.
+- Ein Tipp auf eine Figur in der Vitrine holt sie groß hervor, und du kannst sie drehen. Darunter steht, von welchem Tag sie ist und was du da geschaut hast, auf ihrer Rückseite, wie weit du warst.
+- Marken verfallen nicht. Eine liegt von Anfang an bereit, gezählt wird ab dem 25. Dezember 2026. „Stand eintragen“ und andere Sammelmarkierungen geben keine Marke.
+- Es geht nie um Geld, und es lässt sich nichts kaufen.
+- Solange eine Marke wartet, sitzt am Knopf „Ausweis“ ein goldener Punkt.
+
+Die Bilder in der Vitrine macht `node artwork/figures.cjs` aus den 3D-Objekten. Ändert sich ein Objekt in `props/`, muss es danach noch einmal laufen, zum Beispiel mit `node artwork/figures.cjs hat` nur für den Strohhut.
 
 ## Geräte abgleichen
 
-„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs, Marathon-Bons, Zetteln der Lesenächte und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
+„Geräte abgleichen“ im Zahnrad oben rechts verbindet den Browser freiwillig mit einem **privaten** GitHub-Repository. Dort liegt die Datei `kassetto.json` mit Sehständen, Bewertungen, Highlights, Gestaltung, gefundenen Easter Eggs, Marathon-Bons, Zetteln der Lesenächte, Figuren aus der Vitrine und dem Namen auf dem Ausweis. Sprache, Design und Geräusche bleiben pro Gerät.
 
 1. Ein leeres privates Repository anlegen, zum Beispiel `kassetto-stand`.
 2. Einen Fine-grained Token nur für dieses Repository mit „Contents: Read and write“ erstellen.
@@ -253,8 +273,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 1. In `data/manga.json` eine feste ID mit `name`, `kind` (gleich der ID), dem MangaKatana-Pfadnamen `slug`, dem Land `origin`, dem Jahr `year`, der Lesezeit pro Kapitel in `minutes` und den Kapiteln in `chapters` eintragen, zum Beispiel `"1-58,58.5,59-71"`. In `titles` stehen die Titel der Kapitel, die einen haben, in `dates` die Erscheinungstage der letzten Kapitel. Daraus entsteht der Liefertag. Ab vier Tagen zeigt ihn das Buch, spätere Tage liefert der Helfer.
 2. Unter dem gleichen `slug` in `data/guides.json` die `arcs` mit `chapters`, `name` und `en` eintragen. Der letzte Arc endet offen wie `"303-"` und erhält `"ongoing": true`. Ohne verlässliche Quelle genügt `"stages": 40` für Etappen mit 40 Kapiteln. In `data/stickers.json` stehen die Motive dazu.
 3. In `books/books.js` das Buch anmelden: Leserichtung `bind`, Schriftstreifen `kana` und drei Cover. Seine Farben stehen oben in `books/books.css`. In `style.css` bekommt die ID eine dunkle Farbe `--shade` für den Rand des Banners und einen Platz in den zwei Regeln darunter.
-4. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `app.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
-5. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/index.js`. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
+4. Bilder ablegen: drei Cover in `books/`, drei Banner und das Logo in `assets/`. Die Namen der Banner stehen in `banners.js` unter `banners`, daneben sagt `bannerFocus`, welche Höhe des Bildes auf schmalen Bildschirmen sichtbar bleibt. Jedes Banner braucht dazu seine Ebenen in `depth/`, siehe [artwork/tiefe.md](artwork/tiefe.md). `artwork/lettering.py` zeichnet Logo und Schriftstreifen, [das Bildrezept](artwork/manga-bilder.md) beschreibt Cover und Banner.
+5. Drei 3D-Objekte bauen: das Modell in `props/library.js`, die Bewegung in `props/motion.js`, den Aufdruck in `props/pages.js` und den Namen in `props/choices.js`. `node artwork/figures.cjs` macht daraus die Figuren für die Vitrine. In `sound.js` bekommt der Manga unter `tunes` seine kleine Melodie.
 6. Die ID und die Zahl der Kapitel in `manga.test.js` ergänzen, dann mit `npm run build` und `npm test` prüfen.
 
 **Wichtig:** Neue Kapitel immer nur am Ende anhängen, nie dazwischen. Die Haken gehören zum Platz in der Liste und würden sonst verrutschen. Ein Test wacht darüber. Von Hand ist das kaum noch nötig, der [Helfer](#neue-folgen-und-kapitel) übernimmt es. Wer den Katalog trotzdem verlängert, nimmt genau die Nummern aus der `chapters.json` im Zweig `chapters`.
@@ -275,6 +295,7 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `manga.js` | Was bei Manga anders ist: Wörter, Kapitel und die Leihkarte |
 | `ui.js` | Kleine Helfer für Texte, Dialoge und Meldungen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
+| `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
 | `motion.js`, `recorder.js` | Bewegungen der Kassetten und der Videorekorder |
 | `reading.js`, `stamp.js`, `space.js` | Öffnen und Zurückgeben der Bücher, der Stempel und der Raum, in dem beide stehen |
 | `popup.js` | Das Banner als Aufklappbuch: Titel, 3D-Objekt, Fortschritt und Knöpfe stellen sich auf |
@@ -285,6 +306,8 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `onward.js` | Anschlusskarte nach der letzten Folge |
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
+| `figures.js`, `cabinet.js` | Regeln der Marken und Kapseln, der Automat und die Vitrine auf dem Ausweis |
+| `capsules/` | Der Raum, in dem der Automat arbeitet: `model.js` ist seine Form, `machine.js` malt ihn, `index.js` bewegt alles. Dazu die 81 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |
 | `maps/` | Die Landkarten: `index.js` faltet auf, zoomt und stellt die Orte auf, `press.js` druckt, `figures.js` schneidet die Papierfiguren aus, `kit.js`, `motifs.js` und `paper.js` sind Feder und Papier. Dazu eine Zeichnung und ein Plan je Serie |
@@ -298,13 +321,14 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
 | `books/` | Aussehen der Bücher und ihre Cover |
-| `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben |
+| `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben. Ihre Namen stehen in `choices.js` |
+| `depth/` | Die ausgeschnittenen Figuren der Banner und die Stellen dahinter |
 | `AGENTS.md` | Kurze Regeln für Programmierhelfer, die an diesem Projekt arbeiten |
-| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu das Skript für die Manga-Schriftzüge und das Bildrezept |
+| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu die Skripte für die Manga-Schriftzüge, die Ebenen der Banner und die Figuren der Vitrine und zwei Anleitungen für die Bilder |
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand und den Jahresrückblick mit allen 15 Ausgaben.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln des Kapselautomaten und den Jahresrückblick mit allen 15 Ausgaben.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

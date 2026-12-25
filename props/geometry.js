@@ -8,6 +8,7 @@ const sub = (a,b) => a.map((v,i) => v - b[i])
 const cross = ([x,y,z],[u,v,w]) => [y*w-z*v, z*u-x*w, x*v-y*u]
 const [gap, gold, wood, red, black, paper, jade, ruby, seal, label] = [0,1,2,3,4,5,6,7,8,9]
 
+// "key" is one of the models, or a function that builds a new one with the same tools.
 export function geometry(key) {
   const vertices = []
   let part = 0, place = null
@@ -61,8 +62,8 @@ export function geometry(key) {
     for (const row of [base,top]) for(let i=2;i<8;i++)tri(row[0], row[i-1],row[i],f)
   }
 
-  if (library[key]) {
-    library[key](kit(fittings({turn,box,loft,quad,tri,move:id=>{part=id},place:(...steps)=>{
+  if (library[key] || typeof key==='function') {
+    (library[key] ?? key)(kit(fittings({turn,box,loft,quad,tri,move:id=>{part=id},place:(...steps)=>{
       place = steps.length ? p => steps.reduce((spot,step) => step(spot),p) : null
     }})))
   } else if (studies[key]) {

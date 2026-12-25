@@ -1,0 +1,26 @@
+// The objects of every series: their names in German and English and the still picture that
+// stands in when there is no 3D. The materials know an object by its place in this list.
+export const names = {
+  onepiece: ['Schatztruhe','Treasure chest'], naruto: ['Schriftrolle','Scroll'],
+  compass: ['Kompass','Compass'], hat: ['Strohhut','Straw hat'], ramen: ['Ramen','Ramen'], headband: ['Stirnband','Headband'],
+  zangetsu: ['Zangetsu','Zangetsu'], phone: ['Seelenruf-Handy','Soul pager'], badge: ['Ersatzabzeichen','Substitute badge'],
+  glove: ['Boxhandschuh','Boxing glove'], bell: ['Ringglocke','Ring bell'], timer: ['Stoppuhr','Stopwatch'],
+  casebag: ['Arztkoffer','Medical bag'], book: ['Bilderbuch','Picture book'], tape: ['Audiokassette','Cassette'],
+  watch: ['Taschenuhr','Pocket watch'], journal: ['Notizbuch','Notebook'], circle: ['Transmutationskreis','Transmutation circle'],
+  football: ['Fußball','Football'], board: ['Auswechseltafel','Substitution board'], padlock: ['Zahlenschloss','Combination lock'],
+  capsule: ['Kapselautomat','Capsule machine'], herocard: ['Heldenkarte','Hero card'], tower: ['Turm','Tower'],
+  anvil: ['Amboss','Anvil'], helmet: ['Ritterhelm','Helmet'], headset: ['VR-Brille','VR headset']
+}
+const choices = (...keys) => keys.map(key => ({name:names[key][0], english:names[key][1], image:`props/${key}.png`, key}))
+export const propChoices = {
+  onepiece: choices('onepiece','compass','hat'),
+  naruto: choices('naruto','ramen','headband'),
+  bleach: choices('zangetsu','phone','badge'),
+  ippo: choices('glove','bell','timer'),
+  monster: choices('casebag','book','tape'),
+  fmab: choices('watch','journal','circle'),
+  bluelock: choices('football','board','padlock'),
+  pickmeup: choices('capsule','herocard','tower'),
+  overgeared: choices('anvil','helmet','headset'),
+  custom: choices('compass','ramen','onepiece')
+}

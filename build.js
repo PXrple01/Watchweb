@@ -10,7 +10,7 @@ for (const path of modules) for (const [, name] of read(path).matchAll(/from '\.
 // The service worker compares the fingerprints and only loads what changed. GitHub Pages
 // publishes the files as they are, so the list belongs into the source as well.
 const pages = ['index.html', 'style.css', ...modules, 'manifest.webmanifest']
-const folders = ['icons', 'assets', 'props', 'vhs', 'books', 'data', 'rewind', 'maps']
+const folders = ['icons', 'assets', 'depth', 'props', 'vhs', 'books', 'capsules', 'data', 'rewind', 'maps']
 const shipped = [...pages, ...folders.flatMap(dir => readdirSync(dir).filter(name => !/\.(txt|md)$/.test(name)).map(name => dir + '/' + name))].sort()
 const print = path => createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 10)
 writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
@@ -42,7 +42,7 @@ function inlineImports(path) {
 const files = [
   'data/aniworld.json','data/manga.json','data/guides.json','data/stickers.json',
   ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
-  ...['assets','props','vhs','books'].flatMap(dir=>readdirSync(dir)
+  ...['assets','depth','props','vhs','books','capsules'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(png|webp)$|-(kana|logo)\.svg$/.test(name)).map(name=>dir+'/'+name))
 ]
 const assets = Object.fromEntries(files.map(path => [path, url(path)]))
@@ -66,6 +66,9 @@ for (const name of readdirSync('maps')) {
   if (name.endsWith('.css')) assets[path] = text('css', styles(path))
   if (name.endsWith('.js') && !['kit.js', 'motifs.js', 'paper.js', 'press.js', 'figures.js'].includes(name)) assets[path] = text('javascript', inlineImports(path))
 }
+// And the capsule machine.
+assets['capsules/index.js'] = text('javascript', inlineImports('capsules/index.js'))
+assets['capsules/room.css'] = text('css', styles('capsules/room.css'))
 const sprite = read('assets/icons.svg').replace('<svg ', '<svg hidden style="display:none" ')
 const notices = ['assets/barlowcondensed-license.txt','assets/manrope-license.txt','assets/lucide-license.txt','rewind/licenses.txt','maps/licenses.txt','data/SOURCES.md']
   .map(read).join('\n')

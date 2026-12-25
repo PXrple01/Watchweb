@@ -3,8 +3,9 @@
 const file = 'kassetto.json'
 const maps = [['seen'],['filmSeen'],['picks'],['ratings','episodes'],['ratings','arcs']]
 const leaves = ['meta','design','skipFiller','hideFiller','removed']
-// Whatever is only added or thrown away as a whole: receipts of marathons and reading nights
-const piles = ['receipts','nights']
+// Whatever is only added or thrown away as a whole: receipts of marathons and reading nights,
+// and the figures from the capsule machine
+const piles = ['receipts','nights','figures']
 const custom = id => /^s\d+$/.test(id)
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 const same = (a,b) => stable(a) === stable(b)
