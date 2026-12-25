@@ -1102,6 +1102,15 @@ dialog.mixer { width:min(460px,94vw) }
 .seal { position:absolute;right:5.100%;bottom:7%;width:13.500%;aspect-ratio:1;border-radius:50%;background:linear-gradient(115deg,#d9d2ff,#a9f0ff 22%,#c9ffd9 38%,#fff3b0 52%,#ffc1dc 70%,#d9d2ff) var(--light-x,50%) var(--light-y,50%)/300% 300%;box-shadow:inset 0 0 0 .5cqw #fff8,0 .2cqw .8cqw #0006;display:grid;place-items:center }
 .seal::after { content:"VHS";font:900 5cqw/1 "Barlow Condensed",sans-serif;color:#2a2440a6;letter-spacing:-.03em;transform:skewX(-9deg) }
 .card-tools { display:flex;justify-content:center;gap:10px;margin-top:22px }
+/* The freeze-frame quiz: an instant photo lies under the card and only its white edge looks out,
+   see quiz.js. All sizes follow its width. The card is .631 times as high as it is wide. */
+.card-stand { position:relative }
+.instant { position:absolute;top:0;left:50%;width:62%;aspect-ratio:100/70.750;margin:28.500% 0 0 -31%;padding:0;container-type:inline-size;border-radius:5px;background:#fdf9ef;color:#1c1b19;box-shadow:0 1px 3px #190e0740,0 6px 16px #190e0733;rotate:-1.500deg;transition:transform .3s cubic-bezier(.22,.74,.24,1);-webkit-tap-highlight-color:transparent }
+.instant-view { position:absolute;left:4%;right:4%;top:5.600%;height:51.750cqw;overflow:hidden;border-radius:2px;background:linear-gradient(160deg,#39342f,#1d1a18 70%);box-shadow:inset 0 0 0 1px #0003 }
+.instant b { position:absolute;left:4%;right:4%;bottom:0;height:15cqw;display:grid;place-items:center;font:800 5.600cqw/1 "Barlow Condensed",sans-serif;letter-spacing:0 }
+.instant~.card-tools { margin-top:calc(22px + 9.300%) }
+@media(hover:hover) { .instant:hover { transform:translateY(7px) } }
+@media(max-width:680px) { .instant { width:84%;margin:16.300% 0 0 -42% } .instant~.card-tools { margin-top:calc(20px + 12.600%) } }
 :is(.album,.eggs) { padding-top:34px }
 :is(.album,.eggs) h2 span { margin-left:8px;color:var(--sub);font-size:.72em;letter-spacing:-.01em }
 .album ul { list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:26px 14px }

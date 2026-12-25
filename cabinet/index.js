@@ -1,7 +1,7 @@
 // A figure from the cabinet, large in a dark room. It flies out of its place, you can turn it,
 // and below it stands on which day it came. The cabinet itself is in cabinet.js, the rules are
 // in figures.js.
-import { $, $$, escape, icon, t } from '../ui.js'
+import { $, $$, enterRoom, escape, icon, t } from '../ui.js'
 import { glide, still } from '../motion.js'
 import { play } from '../sound.js'
 import { createProp, propCanvas } from '../props/index.js'
@@ -125,14 +125,16 @@ export async function show(key, all, label) {
     const spot = place().getBoundingClientRect(), now = figure.getBoundingClientRect()
     return `translate(${spot.left-now.left}px,${spot.top-now.top}px) scale(${spot.width/now.width})`
   }
-  async function leave() {
+  async function leave(event) {
     if (!open) return
     open = false
+    const back = exit()
     cancelAnimationFrame(spin)
     finish()
     // The page may have been drawn again in the meantime.
     const home = place()
-    if (!still()) {
+    // Some browsers have already moved the whole page aside when you swipe back.
+    if (!still() && !event?.hasUAVisualTransition) {
       if (home) {
         play('shelve')
         move(figure,[{transform:'none'},{transform:small()}],{duration:900,easing:'cubic-bezier(.5,.02,.2,1)'})
@@ -153,6 +155,7 @@ export async function show(key, all, label) {
       fade(wall,0,{duration:640,delay:140})
       await Promise.allSettled(running.map(({finished}) => finished))
     }
+    await back
     home?.classList.remove('away')
     room.remove()
     prop?.destroy()
@@ -165,6 +168,7 @@ export async function show(key, all, label) {
   pick(all[0])
   document.body.append(room)
   room.showModal()
+  const exit = enterRoom(leave)
   if (still()) build()
   else {
     room.toggleAttribute('data-flat',true)

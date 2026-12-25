@@ -1,7 +1,7 @@
 // The map view: it unfolds the sheet, lets the figures of paper stand up on it, puts the names
 // and the reel on it and lets you push it around. What the sheets look like is written in the
 // files of the series, how they are printed in press.js. The land itself is one still picture.
-import { $, $$, t, icon, escape, titleOf, scoreText, scoreColor } from '../ui.js'
+import { $, $$, enterRoom, t, icon, escape, titleOf, scoreText, scoreColor } from '../ui.js'
 import { play } from '../sound.js'
 import { still, glide } from '../motion.js'
 import { completed, storyArcs, skippedArc } from '../ratings.js'
@@ -91,6 +91,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
     <section class="map-card" hidden></section>`
   document.body.append(view)
   view.showModal()
+  const exit = enterRoom(() => leave())
   const [desk,scroll,room,paper,stage,names,marker,carrier,fold,card] = ['desk','scroll','room','sheet','figures','names','reel','carrier','fold','card'].map(part => $('.map-'+part,view))
   const quick = still()
   view.classList.add('map-opening')
@@ -479,7 +480,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
     if (picture) picture.canvas.width = 0
     picture = null
     from?.focus?.({preventScroll:true})
-    after?.()
+    exit().then(() => after?.())
   }
 
   // --- The card of a place ---

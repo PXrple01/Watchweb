@@ -326,7 +326,7 @@ function render(fresh) {
   }
   if (page === 'verlauf') return renderHistory()
   if (page === 'ausweis') {
-    renderCard(library,active(),{back:lastShelf,replay:reveal,changed(){ save(); rerender() }})
+    renderCard(library,active(),{back:lastShelf,replay:reveal,changed(){ save(); rerender() },visit:openAt})
     // A series that you took off the shelf keeps its figures.
     openCabinet($('.cabinet',library),all,save)
     return fresh===true ? pullOut($('.card',library)) : hidePocket()

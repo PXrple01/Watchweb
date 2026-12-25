@@ -287,9 +287,19 @@ In beiden Regalen steckt unten rechts deine **Mitgliedskarte** in einer kleinen 
 
 Die Karte zählt alle Serien zusammen. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
+- **Standbild-Quiz:** Unter der Karte schaut ein Sofortbild hervor, siehe unten.
 - **Vitrine:** Hier stehen kleine Figuren der 3D-Objekte, siehe unten.
 - **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
 - **Easter Eggs:** 31 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
+
+### Standbild-Quiz
+
+„Welche Folge war das?“ steht auf dem Sofortbild unter der Karte. Ein Tipp zieht es heraus, und in einem dunklen Raum wird darauf langsam ein Bild aus einer Folge scharf. Vier Folgen stehen zur Wahl. Danach zeigt „Zur Folge“ die Stelle auf der Seite der Serie, und „Nächstes Bild“ dreht das Foto um.
+
+- Gefragt wird nur nach Folgen, die du abgehakt hast. Keine kommt zweimal, bevor nicht alle dran waren. Das Sofortbild liegt dort, sobald du vier Folgen gesehen hast.
+- Die falschen Antworten kommen aus derselben Serie und möglichst aus anderen Arcs. So verrät der Zeichenstil nichts.
+- Es gibt keine Punkte und keine Liste, und nichts wird gespeichert.
+- Die Bilder sind dieselben wie in der Folgenliste und kommen direkt von ihren Seiten. Dafür braucht das Quiz Internet. Lädt ein Bild nicht, nimmt es ein anderes.
 
 ### Vitrine
 
@@ -400,6 +410,8 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `tracker.js`, `ratings.js` | Rechnen mit Haken, Zeiten und Bewertungen |
 | `card.js`, `badges.js`, `stickers.js` | Ausweis, besondere Sticker und Sammelsticker |
 | `pocket.js` | Die Tasche unten rechts in beiden Regalen, aus der die Mitgliedskarte fliegt |
+| `quiz.js` | Das Sofortbild unter dem Ausweis und die Regeln des Standbild-Quiz |
+| `quiz/` | Der dunkle Raum, in dem das Bild scharf wird |
 | `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
 | `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 81 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
@@ -424,7 +436,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, die Suche des Helfers, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, die Suche des Helfers, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine und des Standbild-Quiz, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

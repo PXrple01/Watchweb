@@ -93,6 +93,21 @@ export function dialog(title, html, type = '') {
   modal.scrollTop = 0
 }
 
+// A room covers the whole page. The back button of the browser only leaves the room, so you are on
+// the same page as before. Call what comes back when the room closes and wait for it: then the
+// browser is at the entry of that page again, and another one can open.
+export function enterRoom(leave) {
+  history.pushState({room:true},'')
+  addEventListener('popstate',leave)
+  return () => new Promise(done => {
+    removeEventListener('popstate',leave)
+    if (!history.state?.room) return done()
+    addEventListener('popstate',done,{once:true})
+    history.back()
+    setTimeout(done,600)
+  })
+}
+
 export function scoreText(n) {
   return n == null ? '–' : n.toLocaleString(locale(),{minimumFractionDigits:1, maximumFractionDigits:1})
 }

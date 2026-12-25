@@ -1520,6 +1520,12 @@ async function cabinet(browser) {
   await p.waitForSelector('.figure-room:not([data-flat]) .room-home')
   await p.keyboard.press('Escape')
   await p.waitForSelector('.figure-room',{state:'detached'})
+  // The back button of the browser only leaves the room.
+  await p.tap('.figurine[data-key]')
+  await p.waitForSelector('.figure-room')
+  await p.goBack()
+  await p.waitForSelector('.figure-room',{state:'detached'})
+  assert.equal(await p.locator('.member .card').count(),1)
   // The first check mark of the day brings the next one.
   await p.evaluate(()=>{ location.hash = 'watchlist' })
   await p.waitForSelector('#pocket:not(.fresh)')
@@ -1527,6 +1533,119 @@ async function cabinet(browser) {
   await p.tap('.ep[data-n="1"] .mark')
   await p.evaluate(()=>{ location.hash = 'watchlist' })
   await p.waitForSelector('#pocket.fresh')
+  await p.close()
+}
+
+// The instant photo under the member card. The pictures of the episodes are blank here, so a
+// drawing of our own takes their place.
+async function quiz(browser) {
+  const p = await open(browser,true), photo = readFileSync(join(__dirname,'../assets/bluelock.webp'))
+  const site = answer => p.route(/^https:.*(jpe?g|png|webp|tmp)/i,answer)
+  const asked = () => p.waitForFunction(() => document.querySelectorAll('.quiz-answer:not([aria-disabled])').length===4)
+  // Only the lower edge looks out from under the card.
+  const pull = () => p.tap('.card-stand .instant b')
+  const back = () => p.waitForFunction(() => !document.querySelector('.quiz-room,.instant.away'))
+  const card = async () => {
+    await p.evaluate(() => { location.hash = 'ausweis' })
+    await p.waitForSelector('.member .card')
+  }
+  await site(route => route.request().resourceType()==='image' ? route.fulfill({contentType:'image/webp',body:photo}) : route.abort())
+  // Before the fourth episode there is nothing under the card.
+  await card()
+  assert.equal(await p.locator('.instant').count(),0)
+  await watched(p,'monster',6)
+  await card()
+  assert.match(await p.innerText('.instant'),/Welche Folge war das\?/i)
+  await checkWidths(p)
+  // Everything is visible on every screen, and nothing lies on something else.
+  await p.setViewportSize({width:390,height:844})
+  await pull()
+  await asked()
+  await p.locator('.quiz-answer').first().tap()
+  const boxes = () => p.evaluate(() => ['.quiz-photo','.quiz-answers','.quiz-then','.quiz-close'].map(name => {
+    const {left,top,right,bottom} = document.querySelector(name).getBoundingClientRect()
+    return [left,top,right,bottom]
+  }))
+  for (const [width,height] of [[320,568],[390,844],[844,390],[820,1180],[1024,600],[1440,900]]) {
+    await p.setViewportSize({width,height})
+    const list = await boxes()
+    for (const [i,[left,top,right,bottom]] of list.entries()) {
+      assert.ok(left>=0 && top>=0 && right<=width && bottom<=height,`${width}x${height} cuts part ${i}`)
+      for (const [x,y,end,low] of list.slice(i+1)) assert.ok(right<=x || end<=left || bottom<=y || low<=top,`${width}x${height} part ${i} is covered`)
+    }
+  }
+  await p.setViewportSize({width:390,height:844})
+  // One row is right. The photo says which episode it was, and that is where the button leads.
+  const right = p.locator('.quiz-answer[data-result=right]'), number = async () => (await right.locator('small').innerText()).match(/\d+$/)[0]
+  assert.equal(await right.count(),1)
+  assert.match(await p.innerText('.quiz-room .instant b'),new RegExp(`^(Richtig, |Das war )Folge ${await number()}$`,'i'))
+  const seen = [await number()]
+  await p.tap('.quiz-next')
+  await asked()
+  await p.locator('.quiz-answer').nth(2).tap()
+  seen.push(await number())
+  assert.notEqual(seen[0],seen[1])
+  await p.tap('.quiz-visit')
+  await p.waitForSelector('.series .scene')
+  await p.waitForFunction(n => {
+    const {top,bottom} = document.querySelector(`.ep[data-n="${n}"]`).getBoundingClientRect()
+    return top>=0 && bottom<=innerHeight
+  },seen[1])
+  assert.equal(await p.locator('.quiz-room').count(),0)
+  // With motion the photo slides out from under the card and back again. Nothing stays behind.
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await card()
+  await pull()
+  await asked()
+  await p.tap('.quiz-close')
+  await back()
+  await pull()
+  await p.waitForSelector('.quiz-room')
+  await p.keyboard.press('Escape')
+  await back()
+  assert.equal(await p.evaluate(() => document.activeElement.className),'instant')
+  // The back button of the browser only leaves the room. The next time it leads to the page before.
+  await pull()
+  await asked()
+  await p.goBack()
+  await back()
+  assert.equal(await p.locator('.member .card').count(),1)
+  await p.goBack()
+  await p.waitForSelector('.series .scene')
+  // Without a connection the photo goes back and says why. A reload forgets the pictures so far.
+  await site(route => route.abort())
+  await p.reload()
+  await card()
+  await pull()
+  await p.waitForSelector('#notice.show')
+  assert.match(await p.innerText('#notice'),/kein Bild/)
+  await back()
+  await p.close()
+}
+
+// The map of a series. The back button of the browser only folds it up, and a place leads to its
+// episodes.
+async function foldedMap(browser) {
+  const p = await open(browser,true)
+  const unfold = async () => {
+    await p.tap('.map-button')
+    await p.waitForSelector('.map-view .map-place',{timeout:20000})
+  }
+  await watched(p,'monster',20)
+  await p.tap('.show-arcs')
+  await unfold()
+  await p.goBack()
+  await p.waitForSelector('.map-view',{state:'detached'})
+  assert.equal(new URL(p.url()).hash,'#serie/monster')
+  await unfold()
+  await p.locator('.map-place').first().dispatchEvent('click')
+  const first = (await p.innerText('.map-card')).match(/Folgen? (\d+)/)[1]
+  await p.tap('.map-go')
+  await p.waitForSelector('.map-view',{state:'detached'})
+  await p.waitForFunction(first => {
+    const {top,bottom} = document.querySelector(`.ep[data-n="${first}"]`)?.getBoundingClientRect() ?? {}
+    return top>=0 && bottom<=innerHeight
+  },first)
   await p.close()
 }
 
@@ -1608,7 +1727,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,cabinet,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,quiz,cabinet,foldedMap,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   // A part that fails says so, and the others go on.
   const failed = [], report = part => error => { console.error('Failed:',part.name,error); failed.push(part.name) }

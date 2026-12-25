@@ -5,6 +5,8 @@ import { overview, badges } from './badges.js'
 import { special, vacant, egg, pasted } from './stickers.js'
 import { secrets, finds } from './finds.js'
 import { turnable, foil, still } from './motion.js'
+import { instantUnder, openQuiz, prepareQuiz } from './quiz.js'
+import { later } from './idle.js'
 
 // The name stays in your browser and, if you connected one, in your private repository.
 const key = 'kassetto-name'
@@ -100,9 +102,9 @@ function back(totals, album, number) {
   </svg>`
 }
 
-// "back" is the shelf you came from, "replay" shows a surprise, "changed" saves the name. The
-// place for the figures is filled by cabinet.js.
-export function renderCard(library, shows, {back:shelf, replay, changed}) {
+// "back" is the shelf you came from, "replay" shows a surprise, "changed" saves the name and
+// "visit" opens an episode. The place for the figures is filled by cabinet.js.
+export function renderCard(library, shows, {back:shelf, replay, changed, visit}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
   const collected = album.filter(badge=>badge.earned).length, all = totals.arcs+collected
@@ -112,7 +114,7 @@ export function renderCard(library, shows, {back:shelf, replay, changed}) {
   const since = started ? new Date(totals.first).toLocaleDateString(locale(),{month:'2-digit',year:'numeric'}) : '–'
   library.innerHTML = `<div class="crumbs"><a href="${shelf}">${icon('arrow-left')}<span>${shelf==='#manga' ? t('Manga-Regal','Manga shelf') : 'Watchlist'}</span></a></div>
     <section class="member"><h1>${t('Mein Ausweis','My card')}</h1>
-      <div class="card-stand">
+      <div class="card-stand">${instantUnder(shows)}
         <button class="card kt-${face?.kind ?? 'member'}" data-print="${face?.design[0] ?? 0}" aria-pressed="false"
           aria-label="${t('Mitgliedsausweis','Member card')} · ${t('Umdrehen','Turn over')}">
           <span class="card-model"><span class="card-body">
@@ -144,6 +146,11 @@ export function renderCard(library, shows, {back:shelf, replay, changed}) {
   })
   foil(card)
   $('.turn-card',library).onclick = () => card.spin(1)
+  const photo = $('.instant',library)
+  if (photo) {
+    photo.onclick = () => openQuiz(shows,visit)
+    later('quiz',[() => { prepareQuiz().catch(() => {}) }])
+  }
   const lines = [[totals.episodes,t('Folgen','episodes')],[totals.films,t('Filme','movies')],[totals.chapters,t('Kapitel','chapters')],[all,'Sticker'+t('','s')],[1,t('Popcorn, süß','popcorn, sweet')]].filter(([count]) => count)
   $('.rename',library).onclick = () => rename(changed)
   const note = $('.egg-note',library)
