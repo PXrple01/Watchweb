@@ -35,7 +35,7 @@ const places = [
     m.tower(k,-24,0,26,42,{wall:'sand',roof:'orange',top:'dome',windows:2}); m.tower(k,26,-2,24,38,{wall:'sand',roof:'orange',top:'dome',windows:2}); m.tower(k,2,-4,32,66,{wall:'wall',roof:'red',top:'dome',windows:3}); k.form('M-46 14V-4A20 18 0 0 1 -6 -4V14Z','sand',{line:1.600}); k.form('M8 16V0A19 17 0 0 1 46 0V16Z','wall',{line:1.600}); k.flat('M-32 14V2A6 6 0 0 1 -20 2V14Z M21 16V5A6 6 0 0 1 33 5V16Z','ink'); k.flat(oval(-38,0,2.300)+oval(-14,0,2.300)+oval(15,3,2.300)+oval(39,3,2.300),'ink'); m.palm(k,-72,22,1.250); m.cactus(k,68,24,1.150); k.strokes(['M-60 -104Q-40 -116 -24 -106T4 -110','M30 -96Q52 -108 70 -96','M-88 -84Q-74 -92 -62 -84'],1.900,'rock')
   }},
   // A long bridge over a deep gorge
-  {id:33, x:3900, y:760, top:'moss', draw(k) {
+  {id:33, x:3890, y:722, top:'moss', draw(k) {
     k.form('M-46 30L-34 -20H36L48 30Z','deep',{line:0}); k.form('M-26 32C-20 14 -8 4 -10 -16H10C14 4 22 16 24 32Z','water',{line:1.300}); k.strokes(['M-12 24q6 -4 12 0','M-2 6q6 -4 11 0'],1.400,'cloud'); for (const flip of [false,true]) k.at(0,0,1,() => { const d = 'M-106 10L-100 -40L-84 -48H-38L-30 -30L-38 -8L-32 12L-44 32L-70 28Z'; k.form(d,'rock',{line:1.800}); k.shade(d,(u,v) => (flip ? 1-u : u)*.5+v*.4-.2); k.form('M-102 -38L-84 -50H-38L-34 -42L-60 -38L-80 -40Z','leaf',{line:1.400}) },{flip})
     m.pine(k,-86,-46,1.500); m.pine(k,-64,-46,1.200); m.pine(k,84,-46,1.600); const sag = u => -48+Math.sin(u*Math.PI)*15, planks = []; for (let i=0; i<=15; i++) { const u = i/15, x = between(-44,44,u); if (i!==9 && i!==10) planks.push(`M${x} ${sag(u)-1}V${sag(u)+7}`) } for (const lift of [0,-17]) k.line(open(Array.from({length:21},(_,i) => [between(-44,44,i/20),sag(i/20)+lift])),2.400); k.strokes(planks,4.500); k.strokes(planks,2.600,'orange'); k.strokes([2,5,8,11,14].map(i => `M${between(-44,44,i/15)} ${sag(i/15)}V${sag(i/15)-17}`),1.200); for (const x of [-46,46]) { k.form(box(x-3.500,-76,7,30),'red',{line:1.500}); k.form(box(x-5,-79,10,4),'gold',{line:1.200}) }
   }},
@@ -62,7 +62,7 @@ const places = [
     const d = 'M-66 6V-52L-52 -64H-22L-14 -48V6Z'; k.form(d,'rock',{line:1.700}); k.shade(d,u => u*.7-.2); m.fall(k,-38,8,22,68); k.form('M-64 14C-50 6 -20 6 -4 16C-20 26 -52 26 -64 14Z','water',{line:1.300}); m.hut(k,32,10,2,{roof:'ochre'}); m.tree(k,56,6,1); for (const [x,y,r] of [[-2,-34,9],[14,-58,12],[40,-52,7],[-6,-74,6],[34,-80,10],[58,-66,5],[2,-14,5]]) { k.form(oval(x,y,r),'ice',{line:1.300}); k.line(`M${x-r*.55} ${y-r*.1}Q${x-r*.5} ${y-r*.6} ${x} ${y-r*.65}`,1.600,'cloud') }
   }},
   // The village around a deep hole
-  {id:152, x:3180, y:612, r:108, top:'grass', draw(k) {
+  {id:152, x:3153, y:553, r:108, top:'grass', draw(k) {
     for (const [x,y,s,roof] of [[-82,-18,1.500,'red'],[-46,-30,1.500,'teal'],[-6,-34,1.600,'orange'],[34,-30,1.500,'red'],[70,-18,1.500,'slate']]) m.house(k,x,y,s,{roof})
     k.ground(() => { k.form(oval(0,2,84,30),'rock',{line:2}); k.shade(oval(0,2,84,30),(u,v) => .7-v*.7); k.form(oval(0,6,62,20),'brown',{line:1.600}); k.shade(oval(0,6,62,20),(u,v) => .95-v*.8); k.form(oval(0,9,34,9.500),'ink',{line:0}); k.strokes(['M-84 2L-104 10','M84 2L106 12','M-56 24L-66 36','M54 25L62 36','M0 32L-4 40','M-30 -26L-36 -38','M30 -26L38 -36'],2.200) }); for (const [x,y,s] of [[-58,2,1.200],[52,4,1.300],[-24,22,1],[28,23,1.200]]) m.rock(k,x,y,s,'stone'); smoke(k,-8,-8,1.050,4,'mist'); k.at(66,20,1.100,() => k.form('M-13 0L-10 -22L-6 -22L-8 0Z M-13 -20L3 -26L4 -22L-12 -16Z','red',{line:1.300}),{turn:.12})
   }},
@@ -71,7 +71,7 @@ const places = [
     k.at(0,0,.95,() => { m.gable(k,-44,2,46,40,{roof:'teal',rows:2,lit:[0,1]}); m.gable(k,46,2,44,46,{roof:'red',rows:2,lit:[0,3]}); k.form('M-66 -12H-22V-20L-66 -20Z','orange',{line:1.300}); for (let i=0; i<4; i++) k.form(`M${-64+i*11} -12h9v13l-4.500 -3l-4.500 3Z`,i%2 ? 'cloud' : 'red',{line:1.100}); k.line('M-30 -58Q0 -40 34 -62',1.400); for (const [x,y,fill] of [[-18,-28,'red'],[0,-25,'gold'],[18,-28,'orange']]) lantern(k,x,y,.86,fill); k.form('M-14 12H14Q12 26 0 26Q-12 26 -14 12Z','red',{line:1.500}); k.form(oval(0,12,14,4),'glow',{line:1.200}); k.strokes(['M4 11L18 0','M7 12L20 3'],1.700); m.steam(k,-3,8,.8) })
   }},
   // Five flags over the castle in the snow
-  {id:197, x:2860, y:584, top:'snow', draw(k) {
+  {id:197, x:2860, y:512, top:'snow', draw(k) {
     k.form('M-66 8L-52 -28H52L66 8Z','stone',{line:1.900}); k.dots('M20 8V-28H52L66 8Z',.4); k.strokes(['M-60 -4H60','M-56 -16H56','M-30 8V-4','M4 8V-4','M34 8V-4','M-14 -4V-16','M20 -4V-16','M-36 -16V-28','M4 -16V-28'],1); for (const [y,w,h] of [[-28,84,24],[-64,60,22],[-97,38,20]]) { hall(k,0,y,w,h,{roof:'slate',doors:w>60 ? 4 : w>40 ? 3 : 2,light:'gold'}); k.form(`M${-w*.38} ${y-h-h*.62}Q0 ${y-h-h*.78} ${w*.38} ${y-h-h*.62}L${w*.44} ${y-h-h*.3}L${w*.2} ${y-h-h*.42}L0 ${y-h-h*.28}L${-w*.2} ${y-h-h*.42}L${-w*.44} ${y-h-h*.3}Z`,'cloud',{line:1.200}) }
     k.strokes(['M0 -132V-146'],2.200,'ink'); for (const [x,fill] of [[-88,'red'],[-66,'blue'],[66,'gold'],[88,'leaf'],[0,'violet']]) x ? k.at(x,14,1.150,() => { k.strokes(['M0 0V-62'],2); k.form('M0 -62H14V-24L7 -30L0 -24Z',fill,{line:1.300}) }) : k.at(0,-130,1.200,() => m.banner(k,0,0,1,{fill})); m.pine(k,-104,20,1.150,{snow:true}); m.pine(k,106,20,1.200,{snow:true}); m.pine(k,-46,24,1,{snow:true}); m.pine(k,46,24,1,{snow:true})
   }},
@@ -84,7 +84,7 @@ const places = [
     const d = 'M-104 4L-98 -62L-80 -96L-52 -88L-36 -112L0 -104L34 -116L56 -92L84 -98L100 -60L106 4Z'; k.form(d,'rock',{line:1.900}); k.shade(d,(u,v) => u*.75-.24); k.form('M-104 4L-98 -62L-80 -96L-52 -88L-36 -112L0 -104L34 -116L56 -92L84 -98L100 -60L92 -56L74 -84L52 -76L30 -100L0 -90L-34 -98L-50 -74L-76 -82L-90 -56Z','leaf',{line:1.300}); m.fall(k,-62,6,24,80); m.fall(k,64,6,24,82); const glow = oval(0,-44,36,46); k.form(glow,'orange',{line:1.900}); k.shade(glow,(u,v) => .95-Math.hypot(u-.5,v-.55)*1.700,{tint:'glow'}); m.fall(k,0,8,32,98); k.ground(() => { k.form('M-88 14C-50 -2 50 -2 90 14C70 34 -70 34 -88 14Z','water',{line:1.500}); k.strokes(['M-60 18q7 -5 14 0t14 0','M36 20q7 -5 14 0t14 0'],1.500,'cloud') }); m.gate(k,0,24,1.900); steps(k,30,2,34,8)
   }},
   // Seven swords in the fog
-  {id:276, x:2388, y:486, top:'marsh', draw(k) {
+  {id:276, x:2395, y:457, top:'marsh', draw(k) {
     k.form('M-100 14C-70 -12 -34 -22 0 -24C38 -22 72 -10 100 14Z','stone',{line:1.700}); k.shade('M-100 14C-70 -12 -34 -22 0 -24C38 -22 72 -10 100 14Z',(u,v) => (u-.4)*.8); for (const [x,y,s,wrap,turn,ribbon,wide] of [[-78,2,1.300,'violet',-.2,null,1],[-54,-8,1.700,'teal',-.1,null,1.700],[-28,-16,1.500,'red',.06,'red',1],[2,-20,2.150,'slate',-.02,'orange',1.500],[30,-17,1.600,'gold',.1,null,1],[56,-9,1.750,'roof',-.07,'sea',1.300],[80,2,1.300,'pine',.17,null,1]]) blade(k,x,y,s,{wrap,turn,ribbon,wide}); m.cloud(k,-58,10,90,18,{fill:'mist'}); m.cloud(k,52,14,100,20,{fill:'mist'}); m.cloud(k,0,24,70,14,{fill:'cloud'})
   }},
   // The fort in the burnt valley
@@ -92,7 +92,7 @@ const places = [
     k.at(0,2,.94,() => { m.tower(k,0,0,40,72,{wall:'brown',roof:'slate',top:'wall',windows:3}); m.tower(k,-34,4,22,44,{wall:'brown',roof:'slate',top:'wall',windows:1}); m.tower(k,34,4,22,48,{wall:'brown',roof:'slate',top:'wall',windows:1}); k.form('M-9 4V-10A9 9 0 0 1 9 -10V4Z','ink',{line:1.300}); bolt(k,'M34 -118L20 -98L30 -96L14 -76'); m.bare(k,-58,8,.9); m.bare(k,60,8,.8,{flip:true}); flame(k,-22,14,.7); flame(k,24,14,.8) })
   }},
   // The camp of the great army
-  {id:296, x:2168, y:528, top:'ash', draw(k) {
+  {id:296, x:2158, y:595, top:'ash', draw(k) {
     for (const [x,y,s,fill] of [[-66,-10,2.100,'red'],[62,-12,2.200,'slate'],[-4,-18,2.900,'orange']]) m.tent(k,x,y,s,fill); for (const [x,h,fill] of [[-100,76,'gold'],[-34,90,'red'],[34,92,'blue'],[100,78,'gold']]) k.at(x,12,1,() => { k.strokes([`M0 0V${-h}`],2.200); k.form(`M0 ${-h}H15V${-h+40}L7.500 ${-h+34}L0 ${-h+40}Z`,fill,{line:1.300}); k.form(oval(7.500,-h+14,4),'cloud',{line:1}) }); k.at(-44,22,1,() => { k.form(oval(0,-13,17),'red',{line:1.700}); k.form(oval(0,-13,12),'wall',{line:1.300}); k.strokes(['M-12 0L-17 8','M12 0L17 8'],3) }); for (const [x,y,s,turn] of [[6,20,1,.06],[28,24,1.150,-.08],[50,20,1,.1],[72,18,.9,-.12]]) k.at(x,y,s,() => { k.form('M-7 0V-15A7 7 0 0 1 7 -15V0Z','stone',{line:1.400}); k.dots('M1 0V-22A7 7 0 0 1 7 -15V0Z',.4); k.strokes(['M-3 -13H3','M-3 -9H3'],1) },{turn})
   }},
   // Ravens over the cave
@@ -160,11 +160,12 @@ const scenes = [
   [3992,'noon','glow','sand','rock'],[3594,'morning','cloud','moss','pine'],[3322,'rainsky','steel','rain','slate'],[2972,'blue','cloud','grass','leaf'],[2752,'winter','cloud','snow','frost'],[2492,'blue','cloud','sea','violet'],[2292,'fog','cloud','marsh','steel'],[2064,'ember','glow','ash','brown'],[1870,'evening','glow','stone','violet'],
   [1672,'dusk','glow','meadow','plum'],[1470,'plum','dusk','heath','violet'],[1272,'blood','red','wine','plum'],[1064,'midnight','night','night','midnight'],[870,'bronze','glow','ochre','rock'],[664,'dawnblue','cloud','green','teal'],[472,'dawn','glow','peach','orange'],[292,'blue','cloud','haze','frost'],[0,'rose','cloud','spring','pink']
 ]
-const border = (x, y) => x+Math.sin(y/64+x)*15+Math.sin(y/23+x*2)*4
-const via = {33:[[4030,730]],72:[[3796,640]],113:[[3580,560]],152:[[3330,700]],197:[[3010,660]],243:[[2740,690]],276:[[2500,640]],296:[[2280,560]],321:[[2080,660]],362:[[1880,640]],373:[[1680,640]],414:[[1470,660]],451:[[1262,660]],459:[[1070,620]],470:[[860,640]],484:[[664,640]],489:[[470,640]],494:[[284,640]]}
+const channel = x => 580+Math.sin(x/244)*49+Math.sin(x/81)*28+Math.sin(x/39)*8
+const border = (x, y) => x+Math.sin(y/92)*85+Math.sin(y/46+x)*18+Math.sin(y/17+x)*5
+const via = {33:[[4058,693],[3973,686]],72:[[3796,640]],113:[[3580,560]],152:[[3350,724],[3258,632]],197:[[3068,626],[2963,590]],243:[[2740,690]],276:[[2500,640]],296:[[2320,545],[2230,544]],321:[[2080,660]],362:[[1880,690],[1850,578]],373:[[1680,640]],414:[[1470,660]],451:[[1310,624],[1216,655]],459:[[1070,620]],470:[[860,640]],484:[[664,640]],489:[[470,640]],494:[[303,681],[278,566]]}
 
 export function plan(arcs) {
-  return {size, scroll:true, zoom:.62, via, places:arcs.map(({id}) => places.find(p => p.id===id)).filter(Boolean).map(p => ({r:104,foot:22,...p}))}
+  return {size, scroll:true, zoom:.91, via, places:arcs.map(({id}) => places.find(p => p.id===id)).filter(Boolean).map(p => ({r:104,foot:22,...p}))}
 }
 
 // A cloud of gold leaf: long fingers with round ends
@@ -188,16 +189,33 @@ export async function draw(k, sheet) {
     if (!list.some(p => tone(p.id)>0 && p.x>left-420 && p.x<right+420)) continue
     k.clip(strip(i,30,h-30),() => {
       wash(k,sheet,ground,{shape:spot,far:1.250})
-      const air = [[left-40,0],[right+40,0],...Array.from({length:18},(_,j) => { const x = right+40-(right-left+80)*j/17; return [x,ridge(x)] })]
+      const air = [[left-128,0],[right+128,0],...Array.from({length:18},(_,j) => { const x = right+128-(right-left+256)*j/17; return [x,ridge(x)] })]
       k.clip(air,() => { k.flat(air,'paper'); wash(k,sheet,above,{shape:spot,far:1.250}); k.shade(air,(u,v,x,y) => Math.min(1,near(x,y+90)*1.500)*(v*1.150-.3),{tint:light}) })
       k.shade(box(left-30,sky-10,right-left+60,h-sky),(u,v,x,y) => near(x,y)*(.26-v*.8+Math.sin(x/97+y/41)*.1),{tint:'cloud'})
     })
     if (i%4===3) await pause()
   }
+  // A stippled edge lets one season spill into the next.
+  for (const [i,[x,,,fill]] of scenes.slice(0,-1).entries()) {
+    k.tone = 1
+    for (const sign of [-1,1]) {
+      k.shade(box(x-169,sky,338,h-sky),(u,v,X,Y) => {
+        const d = sign*(X-border(x,Y))
+        return d>0 ? Math.max(0,.62-d/98)*near(X,Y) : 0
+      },{tint:sign<0 ? fill : scenes[i+1][3]})
+    }
+  }
+  await pause()
   // Hills along the whole scroll
+  for (let row=0;row<2;row++) {
+    for (let x=4240;x>-10;x-=147-row*28) {
+      k.tone = here(x,326,27)*(.26+row*.34)
+      m.peak(k,x,sky-row*16,285-row*43,82+Math.sin(x*.045)*47,{fill:row ? 'steel' : 'ice',snow:.17})
+    }
+  }
   k.seed(6)
-  for (let x=4290; x>-20; x-=k.roll.of(56,96)) {
-    const scene = scenes.find(([left]) => x>left) ?? scenes.at(-1), wide = k.roll.of(120,210), high = k.roll.of(34,96)
+  for (let x=4290; x>-20; x-=k.roll.of(84,127)) {
+    const scene = scenes.find(([left]) => x>left) ?? scenes.at(-1), wide = k.roll.of(120,210), high = k.roll.of(25,75)
     k.tone = here(x,300,30)
     m.peak(k,x,ridge(x)+7,wide,high,{fill:scene[4],snow:['snow','haze','stone'].includes(scene[3]) ? .34 : high>80 ? .2 : 0,side:.32})
   }
@@ -211,6 +229,30 @@ export async function draw(k, sheet) {
   for (let i=0; i<130; i++) { const x = k.roll.of(2768,2960), y = k.roll.of(60,900); k.tone = here(x,y); k.form(oval(x,y,k.roll.of(1.500,3)),'cloud',{line:.8}) }
   for (let i=0; i<120; i++) { const x = k.roll.of(3334,3588), y = k.roll.of(120,880); k.tone = here(x,y); if (k.tone || i%3===0) k.strokes([`M${x} ${y}l-6 18`],1.500,k.tone ? 'cloud' : 'ink') }
   await pause()
+
+  // A single ink wash follows the banks, widening towards the left.
+  for (let x=4300;x>=0;x-=20) {
+    const frost = x>=2752 && x<=2972
+    const bank = X => (4310-X)/145+13
+    const a = channel(x), b = channel(x-20), r = bank(x), s = bank(x-20)
+    k.tone = here(x,a)
+    for (const [extra,fill] of [[8,'wall'],[3,'deep'],[0,frost ? 'ice' : x<1450 && x>1080 ? 'plum' : 'water']]) {
+      k.flat([[x+1,a-r-extra],[x-21,b-s-extra],[x-21,b+s+extra],[x+1,a+r+extra]],fill)
+    }
+    for (const sign of [-1,1]) k.line([[x,a+sign*(r+8)],[x-20,b+sign*(s+8)]],1.3)
+    if (x%80===0) m.ripples(k,x,a+9,.87,'cloud')
+    if (x%100===0) k.line([[x,a-r/2],[x-18,b-s/2]],2,'cloud')
+  }
+  for (const [x,y] of [[347,337],[924,797],[1400,806],[1856,343],[2600,459],[3183,811],[3818,354]]) {
+    k.tone = here(x,y)
+    for (let i=0;i<10;i++) {
+      const px = x+i%5*38-80, py = y+Math.floor(i/5)*43+Math.cos(i)*8
+      if (x===3183 || x===3818) m.house(k,px,py,1.4,{roof:i%3 ? 'slate' : 'roof'})
+      else m.pine(k,px,py,1.6+i%3*.34,{leaf:x<800 ? 'teal' : 'pine'})
+    }
+  }
+  await pause()
+
 
   // What grows and stands in every scene
   const busy = [...list.map(p => [p.x,p.y-26,p.r+4]),...list.map(p => [p.x,p.y+p.r*.42+18,p.r*.74])]
@@ -227,16 +269,16 @@ export async function draw(k, sheet) {
   ]
   k.seed(22)
   const found = []
-  for (let i=0; i<9000; i++) { const x = k.roll.of(40,4270), y = k.roll.of(sky+42,h-86), r = k.roll.of(17,33); if (!free(x,y,r)) continue; const scene = scenes.findIndex(([left]) => x>left), right = scene ? scenes[scene-1][0] : 4300; if (x-scenes[scene][0]<r || right-x<r) continue; busy.push([x,y,r]); found.push([x,y,r,scene]) }
+  for (let i=0; i<1850; i++) { const x = k.roll.of(40,4270), y = k.roll.of(sky+42,h-86), r = k.roll.of(17,33); if (!free(x,y,r) || Math.abs(y-channel(x))<57 || Math.sin(x/90+y/63)<-.42) continue; const scene = scenes.findIndex(([left]) => x>left), right = scene ? scenes[scene-1][0] : 4300; if (x-scenes[scene][0]<r || right-x<r) continue; busy.push([x,y,r]); found.push([x,y,r,scene]) }
   for (const [x,y,r,scene] of found.toSorted((a,b) => a[1]-b[1])) { k.tone = here(x,y,-14); k.seed(Math.round(x*3+y*7)); life[scene](x,y,r) }
   await pause()
 
   // The clouds of gold: over every border between two scenes, and along both edges
   k.seed(44)
   const covered = (x, y, wide) => list.some(p => Math.abs(p.x-x)<wide*.5+p.r*.86 && y>p.y-p.r*1.250 && y<p.y+p.r*.62)
-  for (const [left] of scenes.slice(0,-1)) for (let y=k.roll.of(286,330); y<h-90; y+=k.roll.of(74,118)) {
-    const wide = k.roll.of(110,180), x = left+k.roll.of(-14,14)
-    if (covered(x,y,wide*1.100)) continue
+  for (const [left] of scenes.slice(0,-1)) for (let y=k.roll.of(286,330); y<h-90; y+=k.roll.of(117,181)) {
+    const wide = k.roll.of(110,180), x = border(left,y)+k.roll.of(-14,14)
+    if (covered(x,y,wide*1.100) || Math.abs(y-channel(x))<62) continue
     k.tone = here(x,y,-6)
     const side = k.roll()>.5 ? 1 : -1
     haze(k,x,y,[[0,0,wide,22],[side*wide*.24,-17,wide*.62,18],[-side*wide*.2,17,wide*.56,17]])
@@ -258,14 +300,69 @@ export async function draw(k, sheet) {
   road(all.slice(0,count),[[20,'cloud'],[16,'ink'],[13,'orange'],[4.600,'cloud',[.1,13]]])
   await pause()
 
+  // The path determines the exact angle of each crossing.
+  for (const [i,n] of [2,3,5,7,10,18].entries()) {
+    const path = way[n]
+    const distance = ([x,y]) => Math.abs(y-channel(x))
+    const [x,y] = path.reduce((a,b) => distance(a)<distance(b) ? a : b)
+    const [a,b] = path[0], [c,d] = path.at(-1)
+    k.tone = here(x,y)
+    k.at(x,y,1,() => {
+      if (i===0) {
+        for (let j=-3;j<=3;j++) k.form(oval(j*11,j%2*4,7,10),'stone')
+      } else {
+        for (let j=-6;j<=6;j++) k.form(box(j*10,-15,10,30),['','wood','wood','ice','stone','roof'][i],{line:1.2})
+        for (const s of [-1,1]) {
+          k.line([[ -66,s*15],[74,s*15]],3,'ink')
+          for (const u of [-61,65]) k.form(oval(u,s*15,4),'gold')
+        }
+      }
+    },{turn:Math.atan2(d-b,c-a)})
+    k.at(x-78,channel(x-78),.92,() => {
+      k.form('M-21 -10L0 -3L21 -10L12 3H-12Z','wall')
+      k.form('M-12 -7L2 -18L9 -6L0 -3Z','cloud')
+    })
+    lantern(k,x+67,y-32,1.35)
+  }
+
+
   for (const p of list.toSorted((a,b) => a.y-b.y)) {
     k.tone = tone(p.id)
     k.seed(p.id+3)
     k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,1,() => {
-      if (p.top!==null) k.at(0,8,1,() => m.land(k,m.coast(dice(p.id+300),p.r,p.r*.36,{n:13,rough:.06}),{top:p.top,cliff:'rock',high:8,beach:null}))
-      k.stand(p.id,() => p.draw(k))
+      if (p.top!==null) {
+        const r = p.r
+        const base = m.coast(dice(201+p.id),r,r*.28,{n:17,rough:.27})
+        k.flat(base,p.top)
+        k.dots(base,.13)
+        for (const [x,y] of [[-r*.83,12],[r*.71,16]]) {
+          m.rock(k,x,y,1,'stone')
+          if (p.r>80) m.grass(k,x-16,y+1,1.3,'pine')
+        }
+      }
+      k.at(0,0,[1,72,113,152,197,373,414,470,494].includes(p.id) ? 1.106 : 1,() => k.stand(p.id,() => p.draw(k)))
     })))
     await pause()
+  }
+
+  // The foreground is cut from a second piece of the scroll.
+  for (const [i,p] of list.filter(p => p.r>80).entries()) {
+    k.tone = tone(p.id)
+    k.at(p.x,899,1,() => k.stand(p.id,() => {
+      if (i%3===0) {
+        k.form('M-99 0L-83 -36L-49 -27L-36 -76L8 -13L53 -33L99 0Z','brocade')
+        k.flat('M-36 -76L-28 -29L6 -7Z','steel')
+        if (i%6===0) fox(k,52,-32,1.1,-.09)
+      } else if (i%3===1) {
+        k.form('M-91 0L-33 -54H18L90 0Z','slate')
+        for (let j=0;j<8;j++) k.line([[-32+j*7,-51],[-83+j*23,0]],3,'brocade')
+        k.form(oval(-5,-52,14),'gold')
+        for (const angle of [0,2.1,4.2]) k.flat(oval(-5+7*Math.cos(angle),-52+7*Math.sin(angle),3),'ink')
+      } else {
+        k.form('M-95 0Q-73 -55 18 -59Q-55 -41 -60 0Z','ink')
+        for (const [x,y] of [[-80,-42],[-41,-62],[11,-59],[44,-67]]) m.bush(k,x,y,1.3,i>12 ? 'pink' : 'brocade')
+      }
+    }))
   }
 
   // The beginning of the scroll with its name, and the silk along both edges
@@ -286,4 +383,17 @@ export async function draw(k, sheet) {
     const line = y ? y : y+edgeHigh
     k.form(box(-6,line-3.500,w+12,7),'gold',{line:1.600})
   }
+}
+
+export function air({drift,here}) {
+  for (let i=0;i<18;i++) {
+    const x = 170+i*231
+    drift('wave',x,channel(x),33,'#fff6d2',5+i%3,-33,-2,0,.8)
+    if (i%2===0) drift('cloud',x,152,116,'#fff1c8',16,-90,1,0,.51)
+  }
+  for (let i=0;i<9;i++) {
+    drift('rain',3404+i*21,210+i%4*106,47,'#d7eaff',2.4+i%3*.38,-49,173)
+    drift('petal',131+i*35,297+i%3*125,14,'#de6480',7+i%4,-75,113,214)
+  }
+  for (let i=0;i<4;i++) drift('petal',here.x+122-i*56,here.y-210+i%2*37,16,i%2 ? '#f6c349' : '#fdf6cf',8+i,-74,86,-136)
 }

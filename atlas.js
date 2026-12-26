@@ -18,7 +18,7 @@ export const sheets = {
     sign:[['dark','M-5 -12H5V22Q22 19 29 5L20 6L34 -10L43 14L36 10Q28 29 0 42Q-28 29 -36 10L-43 14L-34 -10L-20 6L-29 5Q-22 19 -5 22Z M-21 -10H21V-3H-21Z'],
       ['star','M-19 -28A19 19 0 1 0 19 -28A19 19 0 1 0 -19 -28Z'],
       ['letters','M-5 -37a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M-13 -23a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M3 -23a5 5 0 1 0 10 0a5 5 0 1 0 -10 0']]},
-  naruto:{name:['Bildrolle','Picture scroll'],fill:'#2b5a57',line:'#e8b548',star:'#ef7c25',letters:'#f9eed6',rolled:true},
+  naruto:{name:['Bildrolle','Picture scroll'],fill:'#2b5a57',line:'#edc563',star:'#ef7c25',letters:'#f9eed6',rolled:true},
   bleach:{name:['Nachtplan','Map of the night'],fill:'#182a68',line:'#efa7be',star:'#ff7d2e',letters:'#f4f8ff',
     sign:[['letters','M14 -44A46 46 0 1 0 44 24A38 38 0 0 1 14 -44Z'],['star','M22 -26L27 -13L40 -8L27 -3L22 10L17 -3L4 -8L17 -13Z']]},
   ippo:{name:['Laufstrecke','Running route'],fill:'#c8482f',line:'#f3a477',star:'#ffdc82',letters:'#fbeed6',
