@@ -68,6 +68,19 @@ for (const id of Object.keys(sheets)) {
         assert.ok(right-left>20 && bottom-top>20,`place ${id} has a box`)
         assert.ok(left>-20 && top>-20 && right<w+20 && bottom<h+20,`place ${id} stays on the sheet`)
       }
+      if (id==='onepiece' && seen===show.episodes.length) {
+        const islands = [...k.boxes]
+        for (const [i,[a,[l,t,r,b]]] of islands.entries()) {
+          for (const [other,[x,y,u,v]] of islands.slice(i+1)) {
+            assert.ok(r<=x || b<=y || l>=u || t>=v,`islands ${a} and ${other} overlap`)
+          }
+        }
+        for (const crossing of [62,523]) {
+          const ridges = k.figures.filter(f => f.id===crossing && f.box[3]-f.box[1]>350)
+          assert.equal(ridges.length,2,'two mountain folds at each crossing')
+        }
+        assert.deepEqual(k.figures.filter(f => f.id===1156).map(f => !!f.late),[false,true],'the crown of Elbaph rises after the trunk')
+      }
       note(roll)
       note(k.roll)
       assert.deepEqual(thrown,throws ??= thrown,'the dice do not depend on what you know')

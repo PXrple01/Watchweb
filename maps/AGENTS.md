@@ -144,9 +144,11 @@ Die Bewegung selbst sieht man nur auf der Seite: `npm start`, eine Serie öffnen
 
 ## Liste
 
+Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. Die beiden Bandspulen sollen später den Sehfortschritt zeigen. Erst auf einen neuen Auftrag hin umsetzen.
+
 | Reihenfolge | Karte | Plan | neu gezeichnet | angenommen |
 | --- | --- | --- | --- | --- |
-| 1 | One Piece | `onepiece.md` | [ ] | [ ] |
+| 1 | One Piece | `onepiece.md` | [x] | [ ] |
 | 2 | Bleach | `bleach.md` | [ ] | [ ] |
 | 3 | Pick Me Up | `pickmeup.md` | [ ] | [ ] |
 | 4 | Naruto Shippuden | `naruto.md` | [ ] | [ ] |
