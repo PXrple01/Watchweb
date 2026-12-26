@@ -154,6 +154,6 @@ Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. D
 | 4 | Naruto Shippuden | `naruto.md` | [x] | [ ] |
 | 5 | Overgeared | `overgeared.md` | [x] | [ ] |
 | 6 | Blue Lock | `bluelock.md` | [x] | [ ] |
-| 7 | Hajime no Ippo | `ippo.md` | [ ] | [ ] |
+| 7 | Hajime no Ippo | `ippo.md` | [x] | [ ] |
 | 8 | Monster | `monster.md` | [ ] | [ ] |
 | 9 | Fullmetal Alchemist: Brotherhood | `fmab.md` | [ ] | [ ] |

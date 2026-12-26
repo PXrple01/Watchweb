@@ -49,7 +49,7 @@ const bird = (k, x, y, s, fill = 'wood', flip) => k.at(x,y,s,() => { k.form('M0 
 
 const places = [
   // The gym at the river
-  {id:1, x:238, y:1132, top:'grass', draw(k, lot) {
+  {id:1, x:240, y:1116, top:'grass', draw(k, lot) {
     k.form('M-36 0V-84H92V0Z','wall',{line:1.800}); k.dots('M52 0V-84H92V0Z',.34); k.form('M-42 -84H98V-93H-42Z','slate',{line:1.500}); k.form('M-26 0V-44H34V0Z','gold',{line:1.500}); k.strokes(['M4 0V-44','M-26 -22H34'],1.500); k.strokes(['M-10 -44V-36','M20 -44V-36'],1.700); k.form('M-15 -36H-5V-14Q-10 -10 -15 -14Z M15 -36H25V-14Q20 -10 15 -14Z','red',{line:1.300})
     k.form(box(48,-40,26,40),'wood',{line:1.500}); k.flat(box(-24,-74,18,16)+box(2,-74,18,16)+box(52,-74,18,16),'ink'); plate(k,28,-96,92,26,'BOX-GYM'); k.strokes(['M-18 -116H-62'],3); gloves(k,-44,-88,1.050); blossom(k,-90,6,2.200); k.ground(() => k.clip(lot,() => { k.form('M-140 20C-90 10 -40 15 -10 24C30 33 70 28 140 16V70H-140Z','water',{line:1.600}); k.strokes(['M-84 27q7 -5 14 0t14 0','M44 36q7 -5 14 0t14 0','M-20 38q7 -5 14 0'],1.500,'cloud') }))
     k.form(box(-72,4,36,4),'wood',{line:1.200}); k.strokes(['M-68 8V14','M-40 8V14'],2); m.boat(k,72,34,1.150); runner(k,6,15,1)
@@ -63,11 +63,11 @@ const places = [
     hall(k,0,0,178,64,{roof:'teal',high:.22,doors:6}); k.form('M-52 -72H52V-124H-52Z','night',{line:1.700}); k.strokes(['M-42 -82H-26V-94H-42','M-42 -102H-26V-114H-42','M-26 -88H-12V-108H-26','M-12 -98H0','M42 -82H26V-94H42','M42 -102H26V-114H42','M26 -88H12V-108H26','M12 -98H0'],2.400,'gold'); k.form(oval(0,-98,5),'red',{line:1.300}); for (const x of [-98,-78,78,98]) { k.strokes([`M${x} 6V-58`],2.200); k.form(`M${x} -58H${x+15}V-20L${x+7.500} -26L${x} -20Z`,x%4 ? 'red' : 'gold',{line:1.300}) } crowd(k,0,22,150,14)
   }},
   // The final and its cup
-  {id:29, x:1246, y:1172, draw(k) {
+  {id:29, x:1249, y:1156, draw(k) {
     beams(k,-60,-56,[[-.5,92,17]]); beams(k,60,-56,[[.5,92,17]]); hall(k,0,2,158,54,{roof:'red',shape:'flat',doors:5,high:.18}); k.at(0,-70,1,() => { k.form('M-16 0V-8H16V0Z M-5 -8V-20H5V-8Z','gold',{line:1.400}); for (const s of [-1,1]) k.line(open([[s*15,-54],[s*29,-52],[s*27,-36],[s*12,-30]]),4,'ink'); for (const s of [-1,1]) k.line(open([[s*15,-54],[s*29,-52],[s*27,-36],[s*12,-30]]),2.200,'gold'); k.form('M-19 -60H19C19 -36 13 -22 0 -20C-13 -22 -19 -36 -19 -60Z','gold',{line:1.700}); k.shade('M-19 -60H19C19 -36 13 -22 0 -20C-13 -22 -19 -36 -19 -60Z',u => u-.35) }); const bits = []; for (let i=0; i<26; i++) bits.push([k.roll.of(-100,100),k.roll.of(-142,-66),k.roll.pick(['red','blue','teal','orange','pink'])]); for (const [x,y,fill] of bits) k.form(`M${x} ${y}l5 2l-2 5l-5 -2Z`,fill,{line:.8}); crowd(k,0,24,140,13)
   }},
   // Training at the sea
-  {id:35, x:1590, y:1136, top:'sand', draw(k, lot) {
+  {id:35, x:1590, y:1113, top:'sand', draw(k, lot) {
     k.ground(() => k.clip(lot,() => { k.form('M-140 12C-70 25 -10 8 50 20C80 26 104 18 140 10V70H-140Z','water',{line:1.500}); k.strokes(['M-86 27q8 -6 16 0t16 0','M20 32q8 -6 16 0t16 0','M76 28q8 -6 16 0','M-30 36q8 -6 16 0'],1.600,'cloud') })); gable(k,-62,-4,64,42,{roof:'slate',beams:true,rows:2,cols:3,lit:[1,3]}); k.form('M-30 -4V-36H18V-4Z','wall',{line:1.500,dots:.2}); k.form('M-36 -34L-26 -48H14L24 -34Z','slate',{line:1.500}); k.form(box(-14,-26,18,22),'gold',{line:1.200}); for (const [x,y,s] of [[-108,0,1.600],[40,-6,1.500],[58,0,1.300]]) pine(k,x,y,s); m.palm(k,100,4,1.500)
     k.strokes(['M10 8L52 0'],1.500); for (const [x,y] of [[0,9],[-13,11]]) { k.form(oval(x,y,9,7),'ink',{line:0}); k.form(oval(x,y,3.800,3),'sand',{line:1}) } runner(k,60,8,1.050,'orange'); k.strokes(['M-84 14V-4'],2); k.form('M-102 0Q-84 -22 -66 0Z','red',{line:1.400}); k.form('M-93 0Q-90 -16 -84 -17Q-78 -16 -75 0Z','cloud',{line:1.100})
   }},
@@ -85,13 +85,13 @@ const places = [
     k.at(88,2,1.200,() => k.strokes(['M-8 5L-2 -34','M-13 -30L6 -35','M-7 -14L2 -16','M4 5L8 -34'],2.600,'wood')); runner(k,-56,28,1.200,'red',true); k.loose(() => k.strokes(['M-26 24h14','M-22 30h16','M-28 18h10'],1.500)); bush(k,-96,6,1.400); bush(k,-104,22,1.200)
   }},
   // Fireworks over the stadium
-  {id:69, x:1258, y:744, draw(k) {
+  {id:69, x:1244, y:764, draw(k) {
     k.at(0,-9,1,() => {
     bang(k,-66,-112,31,'gold'); bang(k,60,-122,36,'red'); bang(k,2,-150,24,'pink'); bang(k,-108,-74,18,'blue'); bang(k,110,-76,20,'orange'); const wall = 'M-112 -10C-112 -50 112 -50 112 -10V22C70 52 -70 52 -112 22Z'; k.form(wall,'violet',{line:1.800}); k.shade(wall,u => (u-.4)); k.form(oval(0,-10,112,32),'wall',{line:1.700}); k.form(oval(0,-8,84,22),'night',{line:1.400}); k.shade(oval(0,-8,84,22),(u,v) => .7-Math.hypot(u-.5,v-.5)*1.500,{tint:'gold'}); ring(k,0,-14,.52); const arches = []; for (let i=0; i<11; i++) { const a = (i+.5)/11*Math.PI, x = -Math.cos(a)*112, y = Math.sin(a)*30; arches.push(`M${x-5} ${y+18}V${y+4}A5 5 0 0 1 ${x+5} ${y+4}V${y+18}Z`) } k.form(arches.join(''),'gold',{line:1})
     })
   }},
   // Somebody comes home
-  {id:76, x:900, y:812, top:'stone', draw(k) {
+  {id:76, x:916, y:798, top:'stone', draw(k) {
     k.form('M-112 2V-34Q-30 -58 52 -34V2Z','wall',{line:1.800}); k.form('M-104 -2V-27Q-30 -46 44 -27V-2Z','blue',{line:1.300}); k.strokes(['M-84 -2V-32','M-62 -2V-36','M-40 -2V-38','M-18 -2V-38','M4 -2V-36','M24 -2V-32'],1.500,'cloud'); k.form('M-120 -34Q-30 -68 60 -34L56 -28Q-30 -58 -116 -28Z','slate',{line:1.500}); k.form('M76 2L80 -84H94L98 2Z','wall',{line:1.700}); k.dots('M88 2V-84H94L98 2Z',.42); k.form('M66 -84L72 -106H102L108 -84Z','teal',{line:1.600}); k.form('M68 -106H106V-112H68Z','slate',{line:1.300}); k.strokes(['M87 -112V-128'],2)
     k.at(-34,-112,1.350,() => { k.form('M-58 6C-62 0 -56 -5 -46 -6L30 -8C46 -8 58 -4 62 2C56 7 44 8 32 8H-40Z','cloud',{line:1.700}); k.dots('M-52 4L60 3C54 7 44 8 32 8H-40Z',.4); k.form('M-56 -4L-66 -26H-54L-38 -6Z','red',{line:1.400}); k.form('M8 3L-22 28H-10L26 4Z','steel',{line:1.500}); k.form('M4 -7L-12 -22H-3L20 -8Z','steel',{line:1.300}); k.flat([-32,-22,-12,-2,8,18,28].map(x => oval(x,-2,1.900)).join('')+'M46 -5L55 -1H44Z','ink') },{turn:.1}); k.loose(() => k.strokes(['M-128 -132H-156','M-120 -118H-140'],1.600)); k.ground(() => { for (let i=0; i<6; i++) k.form(box(-100+i*36,20,20,4),'cloud',{line:1}) }); car(k,26,20,1,{fill:'gold'})
   }},
@@ -104,11 +104,11 @@ const places = [
     k.form('M-104 -14V-62H72V-14Z','wall',{line:1.700}); k.dots('M36 -14V-62H72V-14Z',.34); k.flat(Array.from({length:14},(_,i) => box(-98+(i%7)*24,-56+Math.floor(i/7)*21,16,12)).join(''),'ink'); k.form('M-30 -62V-92H-2V-62Z','wall',{line:1.500}); k.form('M-35 -92L-16 -107L3 -92Z','red',{line:1.500}); k.form(oval(-16,-78,9),'cloud',{line:1.400}); k.strokes(['M-16 -78V-84','M-16 -78H-11'],1.300); k.form('M-110 -62H78V-68H-110Z','slate',{line:1.300}); k.ground(() => { k.form(oval(-6,16,106,24),'track',{line:1.700}); k.line(oval(-6,16,94,19.500),1.300,'cloud'); k.form(oval(-6,16,80,15),'grass',{line:1.400}) }); k.strokes(['M30 -4V-32H62V-4','M30 -32L36 -26V-6'],2,'cloud'); runner(k,-60,30,1.050,'gold'); runner(k,-24,36,1.050,'blue'); blossom(k,98,-2,2); m.banner(k,94,40,1.500,{fill:'orange'})
   }},
   // A hawk over the dome
-  {id:91, x:392, y:468, draw(k) {
+  {id:91, x:357, y:483, draw(k) {
     k.form(oval(6,-96,46),'glow',{line:1.600}); k.shade(oval(6,-96,46),(u,v) => v-.45,{tint:'orange'}); bird(k,6,-96,1.250,'night'); const dome = 'M-108 -8C-104 -66 104 -66 108 -8Z'; k.form('M-108 14V-10H108V14Z','wall',{line:1.700}); k.dots('M54 14V-10H108V14Z',.34); k.form(dome,'steel',{line:1.900}); k.shade(dome,(u,v) => u*.7-.24); k.strokes(['M-70 -8Q-60 -40 -30 -51','M-32 -8Q-28 -40 -10 -52','M70 -8Q60 -40 30 -51','M32 -8Q28 -40 10 -52','M0 -8V-52'],1.400); k.form(Array.from({length:11},(_,i) => box(-98+i*18.500,-4,11,18)).join(''),'gold',{line:1.100}); crowd(k,0,32,150,13)
   }},
   // Up to the mountain
-  {id:102, x:738, y:494, top:'grass', draw(k) {
+  {id:102, x:724, y:451, top:'grass', draw(k) {
     m.peak(k,-34,4,170,132,{fill:'rock',snow:.24}); m.peak(k,66,6,120,88,{fill:'rock',snow:.16}); for (let i=0; i<8; i++) k.form(box(-22+i*2.200,26-i*8,44-i*4.400,8.500),i%2 ? 'stone' : 'wall',{line:1.200}); m.gate(k,0,-36,1.500); m.hut(k,58,6,2,{roof:'straw'}); for (const [x,y,s] of [[-100,12,1.500],[-80,22,1.700],[100,16,1.500],[-58,16,1.200]]) pine(k,x,y,s); runner(k,-44,30,1.050,'red'); m.rock(k,34,28,1.300); m.rock(k,-30,8,.9)
   }},
   // Noodles after the fight
@@ -126,7 +126,7 @@ const places = [
     for (const [x,h,fill,own] of [[-54,104,'blue','wood'],[54,118,'red','cloud']]) { const d = `M${x-22} 10V${-h}H${x+22}V10Z`; k.form(d,fill,{line:1.800}); k.shade(d,u => (u-.42)*1.100); k.form(Array.from({length:18},(_,i) => box(x-15+(i%3)*11.500,-h+9+Math.floor(i/3)*15.500,7,8)).join(''),'glow',{line:.9}); k.form(box(x-26,-h-6,52,7),'stone',{line:1.500}); bird(k,x,-h-20,.92,own,x>0) } k.strokes(['M-14 -92L14 -72','M14 -92L-14 -72'],4.500); k.strokes(['M-14 -92L14 -72','M14 -92L-14 -72'],2.400,'gold'); hall(k,0,16,58,30,{roof:'gold',shape:'tri',doors:2}); crowd(k,0,34,120,10)
   }},
   // The iron fist at the harbour
-  {id:123, x:2018, y:478, top:'stone', draw(k) {
+  {id:123, x:2027, y:459, top:'stone', draw(k) {
     for (const [x,h] of [[-96,92],[-70,112]]) { const d = `M${x-9} 6L${x-6} ${-h}H${x+6}L${x+9} 6Z`; k.form(d,'rock',{line:1.600}); k.dots(`M${x+1} 6V${-h}H${x+6}L${x+9} 6Z`,.42); k.form(box(x-8,-h-4,16,6),'cloud',{line:1.200}); for (let i=0; i<3; i++) { const s = puffs(x+8+i*13,-h-14-i*15,12+i*4,8+i*2,7,k.roll); k.form(s,'cloud',{line:1.200}); k.shade(s,(u,v) => v*.6) } } hall(k,-72,10,76,42,{roof:'iron',shape:'flat',doors:3,wall:'rock'}); m.crane(k,92,10,2.300,{fill:'gold'}); k.form(box(56,14,30,12),'blue',{line:1.300}); k.form(box(66,2,30,12),'orange',{line:1.300}); k.form(box(88,14,28,12),'teal',{line:1.300})
     k.form('M-26 28V8H46V28Z','wall',{line:1.700}); k.form('M-18 8V-4H38V8Z','wall',{line:1.500}); k.form('M-6 -4V-44H28V-4Z','iron',{line:1.700}); k.shade('M-6 -4V-44H28V-4Z',u => u-.3); const fist = 'M-18 -44C-26 -62 -22 -86 -8 -92H32C42 -86 44 -62 34 -44Z'; k.form(fist,'steel',{line:2}); k.shade(fist,(u,v) => u*.7+v*.3-.35); for (let i=0; i<4; i++) k.form(`M${-14+i*13} -74V-90Q${-14+i*13} -97 ${-7.500+i*13} -97Q${-1+i*13} -97 ${-1+i*13} -90V-74Q${-7.500+i*13} -68 ${-14+i*13} -74Z`,'steel',{line:1.600}); k.form('M-22 -66C-16 -74 4 -72 16 -66C18 -56 8 -54 -4 -56C-14 -56 -22 -58 -22 -66Z','steel',{line:1.600}); k.form(box(-10,-50,42,9),'gold',{line:1.500})
   }}
@@ -140,7 +140,7 @@ const river = [[-30,980],[90,1010],[190,985],[330,1000],[392,1080],[384,1200],[4
 export function plan(arcs) {
   const list = arcs.map(({id}) => places.find(p => p.id===id)).filter(Boolean).map(p => ({r:radius,foot:edge+22,...p}))
   const via = {51:[[2098,1190],[2110,1010]],91:[[112,800],[104,640]]}
-  return {size, folds:[6,2], zoom:.6, places:list, via}
+  return {size, folds:[6,2], zoom:1, places:list, via}
 }
 
 export async function draw(k, sheet) {
@@ -150,6 +150,12 @@ export async function draw(k, sheet) {
   k.tone = 1
   k.flat(box(0,0,w,h),'paper')
   k.clip(box(0,horizon-40,w,h),() => wash(k,sheet,'ground',{shape:p => m.shifted(lot(p),p.x,p.y+8)}))
+  // Three times of day along the same road. Keep the unvisited blocks on paper.
+  for (const [region,fill] of [
+    ['M0 1420V887Q534 899 951 1420Z','high'],
+    ['M0 185H2200V602Q1672 695 1227 579Q414 435 0 266Z','violet'],
+    ['M903 208H2200V597Q1712 652 903 208Z','night']
+  ]) k.clip(region,() => wash(k,sheet,fill,{shape:p => m.shifted(lot(p),p.x,p.y+8)}))
   // The sky at dawn
   k.tone = any ? 1 : 0
   const sky = [...flow([[-10,horizon+13],[560,horizon+12],[1300,horizon+13],[2210,horizon+12]]),[2210,-10],[-10,-10]]
@@ -164,6 +170,23 @@ export async function draw(k, sheet) {
   m.peak(k,1140,horizon+12,560,190,{fill:'violet',snow:.36})
   for (const [x,pw,ph] of [[60,230,40],[250,190,24],[430,200,34],[610,250,88],[800,220,66],[1450,260,84],[1660,220,58]]) m.peak(k,x,horizon+14,pw,ph,{fill:'violet',snow:0,side:.34})
   await pause()
+
+  k.tone = tone(123)
+  k.shade(sky,(u,v) => Math.max(0,u*1.6-v*.5-.38),{tint:'night'})
+  for (let j=0;j<39;j++) {
+    const x = 58+j*55
+    k.tone = here(x,357,70)
+    const light = x>1160
+    block(k,x,300+j%2*13,54,34+(j*71)%64,{
+      wall:light ? 'night' : 'slate',cap:'iron',rows:4,cols:5,light:'gold',lit:light ? [2,3,7,10,16,18] : []
+    })
+    if (j%4===0) {
+      k.form(box(x-10,248-(j*71)%64,23,21),'stone')
+      k.form(oval(x+1,248-(j*71)%64,12,4),'steel')
+    }
+  }
+  await pause()
+
 
   // The river and the sea
   const line = flow(river), roads = streets.map(points => flow(points))
@@ -193,7 +216,7 @@ export async function draw(k, sheet) {
   for (const points of way) points.forEach((p,i) => { if (i%4===0) busy.push([...p,24]) })
   const free = (x, y, r) => y-r*.7>horizon+16 && !busy.some(([a,b,c]) => Math.hypot(a-x,(b-y)*1.150)<c+r) && !(x>1290 && y+r>1236), found = []
   k.seed(18)
-  for (let i=0; i<9000 && found.length<150; i++) {
+  for (let i=0; i<3100 && found.length<64; i++) {
     const x = roll.of(66,w-66), y = roll.of(horizon+40,h-62), r = roll.of(26,62)
     if (!free(x,y,r)) continue
     busy.push([x,y,r-4])
@@ -227,6 +250,44 @@ export async function draw(k, sheet) {
 
   for (const [x,y,fill,flip] of [[560,633,'blue'],[836,637,'red',true],[1190,638,'gold'],[1660,642,'teal'],[2010,642,'cloud',true],[584,942,'gold',true],[930,950,'cloud'],[1250,950,'red'],[1590,946,'blue',true],[1010,1325,'teal'],[806,1318,'red',true]]) { k.tone = here(x,y,0); car(k,x,y+5,.8,{fill,flip}) }
 
+  // Side streets, terraced shops, the railway cutting through their backyards.
+  for (const [x,y,n] of [[420,825,1],[453,1123,1],[713,1118,1],[1071,1130,1],[1424,1074,1],[1776,782,1],[84,428,3],[409,973,11],[1112,969,10],[1634,990,6],[885,467,2],[1565,448,1],[1221,437,1]]) {
+    for (let j=0;j<n;j++) {
+      const px = x+j*54
+      k.tone = here(px,y)
+      k.at(px,y,1,() => {
+        const night = y<590, wall = night ? 'night' : j%3 ? 'wall' : 'stone'
+        const high = n>3 ? 36+j%3*7 : 67+j*11
+        k.flat([[0,0],[34,-3],[72,27],[45,31]],'slate',.44)
+        block(k,0,0,46,high,{wall,cap:night ? 'slate' : 'teal',rows:3,cols:4,lit:night ? [0,2,6,9,10] : []})
+        if (j%3===0) {
+          k.form(box(-24,-21,48,14),'red')
+          for (let a=-19;a<24;a+=12) k.flat(box(a,-20,5,12),'wall')
+        }
+        if (j===4 || n===1) streetlamp(k,-27,5,54)
+      })
+    }
+  }
+  for (let x=380;x<2150;x+=88) {
+    k.tone = here(x,629,12)
+    k.at(x,650,1,() => {
+      k.form('M0 0V-56H88V0H77Q54 -77 11 0Z','slate')
+      k.form(box(0,-58,88,10),'iron')
+      k.strokes(['M5 -57V-70M43 -57V-70M0 -68H88'],2)
+    })
+  }
+  for (let i=0;i<4;i++) {
+    const x = 1373+i*119
+    k.tone = here(x,622)
+    k.at(x,596,1,() => {
+      k.form('M0 0V-18Q0 -32 14 -32H98Q115 -32 115 -15V0Z','wall')
+      k.flat(box(0,-8,115,6),'teal')
+      for (let a=9;a<108;a+=16) k.form(box(a,-26,11,14),'gold',{line:1.2})
+    })
+  }
+  await pause()
+
+
   // The route is a running track with its lanes.
   const lay = (points, on) => {
     const d = new Path2D(); points.forEach(([x,y],i) => d[i ? 'lineTo' : 'moveTo'](x,y))
@@ -250,7 +311,16 @@ export async function draw(k, sheet) {
   for (const p of list.toSorted((a,b) => a.y-b.y)) {
     k.tone = tone(p.id)
     k.seed(p.id+3)
-    const ground = lot(p), [left,top,right] = k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,ground,{top:p.top ?? 'lot',cliff:'stone',high:6,beach:null,lines:false}); k.at(0,-4,1,() => k.stand(p.id,() => p.draw(k,m.shifted(ground,0,4)))) }))
+    const big = [1,29,51,69,91,116].includes(p.id)
+    const ground = lot(p), [left,top,right] = k.bounds(() => k.at(p.x,p.y+5,1,() => {
+      const block = [[-131,2],[-107,-32],[76,-41],[130,-6],[109,39],[-82,34]]
+      k.flat(block,p.top ?? 'lot')
+      k.line(open(block.slice(2)),2,'stone')
+      k.dots([[-86,6],[90,-12],[131,30],[7,32]],.42)
+      k.at(0,-4,big ? 1.15 : .88,() => k.stand(p.id,() => p.draw(k,m.shifted(ground,0,4))))
+    }))
+    const km = list.indexOf(p)+1, side = km%2 ? -1 : 1
+    k.at(p.x,p.y+48,1,() => k.stand(p.id,() => spectators(k,km,side),{late:true}))
     // The names begin below the signs with the kilometres.
     k.boxes.set(p.id,[left,top,right,p.y+edge+22+18])
     await pause()
@@ -263,6 +333,54 @@ export async function draw(k, sheet) {
     k.write(`km ${i+1}`,x,y+9.500,27,{align:'center',tint:on ? 'red' : 'ink'})
   }
   k.tone = 1
+  k.tone = tone(1)
+  bridge(k)
+  k.tone = 1
   title(k,322,142,350,'Hajime no Ippo',words,{size:58,fill:'red',above:t('Laufstrecke','Running route')})
   frame(k,w,h)
+}
+
+function spectators(k,n,side) {
+  const count = n+1
+  for (let j=0;j<count;j++) {
+    const x = side*(35+j%8*13), y = j<8 ? 0 : j<16 ? -24 : -46
+    k.at(x,y,1,() => {
+      const color = ['blue','cloud','red','gold','teal'][(j+n)%5]
+      k.form('M-6 0L-5 -14L-12 -22L-7 -26L0 -16L9 -28L12 -24L5 -12L7 0Z',color,{line:1.6})
+      k.form(oval(0,-21,5),'skin',{line:1.4})
+      k.flat('M-6 -21A6 6 0 0 1 6 -21Z','ink')
+    })
+  }
+  if (n%4===1) k.at(-side*89,0,1,() => {
+    k.form('M-23 -17L-16 -12H13L16 -23L24 -15L34 -10L16 -4L13 5H8L5 -4H-7L-11 5H-16L-14 -7Z','wood')
+  })
+}
+
+function bridge(k) {
+  k.at(41,1371,1,() => {
+    k.form(box(0,-12,560,31),'ink')
+    k.form(box(0,-71,560,9),'night')
+    for (let j=0;j<15;j++) k.form(box(j*39,-66,6,56),'night')
+    for (const x of [256,346]) {
+      k.line(oval(x,-47,35),8,'ink')
+      k.line(oval(x,-47,30),2,'cloud')
+      for (let n=0;n<6;n++) k.at(x,-47,1,() => k.line('M0 -30V30',1.8),{turn:n*.5236})
+    }
+    const tubes = 'M256 -47L283 -85L300 -46H256M299 -46L331 -96L347 -47M331 -96L283 -85L275 -107M331 -96L327 -123H349'
+    k.line(tubes,10,'ink')
+    k.line(tubes,5,'red')
+    k.form(box(259,-113,36,9),'ink')
+    k.line('M81 -69C65 13 145 6 134 -68T174 -62',4,'glow')
+  })
+}
+
+export function air({drift,here}) {
+  for (let i=0;i<7;i++) {
+    drift('bird',165+i*275,172,26,'#2d2340',11+i,97,-52,8)
+    drift('star',1287+i*127,243+i%2*45,26,'#ffd57c',3+i%3,2,-5,48)
+    drift('wave',1415+i*114,1348+i%2*16,51,'#fffae7',5+i%3,57,1)
+  }
+  for (const x of [744,1176,1915]) drift('smoke',x,909,61,'#fff0d6',7,18,-64,-26,.65)
+  const paper = 'M5 10H90L72 87H27Z'
+  for (let i=0;i<6;i++) drift(paper,here.x-117+i*41,here.y-171+i%2*44,10,i%2 ? '#f34e33' : '#f9d264',6+i*.4,33,119,252)
 }
