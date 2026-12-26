@@ -27,7 +27,7 @@ export const sheets = {
     sign:[['letters','M-46 34H-18L22 -34H46',9],['star','M-44 -30H-14L14 26H46',11],['letters','M-10 2A9 9 0 0 1 8 2A9 9 0 0 1 -10 2Z M-51 -30A8 8 0 0 1 -35 -30A8 8 0 0 1 -51 -30Z M36 26A8 8 0 0 1 52 26A8 8 0 0 1 36 26Z']]},
   fmab:{name:['Transmutationskreis','Transmutation circle'],fill:'#22315e',line:'#6f9fdc',star:'#f0b83c',letters:'#fff3d6',
     sign:[['star','M-47 0A47 47 0 0 1 47 0A47 47 0 0 1 -47 0Z',5],['star','M0 -41L14 38.5L-26.400 -31.400L35.500 20.500L-40.400 -7.100L40.400 -7.100L-35.500 20.500L26.400 -31.400L-14 38.500Z',3],['letters','M-10 0A10 10 0 0 1 10 0A10 10 0 0 1 -10 0Z']]},
-  bluelock:{name:['Turnierbaum','Tournament tree'],fill:'#1a2160',line:'#4a5bea',star:'#d9f43a',letters:'#f4f1e4',
+  bluelock:{name:['Turnierbaum','Tournament tree'],fill:'#1a2160',line:'#697dff',star:'#d9f43a',letters:'#f4f1e4',
     sign:[['star','M-42 46V22H-18V46 M18 46V22H42V46 M-30 22V-2H30V22 M0 -2V-18',7],['letters','M-17 -33A17 17 0 0 1 17 -33A17 17 0 0 1 -17 -33Z'],['dark','M0 -41L7.600 -35.500L4.700 -26.500H-4.700L-7.600 -35.500Z']]},
   pickmeup:{name:['Turmriss','Plan of the tower'],fill:'#a01430',line:'#eda28d',star:'#ffc533',letters:'#fdeccb',
     sign:[['letters','M-29 48L-25 22H25L29 48Z M-21 22L-18 -4H18L21 22Z M-14 -4L-12 -26H12L14 -4Z'],['star','M-18 -26L0 -52L18 -26Z'],['dark','M-6 48V36A6 6 0 0 1 6 36V48Z M-4 14V6A4 4 0 0 1 4 6V14Z M-3 -10V-17A3 3 0 0 1 3 -17V-10Z']]},

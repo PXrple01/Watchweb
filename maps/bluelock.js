@@ -6,7 +6,7 @@ import { TAU, between, box, oval } from './kit.js'
 import { frame } from './paper.js'
 import * as m from './motifs.js'
 
-const wide = 1700, middle = wide/2, step = 216, top = 690, foot = 470, spread = 424
+const wide = 1700, middle = wide/2, step = 255, top = 804, foot = 470, spread = 424
 export const fonts = {}
 export const look = {face:'"Barlow Condensed", Manrope, sans-serif', style:'italic 900', names:{paper:'#f4f1e4', ink:'#0f1430', pale:'#6d7084', accent:'#d9f43a', desk:'#0a0c18', lit:'#ffffff', dark:'#0f1230'}, hand:{paper:'#f4f1e4', ink:'#0f1230'}}
 export const colors = {
@@ -159,17 +159,17 @@ function cup(k, x, y, s) {
 // The winner comes from the middle, swings to the left and then up to the cup.
 const column = depth => { let x = middle; for (let i=1; i<=depth; i++) x += (i>1 ? 1 : -1)*spread/2**(i-1); return x }
 // The rounds stand beside the way by turns, the last two right on it.
-const beside = (i, n) => i>n-3 ? 0 : i%2 ? -288 : 288
+const beside = (i, n) => i>n-3 ? 0 : i%2 ? -283-i*5 : 270+i*12
 
 export function plan(arcs) {
-  const n = arcs.length, h = top+foot+step*(n-1), y = i => h-foot-step*i
+  const n = arcs.length, h = top+foot+step*(n-1), y = i => h-foot-step*i+(i===0 ? 0 : Math.sin(i*2.7)*21)
   const places = arcs.map(({id},i) => ({id, round:i, knot:column(n-1-i), x:column(n-1-i)+beside(i,n), y:y(i), r:W}))
   const way = list => list.map((p,i) => {
     if (!i) return [[p.knot,p.y+foot-86],[p.knot,p.y]]
     const q = list[i-1], half = q.y-step*.6
     return [[q.knot,q.y],[q.knot,half],[p.knot,half],[p.knot,p.y]].flatMap(([x,y],j,l) => j ? Array.from({length:12},(_,s) => [between(l[j-1][0],x,(s+1)/12),between(l[j-1][1],y,(s+1)/12)]) : [[x,y]])
   })
-  return {size:[wide,h], folds:[4,2], zoom:.6, tall:true, places, way}
+  return {size:[wide,h], folds:[4,2], zoom:.91, tall:true, places, way}
 }
 
 export async function draw(k, {size:[w,h], places, tone, count, pause, t, words, arcs}) {
@@ -195,6 +195,35 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
     pen.setLineDash([])
     pen.globalAlpha = 1
   }
+  // The spectator stands taper towards the far end of the ground.
+  for (const p of places) {
+    const far = p.round/Math.max(1,n-1)
+    k.tone = tone(p.id)
+    for (const side of [-1,1]) {
+      const length = 243+far*77
+      k.at(side>0 ? w-49 : 49,p.y+112,1,() => k.stand(p.id,() => stand(k,length,p.round)),{flip:side>0})
+    }
+  }
+  for (const side of [-1,1]) {
+    k.tone = tone(places.at(-1).id)
+    k.at(middle,places.at(-1).y-212,1,() => {
+      for (let i=0;i<20;i++) {
+        const a = i*.076
+        k.line([[133+Math.sin(a)*510,-Math.cos(a)*287],[155+Math.sin(a)*624,-Math.cos(a)*319]],i%4 ? 2 : 5,'steel')
+      }
+      k.line('M130 -286Q567 -268 647 -12',9,'steel')
+      k.line('M152 -316Q703 -299 775 -20',9,'blue')
+      for (const x of [348,577]) lamp(k,x,96,88,2.4)
+      for (let j=0;j<20;j++) {
+        const a = j*.314
+        k.at(359,-154,1,() => {
+          k.line([[0,27],[0,81+j%4*10]],j%2 ? 3 : 6,j%3 ? 'gold' : 'cloud')
+          k.flat(oval(0,128,4),'ice')
+        },{turn:a})
+      }
+    },{flip:side<0})
+  }
+
   // Two masts and their light
   k.tone = last ? 1 : 0
   const field = h-250, head = places[Math.min(4,n-1)].y-46, mast = (field-head)/4.250
@@ -212,8 +241,8 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
     for (let i=0; i<number; i+=2) { const a = node(row,i), b = node(row,i+1), c = node(row+1,i/2); path.push(open([[a,low],[a,half],[b,half],[b,low]]),open([[c,half],[c,up]])) }
     pen.lineJoin = 'round'
     const d = new Path2D(); for (const points of path) points.forEach(([x,y],i) => d[i ? 'lineTo' : 'moveTo'](x,y))
-    pen.strokeStyle = k.color('ink'); pen.lineWidth = Math.max(4.200,8.400-(n-2-row)*.9); if (k.tone) pen.stroke(d)
-    pen.strokeStyle = k.color(k.tone ? 'blue' : 'ink'); pen.lineWidth = k.tone ? Math.max(1.700,5-(n-2-row)*.75) : 1.500; pen.stroke(d)
+    pen.strokeStyle = k.color('ink'); pen.lineWidth = Math.max(6,12-(n-2-row)*.9); if (k.tone) pen.stroke(d)
+    pen.strokeStyle = k.color(k.tone ? 'blue' : 'ink'); pen.lineWidth = k.tone ? Math.max(3,8-(n-2-row)*.8) : 2; pen.stroke(d)
   }
   // Everybody starts at the bottom.
   const players = 2**(n-1), mine = places[0].knot
@@ -235,12 +264,31 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
   k.shade([[20,field],[w-20,field],[w-20,h-20],[20,h-20]],(u,v) => Math.abs(u-.5)*.75-.12)
   k.tone = 0
   k.strokes([open([[crown.knot,crown.y-60],[crown.knot,crown.y-230]])],2)
+  // Near goal, with cord netting and individual blades of grass.
+  k.tone = tone(places[0].id)
+  k.at(39,h-41,1,() => {
+    for (let j=0;j<19;j++) {
+      k.line([[j*19,-284-j*5],[j*16,-12]],2,'steel')
+      k.line([[0,-j*15],[295+j*3,-j*19]],2,'steel')
+    }
+    const post = 'M0 -283L363 -387L311 -11'
+    k.line(post,32,'ink')
+    k.line(post,19,'wall')
+    k.line('M358 -373L307 -22',4,'cloud')
+    for (let i=0;i<61;i++) {
+      const x = 28*i
+      k.flat([[x,-2],[x-8,-10-i%9*6],[x+10,-16],[x+26,-30],[x+21,-2]],i%3 ? 'leaf' : 'deep')
+    }
+    k.form('M443 -51L492 -44L502 -12H402Q393 -32 428 -34Z','deep')
+    k.strokes(['M433 -44L461 -22M448 -49L476 -28M405 -18H499'],4,'light')
+  })
+
   // Your way
   const line = (from, to, done) => {
     const d = new Path2D(); let first = true
     for (let i=from; i<to; i++) { const p = places[i], q = places[i-1]; for (const [x,y] of i ? [[q.knot,q.y],[q.knot,q.y-step*.6],[p.knot,q.y-step*.6],[p.knot,p.y]] : [[p.knot,p.y+foot-86],[p.knot,p.y]]) { d[first ? 'moveTo' : 'lineTo'](x,y); first = false } }
     pen.lineJoin = 'round'; pen.lineCap = 'round'
-    for (const [size,color] of done ? [[25,'ink'],[19,'neon'],[6,'cloud']] : [[7,'ink'],[4,'paper']]) { pen.strokeStyle = k.color(color); pen.lineWidth = size; pen.stroke(d) }
+    for (const [size,color] of done ? [[35,'ink'],[25,'neon'],[7,'cloud']] : [[7,'ink'],[4,'paper']]) { pen.strokeStyle = k.color(color); pen.lineWidth = size; pen.stroke(d) }
   }
   k.tone = 0
   line(Math.max(1,count),n,false)
@@ -267,12 +315,16 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
   for (const p of places.toReversed()) {
     k.tone = tone(p.id)===.5 ? .74 : tone(p.id)
     k.seed(p.id+4)
-    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,p.x===p.knot ? 1.560 : 1.420,() => { k.stand(p.id,() => pitch(k)); k.stand(p.id,() => (rounds[p.round] ?? unknown)(k),{late:true}) })))
+    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y,1.04+Math.min(p.round,6)*.112,() => { k.stand(p.id,() => pitch(k)); k.stand(p.id,() => (rounds[p.round] ?? unknown)(k),{late:true}) })))
     await pause()
   }
   k.tone = 0
-  if (all && !arcs.at(-1).ongoing) k.tone = 1
-  cup(k,middle,crown.y-262,1.180)
+  const final = all && !arcs.at(-1).ongoing
+  if (final) k.tone = 1
+  // Leave the prize on paper until the last round actually ends.
+  const prize = () => cup(k,middle,crown.y-342,1.36)
+  if (!final) prize()
+  else k.stand(crown.id,prize,{late:true})
   // Rounds on the left, players on the right
   for (const p of places) {
     const known = tone(p.id)>0, number = 2**(n-1-p.round), y = p.y+step*.4-12, one = number===1
@@ -293,4 +345,41 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
     k.write(words[0],0,46,20,{align:'center',tint:'cloud'})
   })
   frame(k,w,h)
+}
+
+function stand(k,w,i) {
+  const rim = [[0,-256],[w,-167],[w-18,-41],[0,5]]
+  k.form(rim,'deep')
+  const rows = 6+i%3
+  for (let j=0;j<rows;j++) {
+    const f = j/rows, a = -245+f*240, b = -163+f*115
+    k.line([[0,a],[w-21,b]],7,'dim')
+    for (let n=0;n<21;n++) {
+      const u = (n+.6)/22
+      const x = u*(w-21), y = between(a,b,u)-8
+      const light = (j*23+i*11+n)%17
+      k.form(oval(x,y,3.8,5.6),light<2 ? 'cloud' : light<6 ? 'steel' : 'blue',{line:1})
+    }
+  }
+  k.form([[0,-256],[w+3,-179],[w+6,-162],[0,-231]],'blue')
+  k.line([[2,-242],[w,-168]],4,'ice')
+  k.form([[0,-26],[w-19,-57],[w-16,-37],[0,7]],'night')
+  for (let j=0;j<5;j++) k.line([[21+j*41,-14-j*6],[46+j*41,-18-j*6]],6,'violet')
+  if (i===3) {
+    k.form('M169 -196V-102L182 -114L198 -103V-187Z','ice')
+    for (let j=0;j<4;j++) k.flat(box(170,-181+j*17,27,6),'blue')
+  }
+}
+
+export function air({drift,here,places,tone,h}) {
+  for (const p of places.slice(0,10)) {
+    if (!tone(p.id) && p!==here) continue
+    for (const x of [196,1504]) drift('star',x,p.y-21,35,'#f2fcff',3+p.round%4,0,-1,50)
+    drift('light',p.knot,p.y,51,'#f3ffa2',4+p.round%2,0,-93,0,.79)
+  }
+  for (let i=0;i<6;i++) {
+    drift('star',here.x-147+55*i,here.y-123-i%2*34,16+i%3*8,'#fafecb',3+i*.37,-8,-14,31)
+    if (tone(307)) drift('ember',540+i*124,409,18,i%2 ? '#fcee92' : '#f5faff',5.3+i*.29,42,128,290)
+  }
+  drift('light',621,h-135,137,'#f3ffb2',7,317,0,0,.53)
 }
