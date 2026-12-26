@@ -149,11 +149,11 @@ Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. D
 | Reihenfolge | Karte | Plan | neu gezeichnet | angenommen |
 | --- | --- | --- | --- | --- |
 | 1 | One Piece | `onepiece.md` | [x] | [x] |
-| 2 | Bleach | `bleach.md` | [x] | [ ] |
-| 3 | Pick Me Up | `pickmeup.md` | [x] | [ ] |
-| 4 | Naruto Shippuden | `naruto.md` | [x] | [ ] |
-| 5 | Overgeared | `overgeared.md` | [x] | [ ] |
-| 6 | Blue Lock | `bluelock.md` | [x] | [ ] |
-| 7 | Hajime no Ippo | `ippo.md` | [x] | [ ] |
-| 8 | Monster | `monster.md` | [x] | [ ] |
-| 9 | Fullmetal Alchemist: Brotherhood | `fmab.md` | [x] | [ ] |
+| 2 | Bleach | `bleach.md` | [x] | [x] |
+| 3 | Pick Me Up | `pickmeup.md` | [x] | [x] |
+| 4 | Naruto Shippuden | `naruto.md` | [x] | [x] |
+| 5 | Overgeared | `overgeared.md` | [x] | [x] |
+| 6 | Blue Lock | `bluelock.md` | [x] | [x] |
+| 7 | Hajime no Ippo | `ippo.md` | [x] | [x] |
+| 8 | Monster | `monster.md` | [x] | [x] |
+| 9 | Fullmetal Alchemist: Brotherhood | `fmab.md` | [x] | [x] |
