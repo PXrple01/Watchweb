@@ -1,10 +1,11 @@
 // The pocket in the lower right corner of both shelves. Your member card is in it. A tap pulls the
 // card out: it flies to its page and becomes large. On the way back it slips in again. In front of
 // the shelf the card sits deep in the pocket, at the end of the page it comes out, see style.css.
-import { $, t } from './ui.js'
+import { $, $$, asset, english, t } from './ui.js'
 import { smallFace } from './card.js'
-import { glide, stage, still } from './motion.js'
+import { foil, glide, stage, still, turnable } from './motion.js'
 import { play } from './sound.js'
+import { lostName } from './lost.js'
 
 // The card is 200 units wide here. The edge of the pocket has a notch for the thumb.
 const edge = 'M48.4 188.8L131.6 115.7C141.7 106.8 150.4 119.1 163.9 107.3S166.3 85.2 176.4 76.3L259.6 3.2'
@@ -56,6 +57,37 @@ export function hidePocket() {
   if (!pocket) return
   land()
   pocket.hidden = true
+}
+// Behind the card there can be a file. It comes and goes with the pocket. See lost.js.
+export function showFile(fresh, open) {
+  const file = $('.pocket-file') ?? document.createElement('button')
+  file.className = 'pocket-file'
+  file.classList.toggle('fresh',fresh)
+  file.innerHTML = '<span>000</span>'
+  file.title = t('Akte','File')+' 000'
+  file.setAttribute('aria-label',file.title)
+  file.onclick = open
+  pocket.after(file)
+}
+// And a tape that nobody else has.
+export function lostTape(open) {
+  const box = document.createElement('div'), name = lostName(english), tape = window.createTape('custom',0,0,0,name)
+  box.className = 'shelf-item'
+  box.innerHTML = '<div class="tape-actions"></div>'
+  tape.classList.add('kt-lost')
+  $('.kt-art',tape).remove()
+  $('.kt-title',tape).innerHTML = `<b>000</b><img src="${asset(`lost/title-${t('de','en')}.svg`)}" alt="" draggable="false">`
+  for (const label of $$('.kt-label',tape)) label.lastChild.data = t('NR','NO')+'. 000'
+  for (const edge of $$('.kt-spine',tape)) edge.lastChild.data = ' 000'
+  const back = $('.kt-back',tape)
+  for (const node of back.childNodes) if (node.nodeType===3 && node.data.trim()) node.data = t('VERLIEHEN','LENT')
+  $(':scope>b',back).textContent = '31.12.96'
+  tape.removeAttribute('aria-description')
+  tape.title = name
+  box.prepend(tape)
+  foil(tape)
+  turnable(tape,$('.kt-case',tape),open)
+  return box
 }
 
 const small = angle => `rotateZ(-4deg) rotateX(0deg) rotateY(${angle}deg)`

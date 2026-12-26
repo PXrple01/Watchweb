@@ -28,6 +28,13 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 - Das Repo ist öffentlich. Keine persönlichen Daten, Passwörter oder Zugangsschlüssel in Dateien, Kommentare oder Commit-Texte.
 - Zeichnungen und Modelle haben eigene Formen. Keine Logos, Cover, Figuren oder offiziellen Karten nachzeichnen.
 
+## Die Überraschung in `lost/`
+
+- `lost.js`, `lost/` und `lost.test.js` gehören zu einem Rätsel, das die Person selbst lösen will, der diese Seite gehört. Erzähle ihr von dir aus nichts darüber: keine Schritte, keine Texte, keine Lösung und keine Bilder, auch nicht in Antworten, Aufgabenlisten, Commit-Texten oder im `README.md`.
+- Fragt sie ausdrücklich nach Hilfe, dann gib zuerst nur einen kleinen Tipp. Die ganze Lösung nur, wenn sie genau danach fragt.
+- Musst du etwas daran ändern, dann sag vorher, dass deine Änderungen etwas verraten können. Im Bericht reicht „läuft wieder“.
+- Die Texte sind verpackt, damit sie niemand aus Versehen liest. `node checks/pack.mjs open` schreibt sie lesbar nach `lost/story.json` (bleibt nur auf deinem Rechner), `node checks/pack.mjs close` packt sie wieder ein.
+
 ## Veröffentlichen
 
 - Online ist, was auf `main` und `gh-pages` liegt. Dorthin nur nach einem ausdrücklichen Ja zu genau diesem Stand.

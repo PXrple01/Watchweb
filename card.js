@@ -104,13 +104,15 @@ function back(totals, album, number) {
 
 // "back" is the shelf you came from, "replay" shows a surprise, "changed" saves the name and
 // "visit" opens an episode. The place for the figures is filled by cabinet.js.
+// The first check mark gives you your number. It is the same on every device.
+const numberOf = first => Number.isFinite(first) ? String(Math.floor(first/1000)).slice(-8).replace(/(\d{4})(\d{4})/,'$1 $2') : '0000 0000'
+export const memberNumber = shows => numberOf(overview(shows).first)
 export function renderCard(library, shows, {back:shelf, replay, changed, visit}) {
   const found = finds(), count = Object.keys(found).length
   const totals = overview(shows,count,secrets.length), album = badges(totals)
   const collected = album.filter(badge=>badge.earned).length, all = totals.arcs+collected
   const {favourite,manga} = totals, face = (favourite ?? manga)?.show, started = Number.isFinite(totals.first)
-  // The first check mark gives you your number. It is the same on every device.
-  const number = started ? String(Math.floor(totals.first/1000)).slice(-8).replace(/(\d{4})(\d{4})/,'$1 $2') : '0000 0000'
+  const number = numberOf(totals.first)
   const since = started ? new Date(totals.first).toLocaleDateString(locale(),{month:'2-digit',year:'numeric'}) : '–'
   library.innerHTML = `<div class="crumbs"><a href="${shelf}">${icon('arrow-left')}<span>${shelf==='#manga' ? t('Manga-Regal','Manga shelf') : 'Watchlist'}</span></a></div>
     <section class="member"><h1>${t('Mein Ausweis','My card')}</h1>

@@ -7,17 +7,18 @@ import { closeBook, openBook, prepareStamp } from './reading.js'
 import { localizeTheme, wear, prepareColors } from './theme.js'
 import { loadStickers, earned, collectable, sticker, special, sheet, photograph } from './stickers.js'
 import { play, soundOn, setSound } from './sound.js'
-import { $, $$, asset, appear, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
+import { $, $$, asset, appear, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, missing, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
 import { words, lines, caseOf, stampDate, extend, highest, upTo, page as pageTile, alone, leaflet } from './manga.js'
 import { choices, heading, tendVolumes, volumeRow, within } from './volumes.js'
 import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
 import { deepen, prepareDepth } from './depth.js'
 import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
+import { asked, fresh as unread, lostFinds, lostName, openLost, rewound, setLost, tendLost, when } from './lost.js'
 import { overview, badges } from './badges.js'
-import { renderCard, memberName, setMemberName } from './card.js'
+import { memberName, memberNumber, renderCard, setMemberName } from './card.js'
 import { openCabinet, waiting } from './cabinet.js'
-import { hidePocket, pullOut, putBack, showPocket } from './pocket.js'
+import { hidePocket, lostTape, pullOut, putBack, showFile, showPocket } from './pocket.js'
 import { collection, setCollection } from './figures.js'
 import { hide, reveal, prank, farewell, blinks } from './secrets.js'
 import { testcard, keepTime, osd } from './osd.js'
@@ -82,7 +83,7 @@ function updateRecorder() {
 }
 
 // Finds, receipts, figures and the name on the card travel together with the watched episodes.
-const personal = () => ({finds:finds(), name:memberName(), receipts:receipts(), nights:nights(), figures:collection()})
+const personal = () => ({finds:{...finds(),...lostFinds()}, name:memberName(), receipts:receipts(), nights:nights(), figures:collection()})
 
 // Special stickers are not stored. Remember the ones you had, so that only a new
 // one is celebrated.
@@ -321,18 +322,24 @@ function render(fresh) {
     else if (flight) depth.arrive(insert(flight,$('.scene'),label(show,tracker(show).next),show.kind,blinks()))
     if (brief) quiet().then(unroll)
     flight = goal = null
+    tell('series',{show,scene:$('.scene')})
     return
   }
   if (page === 'verlauf') return renderHistory()
   if (page === 'ausweis') {
-    renderCard(library,active(),{back:lastShelf,replay:reveal,changed(){ save(); rerender() },visit:openAt})
+    renderCard(library,active(),{back:lastShelf,replay(id,source){ if (id!=='barcode' || tell('scan',source)) reveal(id,source) },changed(){ save(); rerender() },visit:openAt})
     // A series that you took off the shelf keeps its figures.
     openCabinet($('.cabinet',library),all,save)
     return fresh===true ? pullOut($('.card',library)) : hidePocket()
   }
   fillShelf(manga)
   showPocket((totals?.favourite ?? totals?.manga)?.show,memberName(),waiting(all)>0)
+  if (when('name')) showFile(unread(active()),() => openLost().catch(missing))
+  tell('shelf',shelfNow())
 }
+// Other parts of the page can answer. Somebody who takes over says so with "preventDefault".
+const tell = (what, detail) => document.dispatchEvent(new CustomEvent('kassetto:'+what,{detail,cancelable:true}))
+const shelfNow = () => ({manga:pageName()==='manga',board:$('.shelf',library),whole:filter.value==='all'})
 
 function fillShelf(manga) {
   const items = active().filter(show => isManga(show) === manga)
@@ -351,6 +358,7 @@ function fillShelf(manga) {
   const board = document.createElement('div')
   board.className = 'shelf'
   for (const show of visible) board.append(shelfItem(show))
+  if (!manga && filter.value==='all' && when('end')) board.append(lostTape(() => openLost('again').catch(missing)))
   library.append(board)
   if (!manga) prank()
 }
@@ -1477,6 +1485,9 @@ function findShow() {
     const {series,arcs,films,episodes,words:terms} = search(index,input.value)
     const secret = secretFor(input.value)
     if (secret) row(null,t('Geheimwort','Secret word'),t(...secret.name),icon('chevron-right'),()=>{ modal.close(); reveal(secret.id) })
+    const line = asked(input.value)
+    if (line==='right') row(null,'000',lostName(english),icon('chevron-right'),()=>{ modal.close(); openLost().catch(missing) })
+    if (line==='backwards') row(null,'',t('Bitte zurückspulen','Please rewind'),icon('chevron-right'),()=>wind(input.value,rewound(input.value)))
     for (const {show} of series) row(show,'',marked(show.name,terms),
       show.removed ? `<small>${t('Wiederherstellen','Restore')}</small>` : `<small>${tracker(show).count} / ${show.episodes.length}</small>`,()=>{
         if (show.removed) {
@@ -1513,6 +1524,17 @@ function findShow() {
     limit = 8
     update()
     results.scrollTop = 0
+  }
+  // The letters run back, the last one first.
+  async function wind(from, to) {
+    play('wound')
+    for (let i=1; i<=to.length; i++) {
+      if (!still()) await new Promise(done => setTimeout(done,95))
+      if (!input.isConnected || input.value!==to.slice(0,i-1)+from.slice(0,to.length-i+1)) return
+      input.value = to.slice(0,i)+from.slice(0,to.length-i)
+    }
+    input.oninput()
+    $('button',results)?.focus({focusVisible:false})
   }
   // The arrow keys walk from the field through the results and back.
   modal.onkeydown = e => {
@@ -1581,6 +1603,7 @@ function applyDocument(doc) {
   }
   setFinds({...finds(),...doc.finds})
   saveFinds()
+  setLost(doc.finds)
   if (typeof doc.name==='string') setMemberName(doc.name)
   if (doc.receipts) setReceipts(doc.receipts)
   if (doc.nights) setNights(doc.nights)
@@ -1739,6 +1762,7 @@ async function start() {
   } catch { /* Sync stays off without readable settings. */ }
   checkMarathon()
   checkNews()
+  tendLost({shows:active,number:()=>memberNumber(active()),name:memberName,shelf:shelfNow,busy,save,render:rerender,open:show=>openSeries(show)})
 }
 
 // Redraw without losing the open tab, search or scroll position.

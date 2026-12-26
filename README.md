@@ -417,6 +417,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
 | `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 81 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
+| `lost.js`, `lost/` | Eine Überraschung. Bitte nicht nachlesen, sonst ist sie weg |
 | `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |
 | `maps/` | Die Landkarten: `index.js` faltet auf, zoomt und stellt die Orte auf, `press.js` druckt, `figures.js` schneidet die Papierfiguren aus, `kit.js`, `motifs.js` und `paper.js` sind Feder und Papier. Dazu eine Zeichnung und ein Plan je Serie |
 | `osd.js`, `particles.js` | Alte Bildschirmschrift, Schnee, Regen, Konfetti und Feuerwerk |

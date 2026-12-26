@@ -54,14 +54,15 @@ export function turnAround(old, direction) {
   // The pocket with the card is part of the page and stays in front.
   layer.style.zIndex = 4
   document.body.append(layer)
-  for (const {from,to} of places) {
-    const pair = from && to, a = from ?? to, b = to ?? from
+  for (const spot of places) {
+    const {from,to} = spot, pair = from && to, a = from ?? to, b = to ?? from
     const across = (a.left+a.width/2)/innerWidth, delay = wave*(direction>0 ? across : 1-across)+wave*.5*Math.max(0,a.top/innerHeight-.3)
     const timing = {duration:whole,delay}, steps = frame => sampled(20,time => frame(soft(time,0,1)))
     // At this point of the turn you look at the edge. "half" is the same as a part of the time.
     const edge = (a.bank+90*direction)/(180*direction-b.bank+a.bank)
     let half = 0
     for (let step = .5; step>.001; step /= 2) if (soft(half+step,0,1)<edge) half += step
+    spot.half = delay+whole*half
     const first = {duration:whole*half,delay}, second = {duration:whole*(1-half),delay:delay+whole*half}
     // Something that shows its edge has no shadow on the wall.
     const shadow = {pseudoElement:'::before'}, wide = {scale:'1 1',opacity:1}, narrow = {scale:'.34 1',opacity:0}
@@ -115,6 +116,8 @@ export function turnAround(old, direction) {
     animate(from.tape,steps(part => ({transform:move(x*part,y*part,mix(1,b.width/a.width,part))})),timing)
     animate(to.tape,steps(part => ({transform:move(x*(part-1),y*(part-1),mix(a.width/b.width,1,part))})),timing)
   }
+  // "half" is the time in which you look at the edge of a place.
+  document.dispatchEvent(new CustomEvent('kassetto:rack',{detail:{places,layer,direction}}))
   done(() => {
     for (const el of gone) el.remove()
     for (const {tape} of now) tape.style.zIndex = ''

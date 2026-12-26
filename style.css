@@ -1101,6 +1101,13 @@ dialog.mixer { width:min(460px,94vw) }
 .egg text { font:800 11px Manrope,sans-serif;fill:var(--sub) }
 .egg-note { scroll-margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:var(--paper) }
 .egg-note b { display:block;margin-bottom:2px;color:var(--accent-text) }
+/* A sleeve without a picture, only a label that somebody wrote on by hand. */
+.kt-lost { --kt-ink:#1d1b1f;--kt-dye:#4a4448;--kt-glint:#f4c04a }
+.kt-lost .kt-front { background:linear-gradient(116deg,transparent 60%,#d8442f 60.200% 66%,transparent 66.200% 67.500%,#f0a62a 67.700% 73.500%,transparent 73.700% 75%,#2f7fa8 75.200% 81%,transparent 81.200%),radial-gradient(circle at 40% 30%,#39343a,#1d1b1f 75%) }
+.kt-lost .kt-title { top:35%;left:8%;width:84%;height:31%;padding:0;transform:none;border-radius:1.600cqw;background:repeating-linear-gradient(transparent 0 9.700cqw,#2f7fa84d 9.700cqw 10.100cqw),#f7f1e1;color:#a8261a;text-shadow:none;font-size:9cqw;line-height:1;text-align:left }
+.kt-lost .kt-title b { position:absolute;left:5%;top:7% }
+.kt-lost .kt-title img { position:absolute;left:7%;top:24%;width:86%;height:62%;object-fit:contain }
+.kt-lost .kt-spine { color:#f4efe2;background:linear-gradient(90deg,#0005,#0001 90%,#fff3),#2a272c }
 /* The pocket in the corner of both shelves, see pocket.js. "--pocket" is the width of the card
    in it. On a wide screen it fits next to the shelf. */
 :root { --pocket:clamp(96px,60px + 10.500vw,190px) }
@@ -1131,7 +1138,16 @@ dialog.mixer { width:min(460px,94vw) }
 }
 @media(hover:hover) { #pocket:hover .pocket-card { transform:translate(-3%,-5%)!important } }
 @media(max-width:680px) { .pocket-flap b { display:none } }
-@media(display-mode:standalone) and (max-width:760px) { #pocket { bottom:calc(60px + env(safe-area-inset-bottom)) } }
+/* A file behind the card. Its tab looks out above the edge of the card and moves along with it. */
+.pocket-file { --by:calc(var(--pocket)*-.270) calc(var(--pocket)*-.189);position:fixed;z-index:4;right:calc(var(--pocket)*.400 - max(22px,var(--pocket)*.210));bottom:calc(var(--pocket)*.478 - 8px);width:max(44px,calc(var(--pocket)*.420));height:max(44px,calc(var(--pocket)*.200 + 8px));padding:0;border:0;background:none;transition:translate .45s cubic-bezier(.22,.74,.24,1),opacity .2s;-webkit-tap-highlight-color:transparent }
+.pocket-file span { position:absolute;left:50%;bottom:0;width:calc(var(--pocket)*.420);height:calc(var(--pocket)*.200 + 8px);margin-left:calc(var(--pocket)*-.210);transform:rotate(-4deg);border-radius:calc(var(--pocket)*.050) calc(var(--pocket)*.050) 0 0;background:linear-gradient(#ebd3a4,#d9bc86);box-shadow:0 0 0 1px #6d512538,0 -2px 8px #0f090538;color:#3a2c17;font:700 clamp(12px,var(--pocket)*.100,18px)/calc(var(--pocket)*.205) ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center }
+.pocket-file.fresh::after { content:"";position:absolute;left:calc(50% - var(--pocket)*.205);bottom:calc(var(--pocket)*.200 + 2px);width:clamp(11px,calc(var(--pocket)*.075),15px);aspect-ratio:1;border:2px solid var(--bg);border-radius:50%;background:#eaa51d;transform:translate(-30%,30%) }
+.pocket-file:focus-visible { outline:3px solid #3c9df8;border-radius:6px }
+#pocket[hidden]~.pocket-file { display:none } #pocket.empty~.pocket-file { opacity:0;pointer-events:none } #pocket.out~.pocket-file { translate:var(--by) }
+@media(min-width:1440px) { .pocket-file { translate:var(--by) } }
+@media(hover:hover) { .pocket-file:hover span { background:linear-gradient(#f3dfb5,#e2c793) } }
+@media(hover:hover) and (max-width:1439px) { #pocket:not(.out):has(~.pocket-file):hover .pocket-card { transform:translate(20%,22%)!important } #pocket:not(.out):hover~.pocket-file { translate:calc(var(--pocket)*-.070) calc(var(--pocket)*-.050) } }
+@media(display-mode:standalone) and (max-width:760px) { #pocket { bottom:calc(60px + env(safe-area-inset-bottom)) } .pocket-file { bottom:calc(60px + env(safe-area-inset-bottom) + var(--pocket)*.478 - 8px) } }
 @media(max-width:680px) {
   .member { padding-top:0 }
   .album-page { grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:14px 6px }
@@ -1307,6 +1323,7 @@ dialog.till { width:min(360px,92vw) }
 .bon li i { min-width:2.4em;font-style:normal }
 .bon li span { flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
 .bon li b { display:inline;font:inherit;font-weight:800;letter-spacing:0 }
+.bon-rest { margin-top:10px!important;padding-top:9px!important;border-top:1px dashed #29272a88!important }
 .bon-sums { margin:10px 0;padding:9px 0;border-block:1px dashed #29272a88 }
 .bon-sums span:last-child { font-weight:800;text-align:right }
 .bon-progress span:last-child { white-space:nowrap }

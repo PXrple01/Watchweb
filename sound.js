@@ -226,6 +226,12 @@ export const sounds = {
     for (let i=0; i<9; i++) noise(out,at('rise',500+i*(24+i*5)),.012,2600+i*60,2200,.026,{q:3})
     tunes[kind]?.(out,at('rise',640))
   },
+  // A line of text is wound back.
+  wound(out, t) {
+    motor(out,t,.9,.1)
+    tone(out,t,.9,240,760,.018,{type:'triangle',attack:.25})
+    clack(out,t+.93,.2,1.1)
+  },
   // The recorder pushes a ticket out, it rises, and the punch bites into it.
   pass(out, t, {out:slide, free, bite}) {
     if (slide>=0) {

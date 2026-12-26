@@ -1470,7 +1470,7 @@ async function marathon(browser) {
   assert.deepEqual(await p.locator('.stub strong').allInnerTexts(),['6 Folgen','5 Folgen','10 Kapitel'])
   assert.equal(await p.innerText('.stub.empty b'),'Lesenacht')
   await p.tap('.stub[data-bon]')
-  assert.equal(await p.locator('#modal .bon li').count(),6)
+  assert.equal(await p.locator('#modal .bon ul:not(.bon-rest) li').count(),6)
   await p.tap('.toss')
   assert.equal(await p.locator('.stub[data-bon]').count(),1)
   await p.tap('#notice button')
@@ -1750,6 +1750,105 @@ async function foldedMap(browser) {
   await p.close()
 }
 
+// Stop reading here if you want to be surprised. See AGENTS.md.
+async function surprise(browser) {
+  const evening = '2027-02-10T21:30:00', begin = new Date(evening).getTime()-9*864e5
+  const parts = ['onepiece','naruto','bleach','ippo','monster','fmab','bluelock','pickmeup','overgeared'].map(kind=>'part-'+kind)
+  const p = await open(browser,true,false,evening)
+  const steps = () => p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('kassetto-lost'))))
+  const reached = step => p.waitForFunction(step=>JSON.parse(localStorage.getItem('kassetto-lost'))[step],step)
+  const later = async (...list) => {
+    await p.evaluate(([list,begin])=>{
+      localStorage.setItem('kassetto-lost',JSON.stringify(Object.fromEntries(['start','name',...list].map((id,i)=>[id,begin+i*6e4]))))
+      location.hash = '#watchlist'
+    },[list,begin])
+    await p.reload()
+    await p.waitForSelector('.pocket-file')
+  }
+  const file = async () => {
+    await p.tap('.pocket-file')
+    await p.waitForSelector('.lost-room .lost-letter')
+  }
+  // Nothing on the page tells you about it.
+  assert.equal(await p.locator('.pocket-file').count(),0)
+  assert.equal(await p.locator('style').filter({hasText:'.lost-room'}).count(),0)
+  await p.tap('#search')
+  await p.fill('.finder input','RETÄPS RÜF')
+  await p.locator('.results button').first().tap()
+  await p.waitForFunction(()=>/^für später$/i.test(document.querySelector('.finder input').value))
+  await p.locator('.results button').first().tap()
+  await p.waitForSelector('.lost-room .lost-letter')
+  assert.equal(await p.locator('.lost-part').count(),0)
+  await p.goBack()
+  await p.waitForSelector('.lost-room',{state:'detached'})
+  assert.equal(await p.locator('.pocket-file').count(),1)
+  // One of the maps
+  await p.evaluate(()=>{ location.hash = '#serie/onepiece' })
+  await p.tap('.show-arcs')
+  await p.tap('.map-button')
+  await p.waitForSelector('.lost-visitor',{timeout:20000})
+  await p.tap('.lost-visitor')
+  await reached('part-onepiece')
+  await p.waitForSelector('.lost-catch',{state:'detached'})
+  await p.goBack()
+  await p.waitForSelector('.map-view',{state:'detached'})
+  await later(...parts)
+  await file()
+  assert.equal(await p.locator('.lost-part').count(),12)
+  assert.equal(await p.evaluate(()=>document.querySelector('.lost-room').scrollWidth),390)
+  await p.focus('.lost-letter')
+  await p.keyboard.press('ArrowRight')
+  await reached('fold')
+  await p.tap('.lost-close')
+  await p.evaluate(()=>{ location.hash = '#ausweis' })
+  await p.waitForSelector('.member .card')
+  await p.evaluate(()=>document.querySelector('.member .card').spin(1))
+  await p.waitForFunction(()=>document.querySelector('.member .card').dataset.flipped==='true')
+  const code = await p.locator('.card .code rect').first().boundingBox()
+  await p.touchscreen.tap(code.x+code.width/2,code.y+code.height/2)
+  await p.waitForSelector('dialog[open] .lost-bon')
+  assert.ok((await steps()).includes('code'))
+  // A few days later
+  await later(...parts,'fold','code')
+  await p.tap('.shelves a[href="#manga"]')
+  await p.tap('.lost-lying button')
+  await p.waitForSelector('.lost-room .lost-album')
+  assert.ok((await steps()).includes('gap'))
+  await p.tap('.lost-close')
+  await p.waitForSelector('.lost-room',{state:'detached'})
+  await p.tap('.shelves a[href="#watchlist"]')
+  await p.tap('.shelf .kt-naruto')
+  await p.waitForSelector('.lost-recording')
+  await reached('tape-naruto')
+  await p.waitForSelector('.lost-recording',{state:'detached'})
+  await watched(p,'naruto',12)
+  await later(...parts,'fold','code','gap',...parts.slice(0,6).map(part=>part.replace('part','tape')))
+  await file()
+  const sides = await p.$$eval('.lost-frame',list=>list.map(frame=>!!frame.querySelector('.lost-turned')))
+  assert.equal(sides.length,6)
+  await p.tap('.lost-close')
+  await p.waitForSelector('.lost-room',{state:'detached'})
+  assert.equal(await p.locator('.lost-hall').count(),0)
+  await p.evaluate(sides=>document.querySelectorAll('.shelf .kt-tape').forEach((tape,i)=>{ if (sides[i]) tape.spin(1) }),sides)
+  await p.waitForSelector('.lost-hall .lost-stand')
+  assert.equal(await p.locator('.kt-lost').count(),1)
+  await p.tap('.lost-stand .kt-tape')
+  await p.waitForSelector('.lost-receive .found')
+  await p.waitForSelector('.lost-hall',{state:'detached'})
+  assert.deepEqual((await steps()).slice(-2),['door','end'])
+  assert.equal(await p.locator('.shelf .kt-tape').count(),7)
+  // It can be seen again, now with all its movements.
+  await p.emulateMedia({reducedMotion:'no-preference'})
+  await p.tap('.shelf .kt-lost')
+  await p.waitForSelector('.lost-when.there',{timeout:20000})
+  assert.ok((await p.evaluate(()=>document.querySelector('.lost-hall canvas').width))>0)
+  await p.goBack()
+  await p.waitForSelector('.lost-hall',{state:'detached'})
+  await p.waitForSelector('.lost-door',{state:'detached'})
+  assert.equal(await p.locator('.shelf .kt-tape').count(),7)
+  await p.close()
+}
+
 async function syncDevices(browser) {
   let sha = 0, content
   const connect = async touch => {
@@ -1828,7 +1927,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,tidyPage,memberCard,quiz,cabinet,foldedMap,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,tidyPage,memberCard,quiz,cabinet,foldedMap,surprise,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   // A part that fails says so, and the others go on.
   const failed = [], report = part => error => { console.error('Failed:',part.name,error); failed.push(part.name) }

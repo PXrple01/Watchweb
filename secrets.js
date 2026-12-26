@@ -1,7 +1,7 @@
 // What the hidden surprises do. Their names and hints are in finds.js. No peeking!
 // Everything here is decoration. It ends by itself or with a tap, it never starts
 // while the page loads, and with reduced motion mostly the find itself remains.
-import { $, $$, t, locale, escape, modal, dialog, notify, toast } from './ui.js'
+import { $, $$, english, t, locale, escape, modal, dialog, notify, toast } from './ui.js'
 import { secrets, discover } from './finds.js'
 import { egg, glyph } from './stickers.js'
 import { stage, quiet, still, grain, rest, shade, whirl, slotFor, wipe } from './motion.js'
@@ -10,6 +10,7 @@ import { play } from './sound.js'
 import { choose } from './theme.js'
 import { osd, testcard, keepTime } from './osd.js'
 import * as sky from './particles.js'
+import { openItem } from './lost.js'
 
 const page = document.documentElement
 const pause = ms => new Promise(done => setTimeout(done,ms))
@@ -304,10 +305,10 @@ const effects = {
       setTimeout(()=>play('beep'),560)
       await new Promise(done)
     } else play('beep')
-    const now = new Date(), money = t('0,00','0.00')
+    const now = new Date(), money = t('0,00','0.00'), rest = openItem(english)
     dialog(t('Kassenbon','Receipt'),`<div class="receipt"><div class="paper">
       <b>KASSETTO</b><p>${t('Videothek & Popcorn','Video store & popcorn')}<br>${now.toLocaleDateString(locale())} · ${now.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}</p>
-      <ul>${lines.map(([count,name]) => `<li><span>${count} × ${escape(name)}</span><span>${money}</span></li>`).join('')}</ul>
+      <ul>${lines.map(([count,name]) => `<li><span>${count} × ${escape(name)}</span><span>${money}</span></li>`).join('')}${rest ? `<li><span>${rest[0]} × ${rest[1]}</span><span>${rest[2]}</span></li>` : ''}</ul>
       <p class="sum"><span>${t('SUMME','TOTAL')}</span><span>${money} DM</span></p>
       <p>${t('Bezahlt mit guter Laune.<br>Vielen Dank und bitte zurückspulen!','Paid with a good mood.<br>Thank you, and please rewind!')}</p></div></div>`,'till')
     play('print')

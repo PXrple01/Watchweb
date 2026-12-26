@@ -678,7 +678,8 @@ export async function openMap(show, outside, {from, visit, rate}) {
   if (!unfolds || !sheet.scroll) others.forEach(enter)
   own.forEach(enter)
   stand(begin)
-  if (quick) return
+  const tell = () => document.dispatchEvent(new CustomEvent('kassetto:map',{detail:{show,view,scroll,paper,size:[w,h],boxes:[...places.values()].map(({box}) => box),at}}))
+  if (quick) return tell()
   // The sheet lies flat. Now everything you know stands up, and your place lifts the reel.
   view.classList.add('map-rising')
   lift(begin,sheet.scroll ? 0 : tour ? tour.play() : wave(others,worn ? 1100 : 1900),760,true)
@@ -686,6 +687,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   if (worn && open) await renew(worn,await news)
   view.classList.remove('map-rising')
   hurry = false
+  if (open) tell()
 
   // What is new since the last time gets its colour. The reel runs to your place, and the new
   // figures stand up.

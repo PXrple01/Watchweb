@@ -1,0 +1,178 @@
+/* See AGENTS.md before you tell anybody what this is for. Only transform and opacity move here. */
+.lost-room { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none;box-shadow:none;animation:none;color:#33291b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none }
+.lost-room::backdrop { background:none;backdrop-filter:none }
+.lost-ground { position:absolute;inset:0;outline:none;background:radial-gradient(120% 90% at 50% 30%,#454a47,#272b29 58%,#191c1b) }
+.lost-room .glass { background:#0d0a12b0;color:#f8f2e7;-webkit-backdrop-filter:none;backdrop-filter:none }
+.lost-close { position:absolute;z-index:4;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50% }
+
+/* The file. On a phone it is one page, on a wide screen it lies open like a book. */
+.lost-file { --w:min(100vw - 24px,640px);--h:min(100dvh - 128px,var(--w)*1.950);position:absolute;left:calc(50% - var(--w)/2);top:calc(50% - var(--h)/2 + 18px);width:var(--w);height:var(--h);perspective:2600px }
+.lost-panel { position:absolute;inset:0;border-radius:5px 12px 12px 5px;background:var(--lost-grain) 0 0/160px,linear-gradient(100deg,#d5b782,#e5cc9b 14% 62%,#dabe89);box-shadow:inset 0 0 0 1px #8f6e3b47,0 22px 44px -12px #000a }
+.lost-lid { display:none }
+.lost-tab { position:absolute;left:26px;top:-26px;width:98px;height:36px;border-radius:9px 9px 0 0;background:linear-gradient(#ecd6aa,#dcc08c);color:#3a2c17;font:17px/28px "Lost Type",ui-monospace,Consolas,monospace;letter-spacing:.08em;text-align:center }
+.lost-inside { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:18px 16px 18px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:inherit }
+.lost-inside::-webkit-scrollbar,:is(.lost-left,.lost-right)::-webkit-scrollbar { display:none }
+.lost-left,.lost-right { display:contents }
+.lost-card { order:1 } .lost-hint { order:2 } .lost-album { order:3 } .lost-bon { order:4 } .lost-mail { order:5 }
+.lost-hint:empty { display:none }
+.lost-cover { position:absolute;inset:0;z-index:3;transform-style:preserve-3d;transform-origin:0 50% }
+.lost-cover>.lost-panel { backface-visibility:hidden;-webkit-backface-visibility:hidden }
+.lost-cover>.lost-lining { transform:rotateY(180deg);border-radius:12px 5px 5px 12px }
+.lost-cover u { position:absolute;inset:0;border-radius:inherit;background:#1a1208;opacity:0 }
+.lost-label { position:absolute;left:17%;top:17%;width:66%;padding:13px 18px 15px;border-top:8px solid #b3261e;border-radius:3px;background:#fbf7ec;box-shadow:0 1px 3px #3a2a1259;color:#2b2a2e;font:clamp(17px,4.800vw,21px)/1.300 "Lost Type",ui-monospace,Consolas,monospace }
+.lost-label :is(small,b,span) { display:block }
+.lost-label small { margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid #2b2a2e40;color:#5a5348;font:700 13px/1 "Barlow Condensed",sans-serif;letter-spacing:.16em }
+.lost-label b { font-size:1.450em;font-weight:400;line-height:1.200 }
+.lost-mark { position:absolute;padding:.08em .32em .1em;border:.11em solid;border-radius:.2em;color:#a8221b;font:900 24px/1.080 "Barlow Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase;transform:rotate(-7deg) }
+.lost-mark.found { color:#1f5a3c }
+.lost-front .lost-mark { left:50%;top:62%;font-size:clamp(42px,12.500vw,66px);transform:translate(-50%,-50%) rotate(-11deg) }
+
+/* The card that was in the tape */
+.lost-paper { position:relative;flex:none;width:100%;max-width:440px;color:#2b2a2e;background:#fbf5e6;box-shadow:0 1px 2px #3a2a1240,0 9px 18px -9px #3a2a1285 }
+.lost-card { padding:12px 18px 8px;border-radius:3px;transform:rotate(-.600deg) }
+.lost-card h2 { margin:0;padding-bottom:6px;border-bottom:2px solid #a8221b;color:#a8221b;font:700 20px/1.100 "Barlow Condensed",sans-serif;letter-spacing:.07em;text-transform:uppercase }
+.lost-card .lost-mark { position:relative;display:inline-block;margin:7px 0 0 -2px;transform:rotate(-3deg);transform-origin:0 50% } .lost-card .found { margin-top:1px;font-size:22px }
+.lost-card dl { margin:0 }
+.lost-card dl div { display:flex;align-items:baseline;gap:10px;height:25px;border-bottom:1px solid #2b2a2e38 } .lost-card dl div:last-child { align-items:flex-start;height:49px;border:0 }
+.lost-card dt { flex:0 0 76px;color:#5a5348;font:650 13px/25px Manrope,sans-serif }
+.lost-card dd { flex:1;min-width:0;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:17px/25px "Lost Type",ui-monospace,Consolas,monospace } .lost-card div:last-child dd { overflow:visible }
+.lost-note { margin:0;color:#3b2d18;font:600 25px/1.150 "Lost Pencil",cursive;text-align:center;text-wrap:balance;transform:rotate(-1.500deg) }
+.lost-bon { flex:none;width:min(100%,290px);filter:none }
+.lost-bon .paper { box-shadow:none } .till .lost-bon { width:auto }
+.receipt .lost-way { display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 3px;font-size:27px }
+.lost-way .icon { width:22px;height:22px;stroke-width:3 }
+.receipt .lost-count { margin-top:13px;font-weight:800 }
+
+/* The letter. "--u" is a sixth of its width in whole pixels, "--q" a hundredth, "--t" the height of
+   one part. Its middle goes back like a pleat, see letter.js. */
+.lost-mail { flex:none;width:100%;max-width:430px }
+.lost-letter { --q:calc(var(--u)*.060);position:relative;width:calc(var(--u)*6);height:calc(var(--t)*3);margin:0 auto;perspective:1300px;cursor:grab;touch-action:pan-y;outline:none }
+.lost-letter.held { cursor:grabbing }
+.lost-letter:focus-visible { outline:3px solid #1b63b8;outline-offset:3px }
+.lost-flap { position:absolute;top:0;width:calc(var(--u)*2);height:100%;overflow:hidden }
+.lost-flap[data-side=in] { left:calc(var(--u)*2);width:var(--u);transform-origin:0 50% }
+.lost-flap[data-side=out] { left:calc(var(--u)*3);width:var(--u);transform-origin:100% 50% }
+.lost-flap[data-side=right] { left:calc(var(--u)*4) }
+.lost-flap[data-side=out] .lost-column { margin-left:calc(var(--u)*-1) }
+.lost-column { width:calc(var(--u)*2) }
+.lost-flap>u { position:absolute;inset:0;background:#20180c;opacity:0;pointer-events:none }
+.whole .lost-flap { box-shadow:0 10px 16px -8px #3a2a1299 }
+.lost-part,.lost-vacant { position:relative;height:var(--t);overflow:hidden }
+.lost-print { --edge:calc(var(--q)*2.500);--red:#b3261e;--blue:#2c4a86;--sheet:#f8f3e5;--dash:var(--red) 0 calc(var(--q)*3),var(--sheet) 0 calc(var(--q)*6),var(--blue) 0 calc(var(--q)*9),var(--sheet) 0 calc(var(--q)*12);position:absolute;left:calc(var(--c)*-100%);top:calc(var(--r)*-100%);width:300%;height:300%;
+  background:repeating-linear-gradient(-55deg,var(--dash)) 0 0/100% var(--edge) no-repeat,repeating-linear-gradient(-55deg,var(--dash)) 0 100%/100% var(--edge) no-repeat,repeating-linear-gradient(-35deg,var(--dash)) 0 0/var(--edge) 100% no-repeat,repeating-linear-gradient(-35deg,var(--dash)) 100% 0/var(--edge) 100% no-repeat,var(--sheet) }
+.lost-part::after { content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 .5px #57482c2e;pointer-events:none }
+.lost-creases { position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#57482c;stroke-opacity:.12;stroke-width:.8 }
+.lost-words { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2a2e;font:max(13px,calc(var(--q)*4.250))/1.250 "Lost Type",ui-monospace,Consolas,monospace;white-space:nowrap }
+.lost-words p { margin:0;padding-inline:.3em;color:inherit;font:inherit }
+[data-c="0"]>.lost-words { align-items:flex-end } [data-c="2"]>.lost-words { align-items:flex-start }
+.lost-words small { position:absolute;left:calc(var(--q)*5.200);top:calc(var(--q)*5.200);padding:.25em .6em;background:#2c4a86;color:#fff;font:700 max(12px,calc(var(--q)*3.100))/1.200 "Barlow Condensed",sans-serif;letter-spacing:.1em;text-transform:uppercase }
+.lost-words b { display:block;padding:calc(var(--q)*1.200) 0 calc(var(--q)*1.400);border:0 solid #991e18;border-width:calc(var(--q)*.900) 0;color:#991e18;font:900 calc(var(--q)*8.200)/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-align:center;text-transform:uppercase }
+[data-c="0"] b { padding-inline:calc(var(--q)*2) calc(var(--q)*1.600);border-left-width:calc(var(--q)*.900) } [data-c="1"] b { width:100% } [data-c="2"] b { padding-inline:calc(var(--q)*1.600) calc(var(--q)*2);border-right-width:calc(var(--q)*.900) }
+.lost-words[data-row="2"] { padding-bottom:calc(var(--q)*2.500) }
+.lost-bars { display:block;width:calc(var(--q)*25);height:calc(var(--q)*8.500);fill:#2b2a2e }
+.lost-bars+p { margin-top:.2em;letter-spacing:.08em } .lost-bars+p+p { margin-top:calc(var(--q)*3) }
+.lost-vacant { display:grid;place-content:center;justify-items:center;gap:calc(var(--q)*1.600);outline:1px dashed #7d6032;outline-offset:-5px;color:#3a2c17 }
+.lost-stamp { position:relative;display:block;width:calc(var(--q)*13.500);height:calc(var(--q)*16.740) }
+.lost-stamp svg { position:absolute;inset:0;width:100%;height:100%;fill:#fffdf6;filter:none;overflow:visible }
+.lost-stamp .kt-print { position:absolute;inset:9% 11%;width:auto;height:auto;border-radius:1px;box-shadow:none }
+.lost-vacant:not(.come) .lost-stamp { opacity:.6 }
+.lost-vacant time { font:max(13px,calc(var(--q)*3.900))/1.100 "Lost Type",ui-monospace,Consolas,monospace }
+.lost-vacant .lost-plane { width:calc(var(--q)*8);height:calc(var(--q)*5.200) }
+.lost-plane { display:block;width:100%;overflow:visible }
+.lost-plane .shade { fill:#140d05;fill-opacity:.22 }
+.lost-plane .red { stroke:#b3261e;stroke-dasharray:5.500 16.500 } .lost-plane .blue { stroke:#2c4a86;stroke-dasharray:5.500 16.500;stroke-dashoffset:-11 }
+
+/* How a part arrives */
+.lost-visitor { position:absolute;z-index:3;display:block;width:76px;height:70px;margin:-35px 0 0 -38px;padding:5px;border:0;border-radius:12px;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent }
+.lost-visitor .lost-plane { animation:lost-nod 7s 3.500s infinite }
+.lost-visitor:focus-visible { outline:3px solid #1b63b8 }
+@keyframes lost-nod { 0%,90%,100% { transform:none } 92.500% { transform:rotate(-7deg) } 95% { transform:rotate(5deg) } 97.500% { transform:rotate(-2deg) } }
+.lost-catch { position:absolute;inset:0;z-index:20;overflow:hidden }
+.lost-catch>i { position:absolute;inset:0;background:#0d0b10c4 }
+.lost-flyer { position:absolute;left:50%;top:47%;width:100px;height:82px;margin:-41px 0 0 -50px }
+.lost-leaf { --s:min(58vw,43vh,290px);--q:calc(var(--s)*.030);--t:100%;position:absolute;left:50%;top:47%;width:var(--s);height:calc(var(--s)*1.200);margin:calc(var(--s)*-.600) 0 0 calc(var(--s)/-2);perspective:1300px }
+.lost-half { position:absolute;left:0;top:0;width:50%;height:100%;transform-style:preserve-3d }
+.lost-half[data-side=right] { left:50%;transform-origin:0 50% }
+.lost-face { position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden }
+.lost-face>.lost-part { width:200% } [data-side=right] .lost-face>.lost-part { margin-left:-100% }
+.lost-reverse { transform:rotateY(180deg);background:linear-gradient(90deg,#e4dcc8,#f1ebdc) }
+
+/* What was on the tapes */
+.lost-album { padding:17px 16px 19px;border-radius:4px;background:#35333b;box-shadow:inset 0 0 0 1px #ffffff17,0 1px 2px #3a2a1240,0 9px 18px -9px #3a2a1285;color:#f4f1ea;transform:rotate(.500deg) }
+.lost-album p { margin:0;color:inherit;font:600 24px/1.150 "Lost Pencil",cursive;text-align:center;text-wrap:balance }
+.lost-frames { display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:13px;width:min(100%,calc(var(--n)*104px));margin:15px auto }
+.lost-frame { position:relative;aspect-ratio:60/88 }
+.lost-corners { position:absolute;inset:0;width:100%;height:100%;fill:#6c6875 }
+.lost-shot { position:absolute;inset:4.500% 6%;display:block;background:#fbf7ec;box-shadow:0 2px 6px #0009 }
+.lost-shot .kt-print { position:absolute;inset:5% 7% 14%;width:auto;height:auto;border-radius:0;box-shadow:none;background-color:var(--kt-ink) }
+.lost-shot s { position:absolute;inset:5% 7% 14%;background:radial-gradient(75% 55% at 50% 46%,transparent 55%,#07080cd0) }
+.lost-turned { background:var(--kt-ink)!important }
+.lost-turned u { position:absolute;inset:0;background:linear-gradient(#fff2cf,#fff2cf) 12% 15%/60% 7% no-repeat,radial-gradient(circle closest-side,#e9eadb 24%,#4b4954 27% 88%,#8d8e96 91% 97%,transparent) 16% 48%/36% 27% no-repeat,radial-gradient(circle closest-side,#e9eadb 24%,#4b4954 27% 88%,#8d8e96 91% 97%,transparent) 84% 48%/36% 27% no-repeat,linear-gradient(var(--kt-dye),var(--kt-dye)) 50% 30%/100% 2.500% no-repeat,linear-gradient(var(--kt-dye),var(--kt-dye)) 50% 66%/100% 2.500% no-repeat,linear-gradient(var(--kt-glint),var(--kt-glint)) 14% 78%/70% 4% no-repeat,linear-gradient(#fff2cf,#fff2cf) 14% 88%/40% 4% no-repeat }
+
+@media(min-width:980px) and (min-height:561px) {
+  .lost-file { --h:min(100dvh - 116px,820px);--w:min((100vw - 80px)/2,var(--h)/1.260);left:calc(50% - var(--w));width:calc(var(--w)*2) }
+  .lost-lid { display:block;right:50%;border-radius:12px 5px 5px 12px;background:linear-gradient(90deg,transparent 93%,#5e441b3d),var(--lost-grain) 0 0/160px,linear-gradient(80deg,#d5b782,#e5cc9b 40% 86%,#d2b47f) }
+  .lost-back,.lost-cover { left:50% }
+  .lost-back { background:linear-gradient(90deg,#5e441b3d,transparent 6%),var(--lost-grain) 0 0/160px,linear-gradient(100deg,#d5b782,#e5cc9b 14% 62%,#dabe89) }
+  .lost-tab { left:calc(50% + 26px) }
+  .lost-inside { display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;overflow:visible }
+  .lost-left,.lost-right { display:flex;flex-direction:column;align-items:center;gap:22px;height:var(--h);padding:30px 26px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none }
+  .lost-right { justify-content:safe center }
+  .lost-mail { max-width:none }
+  .lost-label { font-size:21px }
+}
+@media(max-height:560px) {
+  .lost-file { --w:min(100vw - 148px,640px);--h:calc(100dvh - 46px);top:34px }
+}
+
+/* Behind the shelf */
+.lost-post { position:relative;width:calc(var(--q)*100);height:calc(var(--q)*68);perspective:calc(var(--q)*300) }
+.lost-post .lost-print { --edge:calc(var(--q)*4.200);--sheet:#f8f3e5;--dash:var(--red) 0 calc(var(--q)*4),var(--sheet) 0 calc(var(--q)*8),var(--blue) 0 calc(var(--q)*12),var(--sheet) 0 calc(var(--q)*16);left:0;top:0;width:100%;height:100% }
+.lost-behind { position:absolute;transform:none;pointer-events:none }
+.lost-pocket { position:absolute;inset:0;border-radius:calc(var(--q)*1.500);overflow:hidden;clip-path:polygon(0 0,50% 60%,100% 0,100% 100%,0 100%) }
+.lost-pocket svg { position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#57482c;stroke-opacity:.3;stroke-width:.7 }
+.lost-shut { position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 62%);transform-origin:50% 0;backface-visibility:hidden;-webkit-backface-visibility:hidden }
+.lost-shut::after { content:"";position:absolute;inset:0;background:linear-gradient(#57482c12,#57482c3d 58%) }
+.lost-ajar { position:absolute;left:0;bottom:100%;width:100%;height:62%;background:linear-gradient(#efe8d5,#dcd4bd);clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100% }
+.lost-inner { position:absolute;inset:0;border-radius:calc(var(--q)*1.500);background:linear-gradient(#b9b09a,#d6cdb6 40%) }
+.lost-over { position:fixed;inset:0;z-index:90;overflow:hidden;font:600 15px/1.450 Manrope,sans-serif;touch-action:none }
+.lost-over>i { position:absolute;inset:0;background:#0d0b10d6 }
+.lost-over .lost-post { position:absolute;left:50%;top:50%;margin:calc(var(--q)*-34) 0 0 calc(var(--q)*-50) }
+.lost-page { position:absolute;left:50%;top:50%;width:min(100vw - 40px,430px);translate:-50% -50% }
+.lost-page .lost-album { max-width:none;transform:none }
+.lost-lying button { display:block;width:100%;padding:18% 0;background:none }
+
+/* What somebody filmed. Only what the lamp shows is there: the light is a window in the dark, and
+   the shelf in it moves the other way, so it stays where it is. */
+.lost-recording { position:absolute;inset:0;z-index:5;overflow:hidden;container-type:size;background:#08090e;pointer-events:none }
+.lost-light { position:absolute;left:calc(50% - 75cqh);top:-27cqh;width:150cqh;height:150cqh;overflow:hidden;background:linear-gradient(#54463a,#685644 45%,#4a3c30 68%,#2a2019) }
+.lost-light>i { position:absolute;inset:-1px;background:radial-gradient(closest-side,#fff1cf38 0,#fff1cf1c 34%,#08090e59 54%,#08090ecc 74%,#08090e 92%) }
+.lost-light>b { position:absolute;left:0;right:0;top:calc(108cqh - 1px);height:5cqh;background:linear-gradient(#a07a50,#6d4c2f 22%,#3d2919);box-shadow:0 2cqh 4cqh #0009 }
+.lost-night { position:absolute;left:calc(75cqh - (var(--i) + .5)*50cqh);top:44cqh;display:flex;height:64cqh }
+.lost-night span { position:relative;flex:none;width:44cqh;height:100%;margin:0 3cqh;border-radius:.8cqh;background:linear-gradient(100deg,#2b2a33,#1a191f 26%,#131217);box-shadow:1.600cqh .6cqh 2.400cqh #000a }
+.lost-night .kt-print { position:absolute;inset:0;width:auto;height:auto;border-radius:inherit;box-shadow:none;background-color:var(--kt-ink) }
+.lost-osd { position:absolute;left:clamp(16px,4cqw,44px);top:clamp(14px,8cqh,34px) } .lost-osd.date { top:auto;bottom:clamp(14px,8cqh,34px) }
+.lost-osd .osd { position:static;height:clamp(15px,6.500cqh,26px) }
+
+/* The room behind it */
+.lost-hall { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#07070a;box-shadow:none;animation:none;color:#f8f2e7;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none }
+.lost-hall::backdrop { background:none;backdrop-filter:none }
+.lost-hall canvas { position:absolute;inset:0;display:block;width:100%;height:100% }
+.lost-hall.plain { background:radial-gradient(70% 55% at 50% 42%,#4a3d30,#211a15 62%,#0e0b09) }
+.lost-hall .glass { background:#0d0a12b0;color:#f8f2e7;-webkit-backdrop-filter:none;backdrop-filter:none }
+.lost-glow { position:absolute;inset:auto 0 0;height:190px;outline:none;background:linear-gradient(transparent,#060507d9 62%,#060507f0) }
+.lost-when,.lost-end { position:absolute;left:16px;right:16px;bottom:max(34px,calc(env(safe-area-inset-bottom) + 18px));margin:0;color:#f8f2e7;text-align:center;opacity:0;transition:opacity .220s;pointer-events:none }
+.lost-end { bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px));font:600 27px/1.150 "Lost Pencil",cursive;text-wrap:balance;transition-duration:.9s }
+:is(.lost-when,.lost-end).there { opacity:1 }
+.lost-when :is(b,span) { transition:opacity .240s } .lost-when .away { opacity:0 }
+.lost-when b { display:block;font:700 28px/1.100 "Barlow Condensed",sans-serif;letter-spacing:.01em;text-wrap:balance }
+.lost-when span { display:block;margin-top:4px;overflow:hidden;color:#e2d8c8;font:600 14px/1.350 Manrope,sans-serif;white-space:nowrap;text-overflow:ellipsis }
+.lost-stand { position:absolute;transform-origin:50% 50% }
+.lost-stand .kt-tape { height:auto;aspect-ratio:3/5 } .lost-stand .kt-case { --kt-rot:0deg;--kt-bank:16deg;--kt-tilt:0deg }
+.lost-receive { position:absolute }
+.lost-receive .lost-card { max-width:none;transform:none }
+.lost-mark small { display:block;color:inherit;font:700 .8em/1.050 "Barlow Condensed",sans-serif;letter-spacing:.04em }
+.lost-door { position:fixed;inset:0;z-index:95;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:none;color:var(--ink);perspective:1800px }
+.lost-wing { position:absolute;inset:0;overflow:hidden;transform-origin:0 50% }
+.lost-wing u { position:absolute;inset:0;z-index:99;background:#050407;opacity:0 }
+.lost-carry { pointer-events:none }

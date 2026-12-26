@@ -1,7 +1,7 @@
 // The receipt of a marathon: what is on the paper, the machine that prints it and the
 // place in the history where all of them are kept, together with the slips of the reading
 // nights, see night.js. When there is one says marathon.js.
-import { $, $$, escape, icon, modal, t, titleOf, dialog, notify, duration, scoreText } from './ui.js'
+import { $, $$, english, escape, icon, modal, t, titleOf, dialog, notify, duration, scoreText } from './ui.js'
 import { historyRows, isManga } from './tracker.js'
 import { GOAL, NIGHT, nights, receipt, receipts, setNights, setReceipts } from './marathon.js'
 import { nightPaper, nightStub, stampNight } from './night.js'
@@ -11,9 +11,10 @@ import { barcode, logo } from './card.js'
 import { buildRecorder } from './recorder.js'
 import { glide, usesRecorder } from './motion.js'
 import { play } from './sound.js'
+import { openItem } from './lost.js'
 
 // White letters on black, like a recorder writes them into the picture
-function band(text) {
+export function band(text) {
   const {d,width} = pixels(text)
   return `<svg class="bon-band" viewBox="-6 -4 ${width+12} 15" aria-hidden="true"><path d="${d}"/></svg>`
 }
@@ -31,12 +32,13 @@ function paper(id, bon, shows, {limit = Infinity, sample} = {}) {
       ${more ? `<li><i>+</i><span>${more} ${t('weitere','more')}</span></li>` : ''}
       ${(show?.arcs ?? []).filter(arc => arc.id in arcs).map(arc => line('✓','Arc: '+titleOf(arc),arcs[arc.id])).join('')}</ul>`
   }).join('')
-  const score = average(bon), number = serial(id)
+  const score = average(bon), number = serial(id), rest = openItem(english)
   return `<div class="paper">
     <div class="bon-top"><svg viewBox="0 0 190 34" role="img" aria-label="Kassetto">${logo}<text x="58" y="29">Kassetto</text></svg><i></i></div>
     ${band('● MARATHON')}
     <div class="bon-date">${pair(date(bon.start,{weekday:t('short')}),`${clock(bon.start)}–${clock(bon.end)}`)}</div>
     ${items}
+    ${rest ? `<ul class="bon-rest"><li><i>${rest[0]}</i><span>${rest[1]}</span><b>${rest[2]}</b></li></ul>` : ''}
     <div class="bon-sums">${pair(t('Folgen','Episodes'),whole(total))}${pair(t('Laufzeit','Runtime'),t('ca. ','approx. ')+duration(bon.seconds))}
       ${pair(t('Bewertung','Rating'),score===null ? '–' : 'Ø '+scoreText(score))}</div>
     ${progress(bon)}
@@ -79,12 +81,13 @@ export function deliver(id, shows, {changed, sound} = {}) {
   else printReceipt(id,receipts()[id],shows,{open,sound})
 }
 
-// The machine comes up from the edge, prints and leaves.
-function printReceipt(id, bon, shows, {example, open, sound} = {}) {
-  const lying = laySlip(paper(id,bon,shows,{limit:5,sample:example}),{
-    name:t('Marathon-Bon','Marathon receipt'), open,
-    said:t(`Marathon beendet: ${amount(bon)} Folgen`,`Marathon finished: ${amount(bon)} episodes`)
-  }), {slip,sheet,height,gap,calm} = lying
+const printReceipt = (id, bon, shows, {example, open, sound} = {}) => printPaper(paper(id,bon,shows,{limit:5,sample:example}),{
+  name:t('Marathon-Bon','Marathon receipt'), open, sound, word:'MARATHON',
+  said:t(`Marathon beendet: ${amount(bon)} Folgen`,`Marathon finished: ${amount(bon)} episodes`)
+})
+// The machine comes up from the edge, prints and leaves. "word" is what its display says.
+export function printPaper(content, {name, said, open, sound, word}) {
+  const lying = laySlip(content,{name,said,open}), {slip,sheet,height,gap,calm} = lying
   if (calm) return
   // The machine stands on the lower edge, the paper comes out from behind it.
   const em = usesRecorder() ? Math.min(slip.clientWidth-24,400)/92 : 0, below = em*42, start = em ? 400 : 0
@@ -93,7 +96,7 @@ function printReceipt(id, bon, shows, {example, open, sound} = {}) {
     const machine = document.createElement('div'), away = {transform:`translateY(${below}px)`}, up = {transform:'none'}, whole = 2250
     machine.className = 'slip-machine'
     slip.append(machine)
-    buildRecorder(machine,{x:slip.clientWidth/2,y:slip.clientHeight-em*14},em*50,'MARATHON')
+    buildRecorder(machine,{x:slip.clientWidth/2,y:slip.clientHeight-em*14},em*50,word)
     machine.animate([{...away,easing:glide},{...up,offset:340/whole},{...up,offset:1950/whole,easing:'ease-in'},away],{duration:whole})
       .finished.then(()=>machine.remove(),()=>{})
   }
