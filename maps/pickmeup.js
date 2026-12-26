@@ -7,11 +7,11 @@ import { frame, title, trail } from './paper.js'
 import * as m from './motifs.js'
 
 const wide = 1300, middle = wide/2, high = 330, foot = 350, sky = 740
-const radius = i => 225+150*.76**i
+const radius = i => [383,306,343,280,213,284][i] ?? 212+44*Math.sin(i*1.6)**2
 export const fonts = {'Kaisei Decol':'../rewind/kaisei-decol-700.woff2'}
 export const look = {face:'"Kaisei Decol", Georgia, serif', names:{paper:'#fbecd0', accent:'#b10f2e', desk:'#1c0c10'}, hand:{paper:'#fbecd0'}}
 export const colors = {
-  sky:'#bd1631', sun:'#fff0cf', wall:'#eda28d', dark:'#c96f64', pale:'#f9cdb4', floor:'#f6d6b4', shadow:'#7c3340', roof:'#d8493f', teal:'#4aa99d', coral:'#ee7462',
+  wine:'#661331', sky:'#bd1631', sun:'#fff0cf', wall:'#eda28d', dark:'#c96f64', pale:'#f9cdb4', floor:'#f6d6b4', shadow:'#7c3340', roof:'#d8493f', teal:'#4aa99d', coral:'#ee7462',
   gold:'#ffd35c', water:'#9bd8dc', cloud:'#fff4da', wood:'#a9683d', red:'#bd1631', leaf:'#4aa99d', pine:'#2f8279', night:'#46356b', ice:'#c4ecee', stone:'#d9b5a2', mist:'#f4e4d0', pink:'#f8a59b', straw:'#efc56a'
 }
 
@@ -271,7 +271,7 @@ export function plan(arcs) {
     if (!i) return [[middle,h-46],[middle,h-150],[middle,base(0)+radius(0)*bend+8]]
     return [...line(floor-1,floor===1 ? 34 : 2,90),...line(floor,-90,2)]
   })
-  return {size:[wide,h], folds:[2,2], zoom:.56, tall:true, places, way}
+  return {size:[wide,h], folds:[2,2], zoom:.76, tall:true, places, way}
 }
 
 function storey(k, i) {
@@ -319,6 +319,8 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   const level = !last ? h : all ? -260 : last.base-high-70
   if (last) {
     k.flat(box(0,Math.max(0,level+240),w,h),'sky')
+    const base = Math.max(level+240,h-1440)
+    k.shade(box(0,base,w,h-base),(u,v) => v*v*.94,{tint:'wine'})
     k.shade(box(0,Math.max(0,level),w,245),(u,v,x,y) => (y-level)/240,{tint:'sky'})
   }
   await pause()
@@ -353,6 +355,22 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   k.strokes([[-300,-120,1],[-262,-146,.8],[-330,-164,.65],[318,60,.9],[352,38,.7]].map(([x,y,s]) => { const X = middle+x, Y = cy+y; return `M${X-17*s} ${Y-5*s}Q${X-7*s} ${Y-11*s} ${X} ${Y}Q${X+8*s} ${Y-11*s} ${X+19*s} ${Y-8*s}` }),3)
   await pause()
 
+  // The kite and the winding basket are on the far side of the ramp.
+  k.tone = lit(h-1440)
+  k.at(1017,h-533,1,() => {
+    k.line('M-87 0C343 -122 -42 -519 171 -1021',2)
+    k.form('M171 -1108L231 -1034L171 -934L114 -1034Z','gold')
+    k.form('M171 -1108V-1034H114ZM231 -1034H171V-934Z','teal')
+    k.line('M171 -934Q152 -889 203 -873T197 -792',3)
+    for (const [x,y] of [[169,-910],[195,-878],[222,-841]]) k.form([[x-12,y-8],[x+14,y+11],[x+14,y-10],[x-11,y+9]],'coral')
+  })
+  k.tone = lit(h-893)
+  k.at(1117,h-864,1,() => {
+    for (const dx of [-5,5]) k.line([[dx,-655],[dx,-42]],2.5)
+    k.form('M-45 0H44L31 49H-29Z','wood')
+    k.strokes(['M-43 0L0 -47L42 0','M-33 12H39M-28 30H34M-15 0V47M15 0V47'],3)
+    traveller(k,-15,2,.92,'staff')
+  })
   // Above the last storey nobody knows how it goes on.
   k.tone = 0
   k.seed(77)
@@ -382,9 +400,22 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
         const part = way[here]?.filter(([,y]) => y>p.base-high*.56 && y<p.base+R*bend+40).map(([x,y]) => [x-middle,y-p.base])
         if (part?.length) steps(part,here,p.base)
       }
-      for (const side of [-1,1]) bay(k,side*(R+5),-high*.66+(side>0 ? 20 : 0),34,92+(i%2 ? 18 : 0),{windows:2,flag:i%3===1 && side>0 ? 'teal' : undefined})
+      if (i%6===2 || i%6===3) {
+        k.at(-R*.5,-12,1,() => {
+          const crack = 'M0 5L-28 -65L-7 -112L-49 -166L-27 -199L-32 -248L14 -312'
+          k.line(crack,10,'shadow')
+          k.line(crack,3)
+          for (let j=1;j<5;j++) k.at(-22,-67*j,1,() => {
+            k.form(box(-38,-6,82,12),'wood')
+            for (const a of [-30,31]) k.form(oval(a,0,3),'gold')
+          },{turn:j%2 ? -.38 : .25})
+        })
+      }
     })))
     await pause()
+    for (const side of [-1,1]) {
+      k.at(middle+side*(R-9),p.base,1,() => k.stand(p.id,() => wing(k,i,side),{late:true}),{flip:side<0})
+    }
     // The place itself: what stands in front of it. Its foot is hidden behind the edge of the
     // storey below.
     const out = i ? radius(i-1)+13 : 0, above = [...ring(out,-5),[out+90,-high-90],[-out-90,-high-90]]
@@ -409,6 +440,16 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   k.tone = 0
   for (const [dx,dy,wide,tall] of [[-90,-330,470,70],[120,-262,430,64],[-160,-196,360,54],[170,-150,330,50],[0,-404,380,66]]) m.cloud(k,middle+dx,top.base-high+dy+70,wide,tall,{fill:'mist',line:1.400,dots:.8})
   k.write('?',middle,top.base-high-286,90,{align:'center',edge:'paper'})
+  k.tone = tone(1)
+  for (const side of [-1,1]) k.at(side>0 ? w : 0,h,1,() => {
+    k.form('M0 0V-501L69 -333L104 -362L120 -193L167 -236L214 -125L327 -166L365 0Z','ink')
+    k.flat('M17 -407L69 -333L104 -362L74 -274ZM144 -181L167 -236L214 -125L177 -162Z','wine')
+  },{flip:side>0})
+  k.at(328,h-138,1,() => {
+    k.form(box(-8,-92,16,207),'wood')
+    k.form('M-101 -70H67L105 -35L67 0H-101Z','floor')
+    k.write(t('Noch weit','Still far'),-10,-24,31,{align:'center',most:146})
+  },{turn:-.17})
   // A ruler with the chapters
   for (const p of places) {
     const known = tone(p.id)>0, y = p.base+radius(p.floor)*0, ink = known ? 'sun' : 'ink'
@@ -424,4 +465,67 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   k.tone = 1
   title(k,middle,172,430,'Pick Me Up',words,{size:58,fill:'roof',tint:all ? 'sun' : 'ink',above:t('Turmriss','Plan of the tower')})
   frame(k,w,h)
+}
+
+// Small independent flaps change the outline and give each age its own masonry.
+function wing(k,i,side) {
+  const age = i%6
+  if (age===0) {
+    k.form('M-55 13L-35 -300H24L97 -12L65 14Z','wall')
+    k.form('M25 -301L96 -12L65 14L-5 -276Z','dark')
+    k.dots('M25 -301L96 -12L65 14L-5 -276Z',.43)
+    bay(k,8,-222,66,100,{windows:3})
+    for (let j=0;j<4;j++) k.line([[-44,-165+j*39],[23+9*j,-163+j*39]],3)
+  } else if (age===1) {
+    k.form('M-14 -36V-189H117V-26H99V-85C99 -161 22 -166 22 -75L24 -32Z','pale')
+    k.form(box(-19,-201,145,22),'teal')
+    cypress(k,72,-201,91)
+    cypress(k,43,-201,51)
+    m.bush(k,98,-202,1.9)
+    for (let j=0;j<5;j++) k.form(oval(106+j*4,-204+j*18,6,16),'teal')
+  } else if (age===2) {
+    k.form('M-39 1V-272H81V-41L37 1Z','wall')
+    k.form('M49 -1V-268H81V-41Z','dark')
+    for (const x of [-43,-6,31,68]) k.form(box(x,-297,23,37),'pale')
+    k.form(box(-45,-261,137,19),'pale')
+    for (const y of [-206,-142,-73]) k.flat(box(6,y,9,38),'shadow')
+    m.banner(k,38,-277,2.1,{fill:'teal'})
+    if (side>0) {
+      k.form('M24 -98L133 -152L144 -119L48 -78Z','night')
+      k.form(oval(105,-141,21,9),'wood')
+      k.form(oval(108,-150,6,8),'cloud')
+    }
+  } else if (age===3) {
+    k.form('M-46 -77V-202H13L29 -209L35 -192H90L69 -166L81 -157L53 -147Q-14 -141 -16 -79Z','dark')
+    k.form('M-45 -209H30L39 -202L104 -211L91 -189H-44Z','pale')
+    for (const x of [19,57,81]) k.line([[x,-205],[x,-237]],3)
+    k.line('M-4 -239Q53 -218 81 -237L113 -253',3)
+    k.form('M24 -107L47 -99L36 -79Z','wall')
+    k.form('M51 -39L76 -33L71 -19L49 -13Z','wall')
+  } else if (age===4) {
+    k.form('M-37 -18Q88 -29 84 -173H115Q116 23 -39 12Z','dark')
+    turret(k,100,-120,88,137,{roof:'teal',top:'dome',windows:2})
+    k.form(oval(100,-218,29),'gold')
+    for (let j=0;j<3;j++) k.flat(oval(100+14*Math.sin(j*TAU/3),-218-14*Math.cos(j*TAU/3),8),'night')
+    k.line('M102 -283V-343',3)
+    k.form(oval(102,-347,8),'gold')
+  } else {
+    k.form('M-26 8L-11 -144H158L109 -88L42 -59Z','dark')
+    k.dots('M-15 -134H135L45 -65Z',.47)
+    for (const [x,s] of [[126,1.65],[80,2.2],[11,2.8]]) m.house(k,x,-148,s,{wall:'pale',roof:x===80 ? 'teal' : 'roof'})
+    k.form(box(-16,-152,178,17),'pale')
+  }
+  traveller(k,-51,-25,.85,side>0 ? 'staff' : 'shield')
+}
+
+export function air({drift,places,here,tone}) {
+  for (const p of places.slice(-10)) {
+    const sign = p.floor%2 ? -1 : 1
+    drift('cloud',middle+sign*(p.r+125),p.base-107,203,tone(p.id) ? '#fff1db' : '#cbb799',17+p.floor%4,sign*83,-9,0,.62)
+    if (tone(p.id)) drift('ember',middle-124,p.base-83,13,'#ffec9c',6,-11,-91,28)
+  }
+  for (const i of [-1,1]) {
+    drift('bird',middle+i*111,here.base-236,22,'#461f39',11,121,-49,12)
+    drift('star',middle+i*64,here.base-109,21,'#ffdb77',3.3+i*.45,1,-7,65)
+  }
 }

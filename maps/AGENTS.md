@@ -150,7 +150,7 @@ Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. D
 | --- | --- | --- | --- | --- |
 | 1 | One Piece | `onepiece.md` | [x] | [x] |
 | 2 | Bleach | `bleach.md` | [x] | [ ] |
-| 3 | Pick Me Up | `pickmeup.md` | [ ] | [ ] |
+| 3 | Pick Me Up | `pickmeup.md` | [x] | [ ] |
 | 4 | Naruto Shippuden | `naruto.md` | [ ] | [ ] |
 | 5 | Overgeared | `overgeared.md` | [ ] | [ ] |
 | 6 | Blue Lock | `bluelock.md` | [ ] | [ ] |
