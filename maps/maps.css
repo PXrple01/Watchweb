@@ -97,3 +97,17 @@
 .map-roller { position:absolute;top:0;height:100% }
 .map-silk { position:absolute;left:1px;right:1px;overflow:hidden;box-shadow:0 0 18px #0008 }
 .map-silk div { position:absolute;top:0;bottom:0 }
+
+/* Ink drifting over the picture, always below the names and the reel. */
+.map-air { position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;animation:map-arrive .85s both }
+.map-air>svg { position:absolute;animation:map-drift linear infinite }
+.map-air.still>svg,.map-scroll.held .map-air>svg,.map-view:has(.map-card:not([hidden])) .map-air>svg { animation-play-state:paused }
+@keyframes map-arrive { from { opacity:0 } to { opacity:1 } }
+@keyframes map-drift {
+  0% { opacity:0;transform:translate(0,0) rotate(0) scale(.8) }
+  24%,56% { opacity:var(--air-strength) }
+  90%,100% { opacity:0;transform:translate(var(--air-dx),var(--air-dy)) rotate(var(--air-spin)) scale(1.09) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .map-air,.map-air>svg { display:none;animation:none }
+}

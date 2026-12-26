@@ -15,7 +15,7 @@ Eine Karte nach der anderen. Jede ist erst fertig, wenn sie auf der Liste ganz u
 - **Filler-Arcs** sind kleine Nebenorte abseits des Wegs. Sie bekommen Farbe, bleiben aber immer flach.
 - **Keine Spoiler im Bild.** Auch weiße Orte sieht man schon als Umriss. Ein Motiv zeigt den Ort, nie, was dort passiert oder wer es überlebt.
 - **Druck-Look wie bei den Bannern:** schwarze Tusche mit lebendiger Linie, wenige satte Druckfarben, Rasterpunkte statt weicher Verläufe. Vorbild sind `assets/pickmeup3.webp`, `assets/bluelock3.webp` und `assets/overgeared3.webp`.
-- **Die Landschaft steht still.** Bewegt werden nur das Papier, die Figuren beim Aufstehen und Hinlegen und die Spule. Beim Schieben und Zoomen wackelt nichts.
+- **Lebendige Landschaft.** Auf dem geöffneten Blatt bewegen sich kleine Details. Beim Schieben und Zoomen ruhen sie. Bei „Bewegung reduzieren“ bleiben sie aus.
 - **Pick Me Up ist ein Turm** wie auf dem Banner, **Blue Lock ein Turnierbaum**, **Naruto eine Bildrolle**.
 - **Namen sind echter Text** auf Deutsch und Englisch und haben mindestens einen Kontrast von 6,0. Die Karte bleibt scharf beim Hineinzoomen.
 - **Alle Funktionen bleiben:** Antippen, Bewerten, Sprung zu den Folgen, Zoomen, Schieben, Schließen.
@@ -148,7 +148,7 @@ Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. D
 
 | Reihenfolge | Karte | Plan | neu gezeichnet | angenommen |
 | --- | --- | --- | --- | --- |
-| 1 | One Piece | `onepiece.md` | [x] | [ ] |
+| 1 | One Piece | `onepiece.md` | [x] | [x] |
 | 2 | Bleach | `bleach.md` | [ ] | [ ] |
 | 3 | Pick Me Up | `pickmeup.md` | [ ] | [ ] |
 | 4 | Naruto Shippuden | `naruto.md` | [ ] | [ ] |

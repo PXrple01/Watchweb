@@ -12,6 +12,7 @@ import { readable } from '../colors.js'
 import { words } from '../manga.js'
 import { fineness } from './kit.js'
 import { cover, roller, brief, gap } from './paper.js'
+import { breeze } from './breeze.js'
 import { part, prepare, press } from './press.js'
 
 const frame = () => new Promise(done => requestAnimationFrame(done))
@@ -93,6 +94,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   view.showModal()
   const exit = enterRoom(e => leave(null,e.hasUAVisualTransition))
   const [desk,scroll,room,paper,stage,names,marker,carrier,fold,card] = ['desk','scroll','room','sheet','figures','names','reel','carrier','fold','card'].map(part => $('.map-'+part,view))
+  let air
   const quick = still()
   view.classList.add('map-opening')
 
@@ -149,6 +151,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   // Puts one point of the map at one point of the screen. "snug" keeps the bare table out of the
   // picture as far as the sheet reaches, and a sheet that fits lies in the middle.
   function aim(next, [mx,my], [sx,sy] = [wide()/2,high()*.47], snug = false) {
+    air?.pause(560)
     zoom = next
     const edge = [Math.min(wide()*.3,140),Math.min(high()*.3,190)]
     pad = [Math.max(edge[0],(wide()-w*zoom)/2),Math.max(edge[1],(high()-h*zoom)/2)]
@@ -447,6 +450,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   let picture
   async function leave(after, away) {
     if (!open) return
+    air?.stop()
     open = false
     hurry = false
     finish()
@@ -570,6 +574,7 @@ export async function openMap(show, outside, {from, visit, rate}) {
   let pinch
   const spread = ([a,b]) => [Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2]]
   const squeeze = (scale, focus) => {
+    air?.pause()
     pinch.scale = clamp(pinch.zoom*scale,least()*.9,nearest*1.080)/pinch.zoom
     const [x,y] = pinch.corner, [fx,fy] = pinch.focus
     paper.style.transform = `translate(${focus[0]-fx+(fx-x)*(1-pinch.scale)}px,${focus[1]-fy+(fy-y)*(1-pinch.scale)}px) scale(${pinch.scale})`
@@ -687,6 +692,13 @@ export async function openMap(show, outside, {from, visit, rate}) {
   if (worn && open) await renew(worn,await news)
   view.classList.remove('map-rising')
   hurry = false
+  if (open && ready.air && !still()) {
+    const layer = document.createElement('div')
+    layer.className = 'map-air'
+    layer.setAttribute('aria-hidden','true')
+    names.before(layer)
+    air = breeze(ready,now,layer,scroll)
+  }
   if (open) tell()
 
   // What is new since the last time gets its colour. The reel runs to your place, and the new

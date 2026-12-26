@@ -21,12 +21,12 @@ async function fonts(list = {}) {
 // Everything that is the same for every print: the sheet with its places, the arcs, the places
 // of the main story in their order and the way through them.
 export async function prepare(show) {
-  const {plan, draw, colors, look, fonts:faces} = await import(part(show.kind+'.js'))
+  const {plan, draw, air, colors, look, fonts:faces} = await import(part(show.kind+'.js'))
   await fonts(faces)
   // Fonts of the page only load when something is written with them.
   await document.fonts.load(`${look.style || ''} 20px ${look.face}`).catch(() => {})
   const sheet = plan(show.arcs), arcs = new Map(show.arcs.map(arc => [arc.id,arc])), story = sheet.places.filter(({id}) => !arcs.get(id).extra)
-  return {draw,colors,look,sheet,arcs,story,way:(sheet.way ?? ways)(story,sheet.via)}
+  return {draw,air,colors,look,sheet,arcs,story,way:(sheet.way ?? ways)(story,sheet.via)}
 }
 
 // The last place of the main story that you have reached. The way is coloured up to there.

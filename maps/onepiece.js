@@ -1130,3 +1130,15 @@ export async function draw(k,chart) {
   k.tone = 1
   legend(k,t,words)
 }
+
+export function air({drift,here,places,tone}) {
+  for (const [i,p] of places.filter(p => p===here || tone(p.id)>0 && p.r>=75).entries()) {
+    const x = p.x, y = p.y
+    drift('wave',x+70,y+58,38,'#fff9db',4.2+i%4,26,-4,0,.78)
+    if (i%2===0 || p===here) drift('star',x-85,y+39,15,'#fffce2',3.3+i%3,6,-5,42)
+  }
+  for (const [x,y] of [[here.x-104,here.y-178],[337,802],[1072,1040],[2170,875],[2354,410]]) {
+    drift('bird',x,y,26,'#18273b',13,135,-30,-12,.8)
+    drift('bird',x-22,y+17,18,'#18273b',15,112,-35,7,.72)
+  }
+}

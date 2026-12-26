@@ -129,3 +129,22 @@ test('long names of arcs are cut so that they still differ', () => {
     assert.ok(short.every(name => name.length>2))
   }
 })
+
+test('moving ink stays small, finite and independent of the stored progress', async () => {
+  for (const id of Object.keys(sheets)) {
+    const {plan,air} = await import(`./maps/${id}.js`)
+    if (!air) continue
+    const show = load(id), {places,size:[w,h]} = plan(show.arcs)
+    for (const here of places) {
+      const details = []
+      const drift = (shape,x,y,size,ink,time,dx,dy,turn = 0,strength = 1) => {
+        assert.ok(shape && ink && time>1 && strength>0 && strength<=1)
+        assert.ok([x,y,size,time,dx,dy,turn].every(Number.isFinite),id)
+        assert.ok(size>0 && size<=260,id)
+        details.push(shape)
+      }
+      air({drift,here,w,h,places,tone:() => 1})
+      assert.ok(details.length>=2 && details.length<=60,id)
+    }
+  }
+})
