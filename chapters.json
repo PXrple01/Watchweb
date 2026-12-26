@@ -26,28 +26,36 @@
    "edition": "JP",
    "chapters": "1-4,5-13,14-22,23-31,32-40,41-49,50-58,59-67,68-76,77-85,86-94,95-103,104-112,113-121,122-131,132-140,141-149,150-158,159-167,168-176,177-185,186-194,195-203,204-212,213-221,222-230,231-239,240-248,249-257,258-266,267-276,277-285,286-294,295-303,304-312,313-321,322-330,331-338,339-346,347-354,355-362",
    "covers": "gT630AEACAAJ,2reF0gEACAAJ,8i6K0gEACAAJ,Ae-O0gEACAAJ,9rk1ygEACAAJ,NVlLzAEACAAJ,UYtlzQEACAAJ,IMT7zQEACAAJ,NTP4zQEACAAJ,ISbezQEACAAJ,YSgZzgEACAAJ,7GIxzgEACAAJ,9E5yzgEACAAJ,3EuJzgEACAAJ,QPaKzgEACAAJ,1sWjzgEACAAJ,dG-7zgEACAAJ,rQDpzgEACAAJ,QkoIzwEACAAJ,brw4zwEACAAJ,x4lgzwEACAAJ,WNSDzwEACAAJ,aF6pzwEACAAJ,GzvYzwEACAAJ,rO8C0AEACAAJ,i8kN0AEACAAJ,z8M-0AEACAAJ,aYNx0AEACAAJ,5rGt0AEACAAJ,j9XJ0AEACAAJ,ptjp0AEACAAJ,CFfx0AEACAAJ,ewYZ0QEACAAJ,4E5I0QEACAAJ,_Sdr0QEACAAJ,igqt0QEACAAJ,H72p0QEACAAJ,EtTW0QEACAAJ,uKIA0gEACAAJ,PS4Z0gEACAAJ,3xKU0gEACAAJ",
+   "next": {
+    "no": 42,
+    "date": "2027-01-15"
+   },
    "source": "https://en.wikipedia.org/wiki/List_of_Blue_Lock_chapters",
    "tally": {},
    "asked": {},
    "name": "Blue Lock",
-   "day": "2026-12-25"
+   "day": "2026-12-26"
   },
   "pickmeup": {
    "name": "Pick Me Up, Infinite Gacha",
-   "day": "2026-12-25"
+   "day": "2026-12-26",
+   "next": null
   },
   "overgeared": {
    "edition": "EN",
    "chapters": "0-15,16-28,29-38",
    "covers": "xW7dEAAAQBAJ,ZDruEAAAQBAJ,uMYAEQAAQBAJ,bHUUEQAAQBAJ,XF0VEQAAQBAJ,4ikZEQAAQBAJ,KTorEQAAQBAJ,u7dZEQAAQBAJ,SKRrEQAAQBAJ,6jqZEQAAQBAJ,ylTEEQAAQBAJ",
+   "next": {
+    "no": 13,
+    "date": "2027-03-09"
+   },
    "source": "https://yenpress.com/series/overgeared",
    "tally": {},
    "asked": {
-    "12": "2026-12-25",
-    "13": "2026-12-25"
+    "12": "2026-12-25"
    },
    "name": "Overgeared",
-   "day": "2026-12-25"
+   "day": "2026-12-26"
   }
  }
 }
