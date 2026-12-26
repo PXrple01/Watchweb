@@ -9,7 +9,7 @@ const size = [1800,1800]
 export const fonts = {Jost:'../rewind/jost-600.woff2'}
 export const look = {face:'Jost, Manrope, sans-serif', names:{accent:'#b3272d'}, hand:{paper:'#f5ecd8', ink:'#1b1a22'}}
 export const colors = {
-  land:'#d3dbae', leaf:'#a9c07c', pine:'#4d7a63', field:'#cdb45f', earth:'#b98d5f', water:'#8bb7c6', deep:'#437487', sea:'#a9cbd2', red:'#b3272d', rock:'#c0704f', stone:'#c2beb2', wall:'#f3e6c9', roof:'#a8463a', slate:'#5c6a80', steel:'#93a3b2',
+  land:'#c1bea1', leaf:'#8f9b7c', pine:'#435f5a', field:'#c49f67', earth:'#b98d5f', water:'#8bb7c6', deep:'#437487', sea:'#a9cbd2', red:'#b3272d', rock:'#c0704f', stone:'#c2beb2', wall:'#f3e6c9', roof:'#7b5050', slate:'#5c6a80', steel:'#93a3b2',
   blue:'#35597f', gold:'#f4c348', wood:'#8a6040', cloud:'#fffaf0', night:'#23253a', copper:'#79a894', rose:'#d0304a', paving:'#cfc8b8', rain:'#6f8597'
 }
 const open = points => Object.assign(points,{closed:false})
@@ -40,7 +40,7 @@ const places = [
     for (const x of [-92,-66]) tower(k,x,20,16,46,{wall:'cloud',roof:'slate',top:'dome',windows:1}); k.form('M-88 20V-18H-70V20Z','cloud',{line:1.300}); k.flat('M-84 20V-2A5 5 0 0 1 -74 -2V20Z','ink')
   }},
   // An empty house behind the wall
-  {id:9, x:1255, y:552, top:'paving', draw(k) {
+  {id:9, x:1130, y:620, top:'paving', draw(k) {
     k.form('M67 -20L72 -128H76L81 -20Z','stone',{line:1.500}); k.dots('M74 -20V-128H76L81 -20Z',.44); k.form(oval(74,-114,13),'steel',{line:1.500}); k.shade(oval(74,-114,13),(u,v) => (u*.7+v*.6-.6)); k.strokes(['M62 -114H86'],1.500); k.strokes(['M74 -127V-160'],2.400); k.strokes(['M74 -134V-141','M74 -148V-153'],3,'red')
     block(k,-16,-2,150,84,{rows:4,cols:9,wall:'stone',cap:'slate',lit:[14]}); k.form('M-46 -84L-16 -112L14 -84Z','stone',{line:1.500}); k.dots('M-8 -105L14 -84H-8Z',.4); k.form(oval(-16,-94,8),'cloud',{line:1.400}); k.strokes(['M-16 -94V-100','M-16 -94L-12 -92'],1.300); k.flat('M-24 -2V-20A8 8 0 0 1 -8 -20V-2Z','ink')
     bare(k,-104,10,1.450); bare(k,96,2,1.250,{flip:true}); fence(k,-44,18,120,19); k.form('M-24 20V-8H-19V20Z M4 20V-8H9V20Z','stone',{line:1.200})
@@ -48,14 +48,14 @@ const places = [
     k.strokes(['M-82 22V2','M-64 22V2','M-85 2H-61','M-78 2V15','M-68 2V15'],1.500); k.form(box(-80,14,14,3.500),'wood',{line:1})
   }},
   // Towers of glass and old gables
-  {id:14, x:648, y:1010, top:'paving', draw(k) {
+  {id:14, x:609, y:944, top:'paving', draw(k) {
     const high = (x, w, h, fill, roof) => { k.form(`M${x-w/2} 0V${-h}${roof ?? 'h'+w}V0Z`,fill,{line:1.500}); k.dots(`M${x+w*.12} 0V${-h}H${x+w/2}V0Z`,.38); const rows = []; for (let y=h-8; y>30; y-=9) rows.push(`M${x-w/2+4} ${-y}H${x+w/2-4}`); k.strokes(rows,2,fill==='slate' ? 'steel' : 'slate'); const lights = []; for (let i=0; i<h/22; i++) lights.push(box(x-w/2+4+k.roll()*(w-14),-30-k.roll()*(h-44),5,5)); k.form(lights.join(''),'gold',{line:.7}) }
     high(-78,28,112,'slate','l14 -26l14 26'); high(-44,26,84,'steel'); high(1,34,152,'steel','v-12h8v-12h18v12h8v12'); high(34,24,128,'slate','q12 -24 24 0'); high(65,28,98,'steel','l28 -24v24'); high(94,20,70,'slate')
     k.strokes(['M1 -176V-198'],2); for (const [x,w,h,options] of [[-88,30,34,{roof:'roof',beams:true,lit:[1]}],[-46,34,36,{step:true,wall:'wall',lit:[2]}],[-11,37,42,{step:true,wall:'rock',lit:[0]}],[26,34,36,{step:true,wall:'wall',lit:[3]}],[64,30,34,{roof:'slate',beams:true,lit:[0]}],[95,26,30,{roof:'roof',beams:true}]]) gable(k,x,6,w,h,options)
     tree(k,-106,16,1); tree(k,108,16,.95); k.form(oval(12,20,20,6),'stone',{line:1.300}); k.form(oval(12,18,15,4),'water',{line:1.100}); k.line(open([[12,18],[12,2]]),2,'ink',true); k.strokes(['M12 3Q6 0 4 14','M12 3Q18 0 20 14'],1.500,'deep'); streetlamp(k,-62,24,28); streetlamp(k,74,24,28,{flip:true})
   }},
   // Somewhere on a country road
-  {id:18, x:880, y:1192, top:'field', draw(k) {
+  {id:18, x:838, y:1148, top:'field', draw(k) {
     const back = 'M-112 -2C-92 -40 -52 -46 -20 -32C10 -56 66 -58 110 -4Z'; k.form(back,'leaf',{open:true,line:1.500}); k.shade(back,(u,v) => (v*.6+u*.4-.45)*.9); for (const [x,y,s] of [[66,-36,.9],[78,-30,1],[90,-22,.95],[56,-42,.85]]) pine(k,x,y,s)
     k.form('M10 -44C2 -34 34 -26 10 -14C-22 0 -30 10 -14 28L22 26C10 12 24 4 44 -10C62 -24 24 -34 18 -45Z','slate',{line:1.500}); k.strokes(['M14 -42Q12 -34 24 -28','M28 -20Q14 -8 4 -4','M-4 2Q-8 10 0 24'],1.900,'cloud')
     gable(k,-74,2,50,40,{roof:'roof',beams:true,rows:2,cols:3,lit:[0,2,4]}); k.form('M-49 2V-36L-12 -40V-4Z','wall',{line:1.300,dots:.32}); k.form('M-74 -70L-45 -38L-10 -42L-38 -72Z','roof',{line:1.400}); k.dots('M-60 -71L-38 -72L-10 -42L-30 -40Z',.22); k.flat('M-42 -10V-24l8 -1v14Z M-28 -11V-25l8 -1v14Z','ink'); k.strokes(['M-100 -30V-42H-112'],1.700); k.form(box(-116,-40,14,15),'gold',{line:1.200})
@@ -70,7 +70,7 @@ const places = [
     k.flat('M34 0V-36H50V0Z','ink'); for (const x of [-10,10,28,56,74,94]) m.pillar(k,x,-2,9,44,{fill:'cloud'}); k.form('M-26 10L-20 0H104L110 10Z M-32 18L-26 10H110L116 18Z','wall',{line:1.300}); tree(k,-108,16,1.200); tree(k,-64,22,.9); bush(k,-30,24,1); car(k,-88,30,.9,{fill:'blue'}); streetlamp(k,-14,28,32)
   }},
   // The bridge with the statues
-  {id:40, x:1452, y:1052, top:'leaf', draw(k) {
+  {id:40, x:1467, y:980, top:'leaf', draw(k) {
     const hill = 'M0 0C6 -46 46 -66 78 -58C104 -50 112 -24 114 0Z'; k.form(hill,'pine',{open:true}); k.shade(hill,(u,v) => (u*.6+v*.3-.42)*.9)
     k.form('M18 -46V-66H112V-44Z','wall',{line:1.400}); k.dots('M80 -46V-66H112V-44Z',.36); k.flat([26,38,86,98].map(x => box(x,-60,5,7)).join(''),'ink'); k.form('M14 -66L20 -76H108L116 -66Z','roof',{line:1.300})
     k.form('M44 -72V-104H86V-72Z','stone',{line:1.400}); k.dots('M70 -72V-104H86V-72Z',.4); for (const [x,h] of [[46,132],[84,132],[65,158]]) { k.form(`M${x-7} -76V${-h+30}L${x} ${-h}L${x+7} ${-h+30}V-76Z`,'slate',{line:1.400}); k.dots(`M${x+1} -76V${-h}L${x+7} ${-h+30}V-76Z`,.44); k.flat(`M${x-2} ${-h+52}v-9a2 2 0 0 1 4 0v9Z`,'gold') }
@@ -82,7 +82,7 @@ const places = [
     k.form(box(-52,-34,17,40),'stone',{line:1.400}); k.form('M-55 -34L-43.500 -56L-32 -34Z','slate',{line:1.400}); k.flat('M-48 6V-9A4.500 4.500 0 0 1 -39 -9V6Z','ink')
   }},
   // High walls and one open window
-  {id:52, x:1150, y:1182, top:'paving', draw(k) {
+  {id:52, x:1157, y:1100, top:'paving', draw(k) {
     block(k,-4,-10,150,82,{rows:3,cols:8,wall:'rock',cap:'slate',lit:[5],wide:.42}); const bars = []; for (let i=0; i<24; i++) { const x = -79+150/8.300*(i%8+.65), y = -92+82/3.240*(Math.floor(i/8)+.62); bars.push(`M${x} ${y-7}V${y+7}`) } k.strokes(bars,1.200,'steel')
     k.strokes(['M23 -72Q29 -60 24 -48T27 -24'],4.800); k.strokes(['M23 -72Q29 -60 24 -48T27 -24'],3,'cloud'); k.strokes(['M22 -60l6 -1','M23 -47l5 1','M23 -35l5 0'],1.300)
     k.form('M-108 26V-24H108V26Z','stone',{line:1.700}); k.shade('M-108 26V-24H108V26Z',(u,v) => u*.4+v*.24-.16); k.form('M-112 -24V-30H112V-24Z','wall',{line:1.300}); const wire = []; for (let i=0; i<19; i++) wire.push(`M${-108+i*12} -30a6 7 0 1 1 7 2`); k.strokes(wire,1.300); k.strokes(['M-60 26V-24','M-20 26V-24','M60 26V-24','M-108 2H-60','M-20 4H60','M60 0H108'],.9)
@@ -90,7 +90,7 @@ const places = [
     k.form('M84 26L89 -84H109L114 26Z','stone',{line:1.600}); k.dots('M100 26V-84H109L114 26Z',.44); k.form('M80 -84V-106H118V-84Z','cloud',{line:1.400}); k.flat(box(85,-102,28,11),'ink'); k.form('M76 -106L99 -122L122 -106Z','slate',{line:1.500}); k.form('M76 -92L88 -98V-86Z','gold',{line:1.300}); car(k,24,34,1.150,{fill:'copper'}); k.form(box(18,8,12,5),'blue',{line:1})
   }},
   // A house among roses
-  {id:58, x:1562, y:1402, top:'leaf', draw(k) {
+  {id:58, x:1533, y:1371, top:'leaf', draw(k) {
     for (const [x,s] of [[-98,1.500],[-80,1.250],[84,1.350],[102,1.600]]) pine(k,x,-8,s); const wall = 'M-66 0V-58H66V0Z'; k.form(wall,'wall',{line:1.600}); k.dots('M30 0V-58H66V0Z',.34); k.form('M-74 -56L-60 -92H60L74 -56Z','slate',{line:1.600}); k.shade('M-74 -56L-60 -92H60L74 -56Z',u => (u-.45)*1.050)
     for (const x of [-46,-28,46]) k.form(box(x-5,-108,10,20),'rock',{line:1.300}); for (const x of [-44,0,44]) { k.form(`M${x-11} -58V-76L${x} -88L${x+11} -76V-58Z`,'wall',{line:1.300}); k.form(box(x-5,-74,10,14),x ? 'ink' : 'gold',{line:1}) }
     k.flat([-54,-34,24,44].flatMap(x => [box(x,-48,11,16),box(x,-22,11,16)]).join(''),'ink'); k.form(box(24,-22,11,16),'gold',{line:1}); k.form('M-20 0V-30H20V0Z','wall',{line:1.400}); k.form('M-26 -30L0 -44L26 -30Z','slate',{line:1.400}); k.flat('M-7 0V-18A7 7 0 0 1 7 -18V0Z','ink'); for (const x of [-15,15]) m.pillar(k,x,-1,5,26,{fill:'cloud'})
@@ -98,7 +98,7 @@ const places = [
     for (const x of [-26,26]) k.form(`M${x-5} 32V4H${x+5}V32Z M${x-7} 4L${x} -4L${x+7} 4Z`,'stone',{line:1.300}); k.strokes(['M-30 26L-52 24','M-20 30V10Q0 0 20 10V30','M-13 30V7','M-6 30V5','M6 30V5','M13 30V7','M-20 20H20'],1.400)
   }},
   // A quiet village below the mountains
-  {id:68, x:498, y:1556, top:'leaf', draw(k) {
+  {id:68, x:505, y:1573, top:'leaf', draw(k) {
     m.peak(k,-56,-16,120,126,{fill:'stone',snow:.36}); m.peak(k,58,-14,124,146,{fill:'stone',snow:.36}); m.peak(k,6,-10,96,92,{fill:'stone',snow:.26}); for (const [x,y,s] of [[-104,-6,1.100],[-90,-12,1],[104,-8,1.150],[88,-14,1],[30,-18,.9],[-26,-16,.9]]) pine(k,x,y,s)
     k.form('M-8 0V-44H12V0Z','cloud',{line:1.400}); k.dots('M4 0V-44H12V0Z',.36); k.form('M-11 -43L2 -84L15 -43Z','slate',{line:1.500}); k.dots('M2 -84L15 -43H5Z',.42); k.strokes(['M2 -84V-94','M-1.500 -90H5.500'],1.500); k.form(oval(2,-33,4.500),'cloud',{line:1})
     for (const [x,y,w,h,roof,lit] of [[-80,6,40,30,'roof',[1]],[-40,2,36,28,'slate',[2]],[46,2,38,30,'roof',[0]],[86,6,36,28,'slate',[3]]]) gable(k,x,y,w,h,{roof,beams:true,rows:2,cols:2,lit}); gable(k,-14,20,40,30,{roof:'roof',beams:true,rows:2,cols:3,lit:[0,4]}); gable(k,64,24,38,28,{roof:'roof',beams:true,lit:[1]})
@@ -109,7 +109,9 @@ const places = [
 const radius = 124, edge = 44
 // The corners of the rails between two places
 const corners = {
-  5:[[255,1148],[405,1298]], 9:[[530,1314],[1255,589]], 14:[[930,604],[648,886]], 18:[[790,1204],[830,1244]], 25:[[880,1408]], 40:[[1020,1564],[1452,1132]], 52:[[1390,1104],[1260,1234]], 58:[[1150,1298],[1306,1454]], 68:[[1562,1588],[1488,1662],[560,1662]]
+  5:[[255,1164]],9:[[530,1314],[1130,714]],14:[[908,672],[609,929]],
+  18:[[743,1130],[743,1200]],25:[[838,1398]],40:[[1040,1564],[1467,1137]],
+  52:[[1277,1032]],58:[[1157,1298],[1282,1423]],68:[[1533,1540],[1418,1655],[632,1655]]
 }
 // Other lines and other stations
 const net = [[[255,856],[255,760],[392,622],[690,622]],[[690,622],[690,830],[648,872]],[[720,398],[720,592],[690,622]],[[520,506],[636,622],[690,622]],[[720,398],[800,398],[996,594],[1255,594]],[[960,452],[1102,594]],[[1255,596],[1310,651],[1310,960],[1452,1096]],[[1255,596],[1060,820],[1060,960],[1150,1050],[1150,1226]],[[1060,830],[1310,876]],[[1060,900],[880,1080],[880,1236]],[[405,1306],[405,1346],[630,1392],[772,1534],[794,1556],[880,1556]],[[880,1556],[1010,1590],[1190,1590],[1270,1510],[1500,1510],[1562,1446]],[[1452,1096],[1452,1200],[1562,1310],[1562,1446]],[[1562,1446],[1690,1530]],[[1310,651],[1430,651],[1560,781],[1764,781]]]
@@ -127,7 +129,7 @@ const shore = [[-20,610],[60,640],[110,590],[190,560],[250,500],[330,470],[430,4
 const foot = p => [p.x,p.y+edge+8]
 export function plan(arcs) {
   const list = arcs.map(({id}) => places.find(p => p.id===id)).filter(Boolean).map(p => ({r:radius,...p}))
-  return {size, folds:[4,2], zoom:.6, places:list, way:stops => stops.map((p,i) => i ? track([foot(stops[i-1]),...(corners[p.id] ?? []),foot(p)]) : [foot(p)])}
+  return {size, folds:[4,2], zoom:1, places:list, way:stops => stops.map((p,i) => i ? track([foot(stops[i-1]),...(corners[p.id] ?? []),foot(p)]) : [foot(p)])}
 }
 
 export async function draw(k, sheet) {
@@ -149,6 +151,28 @@ export async function draw(k, sheet) {
   }
   for (const [x,y,s] of [[1000,340,.9],[80,520,1],[210,470,.9],[330,420,1],[1640,384,.8],[860,320,.8]]) m.ripples(k,x,y,s,any ? 'deep' : 'ink')
   await pause()
+
+  // Contour lines and short hachures follow the folds in the hills.
+  for (const [x,y,s,a] of [[466,794,1,-.4],[227,1110,.75,.3],[950,865,.69,-.74],[1496,602,1.28,-.38],[735,1340,.77,.3],[1184,1460,1.25,-.29],[141,1525,.62,.49]]) {
+    k.tone = here(x,y,60)
+    k.at(x,y,s,() => {
+      for (let j=0;j<5;j++) {
+        const hill = m.coast(k.roll,183-j*26,84-j*12,{n:28,rough:.12})
+        k.form(hill,j===4 ? 'field' : 'land',{line:1,tint:'wood'})
+        k.shade(hill,(u,v)=>.44*v+.15*u-.19,{tint:'pine'})
+      }
+      for (let j=0;j<29;j++) {
+        const b = Math.cos(j*.21), c = Math.sin(j*.21)
+        k.line(open([[73*b,33*c],[106*b,54*c]]),1,'wood')
+      }
+    },{turn:a})
+  }
+  for (const [x,y] of [[407,738],[822,817],[1436,608],[149,1376],[1284,819],[1032,1436]]) {
+    k.tone = here(x,y,68)
+    for (let j=0;j<12;j++) pine(k,x+29*(j%4),y+22*Math.floor(j/4)+Math.sin(j)*12,.9+j%4*.24)
+  }
+  await pause()
+
 
   // Rivers. They are blue where you have been.
   for (const r of rivers) {
@@ -180,7 +204,7 @@ export async function draw(k, sheet) {
   const top = x => { const line = x<650 ? shore : coast; let y = 0; for (const [a,b] of line) if (Math.abs(a-x)<90) y = Math.max(y,b); return y+58 }
   const free = (x, y, r) => y>top(x) && !busy.some(([a,b,c]) => Math.hypot(a-x,b-y)<c+r), found = []
   k.seed(68)
-  for (let i=0; i<5200 && found.length<128; i++) {
+  for (let i=0; i<5200 && found.length<63; i++) {
     const x = roll.of(70,w-70), y = roll.of(420,h-160), r = roll.of(24,54)
     if (!free(x,y,r)) continue
     busy.push([x,y,r+8])
@@ -204,9 +228,14 @@ export async function draw(k, sheet) {
     }
   }
   await pause()
-  // The Alps
+  // The high passes are dark below and white above.
   k.seed(31)
-  for (let i=0; i<20; i++) { const x = 44+i*93+k.roll.of(-14,14), y = 1782+(i%2)*8; k.tone = here(x,y-70,10); m.peak(k,x,y,k.roll.of(120,150),k.roll.of(66,104),{fill:'stone',snow:.34}) }
+  for (const [x,y,a,b] of [[255,1746,419,157],[513,1784,374,130],[754,1784,376,126],[1082,1776,410,171],[1373,1770,436,153],[1690,1782,388,222]]) {
+    k.tone = here(x,y-125,35)
+    m.peak(k,x,y,a,b,{fill:'steel',snow:.45,side:.42})
+    m.peak(k,x-102,y,a*.7,b*.72,{fill:'slate',snow:.22})
+    for (let j=0;j<7;j++) pine(k,x+j*21-117,1774-j%3*13,1.26+j%4*.32,{snow:'cloud'})
+  }
   // Other towns
   for (const [name,x,y,below,en] of towns) {
     k.tone = here(x,y)
@@ -234,8 +263,14 @@ export async function draw(k, sheet) {
   for (const p of list.toSorted((a,b) => a.y-b.y)) {
     k.tone = tone(p.id)
     k.seed(p.id)
-    const own = m.coast(dice(p.id+500),radius,edge*.8,{n:11,rough:.045})
-    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y+8,1,() => { m.land(k,own,{top:p.top,cliff:'wood',high:10,beach:null,lines:false}); k.at(0,-14,1,() => k.stand(p.id,() => p.draw(k))) })))
+    const big = [9,25,40,68].includes(p.id)
+    k.boxes.set(p.id,k.bounds(() => k.at(p.x,p.y+4,1,() => {
+      k.stand(p.id,() => skyline(k,p.id,big))
+      const plot = [[-131,3],[-80,-25],[73,-35],[116,-13],[134,17],[40,31],[-76,24]]
+      k.flat(plot,p.top ?? 'paving')
+      k.dots(plot,.28)
+      k.at(0,-6,big ? 1.16 : .91,() => k.stand(p.id,() => p.draw(k),{late:true}))
+    })))
     await pause()
   }
   // The stations of the story
@@ -255,7 +290,7 @@ export async function draw(k, sheet) {
       const arc = arcs.find(({id}) => id===p.id), y = 50+i*line, on = tone(p.id), name = t(arc.name,arc.en ?? arc.name)
       k.tone = 1
       for (const [x,span] of [[14,118],[144,410],[566,60]]) { k.flat(box(x,y,span,line-4),'ink'); k.strokes([`M${x} ${y+(line-4)/2}h${span}`],.8,'night') }
-      const tint = on===1 ? 'cloud' : on ? 'gold' : 'steel'
+      const tint = sheet.state.here===p.id ? 'gold' : on ? 'cloud' : 'steel'
       k.write(arc.range,22,y+16.500,18,{tint}); k.write(name,152,y+16.500,18,{tint,most:392}); k.write(String(i+1),596,y+16.500,18,{tint,align:'center'})
     })
   })
@@ -265,5 +300,56 @@ export async function draw(k, sheet) {
     k.form(box(-236,-86,472,136),'ink',{line:2}); k.form(box(-228,-78,456,120),'blue',{line:1.500}); k.form(box(-219,-69,438,102),'blue',{line:2,tint:'cloud'})
     k.write('Monster',0,4,64,{align:'center',tint:'cloud'}); k.write(t('Streckennetz','Railway map').toUpperCase(),0,-50,16,{align:'center',tint:'cloud',space:5}); k.write(words[0],0,26,17,{align:'center',tint:'cloud'})
   })
+  // A station clock stopped at four minutes past four.
+  k.at(1671,1661,1,() => {
+    k.form(box(-8,72,16,63),'night')
+    k.form(oval(0,0,96),'night')
+    k.form(oval(0,0,83),'wall')
+    for (let i=0;i<60;i++) k.at(0,0,1,() => k.line(open([[0,-78],[0,i%5 ? -73 : -64]]),i%5 ? 1.2 : 4),{turn:i*TAU/60})
+    for (const [tick,r,size] of [[4,60,4],[20.33,46,8]]) k.at(0,0,1,() => k.line(open([[0,7],[0,-r]]),size),{turn:tick*TAU/60})
+    k.flat(oval(0,0,8),'night')
+  })
+  k.at(139,1710,1,() => {
+    k.form(box(-24,-66,48,30),'wood')
+    k.form(box(-77,-51,154,96),'night')
+    for (const x of [-47,37]) k.form(box(x,-52,10,98),'wood')
+    k.at(5,-23,1,() => {
+      k.form(box(-33,-17,66,34),'wall')
+      for (const x of [-19,0,19]) k.flat(oval(x,0,5),'night')
+    },{turn:-.32})
+  })
+
   frame(k,w,h)
+}
+
+function skyline(k,id,big) {
+  const scale = big ? 1 : .79
+  k.at(0,0,scale,() => {
+    if ([5,18,40,68].includes(id)) {
+      m.peak(k,-49,-36,236,138,{fill:'steel',snow:id===68 ? .49 : .12})
+      m.peak(k,39,-27,250,184,{fill:'rain',snow:.25})
+      for (const x of [-112,-94,106,119]) pine(k,x,-18,1.63,{leaf:'slate'})
+    } else {
+      for (let j=0;j<10;j++) {
+        const x = j*31-140, height = 80+(j*id*11+23)%97
+        k.form(box(x-14,-height,31,height-26),j%3 ? 'steel' : 'rain',{line:1.2})
+        if (j%3===0) k.form([[x-17,-height],[x,-height-30],[x+19,-height]],'slate')
+        for (let i=0;i<4;i++) k.line(open([[x-6,-height+13*i+7],[x+5,-height+13*i+7]]),3,'rain')
+        if (j===8) k.flat(box(x-8,-height+8,7,12),'gold')
+      }
+    }
+  })
+}
+
+export function air({drift,here}) {
+  for (const [x,y] of [[349,911],[541,1148],[1023,842],[1260,1424],[here.x-94,here.y-123]]) {
+    drift('cloud',x,y,199,'#f8f6e8',22,109,-17,0,.42)
+    drift('cloud',x+55,y+34,137,'#f7f3e7',18,98,-4,0,.31)
+  }
+  for (let j=0;j<8;j++) {
+    drift('rain',1304+j*53,518+j%3*158,51,'#32445b',2.9+j%2,-42,155,0,.55)
+    drift('M50 0L60 42L99 52L57 62L50 99L41 58L0 48L42 42Z',392+138*j,1406+j%2*92,12,'#fffffe',9+j%4,29,116,132)
+  }
+  for (const x of [214,361,955]) drift('bird',x,290,25,'#23253a',16,-85,-25,9)
+  drift('light',here.x+26,here.y-67,22,'#ffde84',7,0,0,0,.8)
 }

@@ -23,7 +23,7 @@ export const sheets = {
     sign:[['letters','M14 -44A46 46 0 1 0 44 24A38 38 0 0 1 14 -44Z'],['star','M22 -26L27 -13L40 -8L27 -3L22 10L17 -3L4 -8L17 -13Z']]},
   ippo:{name:['Laufstrecke','Running route'],fill:'#c8482f',line:'#ffce93',star:'#ffdc82',letters:'#fbeed6',
     sign:[['star','M-7 -50H7V-34H-7Z M25 -38L36 -28L30 -21L19 -31Z'],['star','M-39 9A39 39 0 0 1 39 9A39 39 0 0 1 -39 9Z'],['letters','M-28 9A28 28 0 0 1 28 9A28 28 0 0 1 -28 9Z'],['dark','M0 9V-11 M0 9L11 15',6]]},
-  monster:{name:['Streckennetz','Railway map'],fill:'#35597f',line:'#86b3c4',star:'#d33a3c',letters:'#f5ecd8',
+  monster:{name:['Streckennetz','Railway map'],fill:'#23253a',line:'#aab5ac',star:'#d33a3c',letters:'#f5ecd8',
     sign:[['letters','M-46 34H-18L22 -34H46',9],['star','M-44 -30H-14L14 26H46',11],['letters','M-10 2A9 9 0 0 1 8 2A9 9 0 0 1 -10 2Z M-51 -30A8 8 0 0 1 -35 -30A8 8 0 0 1 -51 -30Z M36 26A8 8 0 0 1 52 26A8 8 0 0 1 36 26Z']]},
   fmab:{name:['Transmutationskreis','Transmutation circle'],fill:'#22315e',line:'#6f9fdc',star:'#f0b83c',letters:'#fff3d6',
     sign:[['star','M-47 0A47 47 0 0 1 47 0A47 47 0 0 1 -47 0Z',5],['star','M0 -41L14 38.5L-26.400 -31.400L35.500 20.500L-40.400 -7.100L40.400 -7.100L-35.500 20.500L26.400 -31.400L-14 38.500Z',3],['letters','M-10 0A10 10 0 0 1 10 0A10 10 0 0 1 -10 0Z']]},
