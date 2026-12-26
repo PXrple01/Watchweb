@@ -351,5 +351,10 @@ export function air({drift,here}) {
     drift('M50 0L60 42L99 52L57 62L50 99L41 58L0 48L42 42Z',392+138*j,1406+j%2*92,12,'#fffffe',9+j%4,29,116,132)
   }
   for (const x of [214,361,955]) drift('bird',x,290,25,'#23253a',16,-85,-25,9)
+  // Low cloud below the station and dark birds riding the wind above it.
+  for (let i=0;i<3;i++) {
+    drift('gull',here.x+140,here.y-191+i*26,36-i*4,'#23253a',10.8,-272,-34,8)
+    drift('cloud',here.x-203+i*120,here.y+59+i*28,157-i*11,'#eaf0f4',9+i,138,-8,0,.65)
+  }
   drift('light',here.x+26,here.y-67,22,'#ffde84',7,0,0,0,.8)
 }

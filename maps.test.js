@@ -152,3 +152,26 @@ test('moving ink stays small, finite and independent of the stored progress', as
     }
   }
 })
+
+test('a narrow phone sees moving details near every current arc, even on blank paper', async () => {
+  const width = 320, height = 640
+  for (const id of Object.keys(sheets)) {
+    const {plan,air} = await import(`./maps/${id}.js`)
+    const sheet = plan(load(id).arcs), {places,size:[w,h]} = sheet
+    const zoom = sheet.scroll ? height*.8/h : sheet.zoom
+    for (const here of places) for (const known of [0,1]) {
+      let nearby = 0
+      // Sample drifting pieces halfway through their path, orbiting ones at the top.
+      const drift = (shape,x,y,size,ink,time,dx,dy) => {
+        const orbit = shape==='orbit'
+        const left = width/2+(x+(orbit ? 0 : dx/2)-here.x)*zoom
+        const top = height*(sheet.scroll ? .5 : .47)+(y+(orbit ? -dx : dy/2)-(sheet.scroll ? h/2 : here.y))*zoom
+        if (left<12 || left>width-12 || top<24 || top>height-24) return
+        const distance = orbit ? 2*Math.PI*dx : Math.hypot(dx,dy)
+        if (size*zoom>=12 && distance*zoom/time>=10) nearby++
+      }
+      air({drift,here,w,h,places,tone:() => known})
+      assert.ok(nearby>=2,`${id} arc ${here.id} needs more motion in view`)
+    }
+  }
+})

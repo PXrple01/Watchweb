@@ -101,12 +101,42 @@
 /* Ink drifting over the picture, always below the names and the reel. */
 .map-air { position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;animation:map-arrive .85s both }
 .map-air>svg { position:absolute;animation:map-drift linear infinite }
-.map-air.still>svg,.map-scroll.held .map-air>svg,.map-view:has(.map-card:not([hidden])) .map-air>svg { animation-play-state:paused }
+.map-air.map-paused>svg,.map-scroll.held .map-air>svg,.map-view:has(.map-card:not([hidden])) .map-air>svg { animation-play-state:paused }
 .map-air svg path { transform-origin:center;animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-play-state:inherit }
 .map-air [data-ink=bird] path { animation-name:map-wings;animation-duration:2.9s }
-.map-air [data-ink=petal] path { animation-name:map-tumble;animation-duration:2.8s }
 .map-air :is([data-ink=wave],[data-ink=smoke]) path { animation-name:map-sway;animation-duration:3.3s }
 .map-air :is([data-ink=light],[data-ink=star]) path { animation-name:map-gleam;animation-duration:3.1s }
+.map-air [data-ink=gull] path { stroke:#fff5da;stroke-width:6;stroke-linejoin:round;paint-order:stroke fill;animation-name:map-wings;animation-duration:1.75s }
+.map-air [data-ink=crest] path { stroke:#174959;stroke-width:3;stroke-linejoin:round;paint-order:stroke fill;animation-name:map-swell;animation-duration:2.1s }
+.map-air [data-ink=wisp] path { stroke:#5c3439;stroke-width:1;stroke-linejoin:round }
+.map-air [data-ink=kite] { animation-name:map-kite;animation-timing-function:ease-in-out }
+.map-air [data-ink=kite] path { stroke:#401e2a;stroke-width:1.6;stroke-linejoin:round }
+.map-air [data-ink=kite] path:nth-child(-n+2) { transform-origin:50% 54%;animation-name:map-tail;animation-duration:1.9s }
+.map-air :is([data-ink=leaf],[data-ink=confetti],[data-ink=petal]) path {
+  stroke:#512622;stroke-width:4;stroke-linejoin:round;paint-order:stroke fill;animation-name:map-tumble;animation-duration:2.8s
+}
+.map-air [data-ink=spark] path { stroke:#212341;stroke-width:5;paint-order:stroke fill;stroke-linejoin:round;animation-name:map-gleam;animation-duration:2.5s }
+.map-air [data-ink=cinder] path { stroke:#b33d16;stroke-width:8;paint-order:stroke fill;stroke-linejoin:round }
+.map-air [data-ink=orbit] { animation-name:map-orbit }
+.map-air [data-ink=orbit] path { stroke:#61361b;stroke-width:4;stroke-linejoin:round }
+@keyframes map-orbit {
+  0% { transform:rotate(0turn) translateX(var(--air-dx)) }
+  /* The chapter numbers are printed across the bottom of the rim. */
+  10%,40% { opacity:1 }
+  16%,34% { opacity:0 }
+  100% { transform:rotate(1turn) translateX(var(--air-dx)) }
+}
+@keyframes map-kite {
+  0%,100% { transform:rotate(-9deg) }
+  28% { transform:translate(5%,-23%) rotate(9deg) }
+  48% { transform:translate(1%,-18%) rotate(4deg) }
+  72% { transform:translate(var(--air-dx),var(--air-dy)) rotate(var(--air-spin)) }
+}
+@keyframes map-tail { 0%,100% { transform:rotate(-13deg) } 50% { transform:rotate(21deg) } }
+@keyframes map-swell {
+  0%,100% { transform:scaleY(.62) translateY(6%) }
+  50% { transform:translateY(-8%) scale(1.05,1.3) }
+}
 @keyframes map-wings {
   0%,32%,100% { transform:scaleY(.9) }
   11%,23% { transform:translateY(6%) scaleY(-.46) }
@@ -122,8 +152,8 @@
 @keyframes map-arrive { from { opacity:0 } to { opacity:1 } }
 @keyframes map-drift {
   0% { opacity:0;transform:translate(0,0) rotate(0) scale(.8) }
-  24%,56% { opacity:var(--air-strength) }
-  90%,100% { opacity:0;transform:translate(var(--air-dx),var(--air-dy)) rotate(var(--air-spin)) scale(1.09) }
+  16%,66% { opacity:var(--air-strength) }
+  96%,100% { opacity:0;transform:translate(var(--air-dx),var(--air-dy)) rotate(var(--air-spin)) scale(1.09) }
 }
 @media (prefers-reduced-motion:reduce) {
   .map-air,.map-air>svg { display:none;animation:none }

@@ -369,5 +369,14 @@ export function air({drift,here,places,tone}) {
   }
   drift('cloud',1021,256,223,'#fce4e4',20,136,0,0,.53)
   drift('smoke',575,414,93,'#fff3cc',6,32,-82,28,.71)
-  for (const i of [-1,1]) drift('star',here.x+i*92,here.y-86,22,'#fff3cc',4+i*.52,5,-11,74)
+  const lake = here.floor===3
+  for (const side of [-1,1]) {
+    const x = here.x+side*107
+    drift('spark',x,here.y-74,36,lake ? '#9aefff' : '#fff5b4',3.8+side*.4,5,-29,54)
+    if (lake) drift('crest',x,here.y+4,58,'#b1fdff',4.7,side*62,-6)
+    for (let i=0;i<4;i++) {
+      const color = lake ? '#aefbff' : i%2 ? '#ff811b' : '#ffd84e'
+      drift('cinder',x+side*(i*23-35),here.y-16+i%2*12,18+i*2,color,3+i*.4,side*44,-155-i*12,48)
+    }
+  }
 }

@@ -1132,13 +1132,27 @@ export async function draw(k,chart) {
 }
 
 export function air({drift,here,places,tone}) {
-  for (const [i,p] of places.filter(p => p===here || tone(p.id)>0 && p.r>=75).entries()) {
-    const x = p.x, y = p.y
-    drift('wave',x+70,y+58,38,'#fff9db',4.2+i%4,26,-4,0,.78)
-    if (i%2===0 || p===here) drift('star',x-85,y+39,15,'#fffce2',3.3+i%3,6,-5,42)
+  // Keep the flock and the breakers within a phone's view of the current island.
+  const {x,y,id} = here, sea = tone(id) ? '#fffbe3' : '#276574'
+  for (const [dx,dy,size] of [[-142,-125,40],[-147,-171,31],[-129,-148,26]]) {
+    drift('gull',x+dx,Math.max(84,y+dy),size,'#172739',9,258,-34,-10,1)
   }
-  for (const [x,y] of [[here.x-104,here.y-178],[337,802],[1072,1040],[2170,875],[2354,410]]) {
-    drift('bird',x,y,26,'#18273b',13,135,-30,-12,.8)
-    drift('bird',x-22,y+17,18,'#18273b',15,112,-35,7,.72)
+  for (const side of [-1,1]) {
+    // Leave the lantern at the first port and nearby beaches clear.
+    const clear = (id!==1 || side>0) && !places.some(p => p!==here && Math.abs(p.x-x-side*96)<p.r+30 && p.y>y+24 && p.y<y+136+p.r)
+    if (clear) {
+      drift('crest',x+side*76,y+73,50,sea,4.6,side*46,-10,0,1)
+      drift('crest',x+side*66,y+96,31,sea,4.6,side*30,-8)
+    }
+    drift('star',x+side*119,y+21,24,sea,3.3+side*.4,side*8,-11,48)
+  }
+  for (const [i,p] of places.filter(p => p!==here && tone(p.id)>0 && p.r>=75).entries()) {
+    drift('wave',p.x+70,p.y+58,38,'#fff9db',4.2+i%4,26,-4,0,.78)
+    if (i%2===0) drift('star',p.x-85,p.y+39,15,'#fffce2',3.3+i%3,6,-5,42)
+  }
+  for (const [a,b] of [[337,802],[1072,1040],[2170,875],[2354,410]]) {
+    if (Math.abs(x-a)<230 && Math.abs(y-b)<220) continue
+    drift('gull',a,b,28,'#18273b',11,172,-30,-12)
+    drift('gull',a-22,b+17,22,'#18273b',12,152,-35,7)
   }
 }

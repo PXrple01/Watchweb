@@ -335,10 +335,12 @@ export function air({drift,places,here,tone}) {
     drift('star',x,y,34,'#fff5b4',4+p.i*.42,-Math.sin(a)*67,Math.cos(a)*67,87)
     drift('ember',p.x+84,p.y+31,12,'#ffe188',5+p.i*.61,8,-73,97)
   }
-  for (let i=0;i<3;i++) {
-    drift('ring',1428-i*9,200,12+i*7,'#fff6d6',3.3+i*.55,4,-66)
-    drift('star',here.x-103+i*79,here.y-62-i%2*38,23,'#d39b35',4.4+i,14,-28,73)
+  for (let i=0;i<3;i++) drift('ring',1428-i*9,200,12+i*7,'#fff6d6',3.3+i*.55,4,-66)
+  // Highlights run along the brass rim, including the larger central window.
+  for (let i=0;i<5;i++) {
+    drift('orbit',here.x,here.y,i%2 ? 22 : 32,i%2 ? '#ffcd48' : '#fff3aa',here.heart ? 28 : 19,here.r+8,0)
   }
+  for (const side of [-1,1]) drift('spark',here.x+side*82,here.y-57,31,'#ffd85b',4.4+side*.6,14,-44,73)
   if (places.every(p => tone(p.id)===1)) for (let i=0;i<8;i++) {
     const [x,y] = at(TAU*i/8,270)
     drift('light',x,y,44,'#99dbff',4+i*.44,0,3,49)

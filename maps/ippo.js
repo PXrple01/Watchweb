@@ -381,6 +381,6 @@ export function air({drift,here}) {
     drift('wave',1415+i*114,1348+i%2*16,51,'#fffae7',5+i%3,57,1)
   }
   for (const x of [744,1176,1915]) drift('smoke',x,909,61,'#fff0d6',7,18,-64,-26,.65)
-  const paper = 'M5 10H90L72 87H27Z'
-  for (let i=0;i<6;i++) drift(paper,here.x-117+i*41,here.y-171+i%2*44,10,i%2 ? '#f34e33' : '#f9d264',6+i*.4,33,119,252)
+  const papers = ['#ea3b23','#ffd44a','#317498']
+  for (let i=0;i<10;i++) drift('confetti',here.x-176+i*34,here.y-227+i%4*31,14+i%3*2,papers[i%3],5+i*.25,56,182,302)
 }

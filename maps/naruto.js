@@ -395,5 +395,9 @@ export function air({drift,here}) {
     drift('rain',3404+i*21,210+i%4*106,47,'#d7eaff',2.4+i%3*.38,-49,173)
     drift('petal',131+i*35,297+i%3*125,14,'#de6480',7+i%4,-75,113,214)
   }
-  for (let i=0;i<4;i++) drift('petal',here.x+122-i*56,here.y-210+i%2*37,16,i%2 ? '#f6c349' : '#fdf6cf',8+i,-74,86,-136)
+  const autumn = here.x>1260 && here.x<2810
+  for (let i=0;i<8;i++) {
+    const ink = autumn ? ['#d54920','#efa830'] : ['#508439','#e49421']
+    drift(here.x<500 ? 'petal' : 'leaf',here.x+208-i*43,here.y-265+i%3*54,32+i%3*4,here.x<500 ? '#fc819a' : ink[i%2],6+i*.3,-156,210,-194)
+  }
 }

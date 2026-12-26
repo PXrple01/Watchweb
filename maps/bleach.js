@@ -405,12 +405,20 @@ export async function draw(k, sheet) {
 }
 
 
-export function air({drift,here}) {
+export function air({drift,here,tone}) {
   for (const [x,y] of [[977,224],[1305,459],[617,544]]) drift('cloud',x,y,187,'#fff9e9',21,118,-6,0,.49)
   for (let i=0;i<8;i++) {
     drift('rain',180+i*187,1320+i%3*89,62,'#d7eaff',2.4+i%3*.38,-62,216,0,.62)
     drift('petal',265+i*131,666+i%3*155,15,'#ed85a4',7+i%4,69,106,210)
     drift('light',118+i*185,2200+i%3*78,57,'#72c6cd',8+i%4,112,-13,0,.67)
   }
-  for (const a of [-1,1]) drift('star',here.x+a*115,here.y-56,20,'#ffc251',3.6+a*.5,4,-34,47)
+  const {x,y,id} = here
+  if (y<1350) {
+    for (let i=0;i<7;i++) drift('petal',x-115+i*46,y-232+i%3*57,23+i%3*3,i%2 ? '#ee76a4' : '#ffc2cc',6+i*.34,-90,193,236)
+  } else if (y<2020) {
+    for (let i=0;i<12;i++) drift('rain',x-126+i*28,y-272+i%4*72,52,tone(id) ? '#cceafa' : '#294287',1.8+i%3*.28,-71,249,0,.71)
+  } else {
+    for (let i=0;i<4;i++) drift('light',x-178+i%2*104,y+68-i*51,86,'#37899a',6+i*.65,183,-26)
+  }
+  for (const a of [-1,1]) drift('spark',x+a*115,y-56,35,y>2020 ? '#99fcff' : '#ffc251',3.6+a*.5,4,-54,47)
 }

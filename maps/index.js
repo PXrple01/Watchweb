@@ -684,15 +684,17 @@ export async function openMap(show, outside, {from, visit, rate}) {
   own.forEach(enter)
   stand(begin)
   const tell = () => document.dispatchEvent(new CustomEvent('kassetto:map',{detail:{show,view,scroll,paper,size:[w,h],boxes:[...places.values()].map(({box}) => box),at}}))
-  if (quick) return tell()
   // The sheet lies flat. Now everything you know stands up, and your place lifts the reel.
-  view.classList.add('map-rising')
-  lift(begin,sheet.scroll ? 0 : tour ? tour.play() : wave(others,worn ? 1100 : 1900),760,true)
-  ;(await settle())()
-  if (worn && open) await renew(worn,await news)
-  view.classList.remove('map-rising')
-  hurry = false
-  if (open && ready.air && !still()) {
+  if (!quick) {
+    view.classList.add('map-rising')
+    lift(begin,sheet.scroll ? 0 : tour ? tour.play() : wave(others,worn ? 1100 : 1900),760,true)
+    ;(await settle())()
+    if (worn && open) await renew(worn,await news)
+    view.classList.remove('map-rising')
+    hurry = false
+  }
+  // CSS follows the motion preference even if it changes while the sheet is open.
+  if (open && ready.air) {
     const layer = document.createElement('div')
     layer.className = 'map-air'
     layer.setAttribute('aria-hidden','true')

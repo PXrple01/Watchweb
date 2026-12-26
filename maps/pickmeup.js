@@ -518,14 +518,32 @@ function wing(k,i,side) {
   traveller(k,-51,-25,.85,side>0 ? 'staff' : 'shield')
 }
 
+// A smaller cousin of the kite behind the ramp. The bows swing with the tail.
+const kite = {name:'kite',paths:[
+  ['M50 54C50 67 31 68 38 79S58 85 48 98','none'],
+  ['M39 69L32 62L29 69L47 73L46 65ZM43 84L40 76L34 82L47 93L52 86Z','#ef694a'],
+  ['M50 3L73 25L50 55L27 25Z'],
+  ['M50 3V25H27ZM50 25H73L50 55Z','#249a90'],
+  ['M50 13L59 25L50 38L41 25Z','#fff2c7']
+]}
+
 export function air({drift,places,here,tone}) {
-  for (const p of places.slice(-10)) {
+  // The ramp fills the screen on a phone. Bring scraps of cloud across its edges.
+  for (const side of [-1,1]) {
+    drift('wisp',middle+side*275,here.base-216+side*46,157,'#fff6dc',9+side,-side*132,-16,0,.92)
+    drift('gull',middle-164,here.base-355+side*18,side<0 ? 44 : 33,'#472032',10+side,305,-52,6,1)
+    drift('star',middle+side*62,here.base-105,32,tone(here.id) ? '#fff69b' : '#aa552b',3.3+side*.45,6,-36,65)
+  }
+  drift(kite,middle+143,here.base-133,122,'#ffbe31',6.8,31,-68,12,1)
+  for (const p of places.filter(p => Math.abs(p.floor-here.floor)<=5)) {
     const sign = p.floor%2 ? -1 : 1
     drift('cloud',middle+sign*(p.r+125),p.base-107,203,tone(p.id) ? '#fff1db' : '#cbb799',17+p.floor%4,sign*83,-9,0,.62)
-    if (tone(p.id)) drift('ember',middle-124,p.base-83,13,'#ffec9c',6,-11,-91,28)
-  }
-  for (const i of [-1,1]) {
-    drift('bird',middle+i*111,here.base-236,22,'#461f39',11,121,-49,12)
-    drift('star',middle+i*64,here.base-109,21,'#ffdb77',3.3+i*.45,1,-7,65)
+    if (!tone(p.id)) continue
+    drift('ember',middle-124,p.base-58,18,'#fff09c',5,-24,-138,45)
+    if (p.floor%storeys.length===3) {
+      for (let i=0;i<5;i++) {
+        drift('rain',middle+p.r*(.63+i*.041),p.base+58,53,'#fffcee',1.8+i*.13,3,226)
+      }
+    }
   }
 }

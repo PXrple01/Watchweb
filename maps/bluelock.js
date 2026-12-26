@@ -377,9 +377,13 @@ export function air({drift,here,places,tone,h}) {
     for (const x of [196,1504]) drift('star',x,p.y-21,35,'#f2fcff',3+p.round%4,0,-1,50)
     drift('light',p.knot,p.y,51,'#f3ffa2',4+p.round%2,0,-93,0,.79)
   }
+  // A row of camera flashes and small rising lights on either side of the pitch.
   for (let i=0;i<6;i++) {
-    drift('star',here.x-147+55*i,here.y-123-i%2*34,16+i%3*8,'#fafecb',3+i*.37,-8,-14,31)
+    const side = i%2 ? 1 : -1
+    const x = here.x+side*(72+Math.floor(i/2)*43)
+    drift('spark',x,here.y-91-i%3*32,36+i%3*6,i%2 ? '#d9f43a' : '#d1f6ff',3.5+i*.27,side*15,-42,31)
     if (tone(307)) drift('ember',540+i*124,409,18,i%2 ? '#fcee92' : '#f5faff',5.3+i*.29,42,128,290)
+    drift('light',x,here.y+8,48,tone(here.id) ? '#f1ff87' : '#4354c2',3.7+i*.22,side*18,-162,4)
   }
   drift('light',621,h-135,137,'#f3ffb2',7,317,0,0,.53)
 }
