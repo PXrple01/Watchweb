@@ -156,4 +156,4 @@ Sobald alle neun Karten fertig sind, an die **lebendigen Kassetten** erinnern. D
 | 6 | Blue Lock | `bluelock.md` | [x] | [ ] |
 | 7 | Hajime no Ippo | `ippo.md` | [x] | [ ] |
 | 8 | Monster | `monster.md` | [x] | [ ] |
-| 9 | Fullmetal Alchemist: Brotherhood | `fmab.md` | [ ] | [ ] |
+| 9 | Fullmetal Alchemist: Brotherhood | `fmab.md` | [x] | [ ] |

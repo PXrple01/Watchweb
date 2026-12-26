@@ -6,11 +6,11 @@ import { TAU, dice, between, box, flow, oval } from './kit.js'
 import { compass, frame, title } from './paper.js'
 import * as m from './motifs.js'
 
-const size = [1600,1720], cx = 800, cy = 868, R = 556, r = 134, heart = 206
+const size = [1600,1720], cx = 800, cy = 868, R = 556, r = 134, heart = 222
 export const fonts = {'Old Standard TT':'../rewind/old-standard-tt-700.woff2'}
 export const look = {face:'"Old Standard TT", Georgia, serif', names:{paper:'#f1e4c8', accent:'#ffd25a', lit:'#fff3d6', dark:'#1a2547', pale:'#7a6a58'}, hand:{paper:'#f3e6ca', ink:'#1c1420'}}
 export const colors = {
-  night:'#22315e', deep:'#182347', gold:'#f0b83c', glow:'#ffd976', red:'#a92a2c', spark:'#8fd8ff', sky:'#8cc9e6', leaf:'#8fb35a', grass:'#a9c766', pine:'#3f7461', wood:'#8d5f3c', sand:'#e8c78a', rock:'#c4744a', brick:'#a4523f',
+  night:'#22315e', deep:'#182347', gold:'#f0b83c', glow:'#ffd976', red:'#a92a2c', spark:'#8fd8ff', sky:'#8cc9e6', leaf:'#8fb35a', grass:'#a9c766', pine:'#3f7461', wood:'#64412f', sand:'#e8c78a', rock:'#c4744a', brick:'#a4523f',
   stone:'#b9b2ae', wall:'#f4e6c6', roof:'#b8452f', water:'#5fa9c9', ice:'#d5ebf2', cloud:'#fffaf0', dusk:'#ef9a52', ember:'#c94a34', steel:'#8c9bb0', mist:'#e5dcc8', straw:'#e3b65a', pink:'#e8a0a8', field:'#dcc06a'
 }
 const open = points => Object.assign(points,{closed:false})
@@ -146,7 +146,7 @@ export function plan(arcs) {
     // From the ring in a wide turn to the middle
     return flow([[q.x,q.y],at(q.angle+.34,R*.66),at(q.angle+1,R*.46),[p.x,p.y]])
   })
-  return {size, folds:[4,2], zoom:.62, places, way}
+  return {size, folds:[4,2], zoom:1.04, places, way}
 }
 
 export async function draw(k, sheet) {
@@ -155,6 +155,30 @@ export async function draw(k, sheet) {
   k.tone = 1
   k.flat(box(0,0,w,h),'paper')
   k.shade(box(0,0,w,h),(u,v) => Math.hypot(u-.5,v-.5)*.62-.2,{tint:'wood'})
+  // The metal instrument rests on a carpenter's bench.
+  k.form(box(28,28,w-56,h-56),'wood')
+  for (let j=0;j<83;j++) {
+    const y = 52+j*20
+    k.line(open([[32,y],[422,y+Math.sin(j)*14],[924,y-3],[1568,y+7]]),j%9 ? 1 : 4,'brick')
+  }
+  k.form(oval(cx+19,cy+21,750),'deep')
+  k.form(oval(cx,cy,752),'gold')
+  k.form(oval(cx,cy,742),'paper')
+  for (const [x,y] of [[121,332],[349,260],[1424,361],[1490,1363],[1248,1539],[584,1642],[179,1399]]) {
+    k.form(oval(x,y,16),'steel')
+    k.line(open([[x-8,y+7],[x+8,y-7]]),4)
+  }
+  k.at(1368,1595,1,() => {
+    k.form(box(-159,-70,318,140),'sand')
+    k.line(box(-148,-61,296,122),2)
+    for (let i=0;i<9;i++) k.flat(box(-126+i*7,-47,3,69),'ink')
+    for (const x of [-102,-60,-18]) k.form(oval(x,39,7),'wood')
+  },{turn:.17})
+  k.at(168,1443,1,() => {
+    k.form('M-62 55L-49 -44L-15 -13L35 -11L63 -39L58 52Z','ink')
+    for (const x of [-21,22]) k.flat(oval(x,13,9,6),'gold')
+  })
+
   // Every place you know prints its part of the circle.
   const part = TAU/n, slice = (i, far) => [[cx,cy],...Array.from({length:19},(_,s) => at(-TAU/4+(i-.5+s/18)*part,far))]
   if (all) k.flat(oval(cx,cy,742),'night')
@@ -168,14 +192,34 @@ export async function draw(k, sheet) {
   const arc = (far, width, step = 10) => { for (let i=0; i<360/step; i++) { const a = i*step*TAU/360-TAU/4, on = lit(a+step/2*TAU/360); k.tone = on ? 1 : 0; k.line(open(Array.from({length:6},(_,s) => at(a+s*step*TAU/360/5,far))),width,on ? 'gold' : 'ink',true) } }
   for (const [far,width] of [[742,3.400],[734,1.200],[702,1.800],[410,1.500],[400,1.100],[300,2.200]]) arc(far,width)
   for (let i=0; i<360; i++) { const a = i*TAU/360-TAU/4; k.tone = lit(a) ? 1 : 0; const from = i%30===0 ? 710 : i%5 ? 728 : 720; k.line(open([at(a,from),at(a,734)]),i%5 ? 1 : 1.700,k.tone ? 'gold' : 'ink',true) }
-  for (let i=0; i<48; i++) { const a = (i+.5)*TAU/48-TAU/4, [x,y] = at(a,682); k.tone = lit(a) ? 1 : 0; k.at(x,y,1.050,() => k.strokes(signs[i%signs.length],1.900,k.tone ? 'glow' : 'ink'),{turn:a+TAU/4}) }
-  // The star between the places: a line is charged when you know both of its ends.
-  for (const [jump,width] of [[2,4],[3,6]]) for (const p of circle) {
-    const q = circle[(p.i+jump)%n], on = known(p.i) && known(p.i+jump), a = [p.x,p.y], b = [q.x,q.y]
-    if (on) { k.tone = 1; k.line(open([a,b]),width+5,'ink',true); k.line(open([a,b]),width,'gold',true); k.line(open([a,b]),width*.3,'cloud',true) }
-    else { for (let s=0; s<24; s++) { const u = s/24, x = between(a[0],b[0],u+.02), y = between(a[1],b[1],u+.02); k.tone = lit(Math.atan2(y-cy,x-cx)) ? 1 : 0; if (s%2===0 || jump===3) k.line(open([[between(a[0],b[0],u),between(a[1],b[1],u)],[between(a[0],b[0],u+1/24),between(a[1],b[1],u+1/24)]]),1.300,k.tone ? 'steel' : 'ink',true) } }
+  // Grooves and heads of rivets in the brass.
+  for (const far of [315,327,358,366,384,395,646,652,695]) arc(far,1.2)
+  for (let i=0;i<144;i++) {
+    const a = i*TAU/144
+    k.tone = lit(a) ? 1 : 0
+    k.line(open([at(a,329),at(a+.037,353)]),1.6,k.tone ? 'gold' : 'ink')
+    if (i%9===4) {
+      const [x,y] = at(a,667)
+      k.form(oval(x,y,11),'gold')
+      k.line(open([[x-5,y+5],[x+5,y-5]]),2)
+    }
+  }
+  for (let i=0;i<9;i++) {
+    const a = i*TAU/9+.18, [x,y] = at(a,671)
+    k.tone = lit(a) ? 1 : 0
+    k.at(x,y,1.91,() => k.strokes(signs[i],1.6,k.tone ? 'glow' : 'ink'),{turn:a+TAU/4})
+  }
+  for (const p of circle.slice(0,n/2)) {
+    const on = known(p.i) && known(p.i+n/2)
+    k.tone = on ? 1 : 0
+    for (const side of [-1,1]) {
+      const a = at(p.angle,side*251), b = at(p.angle,side*399)
+      k.line(open([a,b]),on ? 7 : 3,'ink')
+      if (on) k.line(open([a,b]),3,'glow')
+    }
   }
   await pause()
+
 
   // The way on the ring
   const d = list => { const path = new Path2D(); for (const points of list) points.forEach(([x,y],i) => path[i ? 'lineTo' : 'moveTo'](x,y)); return path }
@@ -198,7 +242,7 @@ export async function draw(k, sheet) {
   // Lightning runs along the charged part. It has its own dice, because there is more and more of it.
   const sparks = dice(27)
   const bolt = (x, y, turn, long) => { const list = [[x,y]]; for (let i=1; i<6; i++) { const a = turn+sparks.of(-.95,.95), [px,py] = list.at(-1); list.push([px+Math.cos(a)*long/5,py+Math.sin(a)*long/5]) } k.line(open(list),7,'ink'); k.line(open(list),4.200,'spark'); k.line(open(list),1.300,'cloud') }
-  for (const points of done) for (const u of [.36,.5,.64]) { const p = points[Math.round(points.length*u)]; if (!p) continue; const out = Math.atan2(p[1]-cy,p[0]-cx), side = sparks()>.5 ? 0 : TAU/2; bolt(...p,out+side,sparks.of(56,96)) }
+  if (all) for (const points of done) for (const u of [.36,.5,.64]) { const p = points[Math.round(points.length*u)]; if (!p) continue; const out = Math.atan2(p[1]-cy,p[0]-cx), side = sparks()>.5 ? 0 : TAU/2; bolt(...p,out+side,sparks.of(56,96)) }
   await pause()
 
   for (const p of places) {
@@ -206,6 +250,14 @@ export async function draw(k, sheet) {
     k.tone = own
     k.seed(p.id+9)
     if (p.heart && all) { const rays = []; for (let i=0; i<48; i++) { const a = i*TAU/48, long = i%2 ? 268 : 292; rays.push(`M${cx+Math.cos(a)*232} ${cy+Math.sin(a)*232}L${cx+Math.cos(a)*long} ${cy+Math.sin(a)*long}`) } k.strokes(rays,6,'gold') }
+    if (own) {
+      // The hinge and the open brass lip peek out behind the case.
+      k.at(p.x,p.y,1,() => {
+        k.form(oval(0,-far*.78,far*.69,far*.55),'gold',{line:3})
+        k.form(oval(0,-far*.78,far*.62,far*.49),'deep')
+        k.dots(oval(0,-far*.78,far*.62,far*.49),.22,'glow')
+      },{turn:p.heart ? .54 : p.angle+.88})
+    }
     k.form(oval(p.x,p.y,far+15),own ? 'gold' : 'paper',{line:2.400})
     k.shade(oval(p.x,p.y,far+15),(u,v) => (u*.6+v*.7-.62)*.9)
     const ticks = []; for (let i=0; i<72; i++) { const a = i*TAU/72; ticks.push(open([[p.x+Math.cos(a)*(far+(i%6 ? 9 : 5)),p.y+Math.sin(a)*(far+(i%6 ? 9 : 5))],[p.x+Math.cos(a)*(far+14),p.y+Math.sin(a)*(far+14)]])) } k.strokes(ticks,1.200)
@@ -213,7 +265,19 @@ export async function draw(k, sheet) {
     const [behind,front] = views[places.length===views.length ? p.i : p.heart ? 8 : p.i] ?? later
     k.at(p.x,p.y,scale,() => k.clip(oval(0,0,(far-1)/scale),() => behind(k)))
     k.line(oval(p.x,p.y,far),2.600)
-    const [l,u,r,b] = k.bounds(() => k.at(p.x,p.y,scale,() => k.stand(p.id,() => front(k))))
+    const [l,u,r,b] = k.bounds(() => k.at(p.x,p.y,scale,() => {
+      k.stand(p.id,() => scenery(k,p))
+      k.stand(p.id,() => front(k),{late:true})
+      if (p.heart) k.stand(p.id,() => {
+        k.form('M-67 160L-27 79H27L67 160Z','red')
+        for (let j=0;j<6;j++) k.line(open([[-27-j*6,85+j*13],[27+j*6,85+j*13]]),2,'glow')
+        for (const s of [-1,1]) {
+          m.pillar(k,s*106,148,19,63)
+          k.form(oval(s*106,77,13),'gold')
+        }
+      },{late:true})
+    }))
+    if (!own) k.at(p.x,p.y,far/132,() => lid(k,p))
     k.boxes.set(p.id,[Math.min(l,p.x-far-6),Math.min(u,p.y-far-13),Math.max(r,p.x+far+6),Math.max(b,p.y+far+27)])
     // The number and the episodes
     k.at(p.x,p.y+far+9,1,() => { k.form('M-74 -15H74L66 0L74 15H-74L-66 0Z',own ? 'red' : 'paper',{line:1.700}); k.write(`${roman[p.i] ?? p.i+1} · ${arcs[p.i].range}`,0,7.500,21,{align:'center',tint:own ? 'cloud' : 'ink'}) })
@@ -221,13 +285,62 @@ export async function draw(k, sheet) {
   }
   // Things from the table of the alchemist
   k.tone = 1
-  k.at(1420,176,1.120,() => {
+  k.at(1420,156,1.51,() => {
     k.form('M-9 -76V-48C-9 -34 -48 -14 -48 18C-48 46 -26 58 0 58C26 58 48 46 48 18C48 -14 9 -34 9 -48V-76Z','cloud',{line:2.200}); k.form('M-46 8C-30 -2 -16 16 0 8C16 0 30 14 46 6C50 40 28 54 0 54C-28 54 -50 40 -46 8Z','red',{line:1.600}); k.shade('M-46 8C-30 -2 -16 16 0 8C16 0 30 14 46 6C50 40 28 54 0 54C-28 54 -50 40 -46 8Z',(u,v) => (u*.7+v*.4-.4)); k.form(box(-13,-86,26,11),'wood',{line:1.700}); for (const [x,y,s] of [[-18,30,5],[4,22,3.500],[18,36,4.500],[-4,40,3]]) k.form(oval(x,y,s),'pink',{line:1.200}); k.strokes(['M-36 14C-37 0 -20 -14 -16 -24'],3,'paper')
     k.at(-112,46,1,() => { k.form('M-34 -22H34C34 4 20 14 0 14C-20 14 -34 4 -34 -22Z','stone',{line:1.900}); k.shade('M-34 -22H34C34 4 20 14 0 14C-20 14 -34 4 -34 -22Z',u => u-.35); k.form('M-39 -28H39V-20H-39Z','stone',{line:1.700}); k.form('M8 -28L30 -72L39 -68L20 -28Z','wood',{line:1.600}); k.form('M-16 14H16L22 24H-22Z','stone',{line:1.600}) })
     m.crystal(k,78,58,1.900,'gold')
   })
-  k.at(150,1610,1,() => { k.form('M-86 26C-60 10 -26 10 0 26C26 10 60 10 86 26V-28C60 -44 26 -44 0 -28C-26 -44 -60 -44 -86 -28Z','cloud',{line:2.200}); k.dots('M0 26C26 10 60 10 86 26V-28C60 -44 26 -44 0 -28Z',.16); k.strokes(['M0 26V-28','M-72 -20C-54 -28 -30 -28 -14 -18','M-72 -8C-54 -16 -30 -16 -14 -6','M-72 4C-54 -4 -30 -4 -14 6'],1.500); k.at(42,-6,1.500,() => k.strokes([oval(0,0,12),'M0 -12L10.400 6H-10.400Z',oval(0,0,4)],1.300)); k.form('M70 -40C96 -78 104 -84 122 -92C118 -70 108 -56 78 -32L66 -26Z','red',{line:1.700}); k.strokes(['M66 -26L112 -82'],1.500) })
-  compass(k,1470,1590,62,{star:'red',north:t('N','N')})
-  title(k,262,132,330,'Fullmetal Alchemist',words,{size:36,fill:'red',above:t('Transmutationskreis','Transmutation circle')})
+  k.at(202,1570,1.83,() => { k.form('M-86 26C-60 10 -26 10 0 26C26 10 60 10 86 26V-28C60 -44 26 -44 0 -28C-26 -44 -60 -44 -86 -28Z','cloud',{line:2.200}); k.dots('M0 26C26 10 60 10 86 26V-28C60 -44 26 -44 0 -28Z',.16); k.strokes(['M0 26V-28','M-72 -20C-54 -28 -30 -28 -14 -18','M-72 -8C-54 -16 -30 -16 -14 -6','M-72 4C-54 -4 -30 -4 -14 6'],1.500); k.at(42,-6,1.500,() => k.strokes([oval(0,0,12),'M0 -12L10.400 6H-10.400Z',oval(0,0,4)],1.300)); k.form('M70 -40C96 -78 104 -84 122 -92C118 -70 108 -56 78 -32L66 -26Z','red',{line:1.700}); k.strokes(['M66 -26L112 -82'],1.500) })
+  compass(k,1440,1540,80,{star:'red',north:t('N','N')})
+  title(k,262,132,330,'Fullmetal Alchemist',words,{size:36,fill:'red',tint:'cloud',above:t('Transmutationskreis','Transmutation circle')})
   frame(k,w,h)
+}
+
+function lid(k,p) {
+  k.form(oval(0,0,133),'paper',{line:3})
+  k.dots(oval(0,0,130),.14)
+  k.form(oval(0,0,108),'paper')
+  for (let j=0;j<12;j++) k.at(0,0,1,() => {
+    k.form('M-8 -116L0 -128L8 -116L0 -111Z','paper')
+    k.line('M-9 -87Q0 -101 9 -87',2)
+  },{turn:j*TAU/12})
+  k.at(0,0,6.6,() => k.strokes(signs[p.i%9],.84))
+  if (p.heart) for (let i=0;i<3;i++) k.at(0,0,1,() => k.form(oval(0,-72,8),'ink'),{turn:i*TAU/3})
+}
+
+function scenery(k,p) {
+  if (p.heart) {
+    for (const x of [-115,115]) {
+      m.tower(k,x,17,50,105,{wall:'stone',roof:'gold',windows:3})
+      m.dome(k,x,-82,.89,{roof:'gold'})
+    }
+  } else if ([0,3,6].includes(p.i)) {
+    const snow = p.i===6
+    m.peak(k,-39,18,151,87,{fill:snow ? 'steel' : 'pine',snow:snow ? .66 : .17})
+    m.peak(k,46,16,156,66,{fill:snow ? 'ice' : 'grass',snow:.18})
+  } else if (p.i===4) {
+    for (const s of [-1,1]) m.pillar(k,s*83,39,15,120,{fill:'stone'})
+  } else {
+    for (let j=0;j<6;j++) {
+      const x = j*37-92
+      m.gable(k,x,17,37,35+(j*33+p.i*15)%39,{wall:p.i===5 ? 'brick' : 'stone',roof:'deep',rows:2,cols:2})
+    }
+  }
+}
+
+export function air({drift,places,here,tone}) {
+  for (const p of places) {
+    if (p.heart || !tone(p.id)) continue
+    const a = p.angle+.32, [x,y] = at(a,R)
+    drift('star',x,y,34,'#fff5b4',4+p.i*.42,-Math.sin(a)*67,Math.cos(a)*67,87)
+    drift('ember',p.x+84,p.y+31,12,'#ffe188',5+p.i*.61,8,-73,97)
+  }
+  for (let i=0;i<3;i++) {
+    drift('ring',1428-i*9,200,12+i*7,'#fff6d6',3.3+i*.55,4,-66)
+    drift('star',here.x-103+i*79,here.y-62-i%2*38,23,'#d39b35',4.4+i,14,-28,73)
+  }
+  if (places.every(p => tone(p.id)===1)) for (let i=0;i<8;i++) {
+    const [x,y] = at(TAU*i/8,270)
+    drift('light',x,y,44,'#99dbff',4+i*.44,0,3,49)
+  }
 }
