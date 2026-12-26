@@ -293,7 +293,7 @@ export async function draw(k, sheet) {
   k.stand(1,() => {
     for (const x of [65,245,467,675]) {
       k.form(box(x,1770,8,122),'ink')
-      k.line([[x-12,1786],[x+21,1786]],5)
+      k.line(open([[x-12,1786],[x+21,1786]]),5)
       if (x!==675) {
         const to = x===65 ? 245 : x===245 ? 467 : 675
         k.loose(() => k.at(x,1786,1,() => {

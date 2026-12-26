@@ -290,7 +290,7 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
     if (i===4) {
       k.form(box(x-36,p.y-217,72,85),'beam')
       k.form(box(x-28,p.y-209,56,60),'cave')
-      for (let j=-2;j<=2;j++) k.line([[x+j*11,p.y-211],[x+j*11,p.y-143]],3,'wood')
+      for (let j=-2;j<=2;j++) k.line(open([[x+j*11,p.y-211],[x+j*11,p.y-143]]),3,'wood')
     }
     if (i===5) {
       k.form(box(1012,p.y-62,273,51),'wall')

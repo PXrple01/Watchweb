@@ -62,7 +62,11 @@ for (const id of Object.keys(sheets)) {
       const {seed, roll} = k, thrown = [], note = dice => thrown.push(dice.twin()())
       k.seed = n => { note(k.roll); seed(n) }
       const here = story.findIndex(({id}) => id===state.here), last = story.findLastIndex(({id}) => state.tones[id]>0)
-      await map.draw(k,{...sheet,t:de => de,pause:async () => {},way,tone:id => state.tones[id] ?? 0,count:Math.max(here,last,0)+1,arcs:show.arcs,state,words:['0 von 0 Orten bereist']})
+      const t = (de,en) => {
+        assert.equal(typeof en,'string',`missing English map text for ${de}`)
+        return seen===show.episodes.length ? en : de
+      }
+      await map.draw(k,{...sheet,t,pause:async () => {},way,tone:id => state.tones[id] ?? 0,count:Math.max(here,last,0)+1,arcs:show.arcs,state,words:['0 von 0 Orten bereist']})
       for (const {id} of sheet.places) {
         const [left,top,right,bottom] = k.boxes.get(id) ?? []
         assert.ok(right-left>20 && bottom-top>20,`place ${id} has a box`)
@@ -133,7 +137,7 @@ test('long names of arcs are cut so that they still differ', () => {
 test('moving ink stays small, finite and independent of the stored progress', async () => {
   for (const id of Object.keys(sheets)) {
     const {plan,air} = await import(`./maps/${id}.js`)
-    if (!air) continue
+    assert.equal(typeof air,'function',id)
     const show = load(id), {places,size:[w,h]} = plan(show.arcs)
     for (const here of places) {
       const details = []

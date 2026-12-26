@@ -209,7 +209,7 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
     k.at(middle,places.at(-1).y-212,1,() => {
       for (let i=0;i<20;i++) {
         const a = i*.076
-        k.line([[133+Math.sin(a)*510,-Math.cos(a)*287],[155+Math.sin(a)*624,-Math.cos(a)*319]],i%4 ? 2 : 5,'steel')
+        k.line(open([[133+Math.sin(a)*510,-Math.cos(a)*287],[155+Math.sin(a)*624,-Math.cos(a)*319]]),i%4 ? 2 : 5,'steel')
       }
       k.line('M130 -286Q567 -268 647 -12',9,'steel')
       k.line('M152 -316Q703 -299 775 -20',9,'blue')
@@ -217,7 +217,7 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
       for (let j=0;j<20;j++) {
         const a = j*.314
         k.at(359,-154,1,() => {
-          k.line([[0,27],[0,81+j%4*10]],j%2 ? 3 : 6,j%3 ? 'gold' : 'cloud')
+          k.line(open([[0,27],[0,81+j%4*10]]),j%2 ? 3 : 6,j%3 ? 'gold' : 'cloud')
           k.flat(oval(0,128,4),'ice')
         },{turn:a})
       }
@@ -268,8 +268,8 @@ export async function draw(k, {size:[w,h], places, tone, count, pause, t, words,
   k.tone = tone(places[0].id)
   k.at(39,h-41,1,() => {
     for (let j=0;j<19;j++) {
-      k.line([[j*19,-284-j*5],[j*16,-12]],2,'steel')
-      k.line([[0,-j*15],[295+j*3,-j*19]],2,'steel')
+      k.line(open([[j*19,-284-j*5],[j*16,-12]]),2,'steel')
+      k.line(open([[0,-j*15],[295+j*3,-j*19]]),2,'steel')
     }
     const post = 'M0 -283L363 -387L311 -11'
     k.line(post,32,'ink')
@@ -353,7 +353,7 @@ function stand(k,w,i) {
   const rows = 6+i%3
   for (let j=0;j<rows;j++) {
     const f = j/rows, a = -245+f*240, b = -163+f*115
-    k.line([[0,a],[w-21,b]],7,'dim')
+    k.line(open([[0,a],[w-21,b]]),7,'dim')
     for (let n=0;n<21;n++) {
       const u = (n+.6)/22
       const x = u*(w-21), y = between(a,b,u)-8
@@ -362,9 +362,9 @@ function stand(k,w,i) {
     }
   }
   k.form([[0,-256],[w+3,-179],[w+6,-162],[0,-231]],'blue')
-  k.line([[2,-242],[w,-168]],4,'ice')
+  k.line(open([[2,-242],[w,-168]]),4,'ice')
   k.form([[0,-26],[w-19,-57],[w-16,-37],[0,7]],'night')
-  for (let j=0;j<5;j++) k.line([[21+j*41,-14-j*6],[46+j*41,-18-j*6]],6,'violet')
+  for (let j=0;j<5;j++) k.line(open([[21+j*41,-14-j*6],[46+j*41,-18-j*6]]),6,'violet')
   if (i===3) {
     k.form('M169 -196V-102L182 -114L198 -103V-187Z','ice')
     for (let j=0;j<4;j++) k.flat(box(170,-181+j*17,27,6),'blue')

@@ -15,15 +15,17 @@ const shapes = {
 export function breeze({sheet, air}, state, layer, scroll) {
   const [w,h] = sheet.size
   const here = sheet.places.find(p => p.id===state.here) ?? sheet.places[0]
-  let i = 0, timer
+  let i = 0, timer, frozenUntil = 0
   function drift(shape,x,y,size,ink,seconds,dx,dy,turn = 0,strength = .92) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
     const path = document.createElementNS(svg.namespaceURI,'path')
+    if (shapes[shape]) svg.dataset.ink = shape
     path.setAttribute('d',shapes[shape] ?? shape)
     path.setAttribute('fill',ink)
     svg.setAttribute('viewBox','0 0 100 100')
     svg.append(path)
     const phase = i++*.381966 % 1
+    path.style.animationDelay = -phase*seconds+'s'
     Object.assign(svg.style,{
       left:(x-size/2)/w*100+'%',top:(y-size/2)/h*100+'%',width:size/w*100+'%',height:size/h*100+'%',
       animationDuration:seconds+'s',animationDelay:-phase*seconds+'s'
@@ -40,7 +42,9 @@ export function breeze({sheet, air}, state, layer, scroll) {
     if (!layer.childElementCount) return
     layer.classList.add('still')
     clearTimeout(timer)
-    timer = setTimeout(() => layer.classList.remove('still'),ms)
+    const now = performance.now()
+    frozenUntil = Math.max(frozenUntil,now+ms)
+    timer = setTimeout(() => layer.classList.remove('still'),frozenUntil-now)
   }
   const moving = () => pause()
   scroll.addEventListener('scroll',moving,{passive:true})

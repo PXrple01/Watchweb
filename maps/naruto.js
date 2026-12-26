@@ -239,9 +239,9 @@ export async function draw(k, sheet) {
     for (const [extra,fill] of [[8,'wall'],[3,'deep'],[0,frost ? 'ice' : x<1450 && x>1080 ? 'plum' : 'water']]) {
       k.flat([[x+1,a-r-extra],[x-21,b-s-extra],[x-21,b+s+extra],[x+1,a+r+extra]],fill)
     }
-    for (const sign of [-1,1]) k.line([[x,a+sign*(r+8)],[x-20,b+sign*(s+8)]],1.3)
+    for (const sign of [-1,1]) k.line(open([[x,a+sign*(r+8)],[x-20,b+sign*(s+8)]]),1.3)
     if (x%80===0) m.ripples(k,x,a+9,.87,'cloud')
-    if (x%100===0) k.line([[x,a-r/2],[x-18,b-s/2]],2,'cloud')
+    if (x%100===0) k.line(open([[x,a-r/2],[x-18,b-s/2]]),2,'cloud')
   }
   for (const [x,y] of [[347,337],[924,797],[1400,806],[1856,343],[2600,459],[3183,811],[3818,354]]) {
     k.tone = here(x,y)
@@ -313,7 +313,7 @@ export async function draw(k, sheet) {
       } else {
         for (let j=-6;j<=6;j++) k.form(box(j*10,-15,10,30),['','wood','wood','ice','stone','roof'][i],{line:1.2})
         for (const s of [-1,1]) {
-          k.line([[ -66,s*15],[74,s*15]],3,'ink')
+          k.line(open([[ -66,s*15],[74,s*15]]),3,'ink')
           for (const u of [-61,65]) k.form(oval(u,s*15,4),'gold')
         }
       }
@@ -355,7 +355,7 @@ export async function draw(k, sheet) {
         if (i%6===0) fox(k,52,-32,1.1,-.09)
       } else if (i%3===1) {
         k.form('M-91 0L-33 -54H18L90 0Z','slate')
-        for (let j=0;j<8;j++) k.line([[-32+j*7,-51],[-83+j*23,0]],3,'brocade')
+        for (let j=0;j<8;j++) k.line(open([[-32+j*7,-51],[-83+j*23,0]]),3,'brocade')
         k.form(oval(-5,-52,14),'gold')
         for (const angle of [0,2.1,4.2]) k.flat(oval(-5+7*Math.cos(angle),-52+7*Math.sin(angle),3),'ink')
       } else {

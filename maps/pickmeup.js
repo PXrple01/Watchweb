@@ -366,7 +366,7 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   })
   k.tone = lit(h-893)
   k.at(1117,h-864,1,() => {
-    for (const dx of [-5,5]) k.line([[dx,-655],[dx,-42]],2.5)
+    for (const dx of [-5,5]) k.line(open([[dx,-655],[dx,-42]]),2.5)
     k.form('M-45 0H44L31 49H-29Z','wood')
     k.strokes(['M-43 0L0 -47L42 0','M-33 12H39M-28 30H34M-15 0V47M15 0V47'],3)
     traveller(k,-15,2,.92,'staff')
@@ -475,7 +475,7 @@ function wing(k,i,side) {
     k.form('M25 -301L96 -12L65 14L-5 -276Z','dark')
     k.dots('M25 -301L96 -12L65 14L-5 -276Z',.43)
     bay(k,8,-222,66,100,{windows:3})
-    for (let j=0;j<4;j++) k.line([[-44,-165+j*39],[23+9*j,-163+j*39]],3)
+    for (let j=0;j<4;j++) k.line(open([[-44,-165+j*39],[23+9*j,-163+j*39]]),3)
   } else if (age===1) {
     k.form('M-14 -36V-189H117V-26H99V-85C99 -161 22 -166 22 -75L24 -32Z','pale')
     k.form(box(-19,-201,145,22),'teal')
@@ -498,7 +498,7 @@ function wing(k,i,side) {
   } else if (age===3) {
     k.form('M-46 -77V-202H13L29 -209L35 -192H90L69 -166L81 -157L53 -147Q-14 -141 -16 -79Z','dark')
     k.form('M-45 -209H30L39 -202L104 -211L91 -189H-44Z','pale')
-    for (const x of [19,57,81]) k.line([[x,-205],[x,-237]],3)
+    for (const x of [19,57,81]) k.line(open([[x,-205],[x,-237]]),3)
     k.line('M-4 -239Q53 -218 81 -237L113 -253',3)
     k.form('M24 -107L47 -99L36 -79Z','wall')
     k.form('M51 -39L76 -33L71 -19L49 -13Z','wall')

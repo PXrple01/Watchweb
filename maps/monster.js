@@ -183,7 +183,7 @@ export async function draw(k, sheet) {
     k.line(open(line),r.wide,'paper')
     for (const {on,points} of runs) if (on && points.length>2) { k.tone = 1; k.line(open(points),r.wide+3.400,'ink',true); k.line(open(points),r.wide,'water',true) }
     k.tone = here(...r.at,30)
-    k.write(t(r.name,r.en),...r.at,21,{align:'center',tint:k.tone ? 'deep' : 'ink',edge:k.tone ? 'land' : 'paper'})
+    k.write(t(r.name,r.en ?? r.name),...r.at,21,{align:'center',tint:k.tone ? 'deep' : 'ink',edge:k.tone ? 'land' : 'paper'})
   }
   await pause()
 
@@ -241,7 +241,7 @@ export async function draw(k, sheet) {
     k.tone = here(x,y)
     k.form(oval(x,y,8),'cloud',{line:2.400})
     k.flat(oval(x,y,3),'ink')
-    k.write(t(name,en),below ? x : x+17,below ? y+31 : y+7,20,{align:below ? 'center' : 'left',edge:k.tone ? 'land' : 'paper'})
+    k.write(t(name,en ?? name),below ? x : x+17,below ? y+31 : y+7,20,{align:below ? 'center' : 'left',edge:k.tone ? 'land' : 'paper'})
   }
   await pause()
 

@@ -102,6 +102,23 @@
 .map-air { position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;animation:map-arrive .85s both }
 .map-air>svg { position:absolute;animation:map-drift linear infinite }
 .map-air.still>svg,.map-scroll.held .map-air>svg,.map-view:has(.map-card:not([hidden])) .map-air>svg { animation-play-state:paused }
+.map-air svg path { transform-origin:center;animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-play-state:inherit }
+.map-air [data-ink=bird] path { animation-name:map-wings;animation-duration:2.9s }
+.map-air [data-ink=petal] path { animation-name:map-tumble;animation-duration:2.8s }
+.map-air :is([data-ink=wave],[data-ink=smoke]) path { animation-name:map-sway;animation-duration:3.3s }
+.map-air :is([data-ink=light],[data-ink=star]) path { animation-name:map-gleam;animation-duration:3.1s }
+@keyframes map-wings {
+  0%,32%,100% { transform:scaleY(.9) }
+  11%,23% { transform:translateY(6%) scaleY(-.46) }
+  17% { transform:scaleY(.72) }
+  74% { transform:translateY(-8%) scaleY(.5) }
+}
+@keyframes map-tumble { 50% { transform:scaleX(.22) translateY(6%) } }
+@keyframes map-sway {
+  20% { transform:translateY(-4%) skewX(9deg) scaleX(.9) }
+  74% { transform:translateY(4%) skewX(-8deg) scaleX(.86) }
+}
+@keyframes map-gleam { 0%,100% { transform:scale(.38);opacity:.28 } 48% { transform:scale(.98);opacity:1 } }
 @keyframes map-arrive { from { opacity:0 } to { opacity:1 } }
 @keyframes map-drift {
   0% { opacity:0;transform:translate(0,0) rotate(0) scale(.8) }
