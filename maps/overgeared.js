@@ -13,6 +13,7 @@ export const colors = {
   sky:'#5b2f86', moon:'#f4dfa0', earth:'#4d2c4a', deep:'#33203c', rock:'#6d4460', cave:'#241631', glow:'#ff8a2b', fire:'#ffcf4a', red:'#e2562b', gold:'#f2b632', wood:'#a5673a', beam:'#8a5230', leaf:'#5fa25a', pine:'#3f7f5c', stone:'#a98fa6', steel:'#8fa3b8',
   cloud:'#fff4e0', wall:'#e9d3b4', roof:'#b0452f', ice:'#8fe0e6', green:'#7be0a0', pink:'#f07fb0', violet:'#a883e6', water:'#5fbfd6', sand:'#dcb57c', straw:'#e6b85a', mist:'#eadfd6', grass:'#6faf5e'
 }
+const shaftAt = i => [312,1304,271,1116,192,1255,361,1150][i%8]
 const open = points => Object.assign(points,{closed:false})
 
 // --- Things in the mine ----------------------------------------------------------------------
@@ -146,11 +147,12 @@ export function plan(arcs) {
   // right and on the left by turns.
   const way = list => list.map((p,i) => {
     if (!i) return [[left-70,sky+44],[left+90,sky+30],[p.x,p.y+34]]
-    const q = list[i-1], side = i%2 ? right-46 : left+46, from = q.y+(i>1 ? 21 : 34), to = p.y+21
-    const line = (a, b) => Array.from({length:20},(_,s) => [between(a[0],b[0],(s+1)/20),between(a[1],b[1],(s+1)/20)])
-    return [[q.x,from],...line([q.x,from],[side,from]),...line([side,from],[side,to]),...line([side,to],[p.x,to])]
+    const q = list[i-1], side = shaftAt(i), from = q.y+(i>1 ? 21 : 34), to = p.y+21
+    const sign = Math.sign(side-q.x)
+    return flow([[q.x,from],[side-sign*105,from],[side-sign*18,from+13],[side,from+61],
+      [side,to-61],[side-sign*18,to-13],[side-sign*105,to],[p.x,to]])
   })
-  return {size:[wide,h], folds:[2,2], zoom:.56, tall:true, places, way}
+  return {size:[wide,h], folds:[2,2], zoom:.76, tall:true, places, way}
 }
 
 export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, words, arcs}) {
@@ -209,34 +211,106 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   }
   await pause()
 
+  // Beds of rock, offset where the mountain broke.
+  for (const p of places.slice(1)) {
+    k.tone = shown(p.id)
+    k.at(0,p.y,1,() => {
+      for (let j=0;j<5;j++) {
+        const y = 55+j*16
+        const seam = [[30,y-66],[145,y+26],[290,y-9],[418,y],[607,y-12],[715,y],[774,y-33],[817,y+11],[972,y+23],[1144,y],[1314,y+11],[1474,y-87]]
+        k.line(open(seam),j===2 ? 6 : 2,j===2 ? 'rock' : 'deep')
+      }
+      const x = p.floor%2 ? 1298 : 243
+      k.at(x,72,1,() => {
+        k.line('M-87 -11L-57 4L-24 -6L3 25L45 22L82 57M-24 -6L5 1L41 -9',5,p.floor%2 ? 'gold' : 'ice')
+        for (const [a,b] of [[-60,4],[-31,-8],[40,20],[72,48]]) m.crystal(k,a,b,.56,'gold')
+      })
+    })
+  }
+  for (const side of [-1,1]) {
+    const x = side<0 ? 56 : w-77
+    for (let y=ground;y<h-350;y+=244) {
+      k.tone = y<level-120 ? 1 : 0
+      k.at(x,y,1,() => {
+        k.form(box(-12,0,24,245),'beam')
+        k.form('M0 94L95 0H120L0 122Z','wood')
+        k.form(box(-16,0,147,21),'beam')
+        for (let i=0;i<8;i++) k.line(oval(63,i*13+28,i%2 ? 7 : 3,10),3,'steel')
+      },{flip:side>0})
+    }
+  }
+  k.tone = shown(places[0].id)
+  k.line('M164 590Q260 570 274 620T409 695L450 787',16,'water')
+  for (const x of [211,267,854,984]) k.at(x,660,1,() => {
+    k.line('M0 0L42 52L10 78L23 128M40 53L64 78L115 93',5,'beam')
+  })
+  await pause()
+
+
   // The galleries, the shafts between them and the rails
   const roofs = [], half = (right-left)/2, cave = i => {
     const y = places[i].y, r = k.roll, tall = high-86, list = []
-    for (let j=0; j<=14; j++) { const u = j/14; list.push([left+u*(right-left)+(j===0 ? 8 : j===14 ? -8 : 0),y-tall*(.62+.38*Math.sin(u*Math.PI)**.5)+r.of(-13,13)]) }
+    for (let j=0;j<=14;j++) {
+      const u = j/14, crown = .59+.43*Math.sin(u*Math.PI)**.64
+      const fault = Math.cos(3*i+u*(8+i%4))*.15+Math.sin(j*2.7)*.09
+      list.push([left+u*(right-left),y-tall*Math.min(1.11,crown+fault)+r.of(-9,9)])
+    }
     // How high the roof is above every spot of the floor
     roofs[i] = x => { const u = (x+places[i].x-left)/(right-left)*14, a = Math.max(0,Math.min(13,Math.floor(u))); return between(list[a][1],list[a+1][1],Math.max(0,Math.min(1,u-a)))-y-3 }
     return flow([...list,[right+4,y-50],[right,y+34],[(left+right)/2,y+42],[left,y+34],[left-4,y-50]],true)
   }
   for (let i=1; i<places.length; i++) {
-    const p = places[i], x = i%2 ? right-46 : left+46, from = i>1 ? places[i-1].y+14 : ground+8
+    const p = places[i], x = shaftAt(i), from = i>1 ? places[i-1].y+14 : ground+8
     k.tone = known(i) ? 1 : 0
     const shaft = [[x-40,from-16],[x+40,from-16],[x+43,(from+p.y)/2],[x+40,p.y+12],[x-40,p.y+12],[x-44,(from+p.y)/2]]
     k.form(shaft,'cave',{line:2})
   }
   for (let i=1; i<places.length; i++) {
-    const p = places[i], g = galleries[i<galleries.length ? i : 1+(i-1)%(galleries.length-1)], x = i%2 ? right-46 : left+46, from = i>1 ? places[i-1].y+14 : ground-34
+    const p = places[i], g = galleries[i<galleries.length ? i : 1+(i-1)%(galleries.length-1)], x = shaftAt(i), from = i>1 ? places[i-1].y+14 : ground-34
     k.tone = known(i) ? 1 : 0
     k.seed(p.id)
     const room = cave(i)
     k.form(room,'cave',{line:2.400})
-    if (g.fill) k.shade(room,(u,v) => .34-Math.hypot((u-.5)*1.500,v-.75)*.55,{tint:g.fill})
+    if (g.fill) k.shade(room,(u,v) => .74-Math.hypot((u-.5)*1.23,v-.71)*.84,{tint:g.fill})
     // The ladder in the shaft
     const steps = []; for (let y=from+8; y<p.y-8; y+=17) steps.push(open([[x-15,y],[x+15,y]]))
     k.strokes(steps,3.200,'beam'); k.line(open([[x-16,from],[x-16,p.y+6]]),4,'beam',true); k.line(open([[x+16,from],[x+16,p.y+6]]),4,'beam',true)
     k.clip(room,() => { const ground = flow([[left-30,p.y+3],[left+250,p.y-3],[p.x,p.y+2],[right-250,p.y-3],[right+30,p.y+3]]); k.form([...ground,[right+30,p.y+70],[left-30,p.y+70]],'rock',{line:1.900}); k.shade([...ground,[right+30,p.y+70],[left-30,p.y+70]],(u,v) => v*.8-.05); if (!g.wet) rails(k,left-20,right+20,p.y+21) })
+    // Water finds the lake, then spills through the last chamber.
+    if (i<=3 || i===places.length-1) {
+      const a = i===1 ? 440 : i===2 ? 482 : i===3 ? 510 : 1060
+      k.clip(room,() => {
+        k.at(a,p.y,1,() => {
+          k.form('M-11 -287Q12 -126 -18 -4H29Q9 -118 16 -287Z','water')
+          k.line('M-4 -210Q6 -69 -7 -12',4,'ice')
+          for (let j=0;j<5;j++) k.form(oval(j*11-17,-6,9,5+j%3*3),'ice',{line:1})
+        })
+      })
+    }
+    if (i===4) {
+      k.form(box(x-36,p.y-217,72,85),'beam')
+      k.form(box(x-28,p.y-209,56,60),'cave')
+      for (let j=-2;j<=2;j++) k.line([[x+j*11,p.y-211],[x+j*11,p.y-143]],3,'wood')
+    }
+    if (i===5) {
+      k.form(box(1012,p.y-62,273,51),'wall')
+      k.write(t('Bitte nicht wecken','Do not wake'),1148,p.y-27,24,{align:'center',most:240})
+    }
+    const a = i%2 ? 1024 : 446, tint = g.fill ?? 'gold'
+    k.tone = shown(p.id)
+    k.shade(oval(a,p.y-121,124),(u,v) => 1.18-2.4*Math.hypot(u-.5,v-.5),{tint})
+    k.at(a,p.y,1,() => k.stand(p.id,() => {
+      k.form(box(-6,-127,12,134),'wood')
+      k.form('M-22 -140H22L17 -102H-17Z',tint)
+      k.form('M-27 -140L0 -161L27 -140Z','steel')
+      k.form(oval(0,-120,9,14),'moon')
+      k.line('M-18 -103H18',5,'ink')
+    }))
+
     k.boxes.set(p.id,[p.x-190,p.y-high+110,p.x+190,p.y+36])
     k.tone = shown(p.id)
-    k.at(p.x,p.y+3,1,() => k.stand(p.id,() => g.draw(k,half-10,high-86,roofs[i])))
+    k.at(p.x,p.y+3,1,() => k.stand(p.id,() => g.draw(k,half-10,high-86,roofs[i]),{late:true}))
+    k.at(0,p.y,1,() => k.stand(p.id,() => ledge(k,i),{late:true}))
     k.shade(room,(u,v) => (v<.2 ? .5-v*2.500 : 0)+(Math.abs(u-.5)>.44 ? (Math.abs(u-.5)-.44)*9 : 0))
     await pause()
   }
@@ -262,4 +336,38 @@ export async function draw(k, {size:[w,h], places, tone, way, count, pause, t, w
   k.tone = 1
   title(k,360,168,430,'Overgeared',words,{size:58,fill:'red',tint:last ? 'cloud' : 'ink',above:t('Grubenriss','Plan of the mine')})
   frame(k,w,h)
+}
+
+function ledge(k,i) {
+  for (const side of [-1,1]) {
+    const high = 107+42*Math.sin(i+side)
+    k.at(side>0 ? 1429 : 74,0,1,() => {
+      const lip = [[0,42],[22,-high],[63,-high*.8],[91,-42],[129,-65],[146,-24],[195,-7],[215,39],[301,37],[336,57],[94,64]]
+      k.form(lip,'earth')
+      k.dots(lip,.42)
+      k.flat([[22,-high],[63,-high*.8],[87,-9],[64,-33]],'rock')
+      m.rock(k,157,7,2.1,'rock')
+      if (i%2) m.crystal(k,143,-12,1.35,side>0 ? 'pink' : 'ice')
+      else m.mushroom(k,112,-39,1.7,'violet')
+      if (i%3===0 && side<0) {
+        k.form(oval(202,23,21,13),'steel')
+        k.form(oval(220,13,9),'stone')
+        k.form('M198 16Q209 -7 225 12L234 18H196Z','gold')
+        k.line('M183 22Q163 6 169 26',3)
+      }
+    },{flip:side>0})
+  }
+}
+
+export function air({drift,here,places,tone}) {
+  for (const p of places.slice(0,14)) {
+    if (!tone(p.id) && p!==here) continue
+    const a = p.floor%2 ? 1024 : 446
+    drift('star',a,p.y-121,38,'#ffec92',3+p.floor%3,0,-6,36,.82)
+    drift('ember',p.x-78,p.y-61,15,'#ffb341',4.6,17,-101,65)
+    if (p.floor && p.floor<=3) drift('rain',431+p.floor*30,p.y-185,38,'#a8fbff',2.2,-4,115)
+  }
+  drift('cloud',1021,256,223,'#fce4e4',20,136,0,0,.53)
+  drift('smoke',575,414,93,'#fff3cc',6,32,-82,28,.71)
+  for (const i of [-1,1]) drift('star',here.x+i*92,here.y-86,22,'#fff3cc',4+i*.52,5,-11,74)
 }
