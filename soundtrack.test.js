@@ -17,7 +17,7 @@ globalThis.document = {querySelector:() => null, querySelectorAll:() => [], addE
 globalThis.window = {}
 globalThis.matchMedia = () => ({matches:false,addEventListener() {}})
 const { banners } = await import('./banners.js')
-const { songButton, songName } = await import('./song.js')
+const { hasSong, songName } = await import('./song.js')
 const { setEnglish } = await import('./ui.js')
 
 const read = name => JSON.parse(readFileSync(new URL(`./data/${name}.json`,import.meta.url)))
@@ -343,8 +343,8 @@ test('every series has a name for its song, every banner a horizon',() => {
   setEnglish(false)
   assert.equal(songName(show('onepiece')),'Seemannslied')
   // Nothing to hear before the first check mark
-  assert.match(songButton({...show('monster'),seen:{}}),/ hidden>/)
-  assert.doesNotMatch(songButton(show('monster')),/ hidden>/)
+  assert.equal(hasSong({...show('monster'),seen:{}}),false)
+  assert.equal(hasSong(show('monster')),true)
   assert.equal(styleOf(series('monster',[1])).kit,'monster')
 })
 

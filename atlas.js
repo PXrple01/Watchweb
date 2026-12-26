@@ -1,6 +1,6 @@
 // The maps on the page itself: the folded map above the arcs and the way into the big one. The
 // maps are drawn in maps/ and only load when somebody looks at the arcs.
-import { $, t, icon, escape, titleOf, notify } from './ui.js'
+import { $, t, missing } from './ui.js'
 import { tracker } from './tracker.js'
 import { completed } from './ratings.js'
 import { later } from './idle.js'
@@ -58,14 +58,12 @@ const rolls = () => `<path class="fold" d="M27 15h12v58H27z"/>${[24.500,41.500].
       ${i ? '' : `<path class="slip" d="M${x-3.500} 21h7v30h-7z"/><path class="writing" d="M${x} 25v4M${x-1.500} 33h3M${x} 37v4M${x-1.500} 45h3"/>`}</g>`).join('')}`
 
 export function folded(show) {
-  const {name,fill,line,star,letters,sign,rolled} = sheets[show.kind], {tones,here} = survey(show), all = show.arcs.length
-  const been = Object.values(tones).filter(tone => tone===1).length, arc = show.arcs.find(({id}) => id===here)
+  const {name,fill,line,star,letters,sign,rolled} = sheets[show.kind]
+  const been = Object.values(survey(show).tones).filter(tone => tone===1).length
   return `<span class="map-picture" style="--fill:${fill};--line:${line};--star:${star};--letters:${letters}"><svg viewBox="0 0 66 88" aria-hidden="true">
       ${rolled ? rolls() : cover(sign)}</svg></span>
     <span class="map-text"><small>${t(...name)}</small><b>${rolled ? t('Rolle aufrollen','Unroll the scroll') : t('Karte auffalten','Unfold the map')}</b>
-      <span>${been===all ? t(`Alle ${all} Orte bereist`,`All ${all} places visited`) : !been && !tones[here] ? t('Noch ganz weiß. Jeder Ort bekommt Farbe, wenn du dort warst.','Still white. Every place gets its colour once you have been there.') :
-        t('Du bist hier: ','You are here: ')+escape(titleOf(arc))+' · '+t(`${been} von ${all} Orten bereist`,`${been} of ${all} places visited`)}</span></span>
-    ${icon('expand')}`
+      <span>${been} / ${show.arcs.length} ${t('Orte','places')}</span></span>`
 }
 
 // While you look at the arcs the map can already be fetched. Without a connection it is no loss.
@@ -81,7 +79,7 @@ export async function unfold(show, from, options) {
   } catch {
     // Offline before the first use
     $('.map-view')?.remove()
-    notify(t('Für die Karte brauchst du beim ersten Mal Internet.','You need to be online to open the map for the first time.'))
+    missing()
   }
   opening = false
 }

@@ -48,7 +48,11 @@ export function sticker(show, arc, name) {
 // A special sticker belongs to all series together. Until it is earned, only its
 // shape waits in the album.
 export const special = (index, motif) => `<svg class="sticker" viewBox="-12.500 -12.500 25 25" aria-hidden="true">${print(index,motif)}</svg>`
-export const vacant = index => `<svg class="sticker vacant" viewBox="-12.500 -12.500 25 25" aria-hidden="true"><path d="${shapes[index*5%shapes.length]}"/></svg>`
+// An empty place. Its outline fills up on the way to the sticker.
+export const vacant = (index, part = 0) => {
+  const d = shapes[index*5%shapes.length]
+  return `<svg class="sticker vacant" viewBox="-12.500 -12.500 25 25" aria-hidden="true"><path d="${d}"/>${part>0 ? `<path class="way" pathLength="100" stroke-dasharray="${Math.min(100,part*100)} 100" d="${d}"/>` : ''}</svg>`
+}
 
 // Loosely pasted into a field. Every sticker keeps its own place.
 export function pasted(items, {x, y, width, height, columns, rows, size}) {

@@ -106,23 +106,20 @@ function printReceipt(id, bon, shows, {example, open, sound} = {}) {
   $('.slip-close',slip).animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:end})
 }
 
-// All papers, the newest first. What you do not have yet is explained, with a sample.
+// All papers, the newest first. A kind that you do not have yet lies there as an empty paper. It
+// only says what it takes, and a tap shows a sample.
 export function renderReceipts(box, shows, {running, reading, changed}) {
   const bons = Object.entries(receipts()), slips = Object.entries(nights()), list = [...bons,...slips].sort(([a],[b]) => b-a)
-  const live = text => `<p class="bons-live"><i></i>${text}</p>`, hint = (text, name, sign, label) => `<div class="bons-empty"><p>${text}</p>
-    <button class="btn muted" data-try="${name}">${icon(sign)}${label}</button></div>`
-  box.innerHTML = `<h2>${t('Marathons und Lesenächte','Marathons and reading nights')}${list.length ? ` <span>${list.length}</span>` : ''}</h2>
+  const live = text => `<p class="bons-live"><i></i>${text}</p>`
+  const empty = (name, kind, goal) => `<button class="stub empty" data-try="${name}" title="${t('Muster ansehen','See a sample')}"><span><b>${kind}</b>
+    <strong>${goal}</strong><small>${t('am Stück','in one go')}</small></span></button>`
+  box.innerHTML = `<h2>${t('Marathons &amp; Lesenächte','Marathons &amp; reading nights')}${list.length ? ` <span>${list.length}</span>` : ''}</h2>
     ${running ? live(t(`Marathon läuft: ${running} Folgen`,`Marathon running: ${running} episodes`)) : ''}
     ${reading ? live(t(`Lesenacht läuft: ${reading} Kapitel`,`Reading night running: ${reading} chapters`)) : ''}
-    ${list.length ? `<div class="bon-row">${list.map(([id,bon]) => `<button class="stub" data-bon="${id}">${nights()[id] ? nightStub(id,bon) : `<span class="paper">${band('MARATHON')}
+    <div class="bon-row">${list.map(([id,bon]) => `<button class="stub" data-bon="${id}">${nights()[id] ? nightStub(id,bon) : `<span class="paper">${band('MARATHON')}
         <small>${date(bon.start)}</small><strong>${amount(bon)} ${t('Folgen','episodes')}</strong><small>${duration(bon.seconds)}</small>
-        <span>${bon.shows.map(part => escape(part.name)).join(', ')}</span></span>`}</button>`).join('')}</div>` : ''}
-    <div class="bons-hints">${bons.length ? '' : hint(t('<b>Marathon:</b> Schau mindestens fünf Folgen am Stück und hake jede einzeln ab. 45 Minuten nach der letzten druckt der Videorekorder deinen Bon. Schnell nachgetragene Folgen zählen nicht mit.',
-      '<b>Marathon:</b> Watch at least five episodes in one go and check off each of them. 45 minutes after the last one, the video recorder prints your receipt. Episodes you only catch up on do not count.'),
-      'print','receipt',t('Probebon drucken','Print a sample'))}
-    ${slips.length ? '' : hint(t('<b>Lesenacht:</b> Lies mindestens zehn Kapitel am Stück und hake jedes einzeln ab. 45 Minuten nach dem letzten stempelt die Leihbücherei deinen Zettel.',
-      '<b>Reading night:</b> Read at least ten chapters in one go and check off each of them. 45 minutes after the last one, the lending library stamps your slip.'),
-      'stamp','book-open',t('Probezettel stempeln','Stamp a sample'))}</div>`
+        <span>${bon.shows.map(part => escape(part.name)).join(', ')}</span></span>`}</button>`).join('')}
+      ${bons.length ? '' : empty('print','Marathon',`${GOAL} ${t('Folgen','episodes')}`)}${slips.length ? '' : empty('stamp',t('Lesenacht','Reading night'),`${NIGHT} ${t('Kapitel','chapters')}`)}</div>`
   for (const button of $$('[data-bon]',box)) button.onclick = () => showReceipt(button.dataset.bon,shows,changed)
   for (const button of $$('[data-try]',box)) button.onclick = () => {
     if (button.dataset.try==='print') printReceipt(Date.now(),sample(shows,false),shows,{example:true,sound:true})

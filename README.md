@@ -35,27 +35,29 @@ Die Onlineversion verwendet einen eigenen lokalen Speicher im Browser. Der Sehst
 
 ## Folgen ansehen
 
-Ein Klick auf Bild oder Titel öffnet die passende AniWorld-Folge in einem neuen Tab. Eine Zahl springt zur Folge im durchgehenden Verzeichnis und hebt sie hervor. Die Nachbarfolgen bleiben sichtbar. Text filtert nach deutschen und englischen Titeln. Zum Beispiel führt [One Piece 200](https://aniworld.to/anime/one-piece/staffel-7/episode-5) zu Staffel 7, Episode 5. Der Staffelfilter grenzt die Auswahl ein, die Suche umfasst wieder alle Staffeln.
+Auf dem Banner steht nur ein Knopf: die nächste Folge. Alles andere wartet hinter den **drei Punkten** oben rechts: Stand eintragen, Statistiken, Lied, Gestaltung, Panorama und Entfernen.
+
+Ein Klick auf Bild oder Titel öffnet die passende AniWorld-Folge in einem neuen Tab. Die **Lupe** neben den Reitern öffnet das Suchfeld, die Wahl der Staffel und die Einstellung für Filler, das Kreuz schließt alles wieder. Eine Zahl springt zur Folge im durchgehenden Verzeichnis und hebt sie hervor. Die Nachbarfolgen bleiben sichtbar, auch wenn du die Suche danach schließt. Text filtert nach deutschen und englischen Titeln. Zum Beispiel führt [One Piece 200](https://aniworld.to/anime/one-piece/staffel-7/episode-5) zu Staffel 7, Episode 5. Die Staffelwahl grenzt die Liste ein, die Suche umfasst wieder alle Staffeln.
 
 Der Haken pro Folge ändert den Sehstand. Gesehene Folgen haben ein scharfes Vorschaubild, ungesehene bleiben unscharf. Die Titel sind immer lesbar. Wenn keine Bildquelle lädt, erscheint ein Filmsymbol. Für die Folgenvorschauen werden keine selbst erstellten Illustrationen verwendet.
 
 Die erste Folge ohne Haken ist die nächste Folge. Das 3D-Objekt zeigt ihre Nummer bei Mausberührung oder Tastaturfokus. Klick oder Enter springt zu dieser Folge in der Liste. Auf Touchscreens zeigt das erste Tippen die Nummer, das zweite springt zur Folge. Escape schließt das Objekt. Ohne WebGL 2 gibt es eine statische Ansicht mit derselben Funktion.
 
-Bist du schon weiter? Der Knopf **Stand eintragen** hakt alles bis zu einer Nummer ab. Du musst dafür nichts bewerten. Spätere Haken werden dabei entfernt, mit „Rückgängig“ kommt der alte Stand zurück. Das gilt für Anime und Manga. Verlauf, Sprache, Sehstände, Bewertungen, bestätigte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
+Bist du schon weiter? Ein Tipp auf den Fortschritt im Banner oder **Stand eintragen** hinter den drei Punkten hakt alles bis zu einer Nummer ab. Du musst dafür nichts bewerten. Spätere Haken werden dabei entfernt, mit „Rückgängig“ kommt der alte Stand zurück. Das gilt für Anime und Manga. Verlauf, Sprache, Sehstände, Bewertungen, gewählte Highlights und Gestaltung bleiben lokal im Browser. Webserver und lokale Datei haben getrennte Speicherbereiche. Kein Videoplayer.
 
 ## Manga-Regal
 
 Ein Klick auf ein Buch öffnet es wie in einer Leihbücherei: Es legt sich auf den Tisch, der Deckel klappt auf, und ein Nummernstempel dreht seine Rädchen auf das nächste Kapitel und drückt es mit dem heutigen Datum auf die Leihkarte. Dann blättern zwei Seiten um, das Buch kommt dir entgegen, und das Banner faltet sich auf wie die Farbseiten eines Magazins.
 
-Auf dem Banner geht es weiter wie in einem Aufklappbuch: Der Titel stellt sich auf, daneben steht das 3D-Objekt zuerst als gedruckte Papierfigur in Schwarz-Weiß. Von unten steigt die Farbe hinein, es bekommt Tiefe und dreht sich einmal aus der Seite heraus. Dazu rollt die Spule bis zu deinem Kapitel, die Zahlen zählen mit, und die Knöpfe klappen auf. Beim Schließen legt sich alles wieder flach hin.
+Auf dem Banner geht es weiter wie in einem Aufklappbuch: Der Titel stellt sich auf, daneben steht das 3D-Objekt zuerst als gedruckte Papierfigur in Schwarz-Weiß. Von unten steigt die Farbe hinein, es bekommt Tiefe und dreht sich einmal aus der Seite heraus. Dazu rollt die Spule bis zu deinem Kapitel, die Zahlen zählen mit, und der Knopf klappt auf. Beim Schließen legt sich alles wieder flach hin.
 
 Buch und Stempel stehen im selben Raum vor demselben Auge. Der Stempel ist ein 3D-Modell wie die Objekte in den Bannern, wirft seinen Schatten auf das Papier und nimmt die Farben deines Designs an. Die Menüleiste bleibt immer frei, und nichts bewegt sich, solange etwas anderes noch an derselben Stelle unterwegs ist. Ein Tipp irgendwohin überspringt den Rest. Beim Zurückgehen wird das Buch als „Zurück“ gestempelt und ins Regal gestellt. Ohne WebGL 2 öffnet es sich ohne Stempel. Japanische Bücher öffnen sich nach rechts, koreanische nach links. Im Zahnrad lässt sich der Stempel unter „Rekorder & Stempel“ ausschalten.
 
 - Auf der Rückseite des Buchs steckt die **Leihkarte** mit deinen letzten Einträgen. Sie füllt sich von selbst, wenn du Kapitel abhakst.
 - Kapitel haben keine Vorschaubilder. Jedes ist eine kleine Comicseite: schwarz-weiß, solange es auf dich wartet, und bunt mit Datumsstempel, sobald du es gelesen hast.
 - Ein Klick auf ein Kapitel öffnet es bei MangaKatana in einem neuen Tab. Hier liegen nur Nummern, Titel und Links, keine Seiten aus den Manga.
-- **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht „Kapitel … ist schon erschienen? Hier eintragen“. Ein Tipp hängt es an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
-- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. Weiß noch niemand, welche Kapitel in einem Band sind, steht „Kapitel offen“ darunter. In der Liste hat jeder andere Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten. Ganz zum Schluss steht der **nächste Band** als Umriss mit seinem Erscheinungstag. An diesem Tag wird daraus von selbst ein Buch.
+- **Neue Kapitel** kommen von selbst dazu, siehe [Neue Folgen und Kapitel](#neue-folgen-und-kapitel). Wer schneller ist: Am Ende der Liste steht ein Plus mit der nächsten Nummer. Ein Tipp hängt das Kapitel an. Auch „Stand eintragen“ mit einer höheren Nummer verlängert die Liste. Andere Geräte übernehmen das beim Abgleichen.
+- **Bände:** Über den Kapiteln steht eine Reihe mit den gedruckten Bänden. Unter jedem steht, welche Kapitel darin sind. Ein Tipp zeigt nur diese Kapitel, ein zweiter wieder alle. „Alle“ breitet die ganze Reihe aus. Aus dem Band, in dem du gerade bist, hängt ein Lesebändchen, gelesene Bände haben einen Haken. Weiß noch niemand, welche Kapitel in einem Band sind, steht „Kapitel offen“ darunter. In der Liste hat jeder andere Band eine eigene Überschrift mit deinem Stand. Was nach dem letzten Band kam, liegt am Ende der Reihe als lose Seiten. Ganz zum Schluss steht der **nächste Band** als Umriss mit seinem Erscheinungstag. An diesem Tag wird daraus von selbst ein Buch.
 - Die **Cover der Bände** sind die echten. Sie kommen direkt von [Google Books](https://books.google.com) und liegen nicht in diesem Projekt. Bei neuen Manga und neuen Bänden kommen sie [von selbst dazu](#neue-folgen-und-kapitel). Ohne Internet, und wenn es kein Cover gibt wie bei Pick Me Up, trägt ein Band einen eigenen Entwurf.
 - Zwischenkapitel wie 58.5 stehen an ihrer Stelle und zählen mit. Deshalb ist die Gesamtzahl höher als die letzte Kapitelnummer.
 - Blue Lock hat Arcs zum Bewerten. Für Pick Me Up und Overgeared gibt es keine verlässliche Liste, dort sind es **Etappen** mit je 40 Kapiteln.
@@ -85,7 +87,7 @@ Kassetto ist eine installierbare Web-App. In Chrome und Edge steht „Als App in
 
 Hakst du mindestens fünf Folgen am Stück ab, erkennt Kassetto einen **Marathon**. Im Banner der Serie leuchtet dann „● MARATHON“ mit der Anzahl der Folgen. 45 Minuten nach dem letzten Haken ist er vorbei, und der Videorekorder druckt einen Kassenbon mit Folgen, geschätzter Laufzeit, Bewertungen und Fortschritt. War die Seite da schon zu, kommt der Bon beim nächsten Öffnen. Ein Tipp auf den Bon zeigt ihn ganz, ein Tipp daneben räumt ihn weg.
 
-Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auch wegwerfen. Solange es noch keinen gibt, zeigt ein Probebon, wie er aussieht.
+Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auch wegwerfen. Solange es noch keinen gibt, liegt dort ein leerer Zettel mit dem Ziel. Ein Tipp darauf druckt ein Muster.
 
 - Gezählt werden nur Folgen, die du einzeln abhakst. Sammelmarkierungen, geladene Dateien und Haken von anderen Geräten zählen nicht. Ein Marathon gilt deshalb immer für das Gerät, auf dem du abhakst.
 - Schnell hintereinander nachgetragene Folgen sind kein Marathon. Eine Folge zählt, wenn seit dem letzten Haken mindestens ein Drittel ihrer Laufzeit vergangen ist. Übersprungene Vorspänne und schnellere Wiedergabe sind also kein Problem. Übrige Zeit zählt für die nächste Folge mit.
@@ -96,7 +98,7 @@ Unter „Verlauf“ liegen alle Bons zum Wiederansehen. Dort lassen sie sich auc
 Liest du mindestens **zehn Kapitel am Stück** und hakst jedes einzeln ab, ist das eine Lesenacht. Im Banner des Manga hängt dann ein Lesebändchen mit der Anzahl der Kapitel. 45 Minuten nach dem letzten Haken legt die Leihbücherei ihren Zettel auf den Tisch: Jedes Kapitel hat einen Stempel mit seiner Uhrzeit, und der Zahlenstempel druckt auf, wie viele es waren.
 
 - Oben steht eine Stadt aus Büchern. Für jedes gelesene Kapitel brennt ein Licht, und der Mond sieht so aus wie in dieser Nacht.
-- Die Zettel liegen mit den Kassenbons unter „Verlauf“. Dort lassen sie sich ansehen und wegwerfen. Solange es noch keinen gibt, zeigt ein Probezettel, wie er aussieht.
+- Die Zettel liegen mit den Kassenbons unter „Verlauf“. Dort lassen sie sich ansehen und wegwerfen. Solange es noch keinen gibt, liegt dort ein leerer Zettel, und ein Tipp darauf stempelt ein Muster.
 - Es gelten die gleichen Regeln wie beim Marathon: „Stand eintragen“, Importe und der Abgleich lösen nichts aus, und schnell nachgetragene Kapitel zählen nicht mit. Folgen und Kapitel werden getrennt gezählt.
 
 ## Anschlusskarte
@@ -181,7 +183,7 @@ Vor der letzten Seite spielt jede Ausgabe **dein Jahr als Lied**. Bis zu fünf T
 
 ## Tonspur
 
-Aus dem, was du geschaut hast, wird **Musik**. Oben rechts im Banner jeder Serie ist ein kleiner runder Knopf mit einer Note. Er erscheint mit deinem ersten Haken. Ein Tipp darauf öffnet das Lied der Serie im ganzen Fenster, bei One Piece zum Beispiel das „Seemannslied“: Das Banner hängt am Horizont, und auf einem Tonband kommen dir die Töne entgegen.
+Aus dem, was du geschaut hast, wird **Musik**. Hinter den drei Punkten jeder Serie steht **Lied**, sobald du den ersten Haken gesetzt hast. Ein Tipp darauf öffnet das Lied der Serie im ganzen Fenster, bei One Piece zum Beispiel das „Seemannslied“: Das Banner hängt am Horizont, und auf einem Tonband kommen dir die Töne entgegen.
 
 - **Jede Folge ist ein Ton.** Je besser deine Bewertung, desto höher klingt er. Ab 9,0 leuchtet er golden, und ihr Titel wird eingeblendet. Filler klingen leiser. Beim Manga ist jedes Kapitel ein Ton.
 - **Jeder Arc ist eine Strophe.** Bei deinen liebsten Arcs spielt die ganze Band, bei den anderen nur ein Teil davon.
@@ -285,11 +287,11 @@ Ein weiteres Design braucht drei Einträge:
 
 In beiden Regalen steckt unten rechts deine **Mitgliedskarte** in einer kleinen Tasche. Ein Tipp zieht sie heraus: Sie fliegt auf ihre eigene Seite und wird groß. Der Pfeil oben links steckt sie zurück. Ein goldener Punkt an der Karte heißt, dass eine neue Figur in der Vitrine steht.
 
-Die Karte zählt alle Serien zusammen. Du kannst sie drehen und deinen Namen eintragen. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
+Die Karte zählt alle Serien zusammen. Ein Tipp oder ein Wisch dreht sie um, darunter trägst du deinen Namen ein. Der Name steht nur in deinem Browser und, falls eingerichtet, in deinem privaten Repository. Er gehört nicht in den Code, denn der ist öffentlich.
 
 - **Standbild-Quiz:** Unter der Karte schaut ein Sofortbild hervor, siehe unten.
 - **Vitrine:** Hier stehen kleine Figuren der 3D-Objekte, siehe unten.
-- **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
+- **Besondere Sticker:** 28 Stück, zum Beispiel für 100 Folgen, für 10 Folgen an einem Tag oder für eine Folge an Weihnachten. `badges.js` berechnet sie aus deinen Haken. Der Rand eines leeren Platzes füllt sich, je näher du kommst. Ein Tipp sagt, wofür es den Sticker gibt. Sie werden nicht gespeichert und sind deshalb auf jedem Gerät gleich.
 - **Easter Eggs:** 31 Überraschungen sind auf der Seite versteckt. Tippe unten auf ein Ei, dann bekommst du einen Hinweis. Die [Lösungen](docs/easter-eggs.md) stehen in einer eigenen Datei. Bei reduzierter Bewegung entfallen die meisten Effekte, gefunden wird trotzdem alles.
 
 ### Standbild-Quiz
@@ -325,14 +327,14 @@ Abgeglichen wird beim Öffnen, beim Zurückkehren zur Seite und kurz nach jeder 
 ## Folgen und Arcs bewerten
 
 - Der Stern auf dem Vorschaubild öffnet den Farbregler für Werte von 1 bis 10 in Zehntelschritten. Die Bewertung ändert den Sehstand nicht. Über denselben Stern kann man die Bewertung ändern oder entfernen.
-- „Filler“ kennzeichnet reine Filler-Folgen. „Kanon + Filler“ steht für Folgen mit beiden Arten von Inhalt. Neben der Staffelauswahl steht für jede Serie, was mit reinen Fillern passiert. Gemischte Folgen bleiben immer enthalten.
+- „Filler“ kennzeichnet reine Filler-Folgen. „Kanon + Filler“ steht für Folgen mit beiden Arten von Inhalt. Hinter der Lupe legst du für jede Serie fest, was mit reinen Fillern passiert. Gemischte Folgen bleiben immer enthalten.
   - „Filler zeigen“ zählt sie normal mit.
   - „Filler überspringen“ nimmt ungesehene Filler aus der nächsten Folge, dem erforderlichen Fortschritt, den Bewertungen und der verbleibenden Laufzeit heraus. In der Liste bleiben sie sichtbar.
   - „Filler ausblenden“ nimmt sie zusätzlich aus der Liste. Über das Suchfeld und die Lupe findest du sie weiterhin.
 - **Filler-Arcs** brauchen keine Bewertung. Sie stehen im Reiter „Arcs“ ganz unten unter „Extra (Filler-Arcs)“ und zeigen nur, ob du sie gesehen hast. In Durchschnitt, Rangliste und Arc-Zähler kommen sie nicht vor. Früher vergebene Werte bleiben gespeichert, zählen aber nicht. Einzelne Filler-Folgen kannst du bewerten.
-- Nach dem letzten fehlenden Haken öffnet sich die Arc-Bewertung. Endet eine Sammelmarkierung genau am Ende eines Arcs, erscheint nur für diesen Abschnitt die Frage. Unter „Arcs“ lassen sich alle abgeschlossenen Abschnitte der Haupthandlung nachträglich bewerten. Die Zahl am Reiter zeigt ausstehende Bewertungen.
+- Nach dem letzten fehlenden Haken öffnet sich die Arc-Bewertung. Endet eine Sammelmarkierung genau am Ende eines Arcs, erscheint nur für diesen Abschnitt die Frage. Unter „Arcs“ lassen sich alle abgeschlossenen Abschnitte der Haupthandlung nachträglich bewerten. Der Punkt am Reiter zeigt, dass noch Bewertungen offen sind.
 - Der Wert unter der Kassette ist das arithmetische Mittel aller abgegebenen Bewertungen der Serie. Jede Folge und jeder Arc hat eine Stimme. Fehlende Bewertungen bleiben unberücksichtigt. Wird ein Arc wieder unvollständig, zählt seine Wertung erst bei erneutem Abschluss. Die Farben reichen von Dunkelrot bei 1 bis Dunkelgrün bei 10.
-- Die Statistik zeigt getrennte Durchschnittswerte, eine Verteilung mit gerundeten Balken und eine Rangliste. Die bestbewertete Folge und der bestbewertete Arc werden als persönliche Highlights vorgeschlagen. Bestätige den Vorschlag oder wähle unter „Andere Wahl“ einen anderen bewerteten Eintrag aus.
+- Die Statistik zeigt getrennte Durchschnittswerte, eine Verteilung mit gerundeten Balken und eine Rangliste. Die bestbewertete Folge und der bestbewertete Arc sind deine Highlights. Ein Tipp auf die Zeile wählt einen anderen bewerteten Eintrag aus, „Automatisch“ nimmt wieder die beste Bewertung.
 
 ## Filme und Laufzeiten
 

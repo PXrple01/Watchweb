@@ -50,6 +50,9 @@ export function notify(message, undo, label = t('Rückgängig','Undo'), time = u
   noticeTimer = setTimeout(() => notice.classList.remove('show'), time)
 }
 
+// A part of the page that only loads when somebody wants it did not arrive.
+export const missing = () => notify(t('Dafür brauchst du Internet','You need to be online for this'))
+
 // A small card for rewards that leads to the member card. It waits for its turn:
 // until an open dialog is closed and until the card before it has left.
 const waiting = []

@@ -51,7 +51,7 @@ export class Player {
     root.innerHTML = `<canvas class="stage" aria-hidden="true"></canvas>
       <div class="corner"><div class="counter" aria-hidden="true"></div><p class="verse"></p><p class="favourite"></p></div>
       <div class="panel"></div>
-      <p class="tip">${t('Zieh am Band, dann spulst du mit der Hand.','Pull the tape to wind it by hand.')}</p>
+      <p class="tip">${t('Zum Spulen am Band ziehen','Pull the tape to wind it')}</p>
       <div class="deck">
         <button class="play"></button>
         <div class="overview" role="slider" tabindex="0" aria-label="${t('Stelle im Lied','Place in the song')}" aria-valuemin="0">
@@ -140,8 +140,7 @@ export class Player {
     const {song,show,panelBox:box} = this, count = song.notes.length, sum = counted(show,count), shortcut = this.shortcut()
     box.className = 'panel start'
     box.innerHTML = `<h1>${escape(this.name)}</h1>
-      <p>${escape(show.name)}, ${t(sum,sum.toLowerCase())}. ${isManga(show) ? t('Jedes Kapitel ist ein Ton,','Every chapter is a note,') : t('Jede Folge ist ein Ton,','Every episode is a note,')}<br>
-        ${t('je besser deine Bewertung, desto höher.','the better your rating, the higher.')}</p>
+      <p>${escape(show.name)} · ${t(sum,sum.toLowerCase())}</p>
       <div class="ways"><button class="big" aria-label="${t('Abspielen','Play')}">${shape('play')}</button>${join()}</div>
       ${shortcut ? `<button class="less">${shortcut.name}</button>` : ''}`
     $('.big',box).onclick = () => this.toggle()
@@ -174,8 +173,7 @@ export class Player {
       <p>${count===1 ? t('Ein einziger Ton, und er sitzt.','A single note, and it hits home.') : t(`Alle ${count} ${many} sind drin.`,`All ${count} ${many.toLowerCase()} are in it.`)}</p>
       <button class="less">${t('Noch einmal hören','Play it again')}</button>` :
       `<h2>${newest ? t('Du bist auf dem neuesten Stand','You are up to date') : t('Hier bist du','You are here')}</h2>
-      <p>${!newest ? label(show,next) : isManga(show) ? t('Das nächste Kapitel','The next chapter') : t('Die nächste Folge','The next episode')} ${t('bringt den nächsten Ton.','brings the next note.')}<br>
-        ${t('Wie er klingt, liegt an deiner Bewertung:','How it sounds depends on your rating:')}</p>
+      <p>${!newest ? label(show,next) : isManga(show) ? t('Das nächste Kapitel','The next chapter') : t('Die nächste Folge','The next episode')} ${t('klingt so:','will sound like this:')}</p>
       <div class="rate">${[[5,t('Schwach','Weak')],[8,t('Gut','Good')],[10,t('Großartig','Great')]].map(([score,word]) =>
         `<button data-score="${score}" aria-pressed="false"><b>${score}</b>${word}</button>`).join('')}</div>`
     const again = $('.less',box)
@@ -242,7 +240,7 @@ export class Player {
     } catch {
       this.playing = false
       this.intro()
-      $('p',this.panelBox).textContent = t('Dieses Lied braucht beim ersten Mal Internet. Tippe dann noch einmal auf Abspielen.','This song needs the internet the first time. Then press play again.')
+      $('p',this.panelBox).textContent = t('Das Lied braucht beim ersten Mal Internet','The song needs the internet the first time')
       return
     } finally {
       clearTimeout(wait)

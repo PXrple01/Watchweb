@@ -6,8 +6,7 @@ import { continued, readBooks, together } from './chapters.js'
 
 // One is watched, the other is read. A manga without a known list of arcs has stages.
 export function words(show) {
-  const arcs = show.staged ? {arc:t('Etappe','Stage'), arcs:t('Etappen','Stages'), anArc:t('eine Etappe','a stage'), theArc:t('die Etappe','the stage'), it:t('sie','it')} :
-    {arc:'Arc', arcs:'Arcs', anArc:t('einen Arc','an arc'), theArc:t('den Arc','the arc'), it:t('ihn','it')}
+  const arcs = show.staged ? {arc:t('Etappe','Stage'), arcs:t('Etappen','Stages')} : {arc:'Arc', arcs:'Arcs'}
   return isManga(show) ? {...arcs, one:t('Kapitel','Chapter'), many:t('Kapitel','Chapters'), seen:t('Gelesen','Read'), site:'MangaKatana'} :
     {...arcs, one:t('Folge','Episode'), many:t('Folgen','Episodes'), seen:t('Gesehen','Watched'), site:'AniWorld'}
 }

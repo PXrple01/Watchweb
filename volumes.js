@@ -65,10 +65,6 @@ const bookLink = (id, name) => `<a href="https://books.google.com/books?id=${id}
 // --- The headings in the list ----------------------------------------------------------------
 
 const read = (show, list) => list.filter(({n}) => show.seen[n]).length+' / '+list.length
-const unknown = show => {
-  const from = printed(show)+1, to = total(show), many = to>from
-  return to<from ? '' : `<small>${t(`Welche Kapitel in Band ${many ? from+'–'+to : to} sind, ist noch nicht belegt.`,`Which chapters are in volume${many ? 's '+from+'–'+to : ' '+to} is not confirmed yet.`)}</small>`
-}
 // Stands above the first chapter of every volume. "value" is what you chose next to the search.
 export function heading(show, ep, value) {
   const inList = within(show,value), before = show.episodes[ep.n-2], group = groupOf(show,ep)
@@ -77,8 +73,7 @@ export function heading(show, ep, value) {
   const alone = value!=='all', id = alone && bound && covers(show)[group-1]
   return `<div class="volume-line${alone ? ' alone' : ''}" data-group="${group}"><h3>${bound ? volumeName(group) : restName(show)}</h3>
     <span>${chapters(bound ? rangeOf(show,group) : spread(list))}</span>${id ? bookLink(id,volumeName(group)) : ''}<b>${read(show,list)}</b>
-    ${alone ? `<button data-part="all">${t('Alle Kapitel','All chapters')}</button>` : ''}
-    ${bound ? '' : unknown(show)}</div>`
+    ${alone ? `<button data-part="all">${t('Alle Kapitel','All chapters')}</button>` : ''}</div>`
 }
 
 // --- The row of books --------------------------------------------------------------------------
@@ -128,7 +123,7 @@ export function volumeRow(show) {
   return `<section class="volumes" aria-label="${t('Bände','Volumes')}">
     <div class="volumes-top"><h3>${t('Bände','Volumes')} <span>${total(show)}</span></h3>
       <small>${t(...name)}${ids.length ? ` · ${t('Cover: ','Covers: ')}${bookLink(ids.find(Boolean))}` : ''}</small>
-      <button class="volumes-all" aria-expanded="false">${icon('layout-grid')}<span></span></button>
+      <button class="volumes-all" aria-expanded="false"></button>
       <button class="volumes-turn" data-step="-1" aria-label="${t('Zurück','Back')}">${icon('arrow-left')}</button>
       <button class="volumes-turn" data-step="1" aria-label="${t('Weiter','Forward')}">${icon('arrow-right')}</button></div>
     <div class="volumes-row" data-bind="${show.entry.origin==='JP' ? 'right' : 'left'}" style="--width:${show.books.width ?? width}">${places.join('')}</div>
@@ -146,7 +141,7 @@ export function tendVolumes(show, section, signal) {
   const label = () => {
     const open = section.classList.contains('open')
     all.setAttribute('aria-expanded',open)
-    $('span',all).textContent = open ? t('Weniger anzeigen','Show less') : t('Alle anzeigen','Show all')
+    all.textContent = open ? t('Weniger','Less') : t('Alle','All')
   }
   // The arrows only do something where there is more to see. If all books fit into the row
   // nobody needs them at all.

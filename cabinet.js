@@ -1,6 +1,6 @@
 // The glass cabinet with your figures, on the page of the member card. The rules are in
 // figures.js. The room in which you look at one of them is in cabinet/.
-import { $, $$, asset, escape, locale, notify, t } from './ui.js'
+import { $, $$, asset, escape, locale, missing, t } from './ui.js'
 import { propChoices } from './props/choices.js'
 import { bring, collection, dateOf, dayOf, due, editions, everything, figureOf, figures, marks, welcome } from './figures.js'
 import { numberOf } from './tracker.js'
@@ -77,8 +77,6 @@ export function openCabinet(section, shows, changed) {
       <span class="tier-name"><b>${escape(shortName(shows.find(show => show.kind===kind)))}</b></span></div>`
   }).join('')
   section.innerHTML = `<h2>${t('Vitrine','Cabinet')} <span>${count} / ${everything}</span></h2>
-    <p>${count<everything ? t('Jeder Tag mit einem Haken bringt eine neue Figur. Keine kommt doppelt.','Every day with a check mark brings a new figure. None comes twice.') :
-      t('Alle Figuren stehen in deiner Vitrine.','All figures are in your cabinet.')}</p>
     <div class="showcase"><div class="tiers">${tiers}</div></div>`
   for (const button of $$('[data-key]',section)) button.onclick = async () => {
     const {key} = button.dataset, all = owned(collection(),key)
@@ -89,7 +87,7 @@ export function openCabinet(section, shows, changed) {
       await show(key,all,one => describe(shows,one))
     } catch (error) {
       console.error(error)
-      notify(t('Das klappt gerade nicht. Mit Internet geht es wieder.','This is not available right now. It will work again once you are online.'))
+      missing()
     }
   }
   later('cabinet',[() => { load().then(({prepare}) => prepare()).catch(() => {}) }])

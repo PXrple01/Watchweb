@@ -93,10 +93,7 @@ export function choose(value) {
   write('theme',value)
 }
 
-function updateTint() {
-  $('#tint').setAttribute('aria-checked',tint)
-  $('#tint small').textContent = tint ? t('Serienseite wie die Hülle','Series page matches the cover') : t('Überall dein Design','Your design everywhere')
-}
+const updateTint = () => $('#tint').setAttribute('aria-checked',tint)
 
 export function localizeTheme() {
   for (const dot of $$('.themes button')) {
@@ -122,7 +119,7 @@ for (const button of $$('.themes button')) button.onclick = () => {
   if (value==='own' && (!mix || current==='own')) return openMixer()
   if (value===current) return
   wipe(button,()=>choose(value))
-  if (playing && tint) notify(t('Diese Seite trägt die Farben der Kassette. Dein Design siehst du auf den anderen Seiten.','This page wears the colours of the tape. You will see your design on the other pages.'))
+  if (playing && tint) notify(t('Gilt auf allen anderen Seiten','Applies to all other pages'))
 }
 
 // The two colours of the design in use are a good place to start mixing.
@@ -178,7 +175,7 @@ export function openMixer() {
     for (const button of $$('.tones button',modal)) button.setAttribute('aria-pressed',button.dataset.dark===String(dark))
     // Round down. 5.98 must not look like a 6.
     $('.readability strong',modal).textContent = scoreText(Math.floor(value*10)/10)
-    $('.readability small',modal).textContent = low ? t('Unter 6,0. Das wird schwer zu lesen.','Below 6.0. This will be hard to read.') :
+    $('.readability small',modal).textContent = low ? t('Schwer zu lesen','Hard to read') :
       value>=8 ? t('Sehr gut lesbar','Very easy to read') : t('Gut lesbar','Easy to read')
     $('.readability',modal).classList.toggle('low',low)
     $('.scale u',modal).style.width = Math.min(100,value/12*100)+'%'

@@ -1,7 +1,7 @@
 // The freeze-frame quiz. An instant photo lies under your member card. You pull it out, and a
 // picture from an episode you have seen slowly becomes sharp. Which one was it? The rules are
 // here, the dark room with the photo is in quiz/.
-import { notify, t } from './ui.js'
+import { missing, t } from './ui.js'
 import { isManga } from './tracker.js'
 
 // Only what you have seen, so nothing is given away. Chapters of a manga have no pictures.
@@ -58,6 +58,6 @@ export async function openQuiz(shows, visit) {
     await show(shows,visit)
   } catch (error) {
     console.error(error)
-    notify(t('Das klappt gerade nicht. Mit Internet geht es wieder.','This is not available right now. It will work again once you are online.'))
+    missing()
   }
 }

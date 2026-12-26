@@ -122,17 +122,14 @@ export function renderCard(library, shows, {back:shelf, replay, changed, visit})
             <span class="card-face card-back">${back(totals,album,number)}</span>
           </span></span>
         </button>
-        <div class="card-tools"><button class="btn muted turn-card">${icon('rotate-ccw')}${t('Umdrehen','Turn over')}</button>
-          <button class="btn muted rename">${icon('pencil')}${member ? t('Name ändern','Change name') : t('Name eintragen','Add your name')}</button></div>
+        <button class="rename">${icon('pencil')}${member ? t('Name ändern','Change name') : t('Name eintragen','Add your name')}</button>
       </div>
     </section>
     <section class="cabinet"></section>
     <section class="album"><h2>${t('Besondere Sticker','Special stickers')} <span>${collected} / ${album.length}</span></h2>
-      <ul>${album.map(({index,motif,name,how,now,goal,earned}) => `<li class="${earned ? 'earned' : ''}">${earned ? special(index,motif) : vacant(index)}
-        <b>${t(...name)}</b><small>${t(...how)}</small>${!earned && goal>1 ? `<span class="meter"><i style="width:${now/goal*100}%"></i></span><em>${now.toLocaleString(locale())} / ${goal.toLocaleString(locale())}</em>` : ''}</li>`).join('')}</ul>
+      <div class="album-page">${album.map(({index,motif,name,now,goal,earned}) => `<button aria-label="${t(...name)}${earned ? '' : ' · '+t('noch offen','still missing')}">${earned ? special(index,motif) : vacant(index,now/goal)}</button>`).join('')}</div>
     </section>
     <section class="eggs"><h2>Easter Eggs <span>${count} / ${secrets.length}</span></h2>
-      <p>${t('Auf der Seite sind Überraschungen versteckt. Tippe auf ein Ei, dann bekommst du einen Hinweis.','Surprises are hidden all over the page. Tap an egg to get a hint.')}</p>
       <div class="egg-box">${secrets.map(({id,motif,name},i) => `<button data-egg="${id}" aria-label="${found[id] ? t(...name) : t('Versteckt','Hidden')+' '+(i+1)}">${egg(i,found[id] && motif)}</button>`).join('')}</div>
       <div class="egg-note" role="status" hidden></div>
     </section>`
@@ -145,7 +142,6 @@ export function renderCard(library, shows, {back:shelf, replay, changed, visit})
     else card.spin(1)
   })
   foil(card)
-  $('.turn-card',library).onclick = () => card.spin(1)
   const photo = $('.instant',library)
   if (photo) {
     photo.onclick = () => openQuiz(shows,visit)
@@ -153,6 +149,11 @@ export function renderCard(library, shows, {back:shelf, replay, changed, visit})
   }
   const lines = [[totals.episodes,t('Folgen','episodes')],[totals.films,t('Filme','movies')],[totals.chapters,t('Kapitel','chapters')],[all,'Sticker'+t('','s')],[1,t('Popcorn, süß','popcorn, sweet')]].filter(([count]) => count)
   $('.rename',library).onclick = () => rename(changed)
+  // What a sticker is called and what it takes. "100 episodes" already says it all.
+  $$('.album-page button',library).forEach((button,i) => { button.onclick = () => {
+    const {name,how,now,goal,earned} = album[i], far = !earned && goal>1 ? ` · ${now} / ${goal}` : ''
+    notify(`${/\d/.test(name[0]) ? '' : t(...name)+': '}${t(...how)}${far}`,undefined,undefined,4000)
+  } })
   const note = $('.egg-note',library)
   for (const button of $$('[data-egg]',library)) button.onclick = () => {
     const secret = secrets.find(({id})=>id===button.dataset.egg), time = found[secret.id]
@@ -167,8 +168,7 @@ export function renderCard(library, shows, {back:shelf, replay, changed, visit})
 
 function rename(changed) {
   dialog(t('Dein Name','Your name'),`<form>
-    <label>${t('Name auf dem Ausweis','Name on the card')}<input name="member" maxlength="24" autocomplete="nickname" value="${escape(member ?? '')}" autofocus></label>
-    <p>${t('Der Name bleibt in deinem Browser. Wenn du Geräte abgleichst, liegt er auch in deinem privaten Repository.','The name stays in your browser. If you sync devices, it is also in your private repository.')}</p>
+    <label><input name="member" maxlength="24" autocomplete="nickname" value="${escape(member ?? '')}" aria-label="${t('Dein Name','Your name')}" autofocus></label>
     <button class="btn primary">${icon('check')}${t('Speichern','Save')}</button></form>`)
   $('form',modal).onsubmit = event => {
     event.preventDefault()

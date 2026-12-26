@@ -77,8 +77,7 @@ export async function showYear(year, shows, options) {
 let landing
 
 export async function renderYears(box, shows, options) {
-  box.innerHTML = `<h2>${t('Rückspulen','Rewind')}</h2><p>${t('Ab dem 27. Dezember kannst du dein Jahr zurückspulen. Jedes Jahr kommt eine neue Ausgabe, und ein Andenken bleibt hier stehen.',
-    'From 27 December on, you can rewind your year. Every year brings a new edition, and a souvenir stays here.')}</p><ol class="years-row"></ol>`
+  box.innerHTML = `<h2>${t('Rückspulen','Rewind')}</h2><ol class="years-row"></ol>`
   const row = $('ol',box), now = Date.now(), thisYear = new Date(now).getFullYear()
   try {
     const [{years,opens},{souvenir}] = await Promise.all([load('facts'),load('souvenirs')]), known = new Map()

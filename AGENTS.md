@@ -12,6 +12,7 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 ## Wie sich die Seite anfühlen soll
 
 - Ruhig, aufgeräumt, hochwertig. Bewegungen sind langsam und weich. Nichts überlappt, nichts flackert, kein Rauschen, keine Animation direkt beim Laden der Seite.
+- Wenig Text und wenige Knöpfe. Ein Satz bleibt nur, wo ohne ihn etwas schiefginge. Alles, was man selten braucht, liegt hinter einem Menü.
 - Alles passt in die Welt der Seite: VHS-Kassetten, Videorekorder, Leihbücherei, gedrucktes Papier.
 - Schrift und Hintergrund haben überall mindestens einen Kontrast von 6 zu 1 (`contrast` in `colors.js`).
 - Sie läuft auf Handy, iPad und Computer flüssig. Bewegt werden nur `transform` und `opacity`, nie große Filter oder Überblendungen über die ganze Seite. Auf dem iPad vor allem Safari im Blick behalten.

@@ -1,7 +1,6 @@
-// The Tonspur on the page itself: the button on the banner, the name of a song and the way into
-// it. The song and its band live in soundtrack/ and only load when somebody wants to listen.
-import { $, t, icon, notify } from './ui.js'
-import { still, glide } from './motion.js'
+// The Tonspur on the page itself: the name of a song and the way into it. The song and its band
+// live in soundtrack/ and only load when somebody wants to listen.
+import { missing, t } from './ui.js'
 import { play } from './sound.js'
 
 const names = {
@@ -36,19 +35,10 @@ export function memoryOf(id) {
 }
 
 // A song begins with your first check mark. Until then there is nothing to hear.
-const silent = show => !Object.keys(show.seen).length
-export function songButton(show) {
-  const label = t('Tonspur: ','Soundtrack: ')+songName(show)
-  return `<button class="song glass" title="${label}" aria-label="${label}" ${silent(show) ? 'hidden' : ''}>${icon('music')}</button>`
-}
-export function offerSong(show) {
-  const button = $('.scene .song'), before = button.hidden
-  button.onclick = () => openSong(show,button)
-  button.hidden = silent(show)
-  if (before && !button.hidden && !still()) button.animate([{opacity:0,transform:'translateX(14px)'},{opacity:1,transform:'none'}],{duration:420,easing:glide})
-}
+export const hasSong = show => Object.keys(show.seen).length>0
 
-async function openSong(show, button) {
+// The button shows that the song is on its way.
+export async function openSong(show, button) {
   if (button.ariaBusy==='true') return
   button.ariaBusy = 'true'
   play('toggle')
@@ -57,7 +47,7 @@ async function openSong(show, button) {
     await openSoundtrack(show,songName(show),memoryOf(show.id))
   } catch {
     // Offline before the first use
-    notify(t('Für die Tonspur brauchst du beim ersten Mal Internet.','You need to be online to listen for the first time.'))
+    missing()
   }
   button.ariaBusy = null
 }

@@ -211,7 +211,7 @@ export async function show(shows, visit) {
   function ask(found) {
     if (!here) return
     if (!found) {
-      leave().then(() => notify(t('Gerade kommt kein Bild an. Mit Internet geht es wieder.','No picture arrives right now. It will work again once you are online.')))
+      leave().then(() => notify(t('Gerade kommt kein Bild an','No picture arrives right now')))
       return
     }
     now = found

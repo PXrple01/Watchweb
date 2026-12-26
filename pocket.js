@@ -107,7 +107,7 @@ export function pullOut(card) {
   animate(face,[{opacity:1},{opacity:0}],{duration:whole*.4,delay:whole*.3})
   // The empty pocket leaves through the corner.
   animate($('.pocket-flap',pocket),[there,away],{duration:320,delay:whole*.32,easing:'ease-in'})
-  follow(animate,document.querySelectorAll('.crumbs,.card-tools,.cabinet,.album,.eggs'),() => whole*.62)
+  follow(animate,document.querySelectorAll('.crumbs,.rename,.cabinet,.album,.eggs'),() => whole*.62)
   // The photo of the quiz looks out as soon as the card lies on it.
   const photo = $('.card-stand>.instant')
   if (photo) animate(photo,[{opacity:0,transform:'translateY(-26px)'},{opacity:1,transform:'none'}],{duration:480,delay:whole*.8,easing:glide})

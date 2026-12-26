@@ -52,8 +52,24 @@ async function checkWidths(page) {
   }
 }
 
+// The search of a series waits behind the magnifier, everything else behind the three dots.
+const field = '.sieve input', magnifier = async page => { if (await page.isHidden('.sieve')) await page.click('.find') }
+async function seek(page, text) {
+  await magnifier(page)
+  await page.fill(field,text)
+}
+async function menu(page, what) {
+  await page.click('.crumbs .more')
+  await page.click(`.menu [data-act=${what}]`)
+}
+// With a finger the first tap on the object shows a number, the second one goes there.
+async function onward(page) {
+  await page.tap('.prop')
+  await page.tap('.prop')
+}
+
 async function design(page, choices) {
-  await page.click('.change')
+  await menu(page,'design')
   assert.equal(await page.locator('.sample button').count(),9)
   for (const [i,n] of choices.entries()) {
     await page.locator('.options').nth(i).locator('button').nth(n).click()
@@ -97,7 +113,6 @@ async function desktop(browser) {
   await tape.click()
   await p.waitForSelector('.still.loaded')
   await checkWidths(p)
-  const search = '.episode-header input'
   const first = '.ep[data-n="1"] .rate-ep'
   await p.click(first)
   assert.equal(await p.getAttribute('#score','step'),'0.1')
@@ -115,28 +130,39 @@ async function desktop(browser) {
   for(const n of [1,3]) await p.click('.ep[data-n="'+n+'"] .mark')
   const romance = '.arc-rate[data-arc="0"]'
   await p.click('.show-arcs')
-  assert.ok(await p.isDisabled(romance))
+  assert.equal(await p.locator('.arc-rate').count(),0)
+  assert.match(await p.locator('.arc-row').first().innerText(),/Romance Dawn[\s\S]*2 \/ 3$/)
   await p.click('.show-episodes')
   await p.click('.ep[data-n="2"] .mark')
   assert.equal(await p.innerText('#modal-heading'),'Arc abgeschlossen')
   await p.click('.later')
-  assert.equal(await p.innerText('.show-arcs span'),'1')
+  assert.ok(await p.isVisible('.show-arcs span'))
+  assert.equal(await p.getAttribute('.show-arcs','aria-label'),'Arcs · 1 ohne Bewertung')
   await p.click('.show-arcs')
   await p.click(romance)
   await score(p,10)
-  assert.equal(await p.innerText(romance),'10,0 / 10')
-  await p.click('.series-stats')
+  assert.equal(await p.innerText(romance),'10,0')
+  await menu(p,'stats')
   assert.deepEqual(await p.locator('.metrics strong').allTextContents(),['8,0','7,0','10,0'])
   assert.match(await p.innerText('.ranking li'),/Romance Dawn/)
+  // The best one is a suggestion until you choose one yourself.
+  const best = '[data-pick="episodes"]', chosen = () => p.evaluate(() => JSON.parse(localStorage['kassetto-v1']).find(({id}) => id==='onepiece').picks)
+  assert.match(await p.innerText(best+' b'),/^1 · /)
+  await p.selectOption(best+' select','2')
+  assert.match(await p.innerText(best),/^Beste Folge\s+2 · [\s\S]*6,0/)
+  assert.equal((await chosen()).episodes,2)
+  await p.selectOption(best+' select','')
+  assert.match(await p.innerText(best+' b'),/^1 · /)
+  assert.deepEqual(await chosen(),{})
   await p.click('.metrics [data-group="arcs"]')
   assert.equal(await p.locator('.ranking li').count(),1)
   await p.click('.close')
   await p.click('.show-episodes')
-  await p.fill(search,'54')
+  await seek(p,'54')
   assert.equal(await p.innerText('.jump-target .episode-tag.filler'),'Filler')
-  await p.fill(search,'61')
+  await p.fill(field,'61')
   assert.equal(await p.innerText('.jump-target .episode-tag.mixed'),'Kanon + Filler')
-  await p.fill(search,'200')
+  await p.fill(field,'200')
   assert.equal(await p.getAttribute('.jump-target','data-n'),'200')
   for (const n of [199,200,201]) assert.ok(await p.locator('.ep[data-n="'+n+'"]').evaluate(el=>el.getBoundingClientRect().bottom>0 && el.getBoundingClientRect().top<innerHeight))
   const card = '.ep[data-n="200"]'
@@ -209,16 +235,15 @@ async function desktop(browser) {
   await p.evaluate(()=>{location.hash='serie/s123'})
   await p.waitForSelector('.scene')
   assert.ok(await p.isHidden('.show-arcs'))
-  await p.fill(search,'26')
+  await seek(p,'26')
   assert.equal(await p.getAttribute('.jump-target a','href'),'https://aniworld.to/anime/attack-on-titan/staffel-2/episode-1')
-  await p.click('.more')
-  await p.click('[data-act=source]')
+  await menu(p,'source')
   await p.fill('[name=counts]','20, 17')
   await p.click('#modal .primary')
-  await p.fill(search,'26')
+  await seek(p,'26')
   assert.match(await p.getAttribute('.jump-target a','href'),/staffel-2\/episode-6$/)
-  await p.click('.more')
-  await p.click('[data-act=remove]')
+  await menu(p,'remove')
+  assert.equal(await p.innerText('#modal-heading'),'Attack on Titan entfernen?')
   await p.click('#modal .primary')
   await p.click('.kt-naruto')
   // Both provider requests fail. The fallback is still blurred.
@@ -229,12 +254,12 @@ async function desktop(browser) {
   await p.click('.progress')
   await p.fill('#modal input','31')
   await p.click('#modal .primary')
-  await p.fill(search,'32')
+  await seek(p,'32')
   await p.click('.jump-target .mark')
   assert.equal(await p.innerText('.rating-title'),'Rettung des Kazekage Gaara')
   assert.ok(await p.isVisible('.new-sticker .sticker'))
   await score(p,4)
-  await p.click('.series-stats')
+  await menu(p,'stats')
   assert.equal(await p.innerText('.metrics [data-group="all"] strong'),'4,0')
   await p.click('.close')
   // The finished arc is on the back of the tape. The switch and the design are remembered.
@@ -254,7 +279,7 @@ async function desktop(browser) {
   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(23, 15, 32)')
   await p.click('.kt-naruto')
   for (const choices of [[2,2,2],[1,1,1]]) await design(p,choices)
-  await p.fill(search,'500')
+  await seek(p,'500')
   assert.match(await p.getAttribute('.jump-target a','href'),/naruto-shippuden\/staffel-20\/episode-87$/)
   await p.close()
 }
@@ -276,12 +301,77 @@ async function touch(browser) {
     assert.equal(t.context().pages().length,1)
     await t.tap('.ep .mark')
     assert.match(await t.getAttribute('.next','href'),/episode-2$/)
-    await t.tap('.change')
+    await menu(t,'design')
     await t.tap('.turn')
     assert.equal(await t.getAttribute('.kt-tape','data-flipped'),'true')
     await t.tap('.close')
     await t.close()
   }
+}
+
+// The page of a series shows one button and three dots. The search comes when you want it, and
+// nobody loses the place in the list on the way.
+async function tidyPage(browser) {
+  const p = await open(browser,true,true), listed = () => p.locator('.ep:not([hidden])').count()
+  const top = n => p.locator(`.ep[data-n="${n}"]`).evaluate(el => Math.round(el.getBoundingClientRect().top))
+  const words = () => p.locator('.menu button:visible').allInnerTexts(), busy = () => p.evaluate(() => document.activeElement.classList[0])
+  await p.tap('.kt-onepiece')
+  await p.waitForSelector('.scene')
+  assert.ok(await p.isHidden('.menu') && await p.isHidden('.sieve'))
+  assert.equal(await p.locator('.scene :is(button,a):visible').count(),3)
+  // Without a check mark there is no song.
+  await p.tap('.crumbs .more')
+  assert.deepEqual(await words(),['Stand eintragen','Statistiken','Gestaltung','Panorama ansehen','Entfernen'])
+  await p.keyboard.press('Escape')
+  assert.ok(await p.isHidden('.menu'))
+  assert.equal(await busy(),'more')
+  await p.tap('.ep[data-n="1"] .mark')
+  await p.tap('.crumbs .more')
+  assert.equal((await words())[2],'Lied')
+  await p.tap('.crumbs .more')
+  assert.ok(await p.isHidden('.menu'))
+  // Words leave only what fits, and the cross brings back the whole list. It comes in portions.
+  const whole = () => p.waitForFunction(() => document.querySelectorAll('.ep:not([hidden])').length>=1180)
+  await whole()
+  await p.tap('.find')
+  assert.equal(await p.getAttribute('.find','aria-expanded'),'true')
+  assert.ok(await p.locator(field).evaluate(el => el===document.activeElement))
+  await p.fill(field,'romance dawn')
+  assert.ok(await listed()<20)
+  await p.fill(field,'xyzxyz')
+  assert.equal(await p.innerText('.no-match'),'Nichts gefunden')
+  await p.tap('.find')
+  assert.ok(await p.isHidden('.sieve') && await p.isHidden('.no-match'))
+  await whole()
+  // Whoever looked for a number stays there.
+  await seek(p,'250')
+  await p.waitForSelector('.jump-target[data-n="250"]')
+  const [there,row] = [await top(250),await p.locator('.sieve').evaluate(el => el.offsetHeight)]
+  await p.tap('.find')
+  assert.ok(await p.isHidden('.sieve'))
+  assert.ok(Math.abs(await top(250)-there)<=row+20,`the list moved from ${there} to ${await top(250)}`)
+  await whole()
+  // So does whoever chose a season. Escape closes the search as well.
+  await magnifier(p)
+  await p.selectOption('.sieve .choice select >> nth=0','3')
+  assert.equal(await p.innerText('.sieve .choice span >> nth=0'),'Staffel 3 · 14')
+  assert.equal(await listed(),14)
+  const start = await top(78)
+  await p.focus(field)
+  await p.keyboard.press('Escape')
+  assert.ok(await p.isHidden('.sieve'))
+  assert.equal(await busy(),'find')
+  await whole()
+  assert.ok(Math.abs(await top(78)-start)<=row+20,`the list moved from ${start} to ${await top(78)}`)
+  await magnifier(p)
+  assert.equal(await p.innerText('.sieve .choice span >> nth=0'),'Alle Staffeln')
+  // The search belongs to the episodes. The other lists do not show it.
+  await p.tap('.show-films')
+  assert.ok(await p.isHidden('.find') && await p.isHidden('.sieve'))
+  await p.tap('.show-episodes')
+  assert.ok(await p.isVisible('.find') && await p.isVisible('.sieve'))
+  await checkWidths(p)
+  await p.close()
 }
 
 // The search knows series, arcs, movies and all episodes.
@@ -308,7 +398,7 @@ async function finder(browser) {
 
 // Movies say which arc they retell. Side stories need no rating, and their episodes can leave the list.
 async function sideStories(browser) {
-  const p = await open(browser,true,true), {targets} = p, search = '.episode-header input', film = '.grid [data-film="8"]'
+  const p = await open(browser,true,true), {targets} = p, film = '.grid [data-film="8"]'
   await p.tap('.kt-onepiece')
   await p.waitForSelector('.scene')
   await p.tap('.progress')
@@ -322,10 +412,12 @@ async function sideStories(browser) {
   assert.equal(await p.locator('.arc-row').count(),59)
   assert.equal(await p.locator('.extras~.arc-row').count(),23)
   assert.equal(await p.locator('.extras~.arc-row button').count(),0)
-  assert.match(await p.locator('.extras~.arc-row').first().innerText(),/Warship Island[\s\S]*Gesehen/)
-  assert.ok(await p.locator('.arc-rate:enabled').count()>5)
+  const extra = p.locator('.extras~.arc-row').first()
+  assert.match(await extra.innerText(),/Warship Island/)
+  assert.equal(await extra.locator('.arc-state').getAttribute('aria-label'),'Gesehen')
+  assert.ok(await p.locator('.arc-rate').count()>5)
   await p.tap('.show-episodes')
-  await p.fill(search,'312')
+  await seek(p,'312')
   const visited = targets.length
   assert.match(await p.innerText(film+' .film-info'),/Erzählt nach: Alabasta/)
   await p.tap(film+' .film-info')
@@ -336,17 +428,18 @@ async function sideStories(browser) {
   assert.equal(await p.getAttribute('.jump-target','data-n'),'92')
   assert.equal(targets.length,visited)
   const cards = () => p.locator('.ep:not([hidden])').count(), all = await cards()
+  await magnifier(p)
   await p.selectOption('.filler-mode select','hide')
   assert.ok(await cards()<all)
   assert.ok(await p.isHidden('.ep[data-n="54"]') && await p.isVisible('.ep[data-n="61"]'))
   await checkWidths(p)
   await p.selectOption('.episode-header select','5')
-  assert.match(await p.innerText('.no-match'),/nur aus Fillern/)
+  assert.equal(await p.innerText('.no-match'),'Nur Filler, gerade ausgeblendet')
   await p.reload()
   await p.waitForSelector('.scene')
   assert.equal(await p.inputValue('.filler-mode select'),'hide')
   // A hidden episode is still there for whoever looks for it.
-  await p.fill(search,'133')
+  await seek(p,'133')
   assert.ok(await p.isVisible('.jump-target[data-n="133"]'))
   await p.selectOption('.filler-mode select','show')
   assert.ok(await p.isVisible('.ep[data-n="54"]'))
@@ -390,10 +483,10 @@ async function news(browser) {
   assert.match((await slip()).join(),/2 neue Kapitel · 373.5–374/)
   await p.tap('.news .close')
   await p.waitForSelector('.news',{state:'detached'})
-  await p.fill('.episode-header input','374')
+  await seek(p,'374')
   assert.equal(await p.getAttribute('.jump-target','data-n'),'383')
-  await p.fill('.episode-header input','373,5')
-  assert.match(await p.innerText('.jump-target'),/Kapitel 373.5\s+Extra <b>/)
+  await seek(p,'373,5')
+  assert.match(await p.innerText('.jump-target'),/^373\.5\s+Extra <b>/)
   // The robot has found two more volumes with their covers. The chapters of the second one are
   // not known, so it only shows itself.
   assert.equal(await p.innerText('.volumes h3 span'),'41')
@@ -406,7 +499,7 @@ async function news(browser) {
     ['Band 42, Kapitel 363–371, 0 von 9 gelesen aaaaaaaaaaaa','Band 43, Kapitel noch nicht belegt bbbbbbbbbbbb','Nach Band 42, Kapitel 372–374, 1 von 4 gelesen undefined'])
   await p.locator('.volume[data-book="43"]').click()
   assert.equal(await p.locator('.volume-line').count(),43)
-  assert.match(await p.locator('.volume-line').last().innerText(),/Welche Kapitel in Band 43 sind, ist noch nicht belegt/)
+  assert.match(await p.locator('.volume-line').last().innerText(),/^Nach Band 42/i)
   await checkWidths(p)
   await p.context().close()
 }
@@ -661,7 +754,7 @@ async function yearSong(browser) {
   assert.deepEqual([await tablet.locator(yearly).count(),await tablet.getAttribute(yearly,'data-state')],[1,'play'])
   await tablet.tap(yearly+' .deck .join')
   await plays(tablet,'choose')
-  assert.match(await tablet.innerText(yearly+' .choose p'),/^Tipp auf die Spur,/)
+  assert.match(await tablet.innerText(yearly+' .choose p'),/^Tipp, wenn der Ton im Rahmen liegt\./)
   await tablet.tap(yearly+' .levels [data-level=easy]')
   await plays(tablet,'game')
   await swipe(tablet,yearly+' .stage')
@@ -711,7 +804,7 @@ const time = page => page.getAttribute(overview,'aria-valuenow').then(Number)
 const place = page => page.getAttribute(overview,'aria-valuetext')
 const gone = page => page.waitForSelector('dialog.soundtrack',{state:'detached'})
 async function listen(page) {
-  await page.click('.song')
+  await menu(page,'song')
   await reach(page,'start')
 }
 // Opens a series of which you have seen this many episodes.
@@ -727,25 +820,24 @@ async function watched(page, id, count, more = {}) {
   await page.waitForSelector('.series .scene',{timeout:20000})
 }
 
-// The song of a series: the round button on the banner, the first note, the open end, and the way back
-// to the page.
+// The song of a series: the way there, the first note, the open end, and the way back to the page.
 async function soundtrack(browser) {
   const p = await open(browser,false,false), loaded = []
-  // Without a check mark there is no song. The first one brings the button.
+  // Without a check mark there is no song. The first one brings it.
   p.on('request',request => { if (request.url().includes('/soundtrack/')) loaded.push(request.url()) })
   await watched(p,'monster',0)
-  assert.ok(await p.isHidden('.song'))
+  assert.equal(await p.locator('.menu [data-act=song]:not([hidden])').count(),0)
   await p.click('.ep[data-n="1"] .mark')
-  assert.equal(await p.getAttribute('.song','aria-label'),'Tonspur: Spieluhr')
-  assert.equal(await p.innerText('.song'),'')
-  await checkWidths(p)
+  assert.equal(await p.locator('.menu [data-act=song]:not([hidden])').count(),1)
   await p.setViewportSize({width:1000,height:660})
   assert.deepEqual(loaded,[])
-  await p.focus('.song')
+  await p.focus('.crumbs .more')
+  await p.keyboard.press('Enter')
+  await p.focus('.menu [data-act=song]')
   await p.keyboard.press('Enter')
   await reach(p,'start')
   assert.equal(await p.innerText('.panel h1'),'Spieluhr')
-  assert.match(await p.innerText('.panel p'),/^Monster, 1 Folge\. Jede Folge ist ein Ton,/)
+  assert.equal(await p.innerText('.panel p'),'Monster · 1 Folge')
   assert.equal(await p.locator('.panel .less').count(),0)
   // The space bar plays and pauses, whatever has the focus.
   await p.keyboard.press('Space')
@@ -760,13 +852,13 @@ async function soundtrack(browser) {
   // It stops in the middle of a sentence, and you can try out how it might go on.
   await reach(p,'end')
   assert.equal(await p.innerText('.panel h2'),'Hier bist du')
-  assert.match(await p.innerText('.panel p'),/^Folge 2 bringt den nächsten Ton\./)
+  assert.equal(await p.innerText('.panel p'),'Folge 2 klingt so:')
   await p.click('.rate [data-score="10"]')
   await p.waitForSelector('.rate [data-score="10"][aria-pressed=true]')
   assert.equal(await p.locator('.rate [aria-pressed=true]').count(),1)
   await p.keyboard.press('Escape')
   await gone(p)
-  assert.equal(await p.evaluate(() => location.hash+' '+document.activeElement.classList[0]),'#serie/monster song')
+  assert.equal(await p.evaluate(() => location.hash+' '+document.activeElement.classList[0]),'#serie/monster more')
   // Trying out is no rating.
   assert.equal(await p.innerText('.ep[data-n="2"] .rate-ep'),'')
   // Two episodes later only the new notes are offered.
@@ -831,8 +923,8 @@ async function longSong(browser) {
   // A finished series has a last chord. The words follow the language of the page.
   await p.evaluate(() => localStorage.setItem('kassetto-language','en'))
   await watched(p,'fmab',64)
-  assert.equal(await p.getAttribute('.song','aria-label'),'Soundtrack: Clockwork')
   await listen(p)
+  assert.equal(await p.innerText('.panel h1'),'Clockwork')
   // Slide along the overview to its end.
   const strip = await p.locator(overview).boundingBox(), right = strip.x+strip.width-2, middle = strip.y+strip.height/2
   await p.mouse.move(right-300,middle)
@@ -861,7 +953,7 @@ async function playAlong(browser) {
   await p.click('.panel .join')
   await reach(p,'choose')
   assert.equal(await p.innerText('.panel h2'),'Mitspielen')
-  assert.match(await p.innerText('.panel p'),/^Drück die Taste, sobald der Ton in seinem Rahmen liegt: D F J K/)
+  assert.match(await p.innerText('.panel p'),/^Drück, wenn der Ton im Rahmen liegt: D F J K/)
   assert.deepEqual(await p.locator('.levels b').allInnerTexts(),['Leicht','Mittel','Schwer'])
   assert.match(await p.innerText('.panel .ways'),/^Das ganze Lied, 0:\d\d/)
   // Escape goes back to the song, and from there back to the page.
@@ -928,10 +1020,9 @@ async function playAlong(browser) {
   const tablet = await open(browser,true,false)
   await tablet.setViewportSize({width:500,height:700})
   await watched(tablet,'bluelock',12,{media:'manga'})
-  await tablet.tap('.song')
-  await reach(tablet,'start')
+  await listen(tablet)
   await tablet.tap('.panel .join')
-  assert.match(await tablet.innerText('.panel p'),/^Tipp auf die Spur,/)
+  assert.match(await tablet.innerText('.panel p'),/^Tipp, wenn der Ton im Rahmen liegt\./)
   await tablet.tap('.levels [data-level=easy]')
   await reach(tablet,'game')
   assert.equal(await tablet.locator('.caps kbd:visible').count(),0)
@@ -952,9 +1043,9 @@ async function songOffline(browser) {
     window.fetch = (address,...rest) => window.away?.test(address) ? Promise.reject(new TypeError('offline')) : real(address,...rest)
     window.away = /./
   })
-  await plain.click('.song')
+  await menu(plain,'song')
   await plain.waitForSelector('#notice.show')
-  assert.equal(await plain.innerText('#notice'),'Für die Tonspur brauchst du beim ersten Mal Internet.')
+  assert.equal(await plain.innerText('#notice'),'Dafür brauchst du Internet')
   assert.equal(await plain.locator('dialog.soundtrack').count(),0)
   await plain.evaluate(() => { window.away = /mp3|audio/ })
   await listen(plain)
@@ -974,9 +1065,8 @@ async function songOffline(browser) {
   const tablet = await open(browser,true,false)
   await tablet.setViewportSize({width:834,height:1194})
   await watched(tablet,'bluelock',90,{media:'manga'})
-  await tablet.tap('.song')
-  await reach(tablet,'start')
-  assert.match(await tablet.innerText('.panel p'),/90 Kapitel\. Jedes Kapitel ist ein Ton,/)
+  await listen(tablet)
+  assert.equal(await tablet.innerText('.panel p'),'Blue Lock · 90 Kapitel')
   await tablet.tap('.panel .big')
   await reach(tablet,'play')
   await tablet.tap('.deck .play')
@@ -997,8 +1087,8 @@ async function songOffline(browser) {
 }
 
 async function mangaShelf(browser) {
-  const p = await open(browser,true,true), search = '.episode-header input', page = 'https://mangakatana.com/manga/blue-lock.22750/c'
-  const stand = async number => { await p.tap('.position'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
+  const p = await open(browser,true,true), page = 'https://mangakatana.com/manga/blue-lock.22750/c'
+  const stand = async number => { await menu(p,'progress'); await p.fill('#modal input',String(number)); await p.tap('#modal .primary') }
   assert.equal(await p.locator('.shelf .kt-book').count(),0)
   await p.tap('.shelves a[href="#manga"]')
   await p.waitForSelector('.shelf .kt-book')
@@ -1024,13 +1114,15 @@ async function mangaShelf(browser) {
   await checkWidths(p)
   await p.setViewportSize({width:390,height:844})
   // Some chapters lie between two numbers.
-  await p.fill(search,'58,5')
+  await seek(p,'58,5')
   assert.equal(await p.getAttribute('.jump-target','data-n'),'59')
   assert.equal(await p.getAttribute('.jump-target a','href'),page+'58.5')
-  await p.fill(search,'dream')
-  assert.match(await p.locator('.ep:not([hidden])').first().innerText(),/Kapitel 1\s+Dream/)
-  await p.fill(search,'')
-  await p.tap('.episodes')
+  await seek(p,'dream')
+  const dream = p.locator('.ep:not([hidden])').first()
+  assert.equal(await dream.getAttribute('data-n'),'1')
+  assert.match(await dream.innerText(),/Dream$/)
+  await p.tap('.find')
+  await onward(p)
   await p.tap('.ep[data-n="216"] .mark')
   assert.match(await p.innerText('.ep[data-n="216"] .date-stamp'),/GELESEN\s+\d\d\.\d\d\.\d\d/i)
   assert.match(await p.innerText('.next'),/Kapitel 214$/)
@@ -1051,7 +1143,9 @@ async function mangaShelf(browser) {
   await p.setViewportSize({width:390,height:844})
   await p.tap('.volumes-all')
   // A new chapter is out. It joins the list, and you can take it back.
+  await magnifier(p)
   await p.selectOption('.episode-header select','rest')
+  assert.equal(await p.innerText('.add-chapter'),'Kapitel 372')
   await p.tap('.add-chapter')
   await p.waitForSelector('.jump-target[data-n="380"]')
   assert.equal(await p.getAttribute('.jump-target a','href'),page+'372')
@@ -1206,7 +1300,7 @@ async function lendingLibrary(browser) {
 // picture of the book does not lie above it. A tap ends all of it, but it must not hit a
 // button that was not there yet. The numbers never count on another page.
 async function popUpBook(browser) {
-  const p = await open(browser,true), parts = ['h1','.prop','.meter-text','.next','.episodes','.more']
+  const p = await open(browser,true), parts = ['h1','.prop','.meter-text','.next']
   const motion = reducedMotion => p.emulateMedia({reducedMotion})
   const done = async () => {
     await p.waitForFunction(()=>!document.querySelector('.ritual'))
@@ -1332,7 +1426,7 @@ async function marathon(browser) {
   await p.tap('#modal .primary')
   if (await p.isVisible('.later')) await p.tap('.later')
   assert.equal(await read('kassetto-marathon'),null)
-  await p.tap('.episodes')
+  await onward(p)
   for (const n of [100,101,102,103,104]) await p.tap(`.ep[data-n="${n}"] .mark`)
   assert.equal(await p.locator('.onair').count(),0)
   await minutes(60)
@@ -1372,15 +1466,17 @@ async function marathon(browser) {
   await p.setViewportSize({width:390,height:844})
   await p.tap('.slip-close')
   assert.equal(await p.locator('.slip').count(),0)
-  assert.deepEqual(await p.locator('.stub strong').allInnerTexts(),['6 Folgen','5 Folgen'])
-  await p.tap('.stub')
+  // The reading night is still missing. Its paper is empty and only says what it takes.
+  assert.deepEqual(await p.locator('.stub strong').allInnerTexts(),['6 Folgen','5 Folgen','10 Kapitel'])
+  assert.equal(await p.innerText('.stub.empty b'),'Lesenacht')
+  await p.tap('.stub[data-bon]')
   assert.equal(await p.locator('#modal .bon li').count(),6)
   await p.tap('.toss')
-  assert.equal(await p.locator('.stub').count(),1)
+  assert.equal(await p.locator('.stub[data-bon]').count(),1)
   await p.tap('#notice button')
-  assert.equal(await p.locator('.stub').count(),2)
+  assert.equal(await p.locator('.stub[data-bon]').count(),2)
   await p.reload()
-  await p.waitForSelector('.stub')
+  await p.waitForSelector('.stub[data-bon]')
   await p.waitForTimeout(1600)
   assert.equal(await p.locator('.slip').count(),0)
   await p.close()
@@ -1444,8 +1540,13 @@ async function memberCard(browser) {
   await p.fill('[name=member]','Kim Beispiel')
   await p.tap('#modal .primary')
   assert.equal(await p.textContent('.member .name'),'KIM BEISPIEL')
-  await p.tap('.turn-card')
+  await p.tap('.member .card')
   assert.equal(await p.getAttribute('.member .card','data-flipped'),'true')
+  // The stickers only say what they are when you ask them.
+  await p.tap('.album-page button >> nth=1')
+  assert.equal(await p.innerText('#notice'),'Schau 100 Folgen · 0 / 100')
+  await p.tap('.album-page button >> nth=6')
+  assert.equal(await p.innerText('#notice'),'Perfekt: Vergib eine 10,0')
   await p.tap('[data-egg="betamax"]')
   assert.match(await p.innerText('.egg-note'),/Rivalen/)
   await p.tap('#search')
@@ -1675,7 +1776,7 @@ async function syncDevices(browser) {
     await page.waitForFunction(()=>document.querySelector('.sync-error').textContent)
     await page.fill('[name=token]','good')
     await page.click('#modal form .primary')
-    await page.waitForFunction(()=>/neuesten Stand/.test(document.querySelector('.sync-status')?.textContent))
+    await page.waitForFunction(()=>/Alles aktuell/.test(document.querySelector('.sync-status')?.textContent))
     await page.click('.close')
     return page
   }
@@ -1683,7 +1784,7 @@ async function syncDevices(browser) {
     await page.click('#gear')
     await page.click('#sync')
     await page.click('.sync-now')
-    await page.waitForFunction(()=>/neuesten Stand/.test(document.querySelector('.sync-status').textContent))
+    await page.waitForFunction(()=>/Alles aktuell/.test(document.querySelector('.sync-status').textContent))
     await page.click('.close')
   }
   const a = await connect(false)
@@ -1703,7 +1804,7 @@ async function syncDevices(browser) {
   await b.click('.ep[data-n="2"] .mark')
   await b.click('.ep[data-n="1"] .mark')
   await b.click('a[href="#verlauf"]')
-  await b.click('.stub')
+  await b.click('.stub[data-bon]')
   await b.click('.toss')
   await now(b)
   await now(a)
@@ -1727,7 +1828,7 @@ async function syncDevices(browser) {
   // Every part has pages of its own, so three of them can run at the same time.
   // PART=touch,colours runs only these.
   const wanted = process.env.PART?.split(',')
-  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,memberCard,quiz,cabinet,foldedMap,bannerDepth,touch,colours,finder]
+  const parts = [desktop,mangaShelf,turningShelf,lendingLibrary,popUpBook,news,rewindYear,yearSong,yearTapes,soundtrack,longSong,playAlong,songOffline,syncDevices,marathon,sideStories,tidyPage,memberCard,quiz,cabinet,foldedMap,bannerDepth,touch,colours,finder]
     .filter(part => !wanted || wanted.includes(part.name))
   // A part that fails says so, and the others go on.
   const failed = [], report = part => error => { console.error('Failed:',part.name,error); failed.push(part.name) }

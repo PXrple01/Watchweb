@@ -50,14 +50,14 @@ export class Game {
     box.className = 'panel choose'
     box.innerHTML = `<h2>${t('Mitspielen','Play along')}</h2>
       <p>${player.root.classList.contains('typed') || matchMedia('(any-hover:hover)').matches ?
-        t('Drück die Taste, sobald der Ton in seinem Rahmen liegt:','Press the key as soon as the note lies in its frame:')+' '+caps.map(cap => `<kbd>${cap}</kbd>`).join(' ') :
-        t('Tipp auf die Spur, sobald der Ton in seinem Rahmen liegt.','Tap the track as soon as the note lies in its frame.')}<br>
-        ${t(`Lange Töne hältst du, ${this.player.skin?.golden ?? 'goldene'} zählen doppelt.`,`Hold the long notes, ${this.player.skin?.golden ?? 'golden ones'} count twice.`)}</p>
+        t('Drück, wenn der Ton im Rahmen liegt:','Press when the note is in its frame:')+' '+caps.map(cap => `<kbd>${cap}</kbd>`).join(' ') :
+        t('Tipp, wenn der Ton im Rahmen liegt.','Tap when the note is in its frame.')}<br>
+        ${t(`Lange Töne halten, ${this.player.skin?.golden ?? 'goldene'} zählen doppelt.`,`Hold the long notes, ${this.player.skin?.golden ?? 'golden ones'} count twice.`)}</p>
       <div class="levels">${Object.keys(levels).map(level => {
         const count = chart(song,level,this.from).gems.length
         return `<button data-level="${level}"><b>${t(...names[level])}</b>${number(count)} ${count===1 ? t('Ton','note') : t('Töne','notes')}${best[level] ? stars(best[level].stars) : ''}</button>`
       }).join('')}</div>
-      <div class="ways"><span>${escape(this.part())}, ${clock(end-this.from)}${!this.from && sections.length>1 ? t('. Unten kannst du eine spätere Stelle wählen.','. You can pick a later place below.') : ''}</span>
+      <div class="ways"><span>${escape(this.part())}, ${clock(end-this.from)}</span>
         ${this.from ? `<button class="less whole">${t('Ganzes Lied','Whole song')}</button>` : ''}<button class="less back">${t('Zurück','Back')}</button></div>`
     for (const button of $$('[data-level]',box)) button.onclick = () => this.start(button.dataset.level)
     if (this.from) $('.whole',box).onclick = () => player.jump(0)

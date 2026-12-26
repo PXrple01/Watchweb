@@ -175,7 +175,7 @@ test('a volume without known chapters only shows its book', () => {
   assert.equal(row.match(/<div class="volume" data-book="\d+" role="img" data-cover="[\w-]{12}"/g).length,8)
   assert.equal(row.match(/Kapitel offen/g).length,8)
   assert.match(row,/Bände <span>11<\/span>/)
-  assert.match(heading(show,show.episodes[39],'all'),/Nach Band 3.*Kapitel 39–352.*Welche Kapitel in Band 4–11 sind, ist noch nicht belegt/s)
+  assert.match(heading(show,show.episodes[39],'all'),/Nach Band 3.*Kapitel 39–352/s)
   // Whoever has read everything has also read those.
   for (const {n} of show.episodes) show.seen[n] = 1
   assert.ok(shelve(show).every(({done}) => done))

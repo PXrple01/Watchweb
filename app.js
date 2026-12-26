@@ -31,7 +31,7 @@ import { requestChapters } from './chapters.js'
 import { expect, heard, hideNews, showNews, unannounced } from './news.js'
 import { renderYears, showYear, unwatchedYear } from './recap.js'
 import { hasMap, folded, prepareMap, unfold as unfoldMap } from './atlas.js'
-import { songButton, offerSong } from './song.js'
+import { hasSong, openSong } from './song.js'
 import { createSync, remoteStore, snapshot, merge, sameShows, readDocument } from './sync.js'
 
 const library = $('#library')
@@ -79,7 +79,6 @@ var sync, syncTimer, syncState, syncTime, syncConfig, renderLater
 function updateRecorder() {
   const button = $('#recorder')
   button.setAttribute('aria-checked',usesRecorder())
-  $('small',button).textContent = usesRecorder() ? t('Einlegen und abstempeln','Insert and stamp') : t('Nur drehen und aufklappen','Only turn and open')
 }
 
 // Finds, receipts, figures and the name on the card travel together with the watched episodes.
@@ -264,14 +263,14 @@ function saveLocal() {
     // The state and its last common version belong together, also with several tabs.
     if (sync?.base) localStorage.setItem(syncBaseKey, JSON.stringify(sync.base))
   }
-  catch { notify(t('Speichern nicht möglich. Änderungen gelten nur für diese Sitzung.','Cannot save. Changes apply to this session only.')) }
+  catch { notify(t('Speichern klappt gerade nicht','Saving does not work right now')) }
 }
 
 const shelfLink = show => '#serie/' + show.id
 const shelfOf = show => isManga(show) ? '#manga' : '#watchlist'
 const episodeTarget = 'target="_blank" rel="noopener noreferrer"'
 let destroyScene, depth, lastShelf = '#watchlist'
-let refreshDetail, visit, unroll
+let refreshDetail, visit, unroll, searching
 let flight, goal, installPrompt
 
 function openSeries(show, tape) {
@@ -442,7 +441,7 @@ function chooseRating(show, item, onChange, justFinished=false) {
   const headline = justFinished ? what+t(' abgeschlossen',' complete') : t(what+' bewerten','Rate '+what.toLowerCase())
   const initial = current ?? 5.5
   dialog(headline, `
-    ${justFinished ? `<div class="new-sticker">${sticker(show,item,titleOf(item))}<span>${isManga(show) ? t('Neuer Sticker für die Rückseite deines Buches','A new sticker for the back of your book') : t('Neuer Sticker für die Rückseite deiner Kassette','A new sticker for the back of your tape')}</span></div>` : ''}
+    ${justFinished ? `<div class="new-sticker">${sticker(show,item,titleOf(item))}<span>${t('Neuer Sticker','New sticker')}</span></div>` : ''}
     <p class="rating-title">${escape(item.untitled ? show.name : titleOf(item))}</p>
     <form class="rating-form">
       <output for="score"></output>
@@ -475,26 +474,25 @@ function chooseRating(show, item, onChange, justFinished=false) {
 
 function showStats(show) {
   const summary = stats(show)
-  const {count,total,skipped:skipCount} = tracker(show)
+  const {count,total} = tracker(show)
   const arcs = storyArcs(show), done = arcs.filter(a=>completed(show,a)).length
   const time = watchTime(show)
-  const manga = isManga(show), {arc:arcName,arcs:arcNames,anArc,theArc,many} = words(show)
+  const manga = isManga(show), {arc:arcName,arcs:arcNames,many,seen} = words(show), rated = summary.all.items.length>0
   const categories = {all:t('Gesamt','Overall'), episodes:many, arcs:arcNames}
   const name = row => row.group==='episodes' ? lines(show,show.episodes[row.id-1])[1] : titleOf(show.arcs.find(a=>a.id===row.id))
   const byline = row => row.group==='arcs' ? arcName : lines(show,show.episodes[row.id-1])[0]
   dialog(t('Statistiken','Statistics'), `
     <div class="stats-subtitle">${escape(show.name)}</div>
     <section class="watchtime">
-      <div><small>${manga ? t('Gelesene Zeit','Time read') : t('Gesehene Zeit','Time watched')}</small><b>${duration(time.watched)}</b></div>
-      <div><small>${t('Verbleibend','Time left')}</small><b>${duration(time.remaining)}</b></div>
+      <div><small>${seen}</small><b>${duration(time.watched)}</b></div>
+      <div><small>${t('Übrig','Left')}</small><b>${duration(time.remaining)}</b></div>
     </section>
     <div class="stats-progress">
-      <span>${icon('eye')}${count}/${total} ${categories.episodes}</span>
+      <span>${count}/${total} ${categories.episodes}</span>
       ${arcs.length ? `<span>${done}/${arcs.length} ${arcNames}</span>` : ''}
       ${show.films.length ? `<span>${time.films}/${show.films.length} ${t('Filme','Movies')}</span>` : ''}
     </div>
-    <p class="runtime-note">${manga ? t('Geschätzte Lesezeit','Estimated reading time') : t('Geschätzte Laufzeit','Estimated runtime')}${manga ? t(`, etwa ${show.minutes} Minuten je Kapitel`,`, about ${show.minutes} minutes per chapter`) : ''}${show.films.length ? t(' inkl. Filme',' incl. movies'):''}${skipCount ? ' · '+skipCount+t(' Filler übersprungen',' fillers skipped'):''}</p>
-    <div class="metrics">
+    ${rated ? `<div class="metrics">
       ${Object.entries(categories).map(([key,title]) => {
         const {average} = summary[key]
         return `<button data-group="${key}"><span>${title}</span>
@@ -502,9 +500,11 @@ function showStats(show) {
       }).join('')}
     </div>
     <div class="picks"></div>
-    <div class="stats-body"></div>`, 'statistics')
+    <div class="stats-body"></div>` : `<p class="stats-none">${t('Noch keine Bewertungen','No ratings yet')}</p>`}`, 'statistics')
+  if (!rated) return
   const body = $('.stats-body',modal)
   const picks = $('.picks',modal)
+  // The best one is a suggestion until you choose one yourself. The list lies on top of the line.
   function showPicks(key) {
     picks.replaceChildren()
     for (const group of key==='all'?['episodes','arcs']:[key]) {
@@ -512,35 +512,24 @@ function showStats(show) {
       if (!row) continue
       const title = group==='arcs' ? t(show.staged ? 'Beste Etappe' : 'Bester Arc','Best '+arcName.toLowerCase()) :
         manga ? t('Bestes Kapitel','Best chapter') : t('Beste Folge','Best episode')
-      const section = document.createElement('section')
-      section.className = 'pick'
-      section.dataset.pick = group
-      section.innerHTML = `<div><small>${title} · ${confirmed?t('Bestätigt','Confirmed'):t('Vorschlag','Suggested')}</small>
-        <b>${row.group==='episodes' && !show.episodes[row.id-1].untitled ? numberOf(show,row.id)+' · ' : ''}${escape(name(row))}</b></div>
+      const line = document.createElement('label')
+      line.className = 'pick'
+      line.dataset.pick = group
+      line.innerHTML = `<span><small>${title}${icon('chevron-down')}</small>
+        <b>${row.group==='episodes' && !show.episodes[row.id-1].untitled ? numberOf(show,row.id)+' · ' : ''}${escape(name(row))}</b></span>
         <strong style="--score:${scoreColor(row.score)}">${scoreText(row.score)}</strong>
-        <div class="pick-actions">
-          ${confirmed ? '' : `<button class="confirm">${icon('check')}${t('Bestätigen','Confirm')}</button>`}
-          <button class="alternative">${confirmed?t('Ändern','Change'):t('Andere Wahl','Choose another')}</button>
-        </div>`
-      picks.append(section)
-      function confirm(id) {
-        show.picks[group] = id
+        <select aria-label="${title}"><option value="">${t('Automatisch: beste Bewertung','Automatic: best rating')}</option>${summary[group].items.map(item =>
+          `<option value="${item.id}">${scoreText(item.score)} · ${byline(item)} · ${escape(name(item))}</option>`).join('')}</select>`
+      const choice = $('select',line)
+      choice.value = confirmed ? row.id : ''
+      choice.onchange = () => {
+        if (choice.value) show.picks[group] = Number(choice.value)
+        else delete show.picks[group]
         save()
         showPicks(key)
+        $(`[data-pick=${group}] select`,picks).focus()
       }
-      if (!confirmed) $('.confirm',section).onclick = () => confirm(row.id)
-      $('.alternative',section).onclick = () => {
-        const items = summary[group].items
-        section.innerHTML = `<label>${title}<select class="pick-list">${items.map(item=>
-          `<option value="${item.id}" ${row.id===item.id?'selected':''}>${scoreText(item.score)} · ${byline(item)} · ${escape(name(item))}</option>`
-        ).join('')}</select></label>
-        <div class="pick-actions"><button class="confirm">${icon('check')}${t('Bestätigen','Confirm')}</button>
-        <button class="cancel">${t('Abbrechen','Cancel')}</button></div>`
-        const options = $('select',section)
-        options.focus()
-        $('.confirm',section).onclick = () => confirm(Number(options.value))
-        $('.cancel',section).onclick = () => showPicks(key)
-      }
+      picks.append(line)
     }
   }
   function select(key) {
@@ -548,10 +537,6 @@ function showStats(show) {
     showPicks(key)
     const {items,counts} = summary[key]
     const max = Math.max(1,...counts)
-    const hint = key==='all' ? t(manga ? `Jedes bewertete Kapitel und ${show.staged ? 'jede bewertete Etappe' : 'jeder bewertete Arc'} zählt einmal.` : 'Jede bewertete Folge und jeder bewertete Arc zählt einmal.',
-        `Each rated ${manga ? 'chapter' : 'episode'} and ${arcName.toLowerCase()} counts once.`) :
-      key==='episodes' ? (manga ? t('Mit dem Stern an der Kachel bewertest du ein Kapitel.','Tap the star on a page to rate a chapter.') : t('Mit dem Stern am Vorschaubild bewertest du eine Folge.','Tap the star on a thumbnail to rate an episode.')) :
-      t(`Nach ${manga ? 'dem letzten offenen Kapitel' : 'der letzten offenen Folge'} kannst du ${theArc} bewerten.`,`Finish the last remaining ${manga ? 'chapter' : 'episode'} to rate ${anArc}.`)
     body.innerHTML = `
       <div class="chart-heading"><h3>${t('Verteilung','Distribution')}</h3><span>${items.length} ${items.length===1?t('Bewertung','rating'):t('Bewertungen','ratings')}</span></div>
       <div class="histogram">
@@ -559,7 +544,6 @@ function showStats(show) {
           <small>${n || ''}</small><i style="height:${n/max*50+4}px"></i><b>${i+1}</b>
         </div>`).join('')}
       </div>
-      <p>${hint} ${t('Balken auf ganze Punkte gerundet.','Bars are rounded to whole points.')}</p>
       ${items.length ? `<h3>${t('Deine Rangliste','Your ranking')}</h3><ol class="ranking"></ol>` : ''}`
     const list = $('.ranking',body)
     if (list) list.innerHTML = items.map((row,i) => `<li>
@@ -581,34 +565,31 @@ function finishedByHand(show, arc) {
 }
 
 function arcRows(show, container, update) {
+  // On the right stands only what matters now: your rating, a star to give one, or how far you are.
   function row(arc, place) {
-    const omit = skippedArc(show,arc)
+    const title = escape(titleOf(arc)), omit = skippedArc(show,arc), ready = completed(show,arc)
     const total = arc.members.filter(n=>!skipped(show,show.episodes[n-1])).length
     const count = arc.members.filter(n=>show.seen[n]).length
-    const ready = completed(show,arc)
     const score = ready && !arc.extra && show.ratings.arcs[arc.id]
-    const state = omit ? t('Übersprungen','Skipped') : score ? scoreText(score)+' / 10' :
-      ready ? (arc.extra ? words(show).seen : t('Bewerten','Rate')) : arc.ongoing ? t('Läuft','Ongoing') : count+' / '+total
     return `<div class="arc-row">
       <span class="arc-index">${ready ? sticker(show,arc,titleOf(arc)) : place}</span>
-      <div class="arc-info"><strong>${escape(titleOf(arc))}</strong>
+      <div class="arc-info"><strong>${title}</strong>
         <small>${words(show)[arc.members.length===1 ? 'one' : 'many']} ${arc.range}</small>
-        <span class="arc-meter"><i style="width:${total?100*count/total:0}%"></i></span>
+        ${count && count<total ? `<span class="arc-meter"><i style="width:${100*count/total}%"></i></span>` : ''}
       </div>
-      ${arc.extra ? `<span class="arc-state">${ready ? icon('check') : ''}${state}</span>` :
-        `<button class="arc-rate${score ? ' rated' : ''}" data-arc="${show.arcs.indexOf(arc)}" aria-label="${escape(titleOf(arc))} · ${state}" ${ready?'':'disabled'}
-        ${score ? `style="--score:${scoreColor(score)}"` : ''}>
-        ${omit?'':icon(ready ? 'star' : 'lock')}${state}
-      </button>`}
+      ${omit || !ready ? `<span class="arc-state">${omit ? t('Übersprungen','Skipped') : arc.ongoing ? t('Läuft','Ongoing') : count ? count+' / '+total : ''}</span>` :
+        arc.extra ? `<span class="arc-state" role="img" aria-label="${words(show).seen}">${icon('check')}</span>` :
+        `<button class="arc-rate" data-arc="${show.arcs.indexOf(arc)}" aria-label="${title} · ${score ? scoreText(score)+' / 10' : t('Bewerten','Rate')}" title="${t('Bewerten','Rate')}">
+        ${score ? `<span class="score-chip" style="--score:${scoreColor(score)}">${scoreText(score)}</span>` : icon('star')}</button>`}
     </div>`
   }
   const extras = show.arcs.filter(arc=>arc.extra)
   container.innerHTML = storyArcs(show).map((arc,i)=>row(arc,String(i+1).padStart(2,'0'))).join('')+(!extras.length ? '' :
-    `<div class="extras"><h3>${t('Extra (Filler-Arcs)','Extra (filler arcs)')}</h3><p>${t('Geschichten, die es nur im Anime gibt. Sie brauchen keine Bewertung.','Stories that only exist in the anime. They need no rating.')}</p></div>`+
+    `<div class="extras"><h3>${t('Extra (Filler-Arcs)','Extra (filler arcs)')}</h3></div>`+
     extras.map((arc,i)=>row(arc,'E'+(i+1))).join(''))
   container.onclick = event => {
     const button = event.target.closest('button[data-arc]')
-    if (!button || button.disabled) return
+    if (!button) return
     chooseRating(show,show.arcs[button.dataset.arc],() => {
       update()
       $(`[data-arc="${button.dataset.arc}"]`,container)?.focus({preventScroll:true})
@@ -630,7 +611,7 @@ function calendar() {
   return `<section class="activity">
     <div class="activity-numbers">
       <div><b>${icon('flame')}${streak}</b><small>${streak===1?t('Tag in Folge','day in a row'):t('Tage in Folge','days in a row')}</small></div>
-      <div><b>${week}</b><small>${both ? t('Folgen & Kapitel diese Woche','episodes & chapters this week') : t('Folgen diese Woche','episodes this week')}</small></div>
+      <div><b>${week}</b><small>${t('diese Woche','this week')}</small></div>
     </div>
     <div class="days" role="img" aria-label="${t('Kalender der letzten 18 Wochen','Calendar of the last 18 weeks')} · ${amount(days.reduce((sum,d)=>sum+d.count,0))}">
       ${days.map(({date,count},i)=>`<i data-level="${level(count)}" style="--week:${Math.floor(i/7)}" title="${date.toLocaleDateString(locale())} · ${amount(count)}"></i>`).join('')}
@@ -645,14 +626,14 @@ function renderHistory() {
   renderYears($('.years'),active(),recap)
   renderReceipts($('.bons'),all,{running:streak,reading,changed:receiptsChanged})
   const list = $('.history-list')
-  let index = 0
+  let index = 0, day
   function more() {
     $('.load', list)?.remove()
     for (const {show,episode,time} of rows.slice(index, index + 50)) {
-      const [small,title] = lines(show,episode)
+      const [small,title] = lines(show,episode), date = new Date(time).toLocaleDateString(locale())
       list.insertAdjacentHTML('beforeend', `<a href="${episode.url}" ${episodeTarget}>
-        <span><small>${escape(show.name)}${episode.untitled ? '' : ' · '+small}</small>${escape(title)}</span>
-        <time>${new Date(time).toLocaleDateString(locale())}</time>${icon('chevron-right')}</a>`)
+        <span><small>${escape(show.name)}${episode.untitled ? '' : ' · '+small}</small>${escape(title)}</span>${date===day ? '' : `<time>${date}</time>`}</a>`)
+      day = date
     }
     index += 50
     if (index < rows.length) {
@@ -739,24 +720,25 @@ const unfolded = new Set()
 function renderDetail(show, brief) {
   const banner = banners[show.kind][show.design[1]]
   const {kind, episodes, source} = show
-  const manga = isManga(show), {one,many,arcs:arcNames,anArc,it,site} = words(show)
-  const toNext = manga ? t('Zum nächsten offenen Kapitel springen','Jump to the next unread chapter') : t('Zur nächsten offenen Folge springen','Jump to the next unwatched episode')
+  const manga = isManga(show), {one,many,arcs:arcNames,site} = words(show)
   library.innerHTML = `
     <div class="crumbs">
       <a href="${shelfOf(show)}">${icon('arrow-left')}<span>${manga ? t('Manga-Regal','Manga shelf') : 'Watchlist'}</span></a>
-      <div class="detail-tools">
-        <button class="btn muted position" title="${t('Eintragen, wie weit du schon bist','Enter how far you are')}">${icon('flag')}${t('Stand eintragen','Set progress')}</button>
-        <button class="btn muted series-stats" aria-label="${t('Statistiken','Statistics')}" title="${t('Statistiken','Statistics')}">${icon('chart')}</button>
-        <button class="btn muted change" aria-label="${t('Gestaltung','Customize')}" title="${t('Gestaltung','Customize')}">${icon('sliders-horizontal')}<span>${t('Gestaltung','Customize')}</span></button>
+      <button class="more" aria-expanded="false" aria-label="${manga ? t('Manga-Optionen','Manga options') : t('Serienoptionen','Series options')}">${icon('ellipsis')}</button>
+      <div class="menu" hidden>
+        <button data-act="progress">${icon('flag')}${t('Stand eintragen','Set progress')}</button>
+        <button data-act="stats">${icon('chart')}${t('Statistiken','Statistics')}</button>
+        <button data-act="song">${icon('music')}${t('Lied','Song')}</button>
+        <hr>
+        <button data-act="design">${icon('sliders-horizontal')}${t('Gestaltung','Customize')}</button>
+        <button data-act="expand">${icon('expand')}${t('Panorama ansehen','View panorama')}</button>
+        ${show.userAdded?`<button data-act="source">${icon('film')}${t('Quelle bearbeiten','Edit source')}</button>`:''}
+        <button data-act="remove">${icon('trash-2')}${t('Entfernen','Remove')}</button>
       </div>
     </div>
     <article class="${kind}${manga ? ' reads' : ''}" aria-label="${escape(show.name)}">
       <div class="scene" style="--focus:${bannerFocus[banner[0]]??50}%">
         <div class="plane"><img class="art" src="${imageFor(banner)}" alt="${bannerName(banner)}" decoding="sync"></div>
-        <div class="scene-actions">
-          ${songButton(show)}
-          <button class="more glass" aria-expanded="false" aria-label="${manga ? t('Manga-Optionen','Manga options') : t('Serienoptionen','Series options')}">${icon('ellipsis')}</button>
-        </div>
         <div class="details">
           <h1>${kind === 'custom' ? escape(show.name) :
             `<img class="logo" src="${asset('assets/' + kind + '-logo.' + (manga ? 'svg' : kind === 'onepiece' ? 'webp' : 'png'))}" alt="${escape(show.name)}">`}</h1>
@@ -766,19 +748,12 @@ function renderDetail(show, brief) {
           </button>
           <div class="episode-actions">
             <a class="next" ${episodeTarget}></a>
-            <button class="episodes glass" title="${toNext}" aria-label="${toNext}">${icon('list-video')}</button>
             ${passButton(show)}
           </div>
         </div>
         <button class="prop" aria-expanded="false">
           <img alt="" hidden><span class="flat-number" hidden></span>
         </button>
-      </div>
-      <div class="menu" hidden>
-        <button data-act="progress">${icon('flag')}${t('Stand eintragen','Set progress')}</button>
-        <button data-act="expand">${icon('expand')}${t('Panorama ansehen','View panorama')}</button>
-        ${show.userAdded?`<button data-act="source">${icon('film')}${t('Quelle bearbeiten','Edit source')}</button>`:''}
-        <button data-act="remove">${icon('trash-2')}${t('Entfernen','Remove')}</button>
       </div>
     </article>
     <section class="chapters">
@@ -788,29 +763,31 @@ function renderDetail(show, brief) {
           <button class="show-arcs" data-view="arcs" aria-pressed="false" ${show.arcs.length?'':'hidden'}>${arcNames}<span hidden></span></button>
           <button class="show-films" data-view="films" aria-pressed="false" ${show.films.length?'':'hidden'}>${t('Filme','Movies')}</button>
         </div>
-        <label class="field">${icon('search')}<input type="search" aria-label="${manga ? t('Kapitel suchen','Find a chapter') : t('Folge suchen','Find an episode')}" placeholder="${one}${t(' oder Titel',' or title')}"></label>
-        <select aria-label="${manga ? t('Kapitel eingrenzen','Narrow down the chapters') : t('Staffel wählen','Select season')}">
-          <option value="all">${manga ? t('Alle Kapitel','All chapters') : t('Alle Staffeln','All seasons')}</option>
-          ${manga ? choices(show).map(({label,list})=>{
-            const options = list.map(({value,name})=>`<option value="${value}">${name}</option>`).join('')
-            return label ? `<optgroup label="${label}">${options}</optgroup>` : options
-          }).join('') :
-            source.seasons.map((length,i)=>`<option value="${i+1}">${t('Staffel','Season')} ${i+1} · ${length}</option>`).join('')}
-        </select>
-        <label class="filler-mode" ${episodes.some(ep=>ep.tag==='filler')?'':'hidden'}><span></span>${icon('chevron-down')}
-          <select aria-label="${t('Filler-Folgen','Filler episodes')}">
-            <option value="show">${t('Filler zeigen','Show fillers')}</option>
-            <option value="skip">${t('Filler überspringen','Skip fillers')}</option>
-            <option value="hide">${t('Filler ausblenden','Hide fillers')}</option>
-          </select></label>
+        <button class="find"></button>
+        <div class="sieve" hidden>
+          <input type="search" aria-label="${manga ? t('Kapitel suchen','Find a chapter') : t('Folge suchen','Find an episode')}" placeholder="${one}${t(' oder Titel',' or title')}">
+          <label class="choice"><span></span>${icon('chevron-down')}
+            <select aria-label="${manga ? t('Kapitel eingrenzen','Narrow down the chapters') : t('Staffel wählen','Select season')}">
+              <option value="all">${manga ? t('Alle Kapitel','All chapters') : t('Alle Staffeln','All seasons')}</option>
+              ${manga ? choices(show).map(({label,list})=>{
+                const options = list.map(({value,name})=>`<option value="${value}">${name}</option>`).join('')
+                return label ? `<optgroup label="${label}">${options}</optgroup>` : options
+              }).join('') :
+                source.seasons.map((length,i)=>`<option value="${i+1}">${t('Staffel','Season')} ${i+1} · ${length}</option>`).join('')}
+            </select></label>
+          <label class="choice filler-mode" ${episodes.some(ep=>ep.tag==='filler')?'':'hidden'}><span>${t('Filler','Fillers')}</span>${icon('chevron-down')}
+            <select aria-label="${t('Filler-Folgen','Filler episodes')}">
+              <option value="show">${t('Filler zeigen','Show fillers')}</option>
+              <option value="skip">${t('Filler überspringen','Skip fillers')}</option>
+              <option value="hide">${t('Filler ausblenden','Hide fillers')}</option>
+            </select></label>
+        </div>
       </div>
       <section class="arcs" hidden>
-        <p>${t(`Schließe ${anArc} ab, um ${it} zu bewerten.`,`Complete ${anArc} to rate it.`)}${show.arcs.some(arc=>arc.extra) ? ' '+t('Filler-Arcs stehen ganz unten.','Filler arcs are at the bottom.') : ''}</p>
         ${hasMap(show) ? '<button class="map-button"></button>' : ''}
         <div class="arc-list"></div>
       </section>
       <section class="films" hidden>
-        <p>${t('Empfohlene Reihenfolge. Filme und Specials verändern die Nummerierung der Serie nicht.','Suggested order. Movies and specials do not change the episode numbers.')}</p>
         <div class="film-list"></div>
       </section>
       ${manga ? volumeRow(show) : ''}
@@ -827,7 +804,7 @@ function renderDetail(show, brief) {
   const filmSection = $('.films')
   const badge = $('span',arcButton)
   const mapButton = $('.map-button')
-  const header = $('.episode-header')
+  const header = $('.episode-header'), find = $('.find'), sieve = $('.sieve')
   let key = 'episodes', mode = 'all'
   // Episodes without a card, cards in the list, and cards that come into the list a moment later
   let waiting = [], shown = [], held = [], rolling
@@ -841,19 +818,18 @@ function renderDetail(show, brief) {
     for (const b of $$('[data-view]',header)) b.setAttribute('aria-pressed',b.dataset.view===view)
     if (view==='episodes' && rows.hidden) hold()
     if (view==='arcs' && mapButton) prepareMap(show)
-    rows.hidden = select.hidden = input.parentElement.hidden = view!=='episodes'
+    rows.hidden = find.hidden = view!=='episodes'
+    sieve.hidden = rows.hidden || find.ariaExpanded!=='true'
     if (volumes) $('.volumes').hidden = rows.hidden || !!input.value
     offerNext()
     arcSection.hidden = view!=='arcs'
     filmSection.hidden = view!=='films'
     $('.no-match').hidden=true
-    fillers.hidden = view==='films' || !episodes.some(ep=>ep.tag==='filler')
     update()
     if (header.getBoundingClientRect().top<=1) $('.chapters').scrollIntoView()
     nearby()
   }
   for (const b of $$('[data-view]',header)) b.onclick = ()=>switchView(b.dataset.view)
-  $('.series-stats').onclick = () => showStats(show)
   if (mapButton) mapButton.onclick = () => unfoldMap(show,$('.map-picture',mapButton),{visit:n => visit({n}),rate:(arc, done) => chooseRating(show,arc,() => { update(); done() })})
 
   const filmName = film => film.type || t('Film','Movie')
@@ -862,15 +838,44 @@ function renderDetail(show, brief) {
     const after = t('Nach Folge ','After episode ')+film.after
     return `<div class="film-card ${seen?'seen':''}" data-film="${film.id}">
       <a class="ticket" href="${escape(film.url)}" ${episodeTarget}>
-        <small>${icon('film')}${filmName(film)} · ${film.year}</small>
+        <small>${filmName(film)} · ${film.year}</small>
         <b>${escape(titleOf(film))}</b>
         <span>${after} · ${film.minutes} min</span>
         ${film.provider?`<em>${escape(film.provider)} ${icon('external')}</em>`:''}
       </a>
-      ${film.story ? `<button class="film-info" aria-expanded="${open}">${icon('compass')}<span>${compass(show,film)}</span><b>INFO</b></button>
+      ${film.story ? `<button class="film-info" aria-expanded="${open}"><span>${compass(show,film)}</span><b>INFO</b></button>
       <div class="film-details" ${open?'':'hidden'}>${open ? filmDetails(show,film) : ''}</div>` : ''}
       <button class="mark" aria-label="${escape(titleOf(film))} · ${t('Gesehen','Watched')}" aria-pressed="${seen}">${icon('check')}</button>
     </div>`
+  }
+
+  // The search and the choice of a season wait behind the magnifier.
+  searching = on => {
+    find.setAttribute('aria-expanded',on)
+    find.innerHTML = icon(on ? 'x' : 'search')
+    find.ariaLabel = on ? t('Suche schließen','Close search') : input.ariaLabel
+    sieve.hidden = !on
+  }
+  searching(false)
+  find.onclick = () => {
+    if (sieve.hidden) {
+      searching(true)
+      return input.focus()
+    }
+    // The whole list is back. Whoever looked for a number or chose a season stays at this place.
+    const words = input.value.trim(), edge = header.getBoundingClientRect().bottom
+    const spot = isNumber(words) ? $('.jump-target',rows) :
+      !words && mode!=='all' && shown.find(card => card.dataset.n && card.getBoundingClientRect().bottom>edge)
+    const before = spot && spot.getBoundingClientRect().top
+    searching(false)
+    input.value = ''
+    if (words && !spot) return input.oninput()
+    select.value = 'all'
+    if (mode!=='all') draw()
+    if (volumes) $('.volumes').hidden = false
+    offerNext()
+    if (spot) window.scrollBy(0,$(`[data-n="${spot.dataset.n}"]`,rows).getBoundingClientRect().top-before)
+    nearby()
   }
 
   // The same movie is in the list of episodes and in the list of movies.
@@ -933,11 +938,11 @@ function renderDetail(show, brief) {
     $('.next').title = t(`Bei ${site} öffnen`,`Open on ${site}`)
     updateProp(episodes[next-1])
     updatePass($('.onward'),show)
-    offerSong(show)
+    $('[data-act=song]').hidden = !hasSong(show)
     const pending = show.arcs.filter(arc=>wantsRating(show,arc) && finishedByHand(show,arc)).length
-    badge.textContent = pending
     badge.hidden = !pending
-    arcButton.title = pending ? pending+t(` abgeschlossene ${arcNames} ohne Bewertung`,` completed ${arcNames.toLowerCase()} without a rating`) : arcNames
+    arcButton.title = pending ? arcNames+' · '+pending+t(' ohne Bewertung',' without a rating') : arcNames
+    arcButton.ariaLabel = arcButton.title
     if (key==='arcs') arcRows(show,$('.arc-list'),update)
     if (key==='arcs' && mapButton) mapButton.innerHTML = folded(show)
     if (key==='films') $('.film-list').innerHTML = show.films.map(filmCard).join('')
@@ -955,7 +960,7 @@ function renderDetail(show, brief) {
   // much for a phone. They move in together with the image when the card comes close.
   function episodeCard(ep) {
     const [small,title] = lines(show,ep)
-    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}" ${veiled(show,ep) ? 'hidden' : ''}><a href="${ep.url}" ${episodeTarget} title="${site} · ${manga ? label(show,ep.n) : `${t('Staffel','Season')} ${ep.season}, ${t('Folge','Episode')} ${ep.number}`}"><span class="thumb"></span><span class="ep-info"><small>${escape(small)}</small>${escape(title)}</span></a><span class="ep-tools"></span></div>`
+    return `<div class="ep${show.seen[ep.n] ? ' seen' : ''}${skipped(show,ep) ? ' skipped' : ''}" data-n="${ep.n}" ${veiled(show,ep) ? 'hidden' : ''}><a href="${ep.url}" ${episodeTarget} title="${site} · ${manga ? label(show,ep.n) : `${t('Staffel','Season')} ${ep.season}, ${t('Folge','Episode')} ${ep.number}`}"><span class="thumb"></span>${manga ? ep.untitled ? '' : `<span class="ep-info">${escape(title)}</span>` : `<span class="ep-info"><small>${escape(small)}</small>${escape(title)}</span>`}</a><span class="ep-tools"></span></div>`
   }
   function furnish(card) {
     if (!card.dataset.n || $('.mark',card)) return
@@ -991,6 +996,7 @@ function renderDetail(show, brief) {
   // Keep the entire sequence addressable. Only nearby cards request their images.
   function draw(count) {
     waiting = episodes.filter(within(show,select.value))
+    $('span',select.parentElement).textContent = select.selectedOptions[0].text
     rows.replaceChildren()
     volumes?.mark(select.value)
     more(count)
@@ -1005,7 +1011,8 @@ function renderDetail(show, brief) {
     if (!button) return
     const number = Math.floor(episodes.at(-1).no)+1
     button.hidden = rows.hidden || !!input.value || !within(show,select.value)(episodes.at(-1))
-    $('span',button).textContent = t(`Kapitel ${number} ist schon erschienen? Hier eintragen`,`Is chapter ${number} out already? Add it here`)
+    $('span',button).textContent = t('Kapitel ','Chapter ')+number
+    button.ariaLabel = t(`Kapitel ${number} eintragen`,`Add chapter ${number}`)
     button.onclick = () => {
       const length = episodes.length, resize = size => {
         extend(show,size)
@@ -1055,7 +1062,7 @@ function renderDetail(show, brief) {
     $('.no-match').hidden = !text
   }
   const onlyFillers = () => !waiting.length && !shown.some(card=>card.dataset.n) &&
-    t('Diese Staffel besteht nur aus Fillern. Sie sind gerade ausgeblendet.','This season is all filler, which is hidden at the moment.')
+    t('Nur Filler, gerade ausgeblendet','Only fillers, hidden right now')
   // The rest of the list follows in portions, so that the page never stops for long.
   unroll = () => {
     clearTimeout(rolling)
@@ -1089,6 +1096,7 @@ function renderDetail(show, brief) {
   }
   visit = ({n,film}) => {
     if (key!=='episodes') switchView('episodes')
+    searching(false)
     select.value = 'all'
     input.value = ''
     if (volumes) $('.volumes').hidden = false
@@ -1117,7 +1125,7 @@ function renderDetail(show, brief) {
     if (volumes) $('.volumes').hidden = !!q
     if (!q || numeric) sift(undefined,!q)
     else sift(item => [item.name,item.title,item.en].some(title=>title?.toLowerCase().includes(q)))
-    hint((numeric ? !n : !shown.length) && (manga ? t('Kein passendes Kapitel gefunden.','No matching chapter.') : t('Keine passende Folge gefunden.','No matching episode.')))
+    hint((numeric ? !n : !shown.length) && t('Nichts gefunden','Nothing found'))
     offerNext()
     if (n) jumpTo(n)
     else $('.chapters').scrollIntoView({block:'start'})
@@ -1125,6 +1133,10 @@ function renderDetail(show, brief) {
   }
   input.onkeydown = e=>{
     if (e.key==='Enter' && isNumber(input.value.trim())) jumpTo(placeOf(show,toNumber(input.value)),true)
+    if (e.key==='Escape') {
+      find.click()
+      find.focus()
+    }
   }
   select.onchange = () => {
     input.value=''
@@ -1144,8 +1156,6 @@ function renderDetail(show, brief) {
   }
   const choice = $('select',fillers)
   choice.value = !show.skipFiller ? 'show' : show.hideFiller ? 'hide' : 'skip'
-  const labelFillers = () => { $('span',fillers).textContent = choice.selectedOptions[0].text }
-  labelFillers()
   choice.onchange = () => {
     // Keep the place in the list when cards above it come or go.
     const {top,bottom} = header.getBoundingClientRect()
@@ -1153,7 +1163,6 @@ function renderDetail(show, brief) {
     const before = stay && stay.getBoundingClientRect().top
     show.skipFiller = choice.value!=='show'
     show.hideFiller = choice.value==='hide'
-    labelFillers()
     play('toggle')
     save()
     for (const card of $$('.ep',rows)) updateCard(card)
@@ -1163,8 +1172,8 @@ function renderDetail(show, brief) {
     if (stay) window.scrollBy(0,stay.getBoundingClientRect().top-before)
     nearby()
     update()
-    notify({show:t('Filler zählen wieder mit.','Fillers count again.'),skip:t('Filler werden übersprungen und zählen nicht mit.','Fillers are skipped and do not count.'),
-      hide:t('Filler sind ausgeblendet und zählen nicht mit.','Fillers are hidden and do not count.')}[choice.value])
+    notify({show:t('Filler zählen mit','Fillers count'),skip:t('Filler werden übersprungen','Fillers are skipped'),
+      hide:t('Filler sind ausgeblendet','Fillers are hidden')}[choice.value])
   }
   $('.chapters').onclick = e=>{
     const film = e.target.closest('[data-film]'), goal = e.target.closest('[data-jump]'), part = e.target.closest('[data-part]')
@@ -1197,10 +1206,8 @@ function renderDetail(show, brief) {
     card.classList.toggle('stamped',!!show.seen[n])
     if (show.seen[n] && wantsRating(show,ep.arc)) chooseRating(show,ep.arc,update,true)
   }
-  $('.episodes').onclick = jump
   if (!manga) $('.onward').onclick = () => pushTicket(show)
-  for (const button of [$('.progress'),$('.position')]) button.onclick = () => editProgress(show)
-  $('.change').onclick = () => customize(show)
+  $('.progress').onclick = () => editProgress(show)
   setupMenu(show, banner)
   rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
@@ -1258,12 +1265,12 @@ async function fetchProviderStills(name, episodes) {
 function closeMenus() {
   for (const button of $$('.more[aria-expanded="true"]')) {
     button.setAttribute('aria-expanded', false)
-    button.closest('article').querySelector('.menu').hidden = true
+    $('.menu',button.parentElement).hidden = true
   }
 }
 function setupMenu(show,banner) {
-  const more = $('.more')
-  const menu = $('.menu')
+  const more = $('.crumbs .more')
+  const menu = $('.crumbs .menu')
   more.onclick = () => {
     const open = menu.hidden
     more.setAttribute('aria-expanded',open)
@@ -1280,6 +1287,9 @@ function setupMenu(show,banner) {
     closeMenus()
     more.focus()
     if (action === 'progress') editProgress(show)
+    if (action === 'stats') showStats(show)
+    if (action === 'song') openSong(show,more)
+    if (action === 'design') customize(show)
     if (action === 'remove') removeShow(show)
     if (action === 'source') editSource(show)
     if (action === 'expand') dialog(show.name, `<img class="full-art" src="${imageFor(banner)}" alt="${bannerName(banner)}">`, 'wide')
@@ -1292,15 +1302,12 @@ function editProgress(show) {
   const newest = numberOf(show,total), now = status === 'done' ? newest : next>1 ? numberOf(show,next-1) : 0
   dialog(t('Stand eintragen','Set your progress'), `
     <form class="set-progress">
-      <p>${escape(show.name)}</p>
-      <label>${manga ? t('Bis zu welchem Kapitel hast du gelesen?','Which chapter have you read up to?') : t('Bis zu welcher Folge hast du geschaut?','Which episode have you watched up to?')}
+      <label>${manga ? t('Gelesen bis Kapitel','Read up to chapter') : t('Gesehen bis Folge','Watched up to episode')}
         <input type="number" autofocus min="0" ${manga ? 'step="any" inputmode="decimal"' : `max="${total}" inputmode="numeric"`} required value="${now}">
       </label>
-      <div class="shortcuts"><button type="button" value="0">${manga ? t('Noch nichts gelesen','Nothing read yet') : t('Noch nichts gesehen','Nothing watched yet')}</button>
+      <div class="shortcuts"><button type="button" value="0">${t('Noch nichts','Nothing yet')}</button>
         <button type="button" value="${newest}">${t('Alles bis ','Everything up to ')+newest}</button></div>
-      <p>${manga ? t('Alles davor wird abgehakt, ohne dass du etwas bewerten musst. Spätere Kapitel gelten als ungelesen.','Everything before it is checked off, and you do not have to rate anything. Later chapters count as unread.') :
-        t('Alles davor wird abgehakt, ohne dass du etwas bewerten musst. Spätere Folgen gelten als ungesehen.','Everything before it is checked off, and you do not have to rate anything. Later episodes count as unwatched.')}</p>
-      <button class="btn primary">${icon('check')}${t('Stand speichern','Save progress')}</button>
+      <button class="btn primary">${icon('check')}${t('Speichern','Save')}</button>
     </form>`)
   const input = $('input', modal)
   input.select()
@@ -1329,9 +1336,7 @@ function editProgress(show) {
 }
 
 function removeShow(show) {
-  const manga = isManga(show)
-  dialog(manga ? t('Manga entfernen?','Remove manga?') : t('Serie entfernen?','Remove series?'), `<p>${escape(show.name)}${manga ? t(' aus deinem Manga-Regal entfernen? Über die Suche kannst du ihn mit Lesestand und Bewertungen wiederherstellen.',' will be removed from your manga shelf. Restore it along with your progress and ratings via search.') :
-    t(' aus deiner Watchlist entfernen? Über die Suche kannst du sie mit Sehstand und Bewertungen wiederherstellen.',' will be removed from your watchlist. Restore it along with your progress and ratings via search.')}</p>
+  dialog(t(`${show.name} entfernen?`,`Remove ${show.name}?`), `<p>${t('Über die Suche kommt alles zurück.','The search brings everything back.')}</p>
     <button class="btn primary">${t('Entfernen','Remove')}</button>`)
   $('.primary',modal).onclick = () => {
     show.removed = true
@@ -1352,9 +1357,7 @@ function editSource(existing) {
     <form>
       <label>${t('Serientitel','Series title')}<input name="series" maxlength="60" placeholder="${t('Titel eingeben','Enter title')}" required autofocus></label>
       <label>AniWorld-Link<input type="url" name="source" placeholder="https://aniworld.to/anime/…" required></label>
-      <label>${t('Folgen je Staffel','Episodes per season')}<input name="counts" placeholder="12, 24, 12" required>
-        <small>${t('Für jede Staffel die Anzahl der Folgen mit Komma trennen.','Separate episode counts with commas.')}</small>
-      </label>
+      <label>${t('Folgen je Staffel','Episodes per season')}<input name="counts" placeholder="12, 24, 12" required></label>
       <button class="btn primary">${t('Speichern','Save')}</button>
     </form>`)
   const form = $('form',modal)
@@ -1371,11 +1374,11 @@ function editSource(existing) {
     const mapping = parseSource(source.value,counts.value)
     const total = mapping?.seasons.reduce((sum,n) => sum+n,0)
     const duplicate = all.find(s=>s!==existing && s.name.toLowerCase()===name.toLowerCase())
-    if (!name) series.setCustomValidity(t('Bitte gib einen Titel ein.','Please enter a title.'))
-    else if (duplicate) series.setCustomValidity(t('Diese Serie ist bereits in deiner Watchlist.','This series is already in your watchlist.'))
-    else if (!parseSource(source.value,'1')) source.setCustomValidity(t('Bitte eine AniWorld-Serienadresse eintragen.','Enter an AniWorld series URL.'))
-    else if (!mapping) counts.setCustomValidity(t('Gib positive ganze Zahlen mit maximal 9999 Folgen insgesamt ein.','Enter positive whole numbers totalling at most 9999 episodes.'))
-    else if ([...Object.keys(existing.seen),...Object.keys(existing.ratings.episodes)].some(n=>Number(n)>total)) counts.setCustomValidity(t('Gespeicherte Folgen liegen außerhalb der neuen Gesamtzahl.','Saved episodes exceed the new total.'))
+    if (!name) series.setCustomValidity(t('Der Titel fehlt','The title is missing'))
+    else if (duplicate) series.setCustomValidity(t('Schon in deiner Watchlist','Already in your watchlist'))
+    else if (!parseSource(source.value,'1')) source.setCustomValidity(t('Das ist kein AniWorld-Link','This is not an AniWorld link'))
+    else if (!mapping) counts.setCustomValidity(t('Ganze Zahlen mit Komma, zusammen höchstens 9999','Whole numbers with commas, 9999 at most'))
+    else if ([...Object.keys(existing.seen),...Object.keys(existing.ratings.episodes)].some(n=>Number(n)>total)) counts.setCustomValidity(t('Du hast schon mehr Folgen abgehakt','You have already checked off more episodes'))
     if (!form.reportValidity()) return
     const updated = customShow({id:existing.id, name, total, source:mapping, seen:existing.seen,
       filmSeen:existing.filmSeen, picks:existing.picks, skipFiller:existing.skipFiller, hideFiller:existing.hideFiller})
@@ -1442,7 +1445,7 @@ function customize(show) {
     save()
     modal.close()
     render()
-    $('.change').focus({preventScroll:true})
+    $('.crumbs .more').focus({preventScroll:true})
   }
 }
 
@@ -1525,15 +1528,15 @@ function findShow() {
 
 const syncMessages = () => ({
   running:t('Wird abgeglichen …','Syncing …'),
-  ok:t('Alles auf dem neuesten Stand','Everything is up to date'),
-  offline:t('Keine Verbindung. Dein Stand bleibt auf diesem Gerät und wird später abgeglichen.','Offline. Your progress stays on this device and will sync later.'),
-  token:t('GitHub lehnt den Schlüssel ab. Er ist falsch oder abgelaufen.','GitHub rejected the token. It is wrong or expired.'),
-  denied:t('GitHub verweigert den Zugriff. Der Schlüssel braucht „Contents: Read and write“.','GitHub denied access. The token needs “Contents: Read and write”.'),
-  repo:t('Repository nicht gefunden. Prüfe den Namen und ob der Schlüssel dafür freigegeben ist.','Repository not found. Check its name and whether the token may access it.'),
-  public:t('Dieses Repository ist öffentlich. Bitte nimm ein privates.','This repository is public. Please use a private one.'),
-  format:t('Die gespeicherte Datei ist beschädigt oder stammt von einer neueren Version. Es wurde nichts überschrieben.','The saved file is damaged or from a newer version. Nothing was overwritten.'),
-  busy:t('GitHub ist gerade nicht auf dem neuesten Stand. Bitte versuche es gleich noch einmal.','GitHub is still catching up. Please try again shortly.'),
-  server:t('GitHub antwortet gerade nicht richtig. Bitte versuche es später noch einmal.','GitHub is not responding correctly. Please try again later.')
+  ok:t('Alles aktuell','Up to date'),
+  offline:t('Offline, wird nachgeholt','Offline, will sync later'),
+  token:t('Der Schlüssel ist falsch oder abgelaufen','The token is wrong or expired'),
+  denied:t('Dem Schlüssel fehlt „Contents: Read and write“','The token needs “Contents: Read and write”'),
+  repo:t('Repository nicht gefunden oder nicht freigegeben','Repository not found or not allowed for this token'),
+  public:t('Dieses Repository ist öffentlich, nimm ein privates','This repository is public, use a private one'),
+  format:t('Datei beschädigt oder zu neu, nichts überschrieben','File damaged or too new, nothing overwritten'),
+  busy:t('GitHub ist beschäftigt, versuch es gleich noch mal','GitHub is busy, try again in a moment'),
+  server:t('GitHub antwortet gerade nicht richtig','GitHub is not responding correctly')
 })
 
 function updateSyncButton() {
@@ -1541,8 +1544,7 @@ function updateSyncButton() {
   button.dataset.state = !sync ? 'off' : ['ok','running'].includes(syncState) ? 'ok' : 'error'
   button.title = sync && syncState ? syncMessages()[syncState] : ''
   const failed = button.dataset.state==='error'
-  $('small',button).textContent = !sync ? t('Nicht verbunden','Not connected') : syncState==='running' ? t('Wird abgeglichen …','Syncing …') :
-    syncState==='offline' ? t('Offline, wird nachgeholt','Offline, will sync later') : failed ? t('Problem, bitte antippen','Problem, tap for details') : t('Alles aktuell','Up to date')
+  $('small',button).textContent = !sync ? '' : failed && syncState!=='offline' ? t('Problem, bitte antippen','Problem, tap for details') : syncMessages()[syncState]
   // A closed menu must not hide a broken connection.
   const gear = $('#gear')
   gear.dataset.alert = failed && syncState!=='offline'
@@ -1620,14 +1622,13 @@ function syncDialog() {
       <button class="btn primary sync-now">${icon('rotate-ccw')}${t('Jetzt abgleichen','Sync now')}</button>
       <button class="btn muted sync-off">${t('Dieses Gerät trennen','Disconnect this device')}</button>` : `
       <form>
-        <p>${t('Dein Stand wird in deinem privaten GitHub-Repository gespeichert. Gib den Schlüssel nur auf deinen eigenen Geräten ein.','Your progress is stored in your private GitHub repository. Only enter the token on your own devices.')}</p>
         <label>${t('Privates Repository','Private repository')}<input name="repo" required value="PXrple01/kassetto-stand" pattern="[A-Za-z0-9\\-]+/[A-Za-z0-9._\\-]+" autocapitalize="off" spellcheck="false"></label>
-        <label>${t('Schlüssel (Token)','Token')}<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…"></label>
+        <label>${t('Schlüssel (Token)','Token')}<input name="token" type="password" required autocomplete="off" placeholder="github_pat_…">
+          <small>${t('Nur auf eigenen Geräten eingeben','Only enter it on your own devices')}</small></label>
         <p class="sync-error" role="alert"></p>
         <button class="btn primary">${t('Verbinden','Connect')}</button>
       </form>`}
     <h3>${t('Sicherung','Backup')}</h3>
-    <p>${t('Speichert deinen Stand als Datei. Beim Laden wird die Datei mit deinem Stand zusammengeführt.','Saves your progress as a file. Loading merges the file with your progress.')}</p>
     <div class="backup"><button class="btn muted export">${t('Datei speichern','Save file')}</button>
       <button class="btn muted import">${t('Datei laden','Load file')}</button>
       <input type="file" accept="application/json,.json" hidden></div>`)
@@ -1675,7 +1676,7 @@ function syncDialog() {
       applyDocument(merge(null,snapshot(all,sync?.base,personal()),doc))
       save()
       notify(t('Sicherung geladen','Backup loaded'))
-    } catch { notify(t('Diese Datei ist keine Kassetto-Sicherung.','This file is not a Kassetto backup.')) }
+    } catch { notify(t('Das ist keine Kassetto-Sicherung','This is not a Kassetto backup')) }
     picker.value = ''
   }
 }
@@ -1685,7 +1686,7 @@ async function start() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey))
     if (Array.isArray(saved)) state = saved
-  } catch { notify(t('Gespeicherte Daten konnten nicht geladen werden.','Unable to load saved data.')) }
+  } catch { notify(t('Dein gespeicherter Stand ist nicht lesbar','Your saved progress cannot be read')) }
 
   // What this browser remembers about one series or manga
   const restore = saved => ({design:saved?.design || [0,0,0], filmSeen:saved?.filmSeen, picks:saved?.picks,
@@ -1745,10 +1746,12 @@ function rerender() {
   const view = $('.view-switch [aria-pressed="true"]')?.dataset.view
   const query = $('.episode-header input')?.value
   const season = $('.episode-header select')?.value
+  const open = $('.find')?.ariaExpanded==='true'
   const y = window.scrollY, books = $('.volumes-row')?.scrollLeft, allBooks = $('.volumes.open')
   render()
   if (view && $('.view-switch')) {
     const select = $('.episode-header select')
+    searching(open)
     if (season!=='all' && [...select.options].some(({value}) => value===season)) {
       select.value = season
       select.onchange()
@@ -1817,10 +1820,10 @@ $('#install').onclick = async () => {
     return updateInstall()
   }
   dialog(t('Als App installieren','Install as an app'),`<ol class="steps">
-    <li>${t('Tippe im Browser auf das Teilen-Symbol.','Tap the share icon in your browser.')}</li>
-    <li>${t('Wähle „Zum Home-Bildschirm“.','Choose “Add to Home Screen”.')}</li>
-    <li>${t('Bestätige mit „Hinzufügen“.','Confirm with “Add”.')}</li></ol>
-    <p>${t('Die App hat einen eigenen Speicher. Verbinde sie danach im Zahnrad unter „Geräte abgleichen“, damit dein Stand erscheint.','The app has its own storage. Connect it in the settings under “Sync devices” afterwards to see your progress.')}</p>`)
+    <li>${t('Teilen-Symbol im Browser antippen','Tap the share icon in the browser')}</li>
+    <li>${t('„Zum Home-Bildschirm“ wählen','Choose “Add to Home Screen”')}</li>
+    <li>${t('„Hinzufügen“ antippen','Tap “Add”')}</li>
+    <li>${t('In der App: Zahnrad, „Geräte abgleichen“','In the app: settings, “Sync devices”')}</li></ol>`)
 }
 modal.addEventListener('close', () => {
   if (!renderLater || modal.open) return
