@@ -142,8 +142,13 @@ export function tendLost(context) {
   if (times.name || overdue()) setTimeout(() => enter().then(module => module.tend(),() => {}),900)
 }
 
-// Whoever did not notice anything gets a letter after three days, and one more after ten.
-const reminded = 'kassetto-lost-letter'
-const letter = () => { try { return Number(localStorage.getItem(reminded)) || 0 } catch { return 2 } }
-export const overdue = (now = Date.now()) => !times.name && now-times.start>=[3,10][letter()]*864e5
-export const remind = () => { try { localStorage.setItem(reminded,String(letter()+1)) } catch {} }
+// Whoever did not notice anything gets a letter after three days, and two more after ten and after
+// twenty-four. "remind" says which one it is.
+const reminded = 'kassetto-lost-letter', waits = [3,10,24]
+const letter = () => { try { return Number(localStorage.getItem(reminded)) || 0 } catch { return waits.length } }
+export const overdue = (now = Date.now()) => !times.name && now-times.start>=waits[letter()]*864e5
+export function remind() {
+  const count = letter()
+  try { localStorage.setItem(reminded,String(count+1)) } catch {}
+  return count
+}

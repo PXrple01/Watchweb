@@ -43,6 +43,9 @@
 .lost-way .icon { width:22px;height:22px;stroke-width:3 }
 .receipt .lost-count { margin-top:13px;font-weight:800 }
 
+.lost-seek { width:76%;height:30px;margin:13px auto 14px;padding:5px 11px;border:2px solid #29272a;border-radius:99px }
+.lost-seek .icon { display:block;width:17px;height:17px;stroke-width:2.600 }
+
 /* The letter. "--u" is a sixth of its width in whole pixels, "--q" a hundredth, "--t" the height of
    one part. Its middle goes back like a pleat, see letter.js. */
 .lost-mail { flex:none;width:100%;max-width:430px }

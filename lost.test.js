@@ -133,9 +133,11 @@ test('the page says when something is new, and stops when you have looked',() =>
 test('a letter comes after three days and once more after ten',() => {
   upTo('start')
   assert.deepEqual([0,2.9,3].map(days => lost.overdue(start+days*day)),[false,false,true])
-  lost.remind()
+  assert.equal(lost.remind(),0)
   assert.deepEqual([3,9.9,10].map(days => lost.overdue(start+days*day)),[false,false,true])
-  lost.remind()
+  assert.equal(lost.remind(),1)
+  assert.deepEqual([10,23.9,24].map(days => lost.overdue(start+days*day)),[false,false,true])
+  assert.equal(lost.remind(),2)
   assert.equal(lost.overdue(start+100*day),false)
   upTo('name')
   assert.equal(lost.overdue(start+100*day),false)

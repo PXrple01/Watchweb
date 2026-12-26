@@ -194,16 +194,16 @@ async function warn() {
   while (document.hidden || page.busy() || $('.slip'))
   waiting = false
   if (!overdue()) return
-  remind()
-  const [count,name,open] = openItem(english), now = Date.now()
+  // The later ones show where the line belongs.
+  const which = remind(), title = say(story.reminders[which] ?? story.reminders[0]), [count,name,open] = openItem(english), now = Date.now()
   printPaper(`<div class="paper"><div class="bon-top"><svg viewBox="0 0 190 34" role="img" aria-label="Kassetto">${logo}<text x="58" y="29">Kassetto</text></svg><i></i></div>
-    ${band('■ '+say(story.reminder))}
+    ${band('■ '+title)}
     <div class="bon-date">${pair(date(now,{weekday:t('short')}),clock(now))}</div>
-    <ul class="bon-rest"><li><i>${count}</i><span>${name}</span><b>${open}</b></li></ul>
+    <ul class="bon-rest"><li><i>${count}</i><span>${name}</span><b>${open}</b></li></ul>${which ? `<div class="lost-seek">${icon('search')}</div>` : ''}
     <div class="bon-sums">${pair(say(story.since),day(new Date(1996,11,31)))}</div>
     <svg class="bon-code" viewBox="0 0 240 34" preserveAspectRatio="none" aria-hidden="true">${barcode(serial(now),240,34)}</svg>
     <div class="bon-end">${t('Bitte zurückspulen. Danke!','Please rewind. Thank you!')}</div></div>`,{
-    name:say(story.reminder), said:say(story.reminder), sound:true, word:say(story.reminder).toUpperCase()
+    name:title, said:title, sound:true, word:title.toUpperCase()
   })
 }
 

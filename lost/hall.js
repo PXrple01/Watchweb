@@ -82,9 +82,9 @@ function musician() {
     const place = now/2%round, turn = Math.floor(now/2/round), note = tune.find(([at]) => at===place), deep = low.find(([at]) => at===place)
     if (!note && !deep) return
     play((out,t) => {
-      if (note && turn%3!==2) bell(out,t,note[1]*(turn%3 ? .5 : 1),2.600,.034)
-      if (note && turn%3===2 && place%2===0) bell(out,t,note[1]*2,2,.012)
-      if (deep) for (const [step,level] of [[1,.030],[1.498,.016],[2,.010]]) tone(out,t,3.400,deep[1]*step,deep[1]*step,level,{type:'triangle',attack:.7})
+      if (note && turn%3!==2) bell(out,t,note[1]*(turn%3 ? .5 : 1),2.600,.056)
+      if (note && turn%3===2 && place%2===0) bell(out,t,note[1]*2,2,.022)
+      if (deep) for (const [step,level] of [[1,.042],[1.498,.024],[2,.018]]) tone(out,t,3.400,deep[1]*step,deep[1]*step,level,{type:'triangle',attack:.7})
     })
   }
 }

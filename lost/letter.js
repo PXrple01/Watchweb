@@ -21,7 +21,8 @@ function words(i, number) {
   if (i<6) return `<p>${say(line[column])}</p>`
   return `${column===1 ? '<span class="lost-bars"></span>' : bars(column/2)}<p>${column===1 ? say(story.sheet[2][1]) : digits[column/2]}</p><p>${say(last[column])}</p>`
 }
-const spoken = (i, number) => i<3 ? say(story.sheet[0][i]) : i<6 ? say(story.sheet[1][i-3]) : `${[number.split(' ')[0],say(story.sheet[2][1]),number.split(' ')[1]][i-6]}, ${say(story.sheet[3][i-6])}`
+// The four lines for somebody who cannot see them, without the middle column when it is folded away
+const spoken = (number, folded, here) => story.sheet.map((line,r) => line.map((word,c) => folded && c===1 ? '' : !here(Math.min(r,2)*3+c) ? '…' : word ? say(word) : number.split(' ')[c/2]).filter(Boolean).join(' ')).join(' ')
 
 // Every part was a paper plane, so you still see where it was folded.
 const creases = '<svg class="lost-creases" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0V120M50 0L0 46M50 0L100 46M50 0L17 120M50 0L83 120"/></svg>'
@@ -49,11 +50,10 @@ export function letter(shows, number, {fresh = [], solved}) {
   el.className = 'lost-letter'+(whole ? ' whole' : '')
   el.tabIndex = 0
   el.setAttribute('role','group')
-  const texts = Array.from({length:9},(_,i) => list.find(({part}) => part===i).here ? spoken(i,number) : '…')
   el.innerHTML = [['left',0],['in',1],['out',1],['right',2]].map(([side,c]) => `<div class="lost-flap" data-side="${side}" aria-hidden="true"><div class="lost-column">${column(c)}</div><u></u></div>`).join('')
   const [left,into,out,right] = $$('.lost-flap',el), shades = $$('u',el)
   let now = 0, unit = 0, running
-  const name = () => el.setAttribute('aria-label',`${say(story.fold)}: ${(now>.5 ? texts.filter((_,i) => i%3!==1) : texts).join(' ')}`)
+  const name = () => el.setAttribute('aria-label',`${say(story.fold)}: ${spoken(number,now>.5,i => list.find(({part}) => part===i).here)}`)
 
   // Whole pixels, so there is no gap between the strips.
   function measure() {
