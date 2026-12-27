@@ -1,0 +1,188 @@
+// One local catalog for everyone. Only the current frame requests its episode still.
+import { $, asset, dialog, escape, icon, label, modal, t, titleOf } from './ui.js'
+import { isManga } from './tracker.js'
+import { cut, reel } from './story.js'
+
+let catalog
+function stories() {
+  return catalog ??= fetch(asset('data/previously.json')).then(response => {
+    if (!response.ok) throw new Error('Missing episode notes')
+    return response.json()
+  }).catch(() => { catalog = null })
+}
+
+export const storyTitle = () => t('Was bisher geschah','Previously on')
+const name = (show,ep) => label(show,ep.n)
+const control = (key,title,art) => `<button class="story-${key}" aria-label="${title}" title="${title}">${icon(art)}</button>`
+
+// The offer is local to this screen and the last check mark. Only an explicit tap starts playback.
+export function setupReplay(show) {
+  const item = $('[data-act=previously]'), offer = $('.replay-offer')
+  const key = 'kassetto-replay-'+show.id
+  let dismissed
+  try { dismissed = localStorage.getItem(key) } catch {}
+  const dismiss = history => {
+    offer.hidden = true
+    if (!history.past.length) return
+    dismissed = history.latest+'-'+history.past.at(-1).n
+    try { localStorage.setItem(key,dismissed) } catch {}
+  }
+  const start = () => {
+    const history = reel(show)
+    if (!history.past.length) return
+    dismiss(history)
+    playStory(show,history)
+  }
+  $('.replay-start',offer).onclick = start
+  $('.replay-hide',offer).onclick = () => dismiss(reel(show))
+  function update() {
+    const history = reel(show)
+    const {past,latest,days,continueAt} = history
+    item.hidden = !past.length
+    offer.hidden = !past.length || !continueAt || days<3 || dismissed===latest+'-'+past.at(-1).n
+    if (!offer.hidden) {
+      $('small',offer).textContent = t('Bis ','Through ')+name(show,past.at(-1))+' · '+t(`vor ${days} Tagen`,`${days} days ago`)
+    }
+  }
+  return {start,update}
+}
+
+async function playStory(show,history) {
+  const manga = isManga(show)
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const last = history.past.at(-1), next = history.continueAt
+  dialog(storyTitle(),`
+    <div class="story-body${manga ? ' reading' : ''}">
+      <div class="story-time"><b>${escape(show.name)}</b><span></span></div>
+      <div class="story-track" aria-hidden="true"></div>
+      <div class="story-view" aria-live="polite">${t('Wird geladen …','Loading …')}</div>
+      <div class="story-buttons" hidden>
+        <button class="story-end">${t('Überspringen','Skip')}</button>
+        ${control('back',t('Zurück','Back'),'arrow-left')}
+        ${control('play',t('Abspielen','Play'),'play')}
+        ${control('next',t('Weiter','Next'),'arrow-right')}
+      </div>
+    </div>`, 'story-dialog')
+  const root = $('.story-body',modal)
+  const active = () => modal.open && root.isConnected
+  const notes = await stories()
+  if (!active()) return
+  const {scenes,place} = cut(show,history,notes?.[show.id])
+  const stage = $('.story-view',root), buttons = $('.story-buttons',root)
+  const toggle = $('.story-play',root), back = $('.story-back',root), forward = $('.story-next',root)
+  const skip = $('.story-end',root), count = $('.story-time span',root)
+  const bar = $('.story-track',root)
+  bar.innerHTML = scenes.map(()=>'<i><b></b></i>').join('')
+  buttons.hidden = false
+  let index = 0, paused = motion.matches || document.hidden, start, fill
+  const events = new AbortController(), options = {signal:events.signal}
+  function stop() {
+    if (fill) {
+      fill.onfinish = null
+      fill.cancel()
+    }
+    events.abort()
+  }
+  modal.addEventListener('close',stop,{once:true,...options})
+  document.addEventListener('visibilitychange',() => { if (document.hidden) pause(true) },options)
+  motion.addEventListener('change',() => { if (motion.matches) pause(true) },options)
+  function pause(on) {
+    paused = on
+    root.classList.toggle('paused',paused)
+    const text = paused ? t('Abspielen','Play') : t('Pause','Pause')
+    toggle.title = text
+    toggle.setAttribute('aria-label',text)
+    toggle.innerHTML = paused ? icon('play') : '<i aria-hidden="true"></i>'
+    if (!fill) return
+    if (paused) fill.pause()
+    else fill.play()
+  }
+  function showFrame(n) {
+    if (!active()) return stop()
+    if (fill) {
+      fill.onfinish = null
+      fill.cancel()
+    }
+    fill = null
+    index = Math.max(0,Math.min(n,scenes.length))
+    const end = index===scenes.length
+    count.textContent = end ? t('ENDE','END') : String(index+1).padStart(2,'0')+' / '+String(scenes.length).padStart(2,'0')
+    bar.hidden = end
+    for (const [i,part] of [...bar.children].entries()) part.classList.toggle('passed',i<index)
+    back.disabled = !index
+    toggle.hidden = forward.hidden = end
+    skip.textContent = end ? t('Noch einmal','Replay') : t('Überspringen','Skip')
+    root.classList.toggle('finished',end)
+    root.scrollTop = 0
+    if (end) {
+      const topics = [t('Schauplatz','Setting'),t('Ziel','Goal'),t('Leitfrage','Question')]
+      const details = place ? t(...place.details) : []
+      const versions = [...new Set(scenes.map(({lines})=>lines?.[2]).filter(Boolean))]
+      stage.innerHTML = `<div class="story-summary">
+        <small>${t('Bis ','Through ')}${name(show,last)}</small>
+        <h3>${t('Wo stehen wir gerade?','Where are we now?')}</h3>
+        ${details.length ? `<dl>${details.map((line,i)=>`<div><dt>${topics[i]}</dt><dd>${escape(line)}</dd></div>`).join('')}</dl>
+          ${place.ep!==last ? `<small>${t('Einordnung ab ','Context from ')}${name(show,place.ep)}</small>` : ''}` :
+          `<p>${t('Zuletzt','Last time')} · ${escape(titleOf(last))}</p>`}
+        ${next ? `<a class="btn primary" href="${escape(next.url)}" target="_blank" rel="noopener noreferrer">${icon(manga?'book-open':'play')}${t('Weiter mit ','Continue with ')}${name(show,next)}</a>` :
+          `<button class="btn primary story-done">${icon('check')}${t('Zurück zur Serie','Back to series')}</button>`}
+        ${versions.length ? `<details><summary>${t('Textquellen','Text credits')}</summary>
+          ${t('Gekürzt und übersetzt nach Beiträgen auf','Adapted from contributions to')} ${versions.map((v,i)=>`<a target="_blank" rel="noopener noreferrer" href="https://en.wikipedia.org/wiki/Special:PermanentLink/${v}">Wikipedia ${i+1}</a>`).join(', ')} · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></details>` : ''}
+      </div>`
+      const done = $('.story-done',stage)
+      if (done) done.onclick = () => modal.close()
+      return
+    }
+    const {ep,lines} = scenes[index]
+    const body = lines ? t(lines[0],lines[1]) : ep.untitled ? t('Bis hierhin hast du gelesen.','This is where you left off.') : titleOf(ep)
+    const number = name(show,ep)
+    const caption = manga && lines ? t('Bis ','Through ')+number : number
+    stage.innerHTML = `<div class="story-frame">
+      <div class="story-card"><b>${escape(show.name)}</b><strong>${number}</strong></div>
+      <span class="story-sp">${manga ? t('SEITE','PAGE') : '▶ SP'}</span>
+    </div><div class="story-copy"><small>${caption}</small><p>${escape(body)}</p></div>`
+    const frame = $('.story-frame',stage)
+    if (!manga && ep.stills?.length) {
+      const img = new Image()
+      img.alt = ''
+      img.referrerPolicy = 'no-referrer'
+      let pick = 0
+      img.onload = () => {
+        if (frame.isConnected) frame.classList.add('still-ready')
+      }
+      img.onerror = () => {
+        if (frame.isConnected && pick<ep.stills.length) img.src = ep.stills[pick++]
+      }
+      frame.prepend(img)
+      img.src = ep.stills[pick++]
+    }
+    const duration = Math.max(history.limit===3 ? 5000 : 6000,body.length*52)
+    fill = bar.children[index].firstChild.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration,fill:'forwards'})
+    fill.onfinish = () => { if (!paused) showFrame(index+1) }
+    pause(paused)
+  }
+  toggle.onclick = () => pause(!paused)
+  forward.onclick = () => showFrame(index+1)
+  back.onclick = () => showFrame(index-1)
+  skip.onclick = () => showFrame(index===scenes.length ? 0 : scenes.length)
+  modal.addEventListener('keydown',event => {
+    if (event.key==='ArrowRight') showFrame(index+1)
+    else if (event.key==='ArrowLeft') showFrame(index-1)
+    else if (event.code==='Space' && !toggle.hidden && !event.target.closest('.story-buttons')) pause(!paused)
+    else return
+    event.preventDefault()
+  },options)
+  stage.onpointerdown = e => {
+    if (!e.isPrimary || e.target.closest('a,button,summary')) return
+    start = [e.clientX,e.clientY]
+    stage.setPointerCapture(e.pointerId)
+  }
+  stage.onpointercancel = () => { start = null }
+  stage.onpointerup = e => {
+    if (!e.isPrimary || !start) return
+    const dx = e.clientX-start[0], dy = e.clientY-start[1]
+    start = null
+    if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.3) showFrame(index+(dx<0 ? 1 : -1))
+  }
+  showFrame(0)
+}

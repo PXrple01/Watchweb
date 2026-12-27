@@ -1688,3 +1688,80 @@ dialog.till { width:min(360px,92vw) }
 @media(max-width:350px) { .volumes { --fit:2.6 } }
 @media(max-width:980px) { .pages { --tile:31cqw } }
 @media(max-width:760px) { .pages { --tile:47cqw } }
+
+/* A reminder under the banner, then a small screening room. */
+.replay-offer { margin-top:14px;display:flex;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:2px 6px }
+.replay-start { flex:1;text-align:left;display:flex;align-items:center;gap:12px;padding:9px 10px;font-weight:800;font-size:14px }
+.replay-start span { flex:1 }
+.replay-start small { display:block;font-weight:650;font-size:12px;color:var(--sub);margin-top:2px }
+.replay-start .icon { color:var(--accent-text) }
+.replay-hide { width:42px;height:44px }
+.replay-hide .icon { width:17px }
+dialog.story-dialog {
+  width:min(660px,94vw);max-height:94dvh;padding:0;overflow:hidden;
+  color:#fff9ed;background:#18191f;--lit:#ffcc87;--pale:#cac9d2;
+  box-shadow:0 20px 72px #0009,inset 0 0 0 1px #ffffff18;
+}
+.story-dialog[open] { display:flex;flex-direction:column }
+.story-dialog::backdrop { background:#08090edf }
+.story-dialog .dialog-top { padding:8px 12px 0 22px;gap:8px;margin:0;flex:none }
+.story-dialog h2 { font:850 clamp(23px,5.6vw,30px)/1.1 'Barlow Condensed',sans-serif;letter-spacing:0;text-transform:uppercase }
+.story-dialog .close { background:#ffffff0c;color:inherit;flex-shrink:0;margin:0 }
+.story-body { min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain }
+.story-time { display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 22px 14px;font-size:13px;color:var(--pale) }
+.story-time span,.story-sp,.story-dialog small { font:700 12px/1.2 ui-monospace,monospace;letter-spacing:.07em;color:var(--lit);white-space:nowrap }
+.story-track { height:4px;display:flex;gap:3px;flex:none;margin:0 21px 14px }
+.story-track i { background:#ffffff2a;border-radius:4px;flex:1;overflow:hidden }
+.story-track b { background:var(--lit);display:block;height:100%;transform-origin:left;transform:scaleX(0) }
+.story-track .passed b { transform:scaleX(1) }
+.story-view { touch-action:pan-y;flex:1 0 auto;user-select:none;-webkit-user-select:none }
+.story-frame { position:relative;overflow:hidden;aspect-ratio:16/9;max-height:43dvh;background:#232533;isolation:isolate;margin:auto }
+.story-frame img { position:absolute;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0 }
+.story-frame.still-ready img { opacity:1 }
+.still-ready .story-card { visibility:hidden }
+.story-sp { display:block;position:absolute;top:14px;left:20px;padding:5px 8px;background:#13141bea;color:#fff4db;border-radius:4px }
+.story-frame::after { content:"";position:absolute;inset:0;background:repeating-linear-gradient(#090c1820 0 1px,transparent 1px 4px);pointer-events:none }
+.story-card { position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;color:#fffbef;background:linear-gradient(128deg,#232a39 0 68%,#9f3a29 68% 71%,#e59650 71% 75%,#503c4f 75%) }
+.story-card b { font-size:clamp(13px,3vw,20px);background:#222436;padding:3px 9px }
+.story-card strong { font:italic 900 clamp(34px,10vw,76px)/1 'Barlow Condensed',sans-serif;text-transform:uppercase;text-shadow:3px 3px #181925 }
+.reading .story-frame { margin:0 20px;border:6px solid #fff6dd }
+.reading .story-card { color:#191821;background:radial-gradient(#1314234a 1px, transparent 1.5px) 0 0 / 5px 5px,repeating-conic-gradient(from 6deg at 52% 71%,#231e35 0deg 1deg,transparent 1deg 9deg),#f6edd6 }
+.reading .story-card::before { content:"";position:absolute;inset:19% 12%;background:#fff7e2;transform:rotate(-4deg) skewX(-9deg);box-shadow:6px 6px #191821;border:3px solid #191821 }
+.reading .story-card :is(b,strong) { position:relative;transform:rotate(-4deg);text-shadow:none;background:#fff7e2;line-height:1.04 }
+.reading .story-card strong { font-size:clamp(24px,8vw,60px) }
+.story-copy { padding:18px 22px 20px;min-height:145px }
+.story-dialog small { text-transform:uppercase }
+.story-copy p,.story-summary p { color:inherit;font-size:clamp(15px,3.8vw,19px);font-weight:600;line-height:1.48;text-wrap:pretty;margin:7px 0 0 }
+.story-buttons { display:flex;align-items:center;justify-content:end;gap:6px;border-top:1px solid #ffffff24;margin:0 16px;padding:11px 0;flex:none }
+.story-buttons button { display:grid;place-items:center;min-width:42px;height:44px;border-radius:24px;color:inherit }
+.story-buttons .story-end { margin-right:auto;font-size:13px;color:var(--pale);font-weight:800;padding:0 6px }
+.story-buttons .story-play { background:#fff6e3;color:#171820;width:44px }
+.story-play i { width:13px;height:16px;border-inline:4px solid currentColor }
+.story-buttons button:disabled { opacity:.3 }
+.story-summary { padding:16px 22px 20px;border-top:1px solid #ffffff24 }
+.story-summary h3 { margin:7px 0 12px;font:800 28px/1.05 'Barlow Condensed',sans-serif }
+.story-summary dl { margin:8px 0 12px }
+.story-summary dl div { border-left:3px solid var(--lit);padding:2px 0 2px 12px;margin:13px 0 }
+.story-summary dt { font-weight:800;font-size:12px;color:var(--pale);text-transform:uppercase;letter-spacing:.08em }
+.story-summary dd { margin:3px 0 0;font-size:15px;line-height:1.42 }
+.story-summary .primary { display:flex;justify-content:center;gap:8px;width:100%;margin-top:20px;background:#fff6e3;color:#18191f }
+.story-summary details { color:var(--pale);font-size:12px;margin-top:12px }
+.story-summary summary { cursor:pointer }
+.story-summary details a { text-decoration:underline }
+@media (prefers-reduced-motion:no-preference) {
+  .story-frame.still-ready img { animation:story-pan 9s ease-out both }
+  .story-frame.still-ready::after { animation:story-scan .32s ease-out both }
+  .story-body.paused .story-frame img { animation-play-state:paused }
+  .reading .story-frame { transform-origin:left center;animation:story-page .36s ease-out both }
+}
+@keyframes story-pan { from { transform:scale(1.025) translateX(.7%) } to { transform:scale(1.115) translateX(-1.6%) } }
+@keyframes story-scan { from { transform:translateY(-85%);opacity:.2 } to { transform:translateY(0);opacity:1 } }
+@keyframes story-page { from { transform:perspective(700px) rotateY(-27deg);opacity:.4 } }
+@media (max-height:520px) and (min-width:560px) {
+  .story-view:has(.story-frame) { display:grid;grid-template-columns:45% 55%;align-items:center }
+  .story-frame { width:100% }
+  .reading .story-frame { margin:0 0 0 12px;width:calc(100% - 14px) }
+  .story-copy { min-height:0;padding:8px 16px }
+  .story-copy p { font-size:14px }
+  .story-buttons { padding:4px 0 }
+}

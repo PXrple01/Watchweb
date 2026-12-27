@@ -430,6 +430,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `sync.js` | Geräte abgleichen |
 | `episodes.js`, `chapters.js` | Neue Folgen, Kapitel und Bände laufender Serien und Manga |
 | `news.js` | Der Zettel „Neu erschienen“ |
+| `story.js`, `previously.js`, `data/previously.json` | „Was bisher geschah“ im Serienmenü. Die erste offene Folge begrenzt den Rückblick. Die Texte unter `events` und die Einordnung unter `context` beziehen sich auf die Folge oder gedruckte Kapitelnummer, jeweils auf Deutsch und Englisch. |
 | `recap.js` | Rückspulen auf der Seite: der Zettel zum Jahresende und das Regal mit den Andenken |
 | `rewind/` | Der Rückblick selbst: `index.js` blättert, `facts.js` rechnet, `words.js` und `kit.js` helfen, dazu 15 Ausgaben mit ihren Schriften. `tape.js` spielt das Lied des Jahres, `road.js` und `ink.js` zeichnen das Band |
 | `song.js` | Die Tonspur auf der Seite: der Knopf mit der Note und die Namen der Lieder |

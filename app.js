@@ -1,3 +1,4 @@
+import { setupReplay, storyTitle } from './previously.js'
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
@@ -739,6 +740,7 @@ function renderDetail(show, brief) {
         <button data-act="progress">${icon('flag')}${t('Stand eintragen','Set progress')}</button>
         <button data-act="stats">${icon('chart')}${t('Statistiken','Statistics')}</button>
         <button data-act="song">${icon('music')}${t('Lied','Song')}</button>
+        <button data-act="previously" hidden>${icon('history')}${storyTitle()}</button>
         <hr>
         <button data-act="design">${icon('sliders-horizontal')}${t('Gestaltung','Customize')}</button>
         <button data-act="expand">${icon('expand')}${t('Panorama ansehen','View panorama')}</button>
@@ -766,6 +768,10 @@ function renderDetail(show, brief) {
         </button>
       </div>
     </article>
+    <div class="replay-offer" hidden>
+      <button class="replay-start">${icon('history')}<span>${storyTitle()}<small></small></span>${icon('play')}</button>
+      <button class="replay-hide" aria-label="${t('Hinweis ausblenden','Dismiss suggestion')}">${icon('x')}</button>
+    </div>
     <section class="chapters">
       <div class="episode-header">
         <div class="view-switch">
@@ -805,6 +811,7 @@ function renderDetail(show, brief) {
       ${manga ? `<button class="add-chapter">${icon('plus')}<span></span></button>` : ''}
     </section>`
   const updateProp = mountObject($('.prop'),show,()=>jump())
+  const replay = setupReplay(show)
   const rows = $('.grid')
   const select = $('.episode-header select')
   const input = $('.episode-header input')
@@ -949,6 +956,7 @@ function renderDetail(show, brief) {
     updateProp(episodes[next-1])
     updatePass($('.onward'),show)
     $('[data-act=song]').hidden = !hasSong(show)
+    replay.update()
     const pending = show.arcs.filter(arc=>wantsRating(show,arc) && finishedByHand(show,arc)).length
     badge.hidden = !pending
     arcButton.title = pending ? arcNames+' · '+pending+t(' ohne Bewertung',' without a rating') : arcNames
@@ -1218,7 +1226,7 @@ function renderDetail(show, brief) {
   }
   if (!manga) $('.onward').onclick = () => pushTicket(show)
   $('.progress').onclick = () => editProgress(show)
-  setupMenu(show, banner)
+  setupMenu(show, banner, replay)
   rows.insertAdjacentHTML('beforebegin','<p class="no-match" hidden></p>')
   draw(brief ? 24 : undefined)
   // Both ask where things are. By now everything is there, so the browser works it out once.
@@ -1278,7 +1286,7 @@ function closeMenus() {
     $('.menu',button.parentElement).hidden = true
   }
 }
-function setupMenu(show,banner) {
+function setupMenu(show,banner,replay) {
   const more = $('.crumbs .more')
   const menu = $('.crumbs .menu')
   more.onclick = event => {
@@ -1296,6 +1304,7 @@ function setupMenu(show,banner) {
     if (action === 'progress') editProgress(show)
     if (action === 'stats') showStats(show)
     if (action === 'song') openSong(show,more)
+    if (action === 'previously') replay.start()
     if (action === 'design') customize(show)
     if (action === 'remove') removeShow(show)
     if (action === 'source') editSource(show)

@@ -43,7 +43,7 @@ function link(path) {
 }
 
 const files = [
-  'data/aniworld.json','data/manga.json','data/guides.json','data/stickers.json',
+  'data/aniworld.json','data/manga.json','data/guides.json','data/stickers.json','data/previously.json',
   ...Object.keys(JSON.parse(read('data/aniworld.json'))).map(id=>'data/'+id+'.json'),
   ...['assets','depth','props','vhs','books','cabinet'].flatMap(dir=>readdirSync(dir)
     .filter(name=>/\.(png|webp)$|-(kana|logo)\.svg$/.test(name)).map(name=>dir+'/'+name))
