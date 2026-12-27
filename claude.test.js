@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { rewrite } from './claude.js'
+import { ask, rewrite } from './claude.js'
 
 test('Claude receives only the selected captions and uses the key as a header', async () => {
   const lines = await rewrite('test-secret',['Safe'],'German',undefined,async (url,options)=>{
@@ -40,4 +40,18 @@ test('Claude can return JSON inside a Markdown code block',async ()=>{
 test('insufficient API credits are distinguished from invalid requests',async ()=>{
   const response = Response.json({error:{message:'Your credit balance is too low'}},{status:400})
   await assert.rejects(rewrite('test',['One'],'English',undefined,async()=>response),/billing/)
+})
+
+test('follow-ups use a bounded conversation, no images and a plain-text answer', async () => {
+  const turns = Array.from({length:10},(_,i)=>({role:i%2 ? 'assistant' : 'user',content:String(i)}))
+  const notes = {through:'Chapter 8',focus:'Now',facts:[['Chapter 2','Earlier']]}
+  const answer = await ask('secret',notes,turns,'Why?','English',undefined,async (url,options)=>{
+    const payload = JSON.parse(options.body)
+    assert.ok(payload.system.includes(JSON.stringify(notes)))
+    assert.ok(!options.body.includes('secret'))
+    assert.equal(payload.model,'claude-sonnet-4-6')
+    assert.deepEqual(payload.messages,[...turns.slice(2),{role:'user',content:'Why?'}])
+    return Response.json({stop_reason:'end_turn',content:[{type:'text',text:'Because.'}]})
+  })
+  assert.equal(answer,'Because.')
 })

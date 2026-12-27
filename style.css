@@ -1770,3 +1770,26 @@ dialog.story-dialog {
 .claude-form input { margin:8px 0 12px }
 .image-choice { display:flex;align-items:flex-start;gap:10px;font-size:14px }
 .claude-form .image-choice input { width:20px;height:20px;flex:none;margin:0 }
+
+/* The conversation takes the place of the film without changing the frame. */
+.story-source,.question-top { display:flex;align-items:center;justify-content:space-between;gap:8px }
+.story-ask,.question-top button { min-height:44px;color:var(--lit);font-size:14px;font-weight:800;flex:none }
+.story-ask { padding:0 12px;border:1px solid #ffcc8766;border-radius:22px;background:#ffcc8710 }
+.story-questions { display:flex;flex-direction:column;min-height:0;height:min(60dvh,520px);padding:4px 20px 14px }
+.question-top { flex-wrap:wrap;border-bottom:1px solid #ffffff24;padding-bottom:8px }
+.question-top button { gap:6px }
+.question-log { min-height:64px;flex:1;overflow:auto;overscroll-behavior:contain;padding:14px 0 }
+.question-log p { color:inherit;line-height:1.55;font-size:15px;margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere }
+.question-log .quote { color:var(--pale);border-left:3px solid var(--lit);padding-left:12px }
+.question-log .user { margin-left:auto;width:fit-content;max-width:90%;padding:8px 14px;background:#383942;border-radius:16px 16px 3px 16px }
+.question-log .assistant::before { content:"Claude";display:block;color:var(--lit);font-weight:800;font-size:12px }
+.question-status { font-size:13px;color:var(--lit);padding-bottom:6px }
+.story-questions form { display:flex;gap:8px }
+.story-questions input { background:#ffffff0b;border-color:#ffffff45;color:inherit }
+.story-questions input::placeholder { color:var(--pale) }
+.story-questions form button { flex:none;width:46px;height:46px;border-radius:50%;background:#fff6e3;color:#18191f }
+.story-questions>p { font-size:12px;margin:8px 0 0;color:var(--pale) }
+@media (max-height:520px) {
+  .story-questions { height:76dvh;overflow:auto }
+  .story-source { margin-bottom:4px }
+}

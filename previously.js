@@ -1,4 +1,4 @@
-import { rewrite } from './claude.js'
+import { ask, rewrite } from './claude.js'
 // One local catalog for everyone. Only the current frame requests its episode still.
 import { $, asset, dialog, escape, icon, label, modal, t, titleOf } from './ui.js'
 import { isManga } from './tracker.js'
@@ -99,20 +99,7 @@ async function playStory(show,history) {
       pictures = replays.get(id).picks
       status.textContent = 'Claude Sonnet 4.6 · '+(Object.keys(pictures).length ? t('Mit Bildauswahl','Image selection') : t('KI-Rückblick','AI recap'))
     } catch (error) {
-      const reasons = {
-        billing:t('API-Guthaben prüfen','Check API credit balance'),
-        401:t('API-Schlüssel ungültig','Invalid API key'),
-        403:t('API-Zugriff verweigert','API access denied'),
-        404:t('Modell nicht verfügbar','Model unavailable'),
-        429:t('API-Limit erreicht','API limit reached'),
-        529:t('Claude überlastet','Claude overloaded')
-      }
-      const reason = controller.signal.aborted ? t('Zeitlimit erreicht','Request timed out')
-        : Object.hasOwn(reasons,error.message) ? reasons[error.message]
-        : /^\d{3}$/.test(error.message) ? 'API '+error.message
-        : error instanceof TypeError ? t('Verbindung fehlgeschlagen','Connection failed')
-        : t('Antwortformat ungültig','Invalid response format')
-      status.textContent = reason+' · '+t('Lokaler Rückblick','Local recap')
+      status.textContent = problem(error,controller.signal)+' · '+t('Lokaler Rückblick','Local recap')
     } finally {
       clearTimeout(timeout)
       modal.removeEventListener('close',cancel)
@@ -211,11 +198,28 @@ async function playStory(show,history) {
     fill.onfinish = () => { if (!paused) showFrame(index+1) }
     pause(paused)
   }
+  const source = $('.story-source',root)
+  if (source) {
+    const button = document.createElement('button')
+    button.className = 'story-ask'
+    button.textContent = t('Claude fragen','Ask Claude')
+    source.append(button)
+    const facts = scenes.map(({ep,lines})=>[name(show,ep),t(lines[0],lines[1])])
+    questions(root,button,key,()=>{
+      pause(true)
+      return {
+        through:t('Bis ','Through ')+name(show,last),
+        focus:$('.story-copy p',stage)?.textContent ?? $('h3',stage).textContent,
+        facts, context:place ? [name(show,place.ep),...t(...place.details)] : []
+      }
+    },events.signal)
+  }
   toggle.onclick = () => pause(!paused)
   forward.onclick = () => showFrame(index+1)
   back.onclick = () => showFrame(index-1)
   skip.onclick = () => showFrame(index===scenes.length ? 0 : scenes.length)
   modal.addEventListener('keydown',event => {
+    if (root.hidden || event.target.closest('.story-ask')) return
     if (event.key==='ArrowRight') showFrame(index+1)
     else if (event.key==='ArrowLeft') showFrame(index-1)
     else if (event.code==='Space' && !toggle.hidden && !event.target.closest('.story-buttons')) pause(!paused)
@@ -315,4 +319,104 @@ async function thumbnailPairs(scenes,signal) {
   const ctx = canvas.getContext('2d')
   rows.forEach((i,y)=>pairs[i].forEach((j,x)=>ctx.drawImage(candidates[i][j],160*x,90*y,160,90)))
   return {rows,pairs,data:canvas.toDataURL('image/jpeg',.78).split(',')[1]}
+}
+
+function problem(error,signal) {
+  const reasons = {
+    billing:t('API-Guthaben prüfen','Check API credit balance'),
+    401:t('API-Schlüssel ungültig','Invalid API key'),
+    403:t('API-Zugriff verweigert','API access denied'),
+    404:t('Modell nicht verfügbar','Model unavailable'),
+    429:t('API-Limit erreicht','API limit reached'),
+    529:t('Claude überlastet','Claude overloaded')
+  }
+  return signal.aborted ? t('Zeitlimit erreicht','Request timed out')
+    : Object.hasOwn(reasons,error.message) ? reasons[error.message]
+    : /^\d{3}$/.test(error.message) ? 'API '+error.message
+    : error instanceof TypeError ? t('Verbindung fehlgeschlagen','Connection failed')
+    : t('Antwortformat ungültig','Invalid response format')
+}
+
+// One temporary conversation per screening. Returning to the film keeps this exact frame.
+function questions(root,button,key,context,signal) {
+  const panel = document.createElement('div')
+  panel.className = 'story-questions'
+  panel.hidden = true
+  const prompt = t('Deine Frage zum Rückblick','Ask about this recap')
+  panel.innerHTML = `
+    <div class="question-top">
+      <button type="button">${icon('arrow-left')}${t('Zum Rückblick','Back to recap')}</button>
+      <small></small>
+    </div>
+    <div class="question-log" role="log" aria-label="Claude"></div>
+    <div class="question-status" role="status"></div>
+    <form>
+      <input type="text" aria-label="${prompt}" placeholder="${prompt}" maxlength="800" required autocomplete="off" enterkeyhint="send">
+      <button aria-label="${t('Senden','Send')}">${icon('arrow-right')}</button>
+    </form>
+    <p>${t('Fragen gehen an Anthropic. API-Kosten können anfallen.','Questions go to Anthropic. API charges may apply.')}</p>`
+  root.after(panel)
+  const log = $('.question-log',panel), status = $('.question-status',panel)
+  const form = $('form',panel), input = $('input',form), send = $('button',form)
+  const turns = []
+  function add(who,text) {
+    const row = document.createElement('p')
+    row.className = who
+    row.textContent = text
+    log.append(row)
+    log.scrollTop = log.scrollHeight
+    return row
+  }
+  button.onclick = () => {
+    const current = context()
+    $('small',panel).textContent = current.through
+    if (!turns.length && !send.disabled) {
+      log.replaceChildren()
+      add('quote',current.focus)
+    }
+    root.hidden = true
+    panel.hidden = false
+    log.scrollTop = log.scrollHeight
+    input.focus()
+  }
+  function back() {
+    panel.hidden = true
+    root.hidden = false
+    button.focus()
+  }
+  $('.question-top button',panel).onclick = back
+  modal.addEventListener('cancel',e=>{
+    if (panel.hidden) return
+    e.preventDefault()
+    back()
+  },{signal})
+  form.onsubmit = async e=>{
+    e.preventDefault()
+    const question = input.value.trim()
+    if (!question || send.disabled) return
+    const thread = new AbortController()
+    const abort = ()=>thread.abort()
+    signal.addEventListener('abort',abort,{once:true})
+    const timeout = setTimeout(abort,45000)
+    send.disabled = input.readOnly = true
+    input.value = ''
+    const row = add('user',question)
+    status.textContent = t('Claude antwortet …','Claude is answering …')
+    try {
+      const answer = await ask(key,context(),turns,question,t('German','English'),thread.signal)
+      if (signal.aborted) return
+      turns.push({role:'user',content:question},{role:'assistant',content:answer})
+      status.textContent = ''
+      add('assistant',answer)
+    } catch (error) {
+      row.remove()
+      input.value = question
+      status.textContent = problem(error,thread.signal)
+    } finally {
+      clearTimeout(timeout)
+      signal.removeEventListener('abort',abort)
+      send.disabled = input.readOnly = false
+    }
+  }
+  signal.addEventListener('abort',()=>panel.remove(),{once:true})
 }
