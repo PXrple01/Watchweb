@@ -532,4 +532,292 @@ function stamp({solid,loft,lathe,turn,plate,rivet,move,place}) {
   lathe([0,0,-.29],'y',[[2.14,.13],[2.17,.17],[2.21,.28],[2.27,.37],[2.34,.412],[2.42,.42],[2.51,.402],[2.6,.352],[2.67,.27],[2.715,.17],[2.735,.07],[2.738,0]],wood,56)
 }
 
-export const library={football,board,padlock,capsule,herocard,tower,anvil,helmet,headset,stamp}
+function trophy({lathe,box,plate,skin,prism,disk,rim,tube,rivet,move}) {
+  const turn=(rows,metal=gold,n=56)=>lathe([0,0,0],'y',rows,metal,n)
+  // Blue enamel plinth, little brass plate and turned stem
+  box(0,-.726,0,.686,.251,.563,indigo,.038)
+  box(0,-.844,0,.739,.064,.607,black,.023)
+  box(0,-.801,0,.717,.022,.59,gold)
+  box(0,-.619,0,.673,.042,.551,gold,.013)
+  plate(0,-.709,.284,.434,.119,.021,.022,gold)
+  for(const s of sides)rivet(.186*s,-.708,.295,.012,black)
+  for(const i of [-1,0,1])prism(star(.09*i,-.708,i?.033:.046),.296,.3,.001,indigo)
+  turn([[-.606,.269],[-.592,.281],[-.571,.272],[-.565,.241],[-.552,.237],[-.506,.16],
+    [-.459,.114],[-.39,.093],[-.311,.088],[-.286,.095],[-.241,.132],[-.221,.133],[-.206,.11]])
+  turn([[-.558,.242],[-.541,.247],[-.527,.219],[-.503,.17],[-.477,.148],[-.47,.112]],cobalt)
+  turn([[-.433,.1],[-.419,.121],[-.401,.115],[-.395,.092]])
+  turn([[-.34,.087],[-.327,.122],[-.308,.119],[-.301,.084]])
+  turn([[-.223,.089],[-.209,.159],[-.165,.214],[-.127,.254],[-.081,.336],[-.011,.409],
+    [.07,.466],[.166,.508],[.261,.535],[.454,.558],[.536,.583],[.631,.601],[.708,.605],
+    [.751,.631],[.783,.61],[.782,.564],[.769,.547],[.689,.544],[.465,.522],[.402,.5],[.402,0]],gold,72)
+  // Raised flutes around the foot of the bowl
+  circle(24,a=>tube([[-.161,.207],[-.096,.317],[-.006,.41],[.089,.477],[.195,.512]].map(
+    ([y,r])=>[sin(a)*r,y,cos(a)*r]),u=>.005+.019*sin(u*PI),gold,7,[cos(a),0,-sin(a)]))
+  turn([[.561,.581],[.577,.597],[.682,.607],[.696,.6]],cobalt)
+  turn([[.548,.58],[.552,.598],[.567,.606],[.579,.6],[.582,.588]])
+  turn([[.686,.601],[.696,.623],[.708,.621],[.718,.605]])
+  turn([[.727,.609],[.737,.637],[.765,.647],[.782,.63],[.791,.61],[.788,.569],[.781,.56]])
+  turn([[.411,.503],[.448,.532],[.497,.532],[.508,.514],[.507,.498]],indigo)
+  turn([[.505,.495],[.519,.503],[.516,.532],[.504,.537]])
+  rim([[.49,.182],[.54,.21],[.564,.211],[.579,.194],[.578,.175]],gold,0,.36)
+  disk(0,.36,.576,.176,seal,48)
+  for(const s of sides){
+    const handle=[[.542,.629],[.627,.645],[.704,.69],[.774,.702],[.831,.668],[.862,.61],
+      [.86,.519],[.821,.424],[.751,.341],[.615,.239],[.554,.162],[.489,.117]]
+    tube(handle.map(([x,y])=>[x*s,y,0]),u=>.032+.023*((1-u)**3+u**5),gold)
+    lathe([.567*s,.629,0],'x',[[-.018,.084],[.034,.095],[.052,.07],[.062,.026]].map(([x,r])=>[x*s,r]),gold,24)
+    // Tied satin streamers, lighter along the selvedge
+    move(2)
+    tube(range(0,2*PI,16,a=>[s*(.765-.011*sin(a)),.695+.057*sin(a),.058*cos(a)]),.031,cobalt,9,[1,0,0])
+    for(const tail of sides) {
+      const strip=u=>range(0,1,16,t=>[
+        s*(.766+tail*.078*t+(.034+.023*t)*u+.036*cos(10*t)*t),
+        .685-(tail>0?.81:.99)*t+.046*u*t**6,
+        tail*(.065+.078*sin(PI*t)+.024*sin(11*t))+.031*u*cos(7*t)
+      ])
+      for(const [left,right,f] of [[-1,-.68,ivory],[-.68,1,cobalt]])skin([strip(left),strip(right)],f,true)
+    }
+    move(0)
+  }
+  // The number is enamelled onto the inner floor of the cup.
+  move(1)
+  disk(0,0,.506,.502,label,72)
+}
+
+// Magnetic pitch with a hinged play sheet and two rows of counters
+function tactics({plate,box,turn,rivet,move}) {
+  plate(0,-.045,0,1.58,1.12,.114,.082,indigo)
+  plate(0,-.045,.061,1.42,.99,.019,.029,ivory)
+  box(0,-.045,.074,1.35,.938,.008,label,.001)
+  for(const s of sides){
+    for(const y of [-.54,.431])rivet(s*.734,y,.055,.021,silver)
+    turn([.42*s,.49,.108],'x',[[-.122,0],[-.122,.05],[.122,.05],[.122,0]],gold)
+    box(.42*s,.502,.06,.187,.055,.116,steel)
+  }
+  move(1)
+  plate(0,-.045,.114,1.48,1.019,.051,.035,gold)
+  plate(0,-.045,.143,1.462,1.002,.013,.028,seal)
+  plate(0,-.045,.084,1.421,.975,.013,.028,indigo)
+  for(const x of [-.42,.42])box(x,.415,.148,.176,.088,.022,steel)
+  for(const x of [-.58,.58])for(const y of [-.427,.337])rivet(x,y,.077,.034,gold)
+  turn([0,-.045,.072],'z',[[0,.255],[.014,.255],[.014,.275],[0,.275]],gold,40)
+  for(const x of [-.42,.42])plate(x,-.045,.074,.188,.026,.008,.01,gold)
+  for(const s of sides)plate(s*.006,-.045+s*.115,.073,.102,.164,.009,.009,gold)
+  for(const s of sides)for(const [x,y] of [[.59,0],[.33,.18],[.3,-.25],[.102,-.062],[.075,.279]]){
+    const c=s===1?crimson:cobalt
+    turn([x*s,y*s-.045,.148],'z',[[0,.054],[.023,.054],[.03,.047],[.03,0]],ivory)
+    turn([x*s,y*s-.045,.178],'z',[[0,.044],[.011,.039],[.014,0]],c)
+  }
+}
+
+// A striped football shirt on a hanger inside a steel locker
+function locker({plate,box,prism,turn,move,rivet,tube}) {
+  box(0,0,-.167,1,1.57,.082,indigo)
+  for(const s of sides){
+    box(s*.479,0,.014,.066,1.58,.44,steel)
+    box(0,s*.767,.013,.976,.065,.445,silver)
+    box(.37*s,-.817,0,.164,.094,.291,black)
+    turn([-.45,.326*s,.232],'y',[[-.106,0],[-.106,.037],[.106,.037],[.106,0]],silver)
+  }
+  box(0,-.514,.035,.92,.032,.354,silver)
+  tube([[-.427,.664,0],[.427,.664,0]],.02,gold)
+  tube([[-.052,.663,.04],[0,.69,.04],[.041,.627,.04],[0,.562,.04],[-.353,.408,.04],[.353,.408,.04],[0,.562,.04]],.016,ivory)
+  prism([[-.123,.526],[.123,.526],[.402,.39],[.419,.149],[.321,.122],[.321,-.396],[-.321,-.396],[-.321,.122],[-.419,.149],[-.402,.39]],-.003,.123,.009,crimson,label)
+  for(const x of [-.264,.264])box(x,-.61,.061,.254,.118,.292,leather,.05)
+  move(1)
+  plate(0,.002,.259,.917,1.48,.073,.04,crimson)
+  plate(0,.294,.306,.56,.154,.023,.02,seal)
+  for(const y of [-.604,-.529,-.454,.455,.531,.607]){
+    plate(0,y,.295,.539,.038,.03,.015,black)
+    plate(0,y+.016,.312,.54,.017,.024,.008,steel)
+  }
+  plate(.308,-.03,.302,.117,.314,.03,.022,indigo)
+  box(.305,-.015,.344,.05,.18,.079,silver,.017)
+  rivet(.305,-.141,.319,.021,gold)
+}
+
+// A runic gate with independent brass rings and twin leaves
+function portal({rim,disk,prism,rivet,plate,move}) {
+  rim([[-.164,0],[-.161,.71],[-.124,.773],[.026,.773],[.063,.63],[.063,0]],indigo)
+  disk(0,0,.073,.552,label,72)
+  rim([[.045,.537],[.09,.537],[.108,.571],[.112,.597],[.046,.6]],light)
+  plate(0,-.739,.004,1.217,.118,.458,.046,stone)
+  plate(0,-.825,0,1.452,.09,.513,.037,gold)
+  for(const s of sides){
+    plate(.564*s,-.503,0,.227,.385,.329,.038,stone)
+    for(const y of [-.65,-.384])plate(.566*s,y,.005,.257,.068,.37,.017,gold)
+    move(s===1?1:2)
+    prism(range(-PI/2,PI/2,40,a=>[s*.548*cos(a),.548*sin(a)]),.081,.119,.006,seal)
+    for(const i of [0,1,2]) {
+      const x=s*(.038+i*.178), y=Math.sqrt(.285-x*x)
+      plate(x,0,.124,.019,2*y,.017,.008,gold)
+      for(const sign of sides)rivet(x,sign*.77*y,.136,.021,gold)
+    }
+    prism([[0,.294],[.215*s,0],[0,-.294]],.13,.178,.012,gold)
+    prism([[0,.206],[.138*s,0],[0,-.206]],.177,.223,.026,jade)
+    move(0)
+  }
+  move(3)
+  rim([[.063,.574],[.136,.58],[.146,.626],[.119,.674],[.086,.688],[.044,.666]],gold)
+  rim([[.114,.606],[.148,.613],[.149,.65],[.105,.671]],violet)
+  circle(24,(a,i)=>rivet(.632*sin(a),.632*cos(a),.154,i%3?.015:.029,i%3?gold:light))
+  move(4)
+  circle(12,(a,i)=>{
+    const point=(r,u)=>[r*sin(a+u),r*cos(a+u)]
+    prism([point(.672,-.214),point(.74,-.191),point(i%3?.796:.884,0),point(.74,.191),point(.672,.214)],-.121,.106,.019,stone)
+    prism([point(.677,0),point(.737,-.092),point(i%3?.776:.851,0),point(.737,.092)],.104,.141,.008,gold)
+    rivet(...point(.741,0),.143,.031,jade)
+  })
+}
+
+// Sand drains into the lower bulb. The upper cap tips toward the reader.
+function hourglass({lathe,turn,rim,prism,move,tube,disk}) {
+  const turnSand=(rows,finish,n=48)=>lathe([0,0,0],'y',rows,finish,n)
+  for(const s of sides) {
+    turnSand([[0,.62],[.032,.663],[.057,.663],[.078,.57],[.134,.58],[.156,.632],[.187,.625],[.203,.54],[.203,0]].map(([h,r])=>[s*(.55+h),r]),gold)
+    turnSand([[.61,.578],[.62,.601],[.677,.603],[.69,.583]].map(([h,r])=>[s*h,r]),violet)
+    turnSand([[.01,.058],[.083,.095],[.209,.251],[.318,.35],[.39,.373],[.492,.339],[.548,.258],[.55,.18]].map(([h,r])=>[s*h,r]),globe)
+    for(const side of sides){
+      tube([[side*.516,s*.55,.08],[side*.477,s*.36,.08],[side*.453,s*.13,.08],[side*.453,0,.08]],.038,gold)
+      for(const h of [.11,.388,.514])turn([side*(.452+h*.106),s*h,.08],'y',[[-.038,.04],[-.022,.069],[.022,.069],[.038,.04]],gold)
+    }
+  }
+  turnSand([[-.053,.063],[-.032,.101],[.032,.101],[.053,.063]],gold)
+  turnSand([[-.53,0],[-.491,.349],[-.401,.378],[-.369,.378],[-.282,0]],ember)
+  move(1)
+  turnSand([[.014,0],[.21,.23],[.337,.333],[.364,.342],[.364,0]],ember)
+  move(2)
+  turnSand([[-.335,.012],[.07,.012]],gold,10)
+  move(3)
+  rim([[.752,.52],[.774,.542],[.787,.552],[.787,.592],[.749,.609]],gold)
+  disk(0,0,.784,.555,label,64)
+  circle(12,a=>prism(star(.574*sin(a),.574*cos(a),.023),.786,.795,.001,crimson))
+}
+
+// A toothy summoning chest. The chapter is sewn into the tongue.
+function mimic({box,plate,prism,turn,rivet,move}) {
+  for(const s of sides){
+    box(0,s*.231,0,1.37,.452,.833,leather,.068)
+    box(0,s*.088,.402,1.31,.128,.072,black)
+    for(const x of [-.553,.553]){
+      box(x,s*.233,0,.126,.461,.868,gold,.024)
+      for(const y of [.086,.374])rivet(x,y*s,.438,.03,black)
+    }
+    for(const y of [.044,.413])box(0,y*s,0,1.401,.082,.871,gold,.018)
+    box(0,s*.016,.026,1.263,.036,.734,violet)
+    for(let i=-4;i<=4;i++) {
+      const x=i*.132+(s===1?.033:-.033)
+      turn([x,0,s===1?.348:.251],'y',[[.067*s,.07],[-.012*s,.061],[-s*(Math.abs(i)===3?.168:.087),0]],ivory,8)
+    }
+    if(s===-1){
+      for(const x of [-.531,.531])box(x,-.506,0,.199,.122,.69,steel,.033)
+      plate(0,-.277,.453,.342,.223,.05,.054,gold)
+      prism(star(0,-.273,.114,.41,4),.474,.497,.008,magenta)
+      move(1)
+    }
+  }
+  for(const s of sides) {
+    const eye=[[.068,.183],[.445,.332],[.388,.152],[.193,.116]].map(([x,y])=>[s*x,y])
+    prism(eye,.435,.462,.009,black)
+    prism(eye.map(([x,y])=>[x*.78+s*.057,y*.74+.059]),.461,.48,.006,yolk)
+    plate(s*.263,.199,.482,.044,.126,.019,.016,black)
+  }
+  move(2)
+  plate(0,-.097,.013,.935,.568,.063,.078,magenta)
+  plate(0,-.097,.046,.882,.515,.015,.055,label)
+}
+
+// Jointed fingers uncurl from the palm of a smith's glove
+function gauntlet({box,plate,turn,move,rivet,prism}) {
+  for(const [y,w,h,d,c] of [[-.591,.815,.43,.509,steel],[-.81,.934,.102,.557,gold],[-.71,.876,.107,.554,cobalt],[-.459,.846,.076,.52,gold]]){
+    box(0,y,-.059,w,h,d,c,.032)
+  }
+  for(const x of [-.32,-.17,.17,.32])rivet(x,-.705,.221,.028,gold)
+  prism([[0,-.8],[.151,-.621],[0,-.442],[-.151,-.621]],.2,.26,.018,gold)
+  prism([[0,-.744],[.1,-.621],[0,-.499],[-.1,-.621]],.254,.306,.02,cobalt)
+  plate(0,-.074,-.028,.989,.809,.391,.113,steel)
+  plate(0,-.06,.169,.913,.65,.053,.092,gold)
+  plate(0,-.06,.194,.865,.597,.034,.069,label)
+  for(const s of sides)for(const y of [-.271,.143])rivet(s*.417,y,.212,.023,gold)
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.242, len=[.24,.287,.267,.208][i]
+    move(i+1)
+    turn([x,.282,.097],'x',[[-.116,0],[-.115,.115],[.115,.115],[.116,0]],indigo)
+    for(const [y,w,h,c] of [[.348,.235,.133,gold],[.408,.223,.181,silver],[.492,.217,.062,steel],[.539,.224,.059,gold]]){
+      box(x,y,.098,w,h,.256,c,.024)
+    }
+    move(i+5)
+    box(x,.547+len/2,.095,.209,len,.239,silver,.05)
+    box(x,.574,.095,.219,.047,.245,indigo,.017)
+    plate(x,.533+len*.6,.207,.142,.094,.035,.025,steel)
+  }
+  move(10)
+  plate(0,-.067,.223,.879,.61,.018,.069,indigo)
+  move(9)
+  box(-.542,-.13,.164,.211,.413,.255,steel,.047)
+  box(-.542,.033,.164,.237,.086,.275,gold,.021)
+  box(-.542,.167,.164,.212,.222,.239,silver,.051)
+  rivet(-.542,.135,.283,.042,cobalt)
+}
+
+// A firebrick hearth. The grate rides up under the hood.
+function furnace({box,plate,rivet,move,prism,turn}) {
+  box(0,-.165,0,1.256,1.143,.754,indigo,.041)
+  box(0,.622,-.134,.536,.455,.472,stone,.022)
+  for(const y of [.704,.829])box(0,y,-.134,.661,.074,.57,steel,.02)
+  for(const s of sides){
+    box(s*.473,-.784,0,.323,.124,.736,black,.023)
+    for(let i=0;i<5;i++)box(.563*s,-.491+.18*i,.02,.237,.174,.866,i%2?leather:steel,.017)
+    for(const y of [-.5,.219])rivet(.566*s,y,.46,.046,gold)
+  }
+  prism([[-.711,.297],[-.57,.471],[-.234,.618],[.234,.618],[.57,.471],[.711,.297]],-.42,.46,.028,steel)
+  box(0,.328,.066,1.432,.095,1.042,gold,.016)
+  plate(0,-.12,.384,.91,.722,.052,.09,label)
+  for(const s of sides)box(s*.45,-.12,.422,.044,.748,.064,ember)
+  move(1)
+  plate(0,-.12,.435,.89,.731,.044,.055,leather)
+  for(const y of [-.407,.156])box(0,y,.477,.89,.088,.058,steel,.021)
+  for(let i=-3;i<=3;i++){
+    box(i*.119,-.128,.461,.066,.456,.024,black,.011)
+    box(i*.119,-.128,.477,.043,.388-.023*i*i,.017,ember,.008)
+    for(const y of [-.407,.156])rivet(i*.119,y,.506,.021,gold)
+  }
+  move(0)
+  box(0,-.64,0,1.436,.15,1.043,steel,.023)
+  box(0,-.55,.406,1.126,.064,.276,gold,.015)
+  for(let i=-4;i<=4;i++)rivet(i*.139,-.636,.521,.027,gold)
+  move(2)
+  turn([0,.447,.53],'z',[[0,.127],[.028,.134],[.053,.111],[.054,0]],gold)
+  prism(star(0,.447,.097,.465,4),.585,.606,.005,crimson)
+}
+
+// A bronze star boss rotates on the shield's transverse axle
+function buckler({rim,disk,prism,turn,rivet,move,tube}) {
+  rim([[-.174,.61],[-.151,.813],[-.107,.877],[.042,.886],[.092,.839],[.119,.61],[-.174,.61]],gold)
+  rim([[.111,.654],[.099,.819],[.134,.794],[.153,.687],[.111,.654]],jade)
+  for(const s of sides){
+    turn([s*.595,0,0],'x',[[-.054,.051],[.054,.051]],steel)
+    tube([[s*.317,-.609,-.146],[s*.342,-.586,-.249],[s*.34,-.279,-.314],[s*.34,.279,-.314],[s*.342,.586,-.249],[s*.317,.609,-.146]],.042,leather)
+  }
+  circle(24,(a,i)=>{
+    const point=(r,u)=>[r*sin(a+u),r*cos(a+u)]
+    prism([point(.668,0),point(.747,-.079),point(.81,0),point(.747,.079)],.13,.163,.008,gold)
+    rivet(...point(.741,0),.168,i%3?.026:.046,i%3?indigo:jade)
+  })
+  move(1)
+  rim([[-.095,.56],[-.083,.595],[.081,.595],[.133,.562],[.128,0]],gold)
+  disk(0,0,-.093,.57,label,64)
+  disk(0,0,.139,.55,seal,64)
+  prism(star(0,0,.543,.378,4),.136,.193,.018,gold)
+  circle(4,a=>{
+    const point=(r,u)=>[r*sin(a+u),r*cos(a+u)]
+    prism([point(.507,0),point(.194,-.749),[0,0]],.193,.197,.001,ivory)
+  })
+  rim([[.187,.192],[.219,.166],[.234,.139],[.234,0]],gold)
+  turn([0,0,.23],'z',[[0,.124],[.072,.075],[.08,0]],jade,9)
+}
+
+export const library={
+  football,board,padlock,capsule,herocard,tower,anvil,helmet,headset,stamp,
+  trophy,tactics,locker,portal,hourglass,mimic,gauntlet,furnace,buckler
+}

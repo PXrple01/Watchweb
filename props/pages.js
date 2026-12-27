@@ -62,6 +62,118 @@ function bulbs(ring,[left,top,columns,rows],pitch,off) {
 }
 
 const pages={
+  trophy:({heading,rect,ring,type,rays,line,mark})=>[()=>{
+    ring(182,night)
+    ring(161,gold,7)
+    ring(133,ivory)
+    rays(5,()=>{
+      line('M0 -43V-91',night,8)
+      line('M0 -139L-46 -111L-32 -77H32L46 -111Z',night)
+    })
+    line('M0 -49L47 -15L29 40H-29L-47 -15Z',night)
+    ring(132,gold,9)
+  },value=>{
+    ring(513,night)
+    ring(483,gold,9)
+    ring(461,cobalt)
+    rays(48,i=>line('M0 0L-29 -461L0 -461Z',i%2?'#1a51ed':'#214bea'))
+    rays(4,()=>mark(0,-421,23,gold))
+    type(heading,-204,83,507,ivory)
+    type(value,166,465,756,night,900)
+    type(value,153,465,756,'#fffdf3',900)
+    for(const s of [-1,1])rect(s*168-65,271,130,11,gold)
+    line('M0 209L19 252L69 257L31 290L41 337L0 312L-41 337L-31 290L-69 257L-19 252Z',gold)
+  }],
+  tactics:({rect,line,ring,type,heading})=>[()=>{
+    rect(-740,-510,1480,1020,'#005347')
+    for(let i=-4;i<=4;i+=2)rect(i*148-74,-500,148,1000,'#076253')
+    line('M-671 -440H671V440H-671ZM0 -440V440M-671 -243H-458V243H-671M671 -243H458V243H671M-671 -117H-603V117H-671M671 -117H603V117H671',ivory,11)
+    ring(132,ivory,11)
+    ring(15,ivory)
+    line('M-308 218Q-112 289 176 74L454 -127M343 -132L454 -127L415 -28',gold,19)
+  },value=>{
+    rect(-680,-480,1360,960,ivory)
+    for(let y=-380;y<470;y+=76)rect(-680,y,1360,3,'#dcd7bd')
+    rect(-540,-474,5,950,'#d54d40')
+    type(heading,-244,115,685,'#005347')
+    type(value,218,602,1004,night,900)
+    line('M-387 340Q12 299 387 329L-335 373Z',red)
+  }],
+  locker:({rect,type,line,heading})=>[()=>{
+    rect(-280,-77,560,154,ivory)
+    type('BLUE LOCK',42,117,512,night)
+  },value=>{
+    rect(-405,-461,810,922,'#ab142e')
+    for(const s of [-1,1])line('M'+s*405+' -416L'+s*280+' -459V460H'+s*406+'Z','#900d28')
+    line('M-137 -464Q0 -241 137 -464Z',ivory)
+    line('M-96 -460Q0 -298 96 -460Z',night)
+    type(heading,-130,89,468,ivory)
+    type(value,240,433,560,night,900)
+    type(value,227,433,560,'#fffdf3',900)
+    rect(-329,377,658,36,ivory)
+  }],
+  portal:({ring,rect,rays,heading,type,mark,line})=>[()=>{
+    ring(558,'#074c67')
+    for(const r of [169,316,455])ring(r,gold,9)
+    rays(12,()=>line('M0 -459L-43 -323L0 -156L43 -323Z',sky,7))
+  },value=>{
+    ring(560,'#01253a')
+    ring(526,'#36ebee',14)
+    ring(464,'#21b5c0',6)
+    rays(24,i=>mark(0,-495,i%3?14:32,gold))
+    type(heading,-197,89,574,sky)
+    type(value,156,460,791,'#ffffff',900)
+    mark(0,300,88,gold)
+    for(const s of [-1,1])rect(156*s-61,296,122,9,sky)
+  }],
+  hourglass:({ring,rect,rays,type,heading,line})=>[()=>{},value=>{
+    ring(565,plum)
+    ring(519,gold,11)
+    rays(60,i=>rect(-5,-499,10,i%5?21:59,ivory))
+    type(heading,-217,94,519,gold)
+    type(value,168,454,823,ivory,900)
+    line('M-78 231H78L-78 385H78Z',gold)
+    rect(-92,218,184,9,ivory)
+    rect(-92,388,184,9,ivory)
+  }],
+  mimic:({rect,ring,type,heading,mark})=>[()=>{},value=>{
+    rect(-450,-260,900,520,'#850639')
+    for(let i=-3;i<=3;i++)rect(i*104-34,196,68,7,'#ffbfa2')
+    for(const s of [-1,1])mark(s*324,-166,46,gold)
+    type(heading,-139,79,456,ivory)
+    type(value,144,348,765,'#fff9dd',900)
+  }],
+  gauntlet:({rect,line,type,heading,mark})=>[()=>{},value=>{
+    rect(-436,-301,872,602,night)
+    for(const s of [-1,1]) {
+      mark(298*s,-188,44,sky)
+      line('M'+s*358+' -226L'+s*389+' 0L'+s*358+' 226Z',sky)
+    }
+    type(heading,-152,81,436,sky)
+    type(value,151,369,699,ivory,900)
+    line('M-307 221H307L0 246Z',sky)
+  }],
+  furnace:({rect,ring,type,heading,line})=>[()=>{},value=>{
+    rect(-456,-363,912,726,'#350716')
+    for(let x=-5;x<=5;x++)ring(142,'#750e07',0,x*96,417)
+    for(let x=-5;x<=5;x++)ring(105,'#ff760e',0,x*93,401)
+    for(const s of [-1,1])line('M'+s*422+' -350V255L'+s*398+' 108Z',gold)
+    type(heading,-184,93,490,gold)
+    type(value,167,430,731,'#fff9c9',900)
+  }],
+  buckler:({ring,rays,line,type,heading,mark})=>[()=>{
+    ring(554,'#005142')
+    ring(527,gold,9)
+    rays(36,()=>line('M-17 -504L0 -461L17 -504Z',gold))
+  },value=>{
+    ring(580,'#063d34')
+    ring(539,gold,12)
+    ring(501,gold,4)
+    rays(8,()=>mark(0,-518,33,gold))
+    type(heading,-212,89,552,gold)
+    type(value,172,476,840,ivory,900)
+    for(const s of [-1,0,1])mark(132*s,313,s?39:83,gold)
+  }],
   football:({heading,rect,ring,type,rays,line})=>[()=>rect(-500,-500,1000,1000,cobalt),(value,w,h)=>{
     rect(-w/2,-h/2,w,h,'#0f2cae')
     ring(452,cobalt)

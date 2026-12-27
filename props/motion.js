@@ -1,6 +1,15 @@
 // Centred local UV frames (x, y, width, height) for the illustration and the
 // number. A reversed axis keeps a turned-over surface readable.
 export const faces={
+  trophy: [[0,.36,.35,.35],[0,0,1.016,1.016]],
+  tactics: [[0,-.045,1.464,1.004],[0,-.045,1.35,.938]],
+  locker: [[0,.294,.56,.154],[0,.065,.804,.928]],
+  portal: [[0,0,1.096,1.096],[0,0,1.116,1.116]],
+  hourglass: [[0,0,1,1],[0,0,1.12,1.12]],
+  mimic: [[0,0,1,1],[0,-.097,.882,.515]],
+  gauntlet: [[0,0,1,1],[0,-.06,.865,.597]],
+  furnace: [[0,0,1,1],[0,-.12,.91,.722]],
+  buckler: [[0,0,1.1,1.1],[0,0,1.15,-1.15]],
   zangetsu: [[0,0,1,1],[0,.017,.986,-.388]],
   phone: [[0,.429,.616,-.616],[0,.435,.716,.53]],
   badge: [[0,-.115,1.08,1.08],[0,-.115,-1.07,1.07]],
@@ -27,6 +36,111 @@ export const faces={
 // Only the selected choreography is inserted in the vertex program. Part 0
 // is the body, while other parts are animated about local axes before posing.
 export const motion={
+  trophy:`
+    if(part==1.)spin(pos.yz,N.yz,-1.570796);
+    if(part==2.){
+      float loose=max(0.,.685-pos.y);
+      pos.x+=loose*.041*sin(3.43*t+pos.y*7.)*idle;
+      pos.z+=loose*.056*sin(3.21*t+pos.y*5.)*idle;
+    }
+    spin(pos.xz,N.xz,(-.31+.216*sway)*idle);
+    spin(pos.yz,N.yz,(.159+.052*cos(t*1.25))*(1.-b)+1.570796*b);
+    spin(pos.xy,N.xy,(-.139+.054*sway)*idle);
+    pos.y+=.04*idle*sway;
+    pos*=.94+.033*b-.076*sin(3.141593*b);
+  `,
+  tactics:`
+    if(part==1.)hinge(pos.yz,N.yz,vec2(.49,.108),-2.37*b);
+    spin(pos.xz,N.xz,(-.36+.145*sway)*idle);
+    spin(pos.xy,N.xy,(-.21+.047*sway)*idle);
+    spin(pos.yz,N.yz,.14*idle);
+    pos.y+=.04*idle*sway-.345*b;
+    pos*=.94-.061*b;
+  `,
+  locker:`
+    if(part==1.)hinge(pos.xz,N.xz,vec2(-.45,.232),1.71*b);
+    spin(pos.xz,N.xz,(.39+.128*sway)*idle-.12*b);
+    spin(pos.yz,N.yz,.114*idle);
+    spin(pos.xy,N.xy,(.108+.045*sway)*idle);
+    pos.y+=.037*idle*sway;
+    pos.x+=.109*b;
+    pos*=.97;
+  `,
+  portal:`
+    if(part==1.||part==2.){
+      float s=part==1.?1.:-1.;
+      hinge(pos.xz,N.xz,vec2(s*.548,.118),-s*1.61*b);
+    }
+    if(part==3.)spin(pos.xy,N.xy,.42*sway*idle+b*2.0944);
+    if(part==4.)spin(pos.xy,N.xy,-.16*sway*idle-b*.5236);
+    spin(pos.xz,N.xz,(-.31+.193*sway)*idle);
+    spin(pos.yz,N.yz,.108*idle);
+    pos.y+=.04*idle*sway;
+    pos*=.978;
+  `,
+  hourglass:`
+    if(part==1.)pos.y*=1.-.98*smoothstep(0.,.78,a);
+    if(part==2.)pos.xz*=.74+.23*sin(9.*t);
+    if(part==3.)spin(pos.yz,N.yz,-1.570796);
+    spin(pos.xy,N.xy,(-.349+.086*sway)*idle);
+    spin(pos.xz,N.xz,.21*idle);
+    spin(pos.yz,N.yz,-.095*idle+1.570796*b);
+    pos.y+=.04*sway*idle;
+    pos*=.985-.13*sin(3.141593*b);
+  `,
+  mimic:`
+    if(part==1.)hinge(pos.yz,N.yz,vec2(0.,-.405),-1.03*b-.081*pow(abs(sway),8.)*idle);
+    if(part==2.){
+      float extend=smoothstep(.15,.96,b);
+      pos.y=pos.y*(.3+.7*extend)+.19*extend;
+      pos.z+=.407*extend;
+    }
+    spin(pos.xz,N.xz,(-.343+.13*sway)*idle);
+    spin(pos.yz,N.yz,.262*idle);
+    spin(pos.xy,N.xy,.075*sway*idle);
+    pos.y+=.055*idle*abs(sway)-.173*b;
+    pos*=1.039-.123*b;
+  `,
+  gauntlet:`
+    if(part>0.&&part<9.){
+      float digit=mod(part-1.,4.);
+      float fold=1.-smoothstep(.046*digit,.778+.065*digit,b);
+      if(part>4.)hinge(pos.yz,N.yz,vec2(.547,.095),1.326*fold);
+      hinge(pos.yz,N.yz,vec2(.282,.097),1.836*fold);
+      hinge(pos.xy,N.xy,vec2((digit-1.5)*.242,.282),(.16-.11*digit)*(1.-fold));
+    }
+    if(part==10.)pos.z-=.046*smoothstep(.26,.9,b);
+    if(part==9.){
+      pos.z+=.314*(1.-a);
+      hinge(pos.xy,N.xy,vec2(-.542,-.25),-1.207+1.756*a);
+    }
+    spin(pos.xy,N.xy,(-.319+.063*sway)*idle);
+    spin(pos.xz,N.xz,(-.66+.16*sway)*idle);
+    spin(pos.yz,N.yz,.313*idle);
+    pos.y+=.157*idle+.029*sway*idle;
+    pos.x+=.071*b;
+    pos*=.956;
+  `,
+  furnace:`
+    if(part==1.){
+      float lift=pos.y+.78*b;
+      float curve=max(0.,lift-.273);
+      pos.y=min(.273,lift)+.122*sin(min(1.57,curve*7.));
+      pos.z-=.88*curve;
+    }
+    if(part==2.)hinge(pos.xy,N.xy,vec2(0.,.447),1.571*a);
+    spin(pos.xz,N.xz,(.424+.111*sway)*idle);
+    spin(pos.yz,N.yz,.208*idle);
+    pos.y+=.027*sway*idle;
+    pos*=.951;
+  `,
+  buckler:`
+    if(part==1.)spin(pos.yz,N.yz,3.141593*b);
+    spin(pos.xy,N.xy,(-.21+.132*sway)*idle+1.571*sin(b*3.141593));
+    spin(pos.xz,N.xz,(-.539+.196*sway)*idle);
+    spin(pos.yz,N.yz,.148*idle);
+    pos.y+=.038*sway*idle;
+  `,
   zangetsu:`
     if(part==1.){
       float f=clamp(-pos.y,0.,1.);

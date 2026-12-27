@@ -51,7 +51,7 @@ test('the same day brings the same figure, no figure comes twice, and one day al
     assert.deepEqual(draw(id,structuredClone(shows),{...pile}),one)
     pile[id] = {...one,time:evening(i)}
   }
-  assert.equal(everything,81)
+  assert.equal(everything,108)
   assert.equal(new Set(Object.values(pile).map(({key,edition}) => key+edition)).size,everything)
   assert.equal(draw(dayOf(evening(everything)),shows,pile),null)
   assert.deepEqual(cleanFigures(pile),pile)

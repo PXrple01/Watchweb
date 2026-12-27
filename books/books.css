@@ -3,12 +3,21 @@
 .kt-bluelock { --kt-ink:#0b1746; --kt-dye:#1f45e0; --kt-glint:#8fd3ff; }
 .kt-bluelock[data-print="1"] { --kt-ink:#062a30; --kt-dye:#0e6473; --kt-glint:#ff9459; }
 .kt-bluelock[data-print="2"] { --kt-ink:#1d1166; --kt-dye:#3a26cc; --kt-glint:#d8f02c; --kt-letter:#1d1166; }
+.kt-bluelock[data-print="3"] { --kt-ink:#211044; --kt-dye:#492184; --kt-glint:#ffd770; }
+.kt-bluelock[data-print="4"] { --kt-ink:#032622; --kt-dye:#00615b; --kt-glint:#ffb754; }
+.kt-bluelock[data-print="5"] { --kt-ink:#370925; --kt-dye:#a71435; --kt-glint:#ffe8bc; }
 .kt-pickmeup { --kt-ink:#230c4f; --kt-dye:#5a22b8; --kt-glint:#ffc224; }
 .kt-pickmeup[data-print="1"] { --kt-ink:#07291f; --kt-dye:#0f5a4c; --kt-glint:#ffa24a; }
 .kt-pickmeup[data-print="2"] { --kt-ink:#4a0714; --kt-dye:#b3172f; --kt-glint:#8ce8e1; }
+.kt-pickmeup[data-print="3"] { --kt-ink:#061934; --kt-dye:#014071; --kt-glint:#93f7ff; }
+.kt-pickmeup[data-print="4"] { --kt-ink:#340d29; --kt-dye:#771c45; --kt-glint:#ffd478; }
+.kt-pickmeup[data-print="5"] { --kt-ink:#1d0a49; --kt-dye:#3c187d; --kt-glint:#ffa8df; }
 .kt-overgeared { --kt-ink:#3b0d05; --kt-dye:#d8330f; --kt-glint:#ffb11f; }
 .kt-overgeared[data-print="1"] { --kt-ink:#12233a; --kt-dye:#2f5a86; --kt-glint:#f2b134; }
 .kt-overgeared[data-print="2"] { --kt-ink:#05301f; --kt-dye:#0b7a50; --kt-glint:#ffd673; }
+.kt-overgeared[data-print="3"] { --kt-ink:#061836; --kt-dye:#0c3968; --kt-glint:#9ee9ff; }
+.kt-overgeared[data-print="4"] { --kt-ink:#390c0e; --kt-dye:#9e2111; --kt-glint:#ffd080; }
+.kt-overgeared[data-print="5"] { --kt-ink:#032619; --kt-dye:#004e39; --kt-glint:#ffd475; }
 
 .kt-book { --kt-leaf:#fff6e4; --kt-print-ink:#2a2230; }
 .kt-book :is(.kt-model,.kt-case) { --kt-depth:7.6cqw; }

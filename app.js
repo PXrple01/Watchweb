@@ -10,7 +10,7 @@ import { play, soundOn, setSound } from './sound.js'
 import { $, $$, asset, appear, icon, escape, modal, english, setEnglish, t, locale, label, titleOf, notify, missing, toast, dialog, scoreText, scoreColor, duration } from './ui.js'
 import { words, lines, caseOf, stampDate, extend, highest, upTo, page as pageTile, alone, leaflet } from './manga.js'
 import { choices, heading, tendVolumes, volumeRow, within } from './volumes.js'
-import { banners, bannerFocus, bannerName, imageFor } from './banners.js'
+import { banners, bannerFocus, bannerSide, bannerName, imageFor } from './banners.js'
 import { deepen, prepareDepth } from './depth.js'
 import { createIndex, search } from './search.js'
 import { secretFor, secrets, finds, setFinds, saveFinds } from './finds.js'
@@ -745,7 +745,7 @@ function renderDetail(show, brief) {
       </div>
     </div>
     <article class="${kind}${manga ? ' reads' : ''}" aria-label="${escape(show.name)}">
-      <div class="scene" style="--focus:${bannerFocus[banner[0]]??50}%">
+      <div class="scene" style="--focus:${bannerFocus[banner[0]]??50}%;--side-focus:${bannerSide[banner[0]]??50}%">
         <div class="plane"><img class="art" src="${imageFor(banner)}" alt="${bannerName(banner)}" decoding="sync"></div>
         <div class="details">
           <h1>${kind === 'custom' ? escape(show.name) :
@@ -1398,10 +1398,19 @@ function editSource(existing) {
   }
 }
 
+// Shared designs use the same indices as the local picker, including older editions.
+const designOptions = kind => [window.coverChoices[kind], banners[kind], propChoices[kind]]
+function validDesign(kind, design) {
+  const lists = designOptions(kind)
+  return Array.isArray(design) && design.length===lists.length &&
+    lists.every((options,i) => Number.isInteger(design[i]) && design[i]>=0 && design[i]<options.length)
+}
+
 function customize(show) {
   const {kind} = show
   const draft = [...show.design]
-  const lists = [window.coverChoices[kind], banners[kind].map(bannerName), propChoices[kind].map(propName)]
+  const [covers, pictures, objects] = designOptions(kind)
+  const lists = [covers, pictures.map(bannerName), objects.map(propName)]
   dialog(t('Gestaltung','Customize'),`
     <div class="chooser">
     ${lists.map((section,i)=>`<section>
@@ -1597,7 +1606,7 @@ function applyDocument(doc) {
       show.skipFiller = !!item.skipFiller
       show.hideFiller = !!item.hideFiller
       show.removed = !!item.removed
-      if (Array.isArray(item.design) && item.design.length===3 && item.design.every(n=>[0,1,2].includes(n))) show.design = [...item.design]
+      if (validDesign(show.kind,item.design)) show.design = [...item.design]
       prepareRatings(show,guides[show.source.slug],item.ratings)
     } catch (error) { console.error(error) }
   }
@@ -1746,7 +1755,10 @@ async function start() {
     const show = customShow(item)
     all.push(prepareRatings(show,guides[show.source.slug],item.ratings))
   }
-  for (const show of all) expect(show,state.find(s => s.id===show.id))
+  for (const show of all) {
+    if (!validDesign(show.kind,show.design)) show.design = [0,0,0]
+    expect(show,state.find(s => s.id===show.id))
+  }
   all.forEach(rememberStickers)
   rememberAlbum()
   render()

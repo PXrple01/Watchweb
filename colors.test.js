@@ -11,8 +11,9 @@ test('contrast and colour space are calculated correctly', () => {
 })
 
 test('every cover gives its page colours that are easy to read', () => {
-  const covers = [...readFileSync('vhs/vhs.css','utf8').matchAll(/--kt-ink:(#\w{6});\s*--kt-dye:(#\w{6})/g)]
-  assert.ok(covers.length>=21)
+  const styles = ['vhs/vhs.css','books/books.css'].map(file => readFileSync(file,'utf8')).join('\n')
+  const covers = [...styles.matchAll(/--kt-ink:(#\w{6});\s*--kt-dye:(#\w{6})/g)]
+  assert.ok(covers.length>=39)
   for (const [,ink,dye] of covers) for (const dark of [true,false]) {
     const colors = tapePalette([ink,dye],dark)
     assert.equal(isDark(colors.bg),dark)

@@ -4,12 +4,12 @@
   const file = path => window.kassettoAssets?.[path] ?? path;
   // Japanese books open to the right and have their spine there, Korean ones to the left.
   const books = {
-    bluelock: { name: 'Blue Lock', volume: '01', origin: 'JP · 2018', bind: 'right', kana: 'ブルーロック', lang: 'ja', art: ['ball', 'boots', 'padlock'],
-      names: [['Schuss', 'Shot'], ['Fußballschuhe', 'Football boots'], ['Schloss', 'Padlock']] },
-    pickmeup: { name: 'Pick Me Up!', volume: '02', origin: 'KR · 2022', bind: 'left', kana: '픽 미 업!', lang: 'ko', art: ['capsule', 'campfire', 'tower'],
-      names: [['Kapsel', 'Capsule'], ['Lagerfeuer', 'Campfire'], ['Turm', 'Tower']] },
-    overgeared: { name: 'Overgeared', volume: '03', origin: 'KR · 2020', bind: 'left', kana: '템빨', lang: 'ko', art: ['forge', 'helmet', 'headset'],
-      names: [['Schmiede', 'Forge'], ['Helm', 'Helmet'], ['VR-Brille', 'VR headset']] }
+    bluelock: { name: 'Blue Lock', volume: '01', origin: 'JP · 2018', bind: 'right', kana: 'ブルーロック', lang: 'ja', art: ['ball', 'boots', 'padlock', 'cup', 'playbook', 'whistle'],
+      names: [['Schuss', 'Shot'], ['Fußballschuhe', 'Football boots'], ['Schloss', 'Padlock'], ['Pokal', 'Trophy'], ['Spielzug', 'Play'], ['Pfeife', 'Whistle']] },
+    pickmeup: { name: 'Pick Me Up!', volume: '02', origin: 'KR · 2022', bind: 'left', kana: '픽 미 업!', lang: 'ko', art: ['capsule', 'campfire', 'tower', 'key', 'hourglass', 'mimic'],
+      names: [['Kapsel', 'Capsule'], ['Lagerfeuer', 'Campfire'], ['Turm', 'Tower'], ['Schlüssel', 'Key'], ['Sanduhr', 'Hourglass'], ['Schatz', 'Treasure']] },
+    overgeared: { name: 'Overgeared', volume: '03', origin: 'KR · 2020', bind: 'left', kana: '템빨', lang: 'ko', art: ['forge', 'helmet', 'headset', 'gauntlet', 'blade', 'buckler'],
+      names: [['Schmiede', 'Forge'], ['Helm', 'Helmet'], ['VR-Brille', 'VR headset'], ['Faust', 'Fist'], ['Klinge', 'Blade'], ['Schild', 'Shield']] }
   };
   for (const [id, { names }] of Object.entries(books)) {
     Object.defineProperty(window.coverChoices, id, { get: () => names.map(name => labels(...name)) });

@@ -118,7 +118,7 @@ Hakst du die letzte Folge eines Anime ab, schiebt der Videorekorder eine Fahrkar
 
 ## Banner mit Tiefe
 
-Die Figur steht vor ihrem Hintergrund, als wäre sie ausgeschnitten. Wischst du über das Banner, scrollst du oder bewegst du die Maus darüber, verschieben sich beide ein wenig gegeneinander und kommen ruhig wieder zurück. Das gibt es bei allen 27 Bannern der neun Serien. Öffnet sich ein Manga, stehen die Figuren aus der Seite auf.
+Die Figur steht vor ihrem Hintergrund, als wäre sie ausgeschnitten. Wischst du über das Banner, scrollst du oder bewegst du die Maus darüber, verschieben sich beide ein wenig gegeneinander und kommen ruhig wieder zurück. Das gibt es bei allen 36 Bannern der neun Serien. Öffnet sich ein Manga, stehen die Figuren aus der Seite auf.
 
 Die Ebenen sind Bilder in `depth/`. Es werden immer nur die des Banners geladen, das du gerade siehst. Bis sie da sind, ohne Internet und bei reduzierter Bewegung bleibt das ganze Bild stehen. Wie ein neues Banner Tiefe bekommt, steht in [artwork/tiefe.md](artwork/tiefe.md).
 
@@ -307,7 +307,7 @@ Die Karte zählt alle Serien zusammen. Ein Tipp oder ein Wisch dreht sie um, dar
 
 Jeder Tag, an dem du mindestens eine Folge, einen Film oder ein Kapitel einzeln abhakst, bringt eine neue Figur. Sie steht in der Vitrine, sobald du deinen Ausweis öffnest, und trägt dann ein kleines „Neu“.
 
-- Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 81. Keine kommt doppelt.
+- Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 108. Keine kommt doppelt.
 - Figuren aus Serien, die du an diesem Tag geschaut oder gelesen hast, kommen dreimal so oft.
 - Ein Tipp auf eine Figur holt sie groß hervor, und du kannst sie drehen. Darunter steht, von welchem Tag sie ist und was du da geschaut hast, auf ihrer Rückseite, wie weit du warst.
 - Eine Figur ist von Anfang an da, gezählt wird ab dem 25. Dezember 2026. „Stand eintragen“ und andere Sammelmarkierungen bringen keine.
@@ -346,7 +346,7 @@ Gesehene und verbleibende Zeit werden aus den Laufzeiten der Episoden und Filme 
 
 ## Gestaltung und Katalog
 
-Unter „Gestaltung“ stehen pro Serie und Manga drei Cover, drei Banner und drei 3D-Objekte zur freien Kombination. Der Fortschritt gilt für alle 27 Kombinationen. Über die Suche lassen sich entfernte Serien samt Fortschritt und Bewertungen wiederherstellen.
+Unter „Gestaltung“ lassen sich Cover, Banner und 3D-Objekt frei kombinieren. Die drei Manga haben je sechs Motive pro Kategorie, die Anime je drei. Alle Kombinationen einer Serie teilen sich denselben Fortschritt. Über die Suche lassen sich entfernte Serien samt Fortschritt und Bewertungen wiederherstellen.
 
 Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbeiten“ lassen sich Link und Aufteilung dieser Serien korrigieren. Für ihre Vorschaubilder fragt der Browser den eingegebenen Titel bei AniList ab. Das funktioniert, wenn ein Titel exakt übereinstimmt und der Anbieter nummerierte Bilder liefert. Sehstand und Bewertungen werden dabei nicht übertragen.
 
@@ -382,7 +382,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 
 ## Gestaltung und Quellen
 
-- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 27 3D-Objekte sind frei entworfen.
+- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 36 3D-Objekte sind frei entworfen.
 - Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Nur die Cover der gedruckten Bände sind die echten, sie kommen direkt von Google Books. Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
@@ -415,7 +415,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `quiz.js` | Das Sofortbild unter dem Ausweis und die Regeln des Standbild-Quiz |
 | `quiz/` | Der dunkle Raum, in dem das Bild scharf wird |
 | `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
-| `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 81 Bilder der Figuren |
+| `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 108 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `lost.js`, `lost/` | Eine Überraschung. Bitte nicht nachlesen, sonst ist sie weg |
 | `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |

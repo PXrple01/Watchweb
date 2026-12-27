@@ -1,8 +1,26 @@
 # Bildrezept für das Manga-Regal
 
-Alle neun Cover und neun Banner sind eigene Motive. Sie zeigen keine Figuren, Logos oder Szenen aus den Manga: nur Dinge, Orte und unbekannte Personen. Dieses Rezept hält den gemeinsamen Stil fest, damit weitere Manga dazu passen.
+Das Regal hat 18 eigene Cover und 18 eigene Banner. Sie zeigen Dinge, Orte und unbekannte Personen.
 
-## Der Stil
+## Ausgaben 4 bis 6
+
+Die Bildregie folgt AniLog Studio. Jedes Cover trägt ein großes Sinnbild mit harten Tintenkanten und gerasterten Schatten. Die Schrift und die Banderole setzt das Buch darüber. Die Panoramen zeigen einen Augenblick vor einer Handlung. Die Serie steht links, rechts bleibt Platz für die aufklappende Requisite. Die Illustrationen wurden mit dem Bildwerkzeug generiert. Alle neun Modelle bestehen aus eigener WebGL-Geometrie.
+
+| Manga | Cover | Banner | Entdeckung |
+| --- | --- | --- | --- |
+| Blue Lock | Pokal | Finale | Der Pokal kippt und zeigt die Zahl im Kelch. |
+| Blue Lock | Spielzug | Sprint | Unter dem Spielfeld liegt ein Blatt mit dem nächsten Spielzug. |
+| Blue Lock | Pfeife | Einlauf | Im Spind hängt das Trikot mit der Kapitelnummer. |
+| Pick Me Up! | Schlüssel | Tor | Zwei Torflügel geben das leuchtende Siegel frei. |
+| Pick Me Up! | Sanduhr | Sprung | Die Sanduhr kippt und dreht die Zahl auf der Kappe ins Bild. |
+| Pick Me Up! | Schatz | Beute | Die Fangtruhe zeigt die Zahl auf ihrer Zunge. |
+| Overgeared | Faust | Blitz | Die gepanzerten Finger öffnen sich über der Handfläche. |
+| Overgeared | Klinge | Gießerei | Das Gitter fährt in die Haube des Ofens. |
+| Overgeared | Schild | Königreich | Der Stern dreht sich im Schild und zeigt seine Rückseite. |
+
+Alle drei Teile lassen sich auch mit den ersten drei Ausgaben mischen. Die Reihenfolge in den Auswahllisten bleibt erhalten, damit gespeicherte Kombinationen gültig bleiben.
+
+## Ausgaben 1 bis 3
 
 Banner sehen aus wie eine gedruckte Farbseite am Anfang eines Manga-Magazins, Cover wie ein gedrucktes Taschenbuch. Schwarze Tusche, wenige flache Farben auf cremefarbenem Papier, Schatten nur aus sichtbaren Rasterpunkten. So passen sie zu den gezeichneten VHS-Hüllen und bleiben auch ganz klein gut erkennbar.
 

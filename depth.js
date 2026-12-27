@@ -19,14 +19,20 @@ export const planes = {
   fmab:[1], fmab2:[1], fmab3:[.65,1],
   bluelock:[.6,1], bluelock2:[.4,1], bluelock3:[1],
   pickmeup:[.45,1], pickmeup2:[1], pickmeup3:[.5,1],
-  overgeared:[1], overgeared2:[1], overgeared3:[1]
+  overgeared:[1], overgeared2:[1], overgeared3:[1],
+  bluelock4:[1], bluelock5:[1], bluelock6:[1],
+  pickmeup4:[1], pickmeup5:[1], pickmeup6:[1],
+  overgeared4:[1], overgeared5:[1], overgeared6:[1]
 }
 // Where the figures of a manga stand, in hundredths of the height of the picture.
 // A zero belongs to the page itself and does not stand up.
 export const feet = {
   bluelock:[80,96], bluelock2:[0,80], bluelock3:[100],
   pickmeup:[80,91], pickmeup2:[100], pickmeup3:[100,100],
-  overgeared:[100], overgeared2:[100], overgeared3:[100]
+  overgeared:[100], overgeared2:[100], overgeared3:[100],
+  bluelock4:[100], bluelock5:[100], bluelock6:[84],
+  pickmeup4:[84], pickmeup5:[69], pickmeup6:[95],
+  overgeared4:[100], overgeared5:[77], overgeared6:[96]
 }
 
 // Every set of pictures is only loaded once. "depth/name.webp" covers the place behind the

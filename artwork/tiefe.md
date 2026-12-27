@@ -31,7 +31,11 @@ Alle Dateien eines Banners sind genau gleich groß. Fehlt das Internet oder ist 
 - Der gemalte Hintergrund ist nur am Rand der Figur zu sehen, höchstens so breit wie die Verschiebung. Weiter innen muss er nicht stimmen.
 - Danach das Banner im Browser ansehen und die Maus ganz nach links und ganz nach rechts bewegen. Dort zeigt sich jeder Fehler.
 
-## Womit die 27 vorhandenen gemacht sind
+## Manga-Ausgaben 4 bis 6
+
+Jedes dieser neun Panoramen hat zwei Ebenen mit je 1254 × 418 Pixeln. Für den Hintergrund wurde im Bildwerkzeug die Szene ohne ihr Hauptmotiv ausgemalt. Die Vorderfigur folgt einem von Hand gesetzten Umriss. Das vollständige Banner zeigt dieselben beiden Ebenen in Ruheposition. So bleibt der Bildausschnitt beim Wechsel zur bewegten Ansicht gleich.
+
+## Werkzeuge für die ersten 27 Banner
 
 Alle Programme sind frei und laufen auf einem gewöhnlichen Rechner ohne Grafikkarte. Kein Bild muss dafür an einen Dienst geschickt werden.
 

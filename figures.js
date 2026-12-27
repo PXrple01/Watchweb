@@ -1,5 +1,5 @@
 // The rules of the cabinet. Every day on which you check off at least one episode, movie or
-// chapter brings a small figure of one of the 27 objects: mostly in colour, sometimes only
+// chapter brings a small figure of one of the objects: mostly in colour, sometimes only
 // printed in black, rarely made of gold. No figure comes twice. The cabinet itself is drawn in
 // cabinet.js.
 import { propChoices } from './props/choices.js'
