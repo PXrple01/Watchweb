@@ -1768,3 +1768,5 @@ dialog.story-dialog {
 #settings { max-height:calc(100dvh - 94px);overflow-y:auto }
 .story-source { margin:0 22px 10px;color:var(--pale);font-size:13px }
 .claude-form input { margin:8px 0 12px }
+.image-choice { display:flex;align-items:flex-start;gap:10px;font-size:14px }
+.claude-form .image-choice input { width:20px;height:20px;flex:none;margin:0 }

@@ -72,7 +72,7 @@ async function playStory(show,history) {
   const stage = $('.story-view',root), buttons = $('.story-buttons',root)
   const toggle = $('.story-play',root), back = $('.story-back',root), forward = $('.story-next',root)
   const skip = $('.story-end',root), count = $('.story-time span',root)
-  let generated
+  let generated, pictures = {}
   const key = sessionKey()
   if (key && scenes.every(scene=>scene.lines)) {
     const controller = new AbortController()
@@ -84,8 +84,20 @@ async function playStory(show,history) {
     status.className = 'story-source'
     stage.before(status)
     try {
-      generated = await rewrite(key,scenes.map(scene=>scene.lines[1]),t('German','English'),controller.signal)
-      status.textContent = 'Claude Sonnet 4.6 · '+t('KI-Rückblick','AI recap')
+      const captions = scenes.map(scene=>scene.lines[1])
+      const language = t('German','English')
+      const visual = !manga && sessionStorage.getItem(keyName+'-images')==='yes'
+      const id = JSON.stringify([show.id,language,visual,scenes.map(s=>s.ep.n),captions])
+      if (!replays.has(id)) {
+        const sheet = visual ? await thumbnailPairs(scenes,controller.signal) : null
+        const lines = await rewrite(key,captions,language,controller.signal,fetch,sheet)
+        if (!active()) return
+        if (replays.size>=20) replays.delete(replays.keys().next().value)
+        replays.set(id,{lines,picks:sheet?.pairs ?? {}})
+      }
+      generated = replays.get(id).lines
+      pictures = replays.get(id).picks
+      status.textContent = 'Claude Sonnet 4.6 · '+(Object.keys(pictures).length ? t('Mit Bildauswahl','Image selection') : t('KI-Rückblick','AI recap'))
     } catch (error) {
       status.textContent = ['401','403'].includes(error.message)
         ? t('Claude-Zugriff abgelehnt · Lokaler Rückblick','Claude access denied · Local recap')
@@ -171,15 +183,17 @@ async function playStory(show,history) {
       const img = new Image()
       img.alt = ''
       img.referrerPolicy = 'no-referrer'
+      const images = [...ep.stills]
+      if (pictures[index]) images.unshift(...images.splice(pictures[index],1))
       let pick = 0
       img.onload = () => {
         if (frame.isConnected) frame.classList.add('still-ready')
       }
       img.onerror = () => {
-        if (frame.isConnected && pick<ep.stills.length) img.src = ep.stills[pick++]
+        if (frame.isConnected && pick<images.length) img.src = images[pick++]
       }
       frame.prepend(img)
-      img.src = ep.stills[pick++]
+      img.src = images[pick++]
     }
     const duration = Math.max(history.limit===3 ? 5000 : 6000,body.length*52)
     fill = bar.children[index].firstChild.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration,fill:'forwards'})
@@ -225,13 +239,21 @@ export function claudeSettings() {
       <label>${saved ? t('Schlüssel ersetzen','Replace key') : 'Anthropic API Key'}
         <input type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-\\S+">
       </label>
+      <label class="image-choice"><input type="checkbox"> ${t('Bildauswahl durch Claude · sendet kleine Vorschaubilder an Anthropic, zusätzliche Kosten möglich','Claude image selection · sends small previews to Anthropic, extra charges may apply')}</label>
       <p role="status">${saved ? t('Claude Sonnet 4.6 ist aktiviert.','Claude Sonnet 4.6 is enabled.') : ''}</p>
       <button class="btn primary">${t('Speichern','Save')}</button>
       ${saved ? `<button class="btn" type="button">${t('Schlüssel löschen','Remove key')}</button>` : ''}
     </form>`)
   const form = $('.claude-form',modal)
+  const images = $('.image-choice input',form)
+  if (saved) {
+    images.checked = sessionStorage.getItem(keyName+'-images')==='yes'
+    $('input',form).required = false
+  }
   function save(key) {
     try {
+      replays.clear()
+      sessionStorage.setItem(keyName+'-images',key && images.checked ? 'yes' : 'no')
       if (key) sessionStorage.setItem(keyName,key)
       else sessionStorage.removeItem(keyName)
     } catch {
@@ -243,8 +265,43 @@ export function claudeSettings() {
   }
   form.onsubmit = event => {
     event.preventDefault()
-    save($('input',form).value.trim())
+    save($('input',form).value.trim() || sessionKey())
   }
   if (saved) $('button[type=button]',form).onclick = () => save(null)
   modal.addEventListener('close',()=>form.reset(),{once:true})
+}
+
+// Cache only successful cuts in memory. One compact sheet avoids full-size image requests to Claude.
+const replays = new Map()
+async function thumbnailPairs(scenes,signal) {
+  const pairs = {}, rows = []
+  const candidates = scenes.map(()=>[])
+  const jobs = scenes.map(async ({ep},i)=>{
+    if (ep.stills?.length<2 || !ep.stills) return
+    await Promise.all(ep.stills.slice(0,3).map(async (url,j)=>{
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.referrerPolicy = 'no-referrer'
+      img.src = url
+      try {
+        await img.decode()
+        candidates[i][j] = img
+      } catch {}
+    }))
+  })
+  await Promise.race([Promise.all(jobs),new Promise(resolve=>setTimeout(resolve,2500))])
+  if (signal.aborted) return null
+  for (const [i,list] of candidates.entries()) {
+    const ready = list.map((_,j)=>j).filter(Number.isInteger)
+    if (ready.length<2) continue
+    rows.push(i)
+    pairs[i] = ready.slice(0,2)
+  }
+  if (!rows.length) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = rows.length*90
+  const ctx = canvas.getContext('2d')
+  rows.forEach((i,y)=>pairs[i].forEach((j,x)=>ctx.drawImage(candidates[i][j],160*x,90*y,160,90)))
+  return {rows,pairs,data:canvas.toDataURL('image/jpeg',.78).split(',')[1]}
 }

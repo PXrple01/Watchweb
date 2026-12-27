@@ -19,3 +19,14 @@ test('Claude rejects mismatched captions and failed authentication', async () =>
     await assert.rejects(rewrite('test',['One'],'English',undefined,async()=>response))
   }
 })
+
+test('picture selection stays within the matching episode', async () => {
+  const sheet = {rows:[1],pairs:{1:[0,2]},data:'preview'}
+  const lines = await rewrite('test',['One','Two'],'English',undefined,async (url,options)=>{
+    const parts = JSON.parse(options.body).messages[0].content
+    assert.equal(parts[0].source.data,'preview')
+    return Response.json({stop_reason:'end_turn',content:[{text:'[["First",0],["Second",1]]'}]})
+  },sheet)
+  assert.deepEqual(lines,['First','Second'])
+  assert.deepEqual(sheet.pairs,{1:2})
+})
