@@ -244,9 +244,11 @@ nav a[aria-current] .icon { color:var(--accent);fill:var(--accent) }
   box-shadow:0 6px 40px #110c1640;
   border-radius:13px;
 }
+.crumbs .more,.menu button { touch-action:manipulation }
 .menu button { width:100%;justify-content:start;padding:11px 15px;border-radius:8px;font-size:14px;display:flex }
 .menu button:hover,.results button:hover,.history-list :is(button,a):hover { background:var(--wash) }
 .menu button:last-child { color:var(--danger) }
+.menu .icon,.crumbs .more .icon { pointer-events:none }
 .menu .icon { width:17px }
 .menu hr { height:1px;margin:5px 12px;border:0;background:var(--line) }
 /* On a phone that lies on its side, two columns are low enough. */
@@ -416,8 +418,9 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
 .chooser section:nth-child(2) img { object-fit:cover;border-radius:7px }
 .designer-footer { display:flex;gap:12px;margin-top:22px }
 .designer-footer .btn { padding-inline:10px }
-dialog.designer[open] { display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden }
-.designer .chooser { overflow-y:auto;padding:3px;margin:-3px }
+dialog.designer[open] { display:flex;flex-direction:column;overflow:hidden }
+.designer .dialog-top,.designer-footer { flex:none }
+.designer .chooser { min-height:0;overflow-y:auto;padding:3px;margin:-3px }
 .designer .option>span { overflow-wrap:anywhere }
 @media(min-width:760px) {
   dialog.designer:has(.option:nth-child(6)) { width:min(940px,95vw) }

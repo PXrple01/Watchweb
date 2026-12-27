@@ -1281,21 +1281,18 @@ function closeMenus() {
 function setupMenu(show,banner) {
   const more = $('.crumbs .more')
   const menu = $('.crumbs .menu')
-  more.onclick = () => {
+  more.onclick = event => {
     const open = menu.hidden
     more.setAttribute('aria-expanded',open)
     menu.hidden = !open
-    if (open) $('button',menu).focus()
+    // A touch on iOS can blur the first button before the tapped one gets its click.
+    if (open && event.detail===0) $('button',menu).focus({preventScroll:true})
   }
   menu.onkeydown = e => { if (e.key === 'Escape') more.focus() }
-  menu.onfocusout = e => {
-    if (!menu.contains(e.relatedTarget) && e.relatedTarget !== more) closeMenus()
-  }
-  menu.onclick = e => {
-    const action = e.target.closest('button')?.dataset.act
-    if (!action) return
+  for (const button of $$('button[data-act]',menu)) button.onclick = () => {
+    const action = button.dataset.act
     closeMenus()
-    more.focus()
+    more.focus({preventScroll:true})
     if (action === 'progress') editProgress(show)
     if (action === 'stats') showStats(show)
     if (action === 'song') openSong(show,more)
@@ -1955,8 +1952,12 @@ window.addEventListener('keydown', e => {
     for (const prop of $$('.prop[aria-expanded="true"]')) prop.dismiss()
   }
 })
+// Dismiss on an actual outside target, never on a transient loss of focus.
+document.addEventListener('focusin', e => {
+  if (!e.target.closest('.crumbs .more,.crumbs .menu')) closeMenus()
+})
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.more,.menu')) closeMenus()
+  if (!e.target.closest('.crumbs .more,.crumbs .menu')) closeMenus()
   if (!e.target.closest('.settings')) settings(false)
   for (const prop of $$('.prop[aria-expanded="true"]')) {
     if (!prop.contains(e.target)) prop.dismiss()

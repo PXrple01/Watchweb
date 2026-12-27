@@ -322,6 +322,12 @@ async function tidyPage(browser) {
   // Without a check mark there is no song.
   await p.tap('.crumbs .more')
   assert.deepEqual(await words(),['Stand eintragen','Statistiken','Gestaltung','Panorama ansehen','Entfernen'])
+  // A tap on an icon must work even when Safari drops focus on the way.
+  await p.evaluate(() => document.activeElement.blur())
+  await p.tap('.menu [data-act=design]')
+  await p.waitForSelector('dialog.designer[open]')
+  await p.tap('.designer .close')
+  await p.tap('.crumbs .more')
   await p.keyboard.press('Escape')
   assert.ok(await p.isHidden('.menu'))
   assert.equal(await busy(),'more')

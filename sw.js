@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'65b84183c1',
+  'app.js':'695fb81882',
   'assets/aoashi-logo.png':'0def68dd2c',
   'assets/aoashi.webp':'3e60d49064',
   'assets/aoashi2.webp':'6751e5a1ac',
@@ -584,7 +584,7 @@ const files = {
   'space.js':'138401e62e',
   'stamp.js':'1d33bd2850',
   'stickers.js':'ef4ce61f76',
-  'style.css':'ad9793331f',
+  'style.css':'cf083bd55d',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'b7c09d3df5',
   'tracker.js':'f9732c9f86',
