@@ -1765,3 +1765,6 @@ dialog.story-dialog {
   .story-copy p { font-size:14px }
   .story-buttons { padding:4px 0 }
 }
+#settings { max-height:calc(100dvh - 94px);overflow-y:auto }
+.story-source { margin:0 22px 10px;color:var(--pale);font-size:13px }
+.claude-form input { margin:8px 0 12px }

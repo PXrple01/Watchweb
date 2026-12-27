@@ -4,7 +4,7 @@
 // "npm run build" fills in this list: every file of the page and a fingerprint of its
 // content. A changed list is a new version. It only loads the files that changed.
 const files = {
-  'app.js':'b91bd0d86d',
+  'app.js':'728c6d6e30',
   'assets/aoashi-logo.png':'0def68dd2c',
   'assets/aoashi.webp':'3e60d49064',
   'assets/aoashi2.webp':'6751e5a1ac',
@@ -236,6 +236,7 @@ const files = {
   'card.js':'1b5ce2f877',
   'cassette.js':'156b7c925d',
   'chapters.js':'803b603302',
+  'claude.js':'1065b88063',
   'colors.js':'45797d317c',
   'data/aniworld.json':'be76683cdb',
   'data/aoashi.json':'e6c494cbff',
@@ -362,7 +363,7 @@ const files = {
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
   'idle.js':'9a58148b5f',
-  'index.html':'6b75380da1',
+  'index.html':'7cd5012c1d',
   'lost.js':'a93fbff185',
   'lost/aisle.js':'8d1ca9100a',
   'lost/caveat.woff2':'7a0f755940',
@@ -408,7 +409,7 @@ const files = {
   'particles.js':'23cafb44ae',
   'pocket.js':'d1ec30c310',
   'popup.js':'a0fa59bd60',
-  'previously.js':'c0e1d24f28',
+  'previously.js':'16da30f1ee',
   'props/anvil.png':'c7c13dc59a',
   'props/badge.png':'85ba930756',
   'props/bell.png':'cc4442e28f',
@@ -587,7 +588,7 @@ const files = {
   'stamp.js':'1d33bd2850',
   'stickers.js':'ef4ce61f76',
   'story.js':'4ede8e4ab6',
-  'style.css':'ed47d39b20',
+  'style.css':'ea3ecebd47',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'b7c09d3df5',
   'tracker.js':'f9732c9f86',

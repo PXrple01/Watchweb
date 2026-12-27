@@ -1,3 +1,4 @@
+import { rewrite } from './claude.js'
 // One local catalog for everyone. Only the current frame requests its episode still.
 import { $, asset, dialog, escape, icon, label, modal, t, titleOf } from './ui.js'
 import { isManga } from './tracker.js'
@@ -71,6 +72,30 @@ async function playStory(show,history) {
   const stage = $('.story-view',root), buttons = $('.story-buttons',root)
   const toggle = $('.story-play',root), back = $('.story-back',root), forward = $('.story-next',root)
   const skip = $('.story-end',root), count = $('.story-time span',root)
+  let generated
+  const key = sessionKey()
+  if (key && scenes.every(scene=>scene.lines)) {
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    modal.addEventListener('close',cancel,{once:true})
+    const timeout = setTimeout(cancel,20000)
+    stage.textContent = t('Claude erstellt deinen Rückblick …','Claude is preparing your recap …')
+    const status = document.createElement('div')
+    status.className = 'story-source'
+    stage.before(status)
+    try {
+      generated = await rewrite(key,scenes.map(scene=>scene.lines[1]),t('German','English'),controller.signal)
+      status.textContent = 'Claude · '+t('KI-Rückblick','AI recap')
+    } catch (error) {
+      status.textContent = ['401','403'].includes(error.message)
+        ? t('Claude-Zugriff abgelehnt · Lokaler Rückblick','Claude access denied · Local recap')
+        : t('Claude nicht verfügbar · Lokaler Rückblick','Claude unavailable · Local recap')
+    } finally {
+      clearTimeout(timeout)
+      modal.removeEventListener('close',cancel)
+    }
+    if (!active()) return
+  }
   const bar = $('.story-track',root)
   bar.innerHTML = scenes.map(()=>'<i><b></b></i>').join('')
   buttons.hidden = false
@@ -134,7 +159,7 @@ async function playStory(show,history) {
       return
     }
     const {ep,lines} = scenes[index]
-    const body = lines ? t(lines[0],lines[1]) : ep.untitled ? t('Bis hierhin hast du gelesen.','This is where you left off.') : titleOf(ep)
+    const body = generated?.[index] ?? (lines ? t(lines[0],lines[1]) : ep.untitled ? t('Bis hierhin hast du gelesen.','This is where you left off.') : titleOf(ep))
     const number = name(show,ep)
     const caption = manga && lines ? t('Bis ','Through ')+number : number
     stage.innerHTML = `<div class="story-frame">
@@ -185,4 +210,41 @@ async function playStory(show,history) {
     if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.3) showFrame(index+(dx<0 ? 1 : -1))
   }
   showFrame(0)
+}
+
+const keyName = 'kassetto-claude-session'
+function sessionKey() {
+  try { return sessionStorage.getItem(keyName) } catch { return null }
+}
+
+export function claudeSettings() {
+  const saved = !!sessionKey()
+  dialog(t('Claude für Rückblicke','Claude for recaps'),`
+    <form class="claude-form">
+      <p>${t('Beim Start eines Rückblicks gehen die ausgewählten Handlungstexte direkt an Anthropic. API-Kosten können anfallen. Der Schlüssel wird nur für diese Tabsitzung gespeichert.','Starting a recap sends selected story notes directly to Anthropic. API charges may apply. The key is stored only for this tab session.')}</p>
+      <label>${saved ? t('Schlüssel ersetzen','Replace key') : 'Anthropic API Key'}
+        <input type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-\\S+">
+      </label>
+      <p role="status">${saved ? t('Claude ist aktiviert.','Claude is enabled.') : ''}</p>
+      <button class="btn primary">${t('Speichern','Save')}</button>
+      ${saved ? `<button class="btn" type="button">${t('Schlüssel löschen','Remove key')}</button>` : ''}
+    </form>`)
+  const form = $('.claude-form',modal)
+  function save(key) {
+    try {
+      if (key) sessionStorage.setItem(keyName,key)
+      else sessionStorage.removeItem(keyName)
+    } catch {
+      $('[role=status]',form).textContent = t('Speicher nicht verfügbar','Storage unavailable')
+      return
+    }
+    form.reset()
+    modal.close()
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    save($('input',form).value.trim())
+  }
+  if (saved) $('button[type=button]',form).onclick = () => save(null)
+  modal.addEventListener('close',()=>form.reset(),{once:true})
 }

@@ -1,4 +1,4 @@
-import { setupReplay, storyTitle } from './previously.js'
+import { setupReplay, storyTitle, claudeSettings } from './previously.js'
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
 import { tracker, connection, watchTime, skipped, veiled, markThrough, historyRows, setSource, parseSource, slugFor, addProviderStills, activity, moments, isManga, numberOf, placeOf } from './tracker.js'
@@ -42,7 +42,7 @@ const propName = obj => t(obj.name,obj.english)
 function localize() {
   document.documentElement.lang = t('de','en')
   for (const [key,text] of Object.entries({scheme:t('Design','Appearance'),tint:t('Farbe vom Cover','Colours of the cover'),language:t('Sprache','Language'),sound:t('Geräusche','Sounds'),recorder:t('Rekorder & Stempel','Recorder & stamp'),
-    sync:t('Geräte abgleichen','Sync devices'),install:t('Als App installieren','Install as an app')})) $(`[data-label="${key}"]`).textContent = text
+    claude:t('Claude für Rückblicke','Claude for recaps'),sync:t('Geräte abgleichen','Sync devices'),install:t('Als App installieren','Install as an app')})) $(`[data-label="${key}"]`).textContent = text
   for (const button of $$('.languages button')) button.setAttribute('aria-pressed',button.dataset.lang===t('de','en'))
   $('.languages').setAttribute('aria-label',t('Sprache','Language'))
   $('#settings').setAttribute('aria-label',t('Einstellungen','Settings'))
@@ -1842,6 +1842,10 @@ $('#recorder').onclick = () => {
   setRecorder(!usesRecorder())
   updateRecorder()
   play('toggle')
+}
+$('#claude').onclick = () => {
+  settings(false)
+  claudeSettings()
 }
 $('#sync').disabled = true
 $('#sync').onclick = () => {
