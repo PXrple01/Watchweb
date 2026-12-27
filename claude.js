@@ -16,9 +16,18 @@ export async function rewrite(key, captions, language, signal, request = fetch, 
       messages:[{role:'user',content}]
     })
   })
-  if (!response.ok) throw new Error(String(response.status))
+  if (!response.ok) {
+    const body = await response.json().catch(()=>null)
+    const message = body?.error?.message ?? ''
+    if (/credit balance|billing|insufficient credits/i.test(message)) throw new Error('billing')
+    throw new Error(String(response.status))
+  }
   const result = await response.json()
-  const raw = JSON.parse(result.content[0].text)
+  const textBlock = result.content?.find(block=>typeof block.text==='string')
+  if (!textBlock) throw new Error('Invalid captions')
+  // Some replies wrap an otherwise valid array in a Markdown code block.
+  const json = textBlock.text.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'')
+  const raw = JSON.parse(json)
   if (sheet && (!Array.isArray(raw) || !raw.every(pair=>Array.isArray(pair) && [0,1].includes(pair[1])))) throw new Error('Invalid picture choice')
   const lines = sheet ? raw.map(pair=>pair[0]) : raw
   if (result.stop_reason!=='end_turn' || !Array.isArray(lines) || lines.length!==captions.length ||

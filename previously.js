@@ -78,7 +78,7 @@ async function playStory(show,history) {
     const controller = new AbortController()
     const cancel = () => controller.abort()
     modal.addEventListener('close',cancel,{once:true})
-    const timeout = setTimeout(cancel,20000)
+    const timeout = setTimeout(cancel,45000)
     stage.textContent = t('Claude erstellt deinen Rückblick …','Claude is preparing your recap …')
     const status = document.createElement('div')
     status.className = 'story-source'
@@ -89,7 +89,7 @@ async function playStory(show,history) {
       const visual = !manga && sessionStorage.getItem(keyName+'-images')==='yes'
       const id = JSON.stringify([show.id,language,visual,scenes.map(s=>s.ep.n),captions])
       if (!replays.has(id)) {
-        const sheet = visual ? await thumbnailPairs(scenes,controller.signal) : null
+        const sheet = visual ? await thumbnailPairs(scenes,controller.signal).catch(()=>null) : null
         const lines = await rewrite(key,captions,language,controller.signal,fetch,sheet)
         if (!active()) return
         if (replays.size>=20) replays.delete(replays.keys().next().value)
@@ -99,9 +99,20 @@ async function playStory(show,history) {
       pictures = replays.get(id).picks
       status.textContent = 'Claude Sonnet 4.6 · '+(Object.keys(pictures).length ? t('Mit Bildauswahl','Image selection') : t('KI-Rückblick','AI recap'))
     } catch (error) {
-      status.textContent = ['401','403'].includes(error.message)
-        ? t('Claude-Zugriff abgelehnt · Lokaler Rückblick','Claude access denied · Local recap')
-        : t('Claude nicht verfügbar · Lokaler Rückblick','Claude unavailable · Local recap')
+      const reasons = {
+        billing:t('API-Guthaben prüfen','Check API credit balance'),
+        401:t('API-Schlüssel ungültig','Invalid API key'),
+        403:t('API-Zugriff verweigert','API access denied'),
+        404:t('Modell nicht verfügbar','Model unavailable'),
+        429:t('API-Limit erreicht','API limit reached'),
+        529:t('Claude überlastet','Claude overloaded')
+      }
+      const reason = controller.signal.aborted ? t('Zeitlimit erreicht','Request timed out')
+        : Object.hasOwn(reasons,error.message) ? reasons[error.message]
+        : /^\d{3}$/.test(error.message) ? 'API '+error.message
+        : error instanceof TypeError ? t('Verbindung fehlgeschlagen','Connection failed')
+        : t('Antwortformat ungültig','Invalid response format')
+      status.textContent = reason+' · '+t('Lokaler Rückblick','Local recap')
     } finally {
       clearTimeout(timeout)
       modal.removeEventListener('close',cancel)

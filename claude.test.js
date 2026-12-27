@@ -30,3 +30,14 @@ test('picture selection stays within the matching episode', async () => {
   assert.deepEqual(lines,['First','Second'])
   assert.deepEqual(sheet.pairs,{1:2})
 })
+
+test('Claude can return JSON inside a Markdown code block',async ()=>{
+  const text = '\x60\x60\x60json\n["Safe"]\n\x60\x60\x60'
+  const result = await rewrite('test',['One'],'English',undefined,async()=>Response.json({stop_reason:'end_turn',content:[{text}]}))
+  assert.deepEqual(result,['Safe'])
+})
+
+test('insufficient API credits are distinguished from invalid requests',async ()=>{
+  const response = Response.json({error:{message:'Your credit balance is too low'}},{status:400})
+  await assert.rejects(rewrite('test',['One'],'English',undefined,async()=>response),/billing/)
+})
