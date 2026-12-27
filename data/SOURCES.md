@@ -42,7 +42,7 @@ Jede Folge hat eine eigene Liste von Bildadressen in `stills`. Das erste erreich
 
 ## Weitere Serien, Filme und Sprachen
 
-Die Watchlist umfasst 2.360 reguläre Episoden. Alle englischen Titel von One Piece und Naruto Shippuden kommen aus den zuvor verifizierten AniWorld-Staffellisten. Die Inhaltsangaben der Anbieter werden nicht übernommen.
+Die Watchlist umfasst 2.478 reguläre Episoden. Alle englischen Titel von One Piece und Naruto Shippuden kommen aus den zuvor verifizierten AniWorld-Staffellisten. Die Inhaltsangaben der Anbieter werden nicht übernommen.
 
 ### Bleach
 
@@ -64,6 +64,14 @@ Die Arc-Grenzen folgen [Beebom](https://beebom.com/bleach-arcs-in-order/), ergä
 - Die deutschen Titel folgen Anime-Kalender DE für [Monster](https://github.com/derNamenloseDaniel/anime-kalender-de/blob/13f87f2d5f4226ca85580c94b7aa93945b3c378d/public/data/folgen/19.json) und [Brotherhood](https://github.com/derNamenloseDaniel/anime-kalender-de/blob/13f87f2d5f4226ca85580c94b7aa93945b3c378d/public/data/folgen/5114.json). Anime Filler List liefert die englischen Namen, Sendetermine und Einstufungen für [Monster](https://www.animefillerlist.com/shows/monster) und [Brotherhood](https://www.animefillerlist.com/shows/fullmetal-alchemist-brotherhood).
 - Monster umfasst [74 Folgen](https://aniworld.to/anime/monster) ohne ausgewiesene Filler. Vorschaubilder und Laufzeiten kommen aus den sechs Abschnitten bei [Prime Video](https://www.primevideo.com/region/eu/detail/0P91D7OLMALYW1JQBTNJUCVD42). Für die [64 Folgen von Brotherhood](https://aniworld.to/anime/fullmetal-alchemist-brotherhood) sind die Bilder von Crunchyroll über das [AniList-Archiv](https://github.com/myzert/anidb-offline/blob/68cc78b3b73e712b3f47362b3b3013f8aed509df/data/raw/anime/anime_5000-5999.json) und vom [japanischen Episodenführer](https://www.hagaren.jp/fa/about/) hinterlegt.
 - Für Monster, Brotherhood und Hajime no Ippo sind die Abschnitte redaktionell nach Handlungsorten, Ereignissen und Kämpfen gruppiert. Die angezeigten Arc-Namen können je nach Quelle abweichen.
+
+### Shangri-La Frontier, Ao Ashi und The Eminence in Shadow
+
+Die sechs Staffellisten bei AniWorld liefern deutsche und englische Titel und die Zuordnung aller 118 regulären Folgen. Der Abgleich betrifft die Links in den Listen. Die Wiedergabe und die verfügbaren Tonspuren wurden nicht geprüft. Die Arc-Grenzen sind redaktionell nach den offiziellen Episodenbeschreibungen gesetzt. Für jede Folge wurden zwei unterschiedliche Szenenbilder von den offiziellen Serienseiten abgerufen und geprüft. Die Dateien bleiben beim Anbieter. Für die Statistik rechnen wir mit etwa 24 Minuten je Folge.
+
+- [**Shangri-La Frontier**](https://aniworld.to/anime/shangri-la-frontier) hat zweimal 25 Folgen. Die Bilder stammen aus der [offiziellen Episodenliste](https://anime.shangrilafrontier.com/1st2nd/story/). Die [Sendetermine](https://en.wikipedia.org/wiki/List_of_Shangri-La_Frontier_episodes) berücksichtigen die Pause zum Jahreswechsel und den [Rückblick 14,5](https://aniworld.to/anime/shangri-la-frontier/staffel-0/episode-1) vom 14. Januar 2024. Dieser hat einen eigenen Eintrag mit einem übersetzten deutschen Titel. Ctarnidd bleibt als laufender Arc offen. Die [dritte Staffel](https://anime.shangrilafrontier.com/) ist für Januar 2027 angekündigt.
+- [**Ao Ashi**](https://aniworld.to/anime/aoashi) hat 24 Folgen in [Staffel 1](https://aoashi-pr.com/season1/story/) und bisher 12 in [Staffel 2](https://aoashi-pr.com/story/). Die Sendetermine stammen aus der [Folgenliste der ersten Staffel](https://www.animefillerlist.com/shows/aoashi) und dem [Sendeplan der zweiten Staffel](https://aoashi-pr.com/onair/). Für die fehlenden deutschen Titel der Folgen 18 und 34–36 stehen eigene Übersetzungen. Die [übrigen zwölf Folgen](https://aoashi-pr.com/news/642/) sind für April 2027 angekündigt.
+- [**The Eminence in Shadow**](https://aniworld.to/anime/the-eminence-in-shadow) hat 20 Folgen in [Staffel 1](https://shadow-garden.jp/1st/story/) und 12 in [Staffel 2](https://shadow-garden.jp/story/). Die [Episodenliste](https://en.wikipedia.org/wiki/List_of_The_Eminence_in_Shadow_episodes) liefert die Sendetermine und den korrigierten englischen Titel von Folge 14. Folge 28 (S2E8) ist eine abgeschlossene Zusatzgeschichte nach einer Idee von Daisuke Aizawa. Die Watchlist ordnet sie als überspringbaren Filler-Arc ein. Der [Kinofilm](https://shadow-garden.jp/news/?p=463) ist für Mai 2027 angekündigt.
 
 ### Empfohlene Filmreihenfolge und Laufzeiten
 
@@ -93,8 +101,15 @@ Das Feld `manga` in `guides.json` sagt der Anschlusskarte, wo die Geschichte nac
 - **Bleach:** Der vierte Teil von *Thousand-Year Blood War* erzählt den Manga bis zum letzten [Kapitel 686](https://sportskeeda.com/anime/how-many-manga-chapters-bleach-tybw-part-4-need-cover-explained), siehe auch [VIZ](https://www.viz.com/blog/posts/where-to-watch-bleach-thousand-year-blood-war-part-4). Einzelne Szenen sind im Anime anders oder neu.
 - **Monster:** Die 74 Folgen erzählen alle [162 Kapitel](https://obluda.fandom.com/wiki/Monster_(Anime)).
 - **Fullmetal Alchemist: Brotherhood:** Folge 64 erzählt das letzte [Kapitel 108](https://fma.fandom.com/wiki/Chapter_108:_Journey%27s_End).
+- **Shangri-La Frontier** endet vorerst bei Kapitel 126. Der [Anime Filler Guide](https://www.animefillerguide.com/anime/shangri-la-frontier/) ordnet allen 50 Folgen Manga-Kapitel zu und empfiehlt den Einstieg bei Kapitel 127.
+- **Ao Ashi** adaptiert laut [Kapitelliste](https://www.animefillerguide.com/anime/ao-ashi/) in Folge 36 die ersten neun Seiten von Kapitel 170. Weiter geht es auf Seite 10. Der Manga endet mit Kapitel 410.
+- **The Eminence in Shadow** hat neben der Romanvorlage eine Manga-Fassung. Im Anschluss an Staffel 2 empfiehlt sich der Anfang von [Band 12 bei Yen Press](https://yenpress.com/titles/9798855408256-the-eminence-in-shadow-vol-12-manga). Die Leseprobe nennt Kapitel 46 als erstes Kapitel.
 
-### Banner und Wortmarken der vier neuen Serien
+### Gestaltung von Shangri-La Frontier, Ao Ashi und The Eminence in Shadow
+
+Die neun Panoramen entstanden mit einem Bildmodell. Für die Bewegung liegen Vorder- und Hintergrund getrennt unter `depth/`. Die Kassetten, Schriftzüge, 3D-Objekte und Karten sind eigene Entwürfe. Die Karten ordnen die Orte nach dem Verlauf der Arcs an. Die offiziellen Episodenbilder stammen von den oben genannten Serienseiten.
+
+### Banner und Wortmarken von Bleach, Hajime no Ippo, Monster und Fullmetal Alchemist: Brotherhood
 
 Die Motive sind getrennt von Episodenbildern gespeichert. Quellen sind Netflix, TheTVDB und TMDB. Die Verfügbarkeit eines Bildes belegt keine Veröffentlichungslizenz.
 

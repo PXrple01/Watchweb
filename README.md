@@ -2,7 +2,7 @@
 
 [Kassetto auf GitHub Pages öffnen](https://pxrple01.github.io/Watchweb/)
 
-Zwei Regale in einer Seite: 2.360 TV-Folgen als VHS-Kassetten und 964 Manga-Kapitel als Bücher. Mit „Anime“ und „Manga“ wechselst du oben zwischen beiden. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln, wählst eines von sechs Designs oder mischst dein eigenes.
+Zwei Regale in einer Seite: 2.478 TV-Folgen als VHS-Kassetten und 964 Manga-Kapitel als Bücher. Mit „Anime“ und „Manga“ wechselst du oben zwischen beiden. Im Zahnrad oben rechts stellst du alles ein. Dort wechselst du über DE und EN zwischen deutscher und englischer Oberfläche samt Folgentiteln, wählst eines von sechs Designs oder mischst dein eigenes.
 
 | Serie | TV-Folgen | AniWorld-Staffeln |
 | --- | ---: | ---: |
@@ -12,6 +12,9 @@ Zwei Regale in einer Seite: 2.360 TV-Folgen als VHS-Kassetten und 964 Manga-Kapi
 | [Hajime no Ippo](https://pxrple01.github.io/Watchweb/#serie/ippo) | 126 | 3 |
 | [Monster](https://pxrple01.github.io/Watchweb/#serie/monster) | 74 | 1 |
 | [Fullmetal Alchemist: Brotherhood](https://pxrple01.github.io/Watchweb/#serie/fmab) | 64 | 1 |
+| [Shangri-La Frontier](https://pxrple01.github.io/Watchweb/#serie/shangrila) | 50 + Rückblick nach Folge 14 | 2 |
+| [Ao Ashi](https://pxrple01.github.io/Watchweb/#serie/aoashi) | 36 | 2 |
+| [The Eminence in Shadow](https://pxrple01.github.io/Watchweb/#serie/shadow) | 32 | 2 |
 
 | Manga | Kapitel | Quelle |
 | --- | ---: | --- |
@@ -110,6 +113,9 @@ Hakst du die letzte Folge eines Anime ab, schiebt der Videorekorder eine Fahrkar
 | One Piece | nach Folge 1180 weiter ab Kapitel 1151 |
 | Hajime no Ippo | nach Folge 126 weiter ab Kapitel 558 |
 | Naruto Shippuden | nur Kapitel 700 fehlt noch, der Epilog |
+| Shangri-La Frontier | Weiter ab Kapitel 127 |
+| Ao Ashi | Weiter ab Kapitel 170, Seite 10 |
+| The Eminence in Shadow | Weiter ab Kapitel 46 |
 | Bleach, Monster, Fullmetal Alchemist: Brotherhood | Endstation, der ganze Manga ist erzählt |
 
 - Auf der Linie ist jeder Arc ein Halt. Hinter dem Ring wird sie schwarz-weiß wie ein Manga.
@@ -118,7 +124,7 @@ Hakst du die letzte Folge eines Anime ab, schiebt der Videorekorder eine Fahrkar
 
 ## Banner mit Tiefe
 
-Die Figur steht vor ihrem Hintergrund, als wäre sie ausgeschnitten. Wischst du über das Banner, scrollst du oder bewegst du die Maus darüber, verschieben sich beide ein wenig gegeneinander und kommen ruhig wieder zurück. Das gibt es bei allen 36 Bannern der neun Serien. Öffnet sich ein Manga, stehen die Figuren aus der Seite auf.
+Die Figur steht vor ihrem Hintergrund, als wäre sie ausgeschnitten. Wischst du über das Banner, scrollst du oder bewegst du die Maus darüber, verschieben sich beide ein wenig gegeneinander und kommen ruhig wieder zurück. Das gibt es bei allen 45 Bannern der zwölf Serien. Öffnet sich ein Manga, stehen die Figuren aus der Seite auf.
 
 Die Ebenen sind Bilder in `depth/`. Es werden immer nur die des Banners geladen, das du gerade siehst. Bis sie da sind, ohne Internet und bei reduzierter Bewegung bleibt das ganze Bild stehen. Wie ein neues Banner Tiefe bekommt, steht in [artwork/tiefe.md](artwork/tiefe.md).
 
@@ -307,7 +313,7 @@ Die Karte zählt alle Serien zusammen. Ein Tipp oder ein Wisch dreht sie um, dar
 
 Jeder Tag, an dem du mindestens eine Folge, einen Film oder ein Kapitel einzeln abhakst, bringt eine neue Figur. Sie steht in der Vitrine, sobald du deinen Ausweis öffnest, und trägt dann ein kleines „Neu“.
 
-- Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 108. Keine kommt doppelt.
+- Jede Figur gibt es dreimal: in Farbe, seltener als **Druck in Schwarz-Weiß** und ganz selten in **Gold**. Zusammen sind das 135. Keine kommt doppelt.
 - Figuren aus Serien, die du an diesem Tag geschaut oder gelesen hast, kommen dreimal so oft.
 - Ein Tipp auf eine Figur holt sie groß hervor, und du kannst sie drehen. Darunter steht, von welchem Tag sie ist und was du da geschaut hast, auf ihrer Rückseite, wie weit du warst.
 - Eine Figur ist von Anfang an da, gezählt wird ab dem 25. Dezember 2026. „Stand eintragen“ und andere Sammelmarkierungen bringen keine.
@@ -338,7 +344,7 @@ Abgeglichen wird beim Öffnen, beim Zurückkehren zur Seite und kurz nach jeder 
 
 ## Filme und Laufzeiten
 
-Filme und ausgewählte Specials stehen nach der empfohlenen Folge sowie im Reiter „Filme“. Sie haben eigene Haken und beeinflussen die TV-Nummerierung und Arc-Bewertungen nicht. Eine eindeutige zeitliche Zuordnung ist bei manchen Filmen nicht möglich. Die Einordnung ist in [den Quellen](data/SOURCES.md) erläutert.
+Filme und ausgewählte Specials stehen nach der empfohlenen Folge sowie im Reiter „Filme“. Bei Shangri-La Frontier heißt er „Specials“ und enthält nur den Rückblick 14,5. Sie haben eigene Haken und beeinflussen die TV-Nummerierung und Arc-Bewertungen nicht. Eine eindeutige zeitliche Zuordnung ist bei manchen Filmen nicht möglich. Die Einordnung ist in [den Quellen](data/SOURCES.md) erläutert.
 
 Auf jeder Filmkarte steht der **Film-Kompass**: Er sagt, ob der Film eine eigene Geschichte ist oder welchen Arc er nacherzählt, zum Beispiel „Erzählt nach: Alabasta“. Ein Tipp auf „INFO“ klappt die Einzelheiten auf: den Arc mit seinen Folgen, ob der Film sie ersetzt, Auftaktfolgen in der Serie und die beste Stelle zum Schauen. Dabei flackert kurz ein INFO-Schriftzug wie bei einem alten Videorekorder über der Überschrift. Der Text darunter ist sofort lesbar, bei reduzierter Bewegung entfällt der Effekt.
 
@@ -353,9 +359,9 @@ Bestehende persönlich angelegte Serien bleiben erhalten. Über „Quelle bearbe
 ### Weitere Serien im Projekt ergänzen
 
 1. In `data/aniworld.json` eine feste ID mit `name`, dem AniWorld-Pfadnamen `slug`, der Folgenzahl je Staffel in `seasons` und der typischen Laufzeit in `minutes` eintragen. Das Feld `kind` wählt ein Motivset. Ohne Angabe gibt es je drei neutrale Cover, Banner und Objekte.
-2. Unter `data/<id>.json` die Folgen mit fortlaufender Nummer `n`, deutschem Titel `title`, englischem Titel `en`, optionaler genauer Laufzeit `seconds`, Erstausstrahlung `date` und Vorschauadressen `stills` anlegen. Aus Staffelgrenzen und Nummer ergibt sich der direkte AniWorld-Link. Bei `[25,12]` führt Folge 26 zu Staffel 2, Episode 1.
-3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. In `story` steht die Art des Films: `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Für die Anschlusskarte nennt `manga` die geprüfte letzte Folge `after`, das erste nicht verfilmte Kapitel `next` und bei einem beendeten Manga das letzte Kapitel `last`. Ohne verlässliche Zahl bleibt `manga` weg. Quellen in `data/SOURCES.md` dokumentieren.
-4. Mit `npm test` und `npm run build` prüfen. Beide Ausgaben laden die Katalogeinträge, Markierungen, Bewertungen und Statistiken über denselben Code.
+2. In `index.html` den Preload für `data/<id>.json` ergänzen. In dieser Datei die Folgen mit fortlaufender Nummer `n`, deutschem Titel `title`, englischem Titel `en`, optionaler genauer Laufzeit `seconds`, Erstausstrahlung `date` und Vorschauadressen `stills` anlegen. Aus Staffelgrenzen und Nummer ergibt sich der direkte AniWorld-Link. Bei `[25,12]` führt Folge 26 zu Staffel 2, Episode 1.
+3. Unter dem gleichen `slug` in `data/guides.json` die recherchierten Bereiche für `filler`, `mixed` und `arcs` eintragen. Für jede Folge gibt es genau einen Arc mit `name` und `episodes`. Auch getrennte Bereiche wie `"45,48-53"` sind möglich. Die erste Folge eines Arcs ist der Speicherschlüssel seiner Wertung. Laufende Arcs erhalten `"ongoing": true`. Bei Bedarf englische Arc-Bezeichnungen über `en` ergänzen. Arcs aus reinen Fillern stehen von selbst unter „Extra“, ein Filler-Arc mit gemischten Folgen braucht `"extra": true`. Unter `films` die passenden Filme mit Staffel-0-Nummer `id`, Anschlusspunkt `after`, `name`, `en`, `year` und `minutes` eintragen. Bei einer anderen Quelle sind `link` und `provider` möglich. Für einen Rückblick gibt es `type: "Special"` mit `story: "recap"`. Die übrigen Werte für `story` sind `original`, `retelling`, `variant`, `canon`, `sequel` oder `prequel`. Bei `retelling` und `variant` nennt `arc` die erste Folge des nacherzählten Arcs. `lead` enthält Auftaktfolgen, `note` und `noteEn` einen kurzen Hinweis. Für die Anschlusskarte nennt `manga` die geprüfte letzte Folge `after`, das Einstiegskapitel `next`, wahlweise die genaue Seite `page` und bei einem beendeten Manga das letzte Kapitel `last`. Ohne verlässliche Zahl bleibt `manga` weg. Quellen in `data/SOURCES.md` dokumentieren.
+4. Mit `npm run build` und danach `npm test` prüfen. Beide Ausgaben laden die Katalogeinträge, Markierungen, Bewertungen und Statistiken über denselben Code.
 
 ### Weitere Manga im Projekt ergänzen
 
@@ -382,7 +388,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 
 ## Gestaltung und Quellen
 
-- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die neuen vier Serien nutzen separat dokumentierte Banner. Die Bewegungen der 36 3D-Objekte sind frei entworfen.
+- Die SVG-Drucke, das Papierkorn, die lokale Typografie und die interaktiven Requisiten orientieren sich am bereitgestellten Skill. Die ersten beiden Serien verwenden generierte Panoramen. Die Quellen und die Entstehung der weiteren Panoramen stehen in [data/SOURCES.md](data/SOURCES.md). Die Bewegungen der 45 3D-Objekte sind frei entworfen.
 - Cover, Banner, Schriftzüge und 3D-Objekte der Manga sind eigene Entwürfe mit eigenen Motiven. Die Bilder wurden mit Bildmodellen erzeugt, siehe [Bildrezept](artwork/manga-bilder.md). Nur die Cover der gedruckten Bände sind die echten, sie kommen direkt von Google Books. Namen und Figuren gehören ihren jeweiligen Rechteinhabern.
 - Die ersten beiden Serienwortmarken stammen aus [One Piece Cosmos](https://github.com/Punith-KK/One_Piece_Cosmos/blob/HEAD/OnePiece_Website/resources/One-Piece-Logo.svg) und [Projeto Naruto](https://github.com/juliabarone/projeto-naruto/blob/HEAD/Naruto-logo-shippuuden.png). Serien, Figuren, Standbilder und Logos gehören ihren jeweiligen Rechteinhabern. Die Nutzungsrechte für eine öffentliche Veröffentlichung wurden nicht geprüft.
 - [Episodenquellen, Vorschaubilder und Staffelgrenzen](data/SOURCES.md). One Piece ist bis Folge 1180 fest eingetragen, spätere Folgen kommen von selbst dazu. Naruto Shippuden umfasst 500 Episoden.
@@ -415,7 +421,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `quiz.js` | Das Sofortbild unter dem Ausweis und die Regeln des Standbild-Quiz |
 | `quiz/` | Der dunkle Raum, in dem das Bild scharf wird |
 | `figures.js`, `cabinet.js` | Wann welche Figur kommt, und die Vitrine auf dem Ausweis |
-| `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 108 Bilder der Figuren |
+| `cabinet/` | Der Raum, in dem du eine Figur groß ansiehst und drehst. Dazu die 135 Bilder der Figuren |
 | `finds.js`, `secrets.js` | Liste der Easter Eggs und was sie tun |
 | `lost.js`, `lost/` | Eine Überraschung. Bitte nicht nachlesen, sonst ist sie weg |
 | `atlas.js` | Die gefaltete Landkarte über den Arcs und welche Orte du schon kennst |
@@ -439,7 +445,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 
 ## Prüfung
 
-`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, die Suche des Helfers, den Abgleich, die neun Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine und des Standbild-Quiz, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
+`npm test` prüft die Kataloge, Bildadressen, Episodenlinks, Staffelwechsel, Lücken im Sehstand, den Verlauf, die Arc-Zuordnung, Filler-Markierungen, die Bewertungslogik, die Suche, die Lesbarkeit aller Farben, die Sticker, die Easter Eggs, die Marathon-Regeln, die Plätze der Manga-Kapitel, die Aufteilung der Bände, die Suche des Helfers, den Abgleich, die zwölf Landkarten in jedem Zustand, die Ebenen aller Banner, die Regeln der Vitrine und des Standbild-Quiz, den Jahresrückblick mit allen 15 Ausgaben, das Lied des Jahres mit seinen 15 Bändern und die Tonspur mit allen Liedern, auch zum Mitspielen.
 
 Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der Standardpfad ist `/usr/bin/chromium`, konfigurierbar über `CHROMIUM`. Bei laufendem `npm start` in einem zweiten Terminal ausführen.
 

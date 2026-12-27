@@ -304,3 +304,14 @@ export function roller(w, h, end, scale, {colors, look, outside}) {
   k.line(body,2)
   return {silk,light}
 }
+
+// Keep the printed route as it is when another season adds places below it.
+export function terraces(arcs, stops, via) {
+  const rows = Math.max(0,Math.ceil((arcs.length-stops.length)/3))
+  const places = arcs.map(({id,extra},i) => {
+    const j = i-stops.length, row = Math.floor(j/3)
+    const [x,y,high = 160] = stops[i] ?? [900+(1-j%3)*(row%2 ? -540 : 540),1400+row*320]
+    return {id,i,x,y,high,extra,r:extra ? 83 : 126,foot:20}
+  })
+  return {size:[1800,1200+320*rows],folds:[4,2+rows],zoom:.62,places,via}
+}

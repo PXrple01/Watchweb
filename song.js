@@ -6,6 +6,7 @@ import { play } from './sound.js'
 const names = {
   onepiece:['Seemannslied','Sea shanty'], naruto:['Blätterwind','Leaf wind'], bleach:['Klingentanz','Blade dance'],
   ippo:['Noch eine Runde','One more round'], monster:['Spieluhr','Music box'], fmab:['Uhrwerk','Clockwork'],
+  shangrila:['Himmelsleiter','Skyward'], aoashi:['Außenlinie','Touchline'], shadow:['Nachtschatten','Nightshade'],
   bluelock:['Flutlicht','Floodlight'], pickmeup:['Highscore','High score'], overgeared:['Schmiedelied','Song of the forge']
 }
 // Everything that you add yourself gets one of the evening tunes, see soundtrack/styles.js.

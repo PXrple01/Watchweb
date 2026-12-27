@@ -8,6 +8,9 @@
     get ippo() { return labels(['Boxhandschuh', 'Meistergürtel', 'Fischerboot'], ['Boxing glove', 'Title belt', 'Fishing boat']); },
     get monster() { return labels(['Bilderbuch', 'Stethoskop', 'Villa der roten Rosen'], ['Picture book', 'Stethoscope', 'Red Rose Mansion']); },
     get fmab() { return labels(['Taschenuhr', 'Automail', 'Flamels Kreuz'], ['Pocket watch', 'Automail', 'Flamel’s cross']); },
+    get shangrila() { return labels(['Doppelklingen', 'Visier', 'Hasenmünze'], ['Twin blades', 'Visor', 'Rabbit coin']) },
+    get aoashi() { return labels(['Tornetz', 'Stollenschuh', 'Vogelblick'], ['Goal net', 'Football boot', 'Bird’s-eye view']) },
+    get shadow() { return labels(['Klinge', 'Flügel', 'Kristall'], ['Blade', 'Grand piano', 'Crystal']) },
     get custom() { return labels(['Mixtape', 'Fuji', 'Neonstadt'], ['Mixtape', 'Fuji', 'Neon city']); }
   };
 
@@ -18,6 +21,9 @@
     ippo: { name: 'Hajime no', subtitle: 'Ippo', year: 2000, volume: '04', kana: 'はじめの一歩' },
     monster: { name: 'Monster', year: 2004, volume: '05', kana: 'モンスター' },
     fmab: { name: 'Fullmetal Alchemist', subtitle: 'Brotherhood', year: 2009, volume: '06', kana: '鋼の錬金術師' },
+    shangrila: { name: 'Shangri-La', subtitle: 'Frontier', year: 2023, volume: '07', kana: 'シャングリラ・フロンティア' },
+    aoashi: { name: 'Ao Ashi', year: 2022, volume: '08', kana: 'アオアシ' },
+    shadow: { name: 'The Eminence in', subtitle: 'Shadow', year: 2022, volume: '09', kana: '陰の実力者になりたくて！' },
     custom: { volume: 'EX' }
   };
 
@@ -25,6 +31,9 @@
   const art = {
     onepiece: ['straw-hat', 'flag', 'ship'], naruto: ['kunai', 'ramen', 'headband'], bleach: ['hollow', 'zangetsu', 'butterfly'],
     ippo: ['glove', 'belt', 'boat'], monster: ['book', 'stethoscope', 'mansion'], fmab: ['watch', 'automail', 'flamel'],
+    shangrila: ['twinfang', 'visor', 'rabbit'],
+    aoashi: ['goal', 'cleat', 'pitch'],
+    shadow: ['ebony', 'piano', 'relic'],
     custom: ['mixtape', 'fuji', 'neon'], member: ['mixtape']
   };
   const file = path => window.kassettoAssets?.[path] ?? path;

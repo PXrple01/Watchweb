@@ -113,3 +113,25 @@ test('every series has both languages, runtimes, dates, source links and correct
     }
   }
 })
+
+test('season two starts at the right episode even with a separate recap',()=>{
+  for (const [id,last] of [['shangrila',25],['aoashi',24],['shadow',20]]) {
+    const {episodes} = load(id)
+    const source = 'https://aniworld.to/anime/'+catalog[id].slug
+    assert.equal(episodes[last-1].url,source+'/staffel-1/episode-'+last)
+    assert.equal(episodes[last].url,source+'/staffel-2/episode-1')
+  }
+  const frontier = load('shangrila')
+  const [recap] = frontier.films
+  assert.equal(recap.after,14)
+  assert.equal(recap.url,'https://aniworld.to/anime/shangri-la-frontier/staffel-0/episode-1')
+  frontier.filmSeen[recap.id] = 123
+  markThrough(frontier,14)
+  assert.equal(tracker(frontier).next,15)
+  assert.match(frontier.episodes[14].url,/staffel-1\/episode-15$/)
+  const shadow = load('shadow')
+  shadow.skipFiller = true
+  markThrough(shadow,27)
+  assert.equal(tracker(shadow).next,29)
+  assert.equal(shadow.episodes[27].arc.extra,true)
+})

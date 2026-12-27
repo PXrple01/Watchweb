@@ -20,7 +20,7 @@ function sizeOf(path) {
   return [file.readUInt16LE(26)&0x3fff,file.readUInt16LE(28)&0x3fff]
 }
 
-test('every banner of the nine series has a depth, and nothing else lies in the folder',() => {
+test('every banner of the built-in series has a depth, and nothing else lies in the folder',() => {
   assert.deepEqual(Object.keys(planes).sort(),names(own))
   const needed = Object.keys(planes).flatMap(filesOf)
   assert.deepEqual(readdirSync('depth').map(name => 'depth/'+name).sort(),needed.sort())

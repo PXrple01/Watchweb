@@ -112,6 +112,24 @@ export function spring(out, t, length, pitch, level) {
 // Every series has its own signal when its picture comes on. All of them are made
 // up here, nothing is taken from a series.
 export const tunes = {
+  // A crystal lights up, a ball bounces and a cloak brushes the roof.
+  shangrila(out, t) {
+    noise(out,t,.83,270,2400,.037,{attack:.13})
+    bell(out,t+.14,1270,1.3,.048)
+    bell(out,t+.33,2540,.82,.026)
+  },
+  aoashi(out, t) {
+    for (const [at,volume] of [[0,.14],[.42,.09],[.67,.05]]) {
+      tone(out,t+at,.18,148,62,volume)
+      noise(out,t+at,.09,750,270,volume*.49)
+    }
+    noise(out,t+.22,1.54,970,610,.026,{q:.5,attack:.55})
+  },
+  shadow(out, t) {
+    noise(out,t,.82,2080,290,.067,{attack:.11})
+    tone(out,t+.28,1.72,146,146,.058)
+    bell(out,t+.36,1168,1.4,.039)
+  },
   // A wave rolls in and the ship's bell strikes twice.
   onepiece(out, t) {
     noise(out,t,2.1,260,620,.1,{type:'lowpass',q:.5,attack:.9})

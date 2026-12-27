@@ -112,5 +112,35 @@
       64
     ],
     "minutes": 25
+  },
+  "shangrila": {
+    "name": "Shangri-La Frontier",
+    "kind": "shangrila",
+    "slug": "shangri-la-frontier",
+    "seasons": [
+      25,
+      25
+    ],
+    "minutes": 24
+  },
+  "aoashi": {
+    "name": "Ao Ashi",
+    "kind": "aoashi",
+    "slug": "aoashi",
+    "seasons": [
+      24,
+      12
+    ],
+    "minutes": 24
+  },
+  "shadow": {
+    "name": "The Eminence in Shadow",
+    "kind": "shadow",
+    "slug": "the-eminence-in-shadow",
+    "seasons": [
+      20,
+      12
+    ],
+    "minutes": 24
   }
 }

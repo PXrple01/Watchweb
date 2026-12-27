@@ -44,7 +44,8 @@ test('most recently watched episodes come first even across series', () => {
 import { setSource, parseSource, slugFor, addProviderStills } from './tracker.js'
 test('after the last episode there is a ticket to the manga, but only with numbers that are right', () => {
   const sources = JSON.parse(readFileSync('data/aniworld.json','utf8')), guides = JSON.parse(readFileSync('data/guides.json','utf8'))
-  const expected = {onepiece:['change',1151],naruto:['epilogue',700],bleach:['end',undefined,686],ippo:['change',558],monster:['end',undefined,162],fmab:['end',undefined,108]}
+  const expected = {onepiece:['change',1151],naruto:['epilogue',700],bleach:['end',undefined,686],ippo:['change',558],monster:['end',undefined,162],fmab:['end',undefined,108],
+    shangrila:['change',127],aoashi:['change',170,410],shadow:['change',46]}
   for (const [id,{slug,seasons}] of Object.entries(sources)) {
     const total = seasons.reduce((sum,n) => sum+n,0)
     const show = {episodes:Array.from({length:total},(_,i) => ({n:i+1,...(i===2 && {tag:'filler'})})),seen:{},onward:guides[slug].manga}

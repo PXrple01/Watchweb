@@ -227,6 +227,50 @@
       {"episodes": "50-64", "name": "Der Tag der Verheißung", "en": "The Promised Day"}
     ]
   },
+  "shangri-la-frontier": {
+    "manga": {"after": 50, "next": 127},
+    "films": [
+      {"id": 1, "after": 14, "minutes": 24, "year": 2024, "name": "Folge 14,5 – Rückblick im Eiltempo", "en": "Get Yourselves Caught up With This Light-Speed Recap!", "type": "Special", "story": "recap", "note": "Fasst die Folgen 1–14 zusammen. Du kannst direkt mit Folge 15 weiterschauen.", "noteEn": "Recaps episodes 1–14. You can go straight to episode 15."}
+    ],
+    "arcs": [
+      {"episodes": "1-3", "name": "Firstia"},
+      {"episodes": "4-8", "name": "Rabituza"},
+      {"episodes": "9-14", "name": "Vorbereitung auf den Raid", "en": "Preparing for the Raid"},
+      {"episodes": "15-18", "name": "Der Grabwächter", "en": "The Tombguard"},
+      {"episodes": "19-25", "name": "Die Wanderwölfe und die Untoten", "en": "Wolf-gang and the Undead"},
+      {"episodes": "26-28", "name": "Golem-Paradies", "en": "Golem Paradise"},
+      {"episodes": "29-33", "name": "Duell mit dem Phönix", "en": "Duel with the Phoenix"},
+      {"episodes": "34-40", "name": "Lycagon"},
+      {"episodes": "41-50", "name": "Ctarnidd der Tiefe", "en": "Ctarnidd of the Abyss", "ongoing": true}
+    ]
+  },
+  "aoashi": {
+    "manga": {"after": 36, "next": 170, "page": 10, "last": 410},
+    "arcs": [
+      {"episodes": "1-5", "name": "Von Ehime zum Probetraining", "en": "From Ehime to the Tryouts"},
+      {"episodes": "6-10", "name": "Esperion-Akademie", "en": "Esperion Academy"},
+      {"episodes": "11-12", "name": "Seikyo-Oberschule", "en": "Seikyo High School"},
+      {"episodes": "13-18", "name": "Außenverteidiger", "en": "Fullback"},
+      {"episodes": "19-24", "name": "Tokyo Musashino"},
+      {"episodes": "25-30", "name": "Aufstieg und Kashiwa", "en": "Promotion and Kashiwa"},
+      {"episodes": "31-36", "name": "Tokyo VANS"}
+    ]
+  },
+  "the-eminence-in-shadow": {
+    "manga": {"after": 32, "next": 46},
+    "filler": "28",
+    "arcs": [
+      {"episodes": "1-2", "name": "Shadow Garden"},
+      {"episodes": "3-5", "name": "Prinzessin Alexia", "en": "Princess Alexia"},
+      {"episodes": "6-9", "name": "Die Ritterakademie", "en": "Dark Knight Academy"},
+      {"episodes": "10-14", "name": "Das Heiligtum", "en": "The Sanctuary"},
+      {"episodes": "15-20", "name": "Bushin-Festival", "en": "Bushin Festival"},
+      {"episodes": "21-23", "name": "Die gesetzlose Stadt", "en": "The Lawless City"},
+      {"episodes": "24-27", "name": "John Smith"},
+      {"episodes": "28", "name": "Die Tränen des Drachen", "en": "The Dragon's Tears"},
+      {"episodes": "29-32", "name": "Königreich Oriana", "en": "Oriana Kingdom"}
+    ]
+  },
   "blue-lock.22750": {
     "arcs": [
       {"chapters": "1-4", "name": "Einführung", "en": "Introduction"},

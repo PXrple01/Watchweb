@@ -6,6 +6,7 @@ import { grain, still } from './motion.js'
 
 // The short line is always on the card, the long one belongs to the details.
 const stories = {
+  recap:() => [t('Rückblick','Recap'),t('Zusammenfassung · kein Ersatz für ganze Folgen','Summary · does not replace full episodes')],
   original:() => [t('Eigene Geschichte','Original story'), t('Eigene Geschichte · erzählt keinen Arc nach','Original story · retells no arc')],
   retelling:arc => [t('Erzählt nach: ','Retells: ')+arc, t('Gekürzte Nacherzählung · kein vollständiger Folgenersatz','Abridged retelling · does not fully replace the episodes')],
   variant:arc => [t('Erzählt neu: ','Reimagines: ')+arc, t('Nacherzählung mit Änderungen · kein Folgenersatz','Retelling with changes · does not replace the episodes')],

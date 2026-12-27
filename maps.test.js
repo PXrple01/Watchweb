@@ -126,6 +126,17 @@ test('running manga get new places by themselves', async () => {
   }
 })
 
+test('new seasons extend the three terraces without moving earlier places', async () => {
+  for (const id of ['shangrila','aoashi','shadow']) {
+    const {plan} = await import(`./maps/${id}.js`)
+    const show = load(id), first = plan(show.arcs).places
+    show.arcs.push(...Array.from({length:7},(_,i) => ({id:100+i})))
+    const {places} = check(show,{plan})
+    assert.deepEqual(places.slice(0,first.length),first)
+    assert.equal(new Set(places.map(p => [p.x,p.y].join())).size,places.length)
+  }
+})
+
 test('long names of arcs are cut so that they still differ', () => {
   for (const [id,entry] of Object.entries({...catalog,...books})) for (const key of ['name','en']) {
     const names = load(id).arcs.map(arc => arc[key] ?? arc.name), short = names.map(name => brief(name,names))

@@ -12,7 +12,10 @@ export const names = {
   anvil: ['Amboss','Anvil'], helmet: ['Ritterhelm','Helmet'], headset: ['VR-Brille','VR headset'],
   trophy: ['Siegerpokal','Victory cup'], tactics: ['Taktiktafel','Tactics board'], locker: ['Spind','Locker'],
   portal: ['Portal','Portal'], hourglass: ['Sanduhr','Hourglass'], mimic: ['Fangtruhe','Mimic'],
-  gauntlet: ['Panzerhand','Gauntlet'], furnace: ['Schmelzofen','Furnace'], buckler: ['Sternschild','Star shield']
+  gauntlet: ['Panzerhand','Gauntlet'], furnace: ['Schmelzofen','Furnace'], buckler: ['Sternschild','Star shield'],
+  twinblades: ['Doppelklingen','Twin blades'], waystone: ['Wegkristall','Waystone'], cartridge: ['Spielmodul','Game cartridge'],
+  cleat: ['Fußballschuh','Football boot'], whistle: ['Trillerpfeife','Whistle'], pitch: ['Stadion','Stadium'],
+  piano: ['Flügel','Grand piano'], moonrose: ['Mondrose','Moon rose'], purse: ['Geldbeutel','Coin purse']
 }
 const choices = (...keys) => keys.map(key => ({name:names[key][0], english:names[key][1], image:`props/${key}.png`, key}))
 export const propChoices = {
@@ -22,6 +25,9 @@ export const propChoices = {
   ippo: choices('glove','bell','timer'),
   monster: choices('casebag','book','tape'),
   fmab: choices('watch','journal','circle'),
+  shangrila: choices('twinblades','waystone','cartridge'),
+  aoashi: choices('cleat','whistle','pitch'),
+  shadow: choices('piano','moonrose','purse'),
   bluelock: choices('football','board','padlock','trophy','tactics','locker'),
   pickmeup: choices('capsule','herocard','tower','portal','hourglass','mimic'),
   overgeared: choices('anvil','helmet','headset','gauntlet','furnace','buckler'),

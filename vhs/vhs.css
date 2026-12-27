@@ -81,6 +81,33 @@
 .kt-fmab[data-print="2"] {
   --kt-ink:#071b29; --kt-dye:#127a84; --kt-glint:#ffd05a;
 }
+.kt-shangrila {
+  --kt-ink:#061b34; --kt-dye:#00778d; --kt-glint:#77f5f0;
+}
+.kt-shangrila[data-print="1"] {
+  --kt-ink:#111338; --kt-dye:#283ec3; --kt-glint:#ff9951;
+}
+.kt-shangrila[data-print="2"] {
+  --kt-ink:#330e23; --kt-dye:#c53040; --kt-glint:#ffc446;
+}
+.kt-aoashi {
+  --kt-ink:#151924; --kt-dye:#c17b00; --kt-glint:#ffdc36;
+}
+.kt-aoashi[data-print="1"] {
+  --kt-ink:#05183f; --kt-dye:#145edd; --kt-glint:#9ce9ff;
+}
+.kt-aoashi[data-print="2"] {
+  --kt-ink:#07272f; --kt-dye:#017e70; --kt-glint:#fbd45f;
+}
+.kt-shadow {
+  --kt-ink:#140d2a; --kt-dye:#6524af; --kt-glint:#d799ff;
+}
+.kt-shadow[data-print="1"] {
+  --kt-ink:#081438; --kt-dye:#2142a0; --kt-glint:#67d8ff;
+}
+.kt-shadow[data-print="2"] {
+  --kt-ink:#08252b; --kt-dye:#087979; --kt-glint:#ffcb59;
+}
 .kt-custom {
   --kt-ink:#24114e; --kt-dye:#8754ea; --kt-glint:#ffaacf;
 }
@@ -275,6 +302,17 @@
 .kt-fmab .kt-title small { width:79%; font-size:8cqw; letter-spacing:.14em; }
 .kt-fmab .kt-spine strong { font-size:7.1cqw; white-space:nowrap; }
 .kt-fmab .kt-back > strong { font-size:10cqw; line-height:1; }
+.kt-shangrila .kt-title { font-size:19.8cqw; top:8.9%; letter-spacing:.01em }
+.kt-shangrila .kt-title small { width:80%; font-size:11.2cqw; line-height:1; color:var(--kt-ink); background:var(--kt-glint); text-shadow:none; letter-spacing:.235em }
+.kt-shangrila .kt-spine strong { font-size:10cqw; white-space:nowrap }
+.kt-shangrila .kt-back > strong { font-size:12cqw; line-height:1 }
+.kt-aoashi .kt-title { top:7.3%; font-size:31cqw; line-height:1.2; letter-spacing:.015em }
+.kt-shadow .kt-title { font-size:11.5cqw; letter-spacing:.063em; padding-left:.063em; top:9.2% }
+.kt-shadow .kt-title small { margin-top:-1.6cqw; line-height:1.18; width:auto; font-size:25cqw; background:none; box-shadow:none; letter-spacing:.025em; padding:0; text-shadow:1cqw 1cqw var(--kt-dye),1.9cqw 1.9cqw var(--kt-ink); color:var(--kt-paper) }
+.kt-shadow .kt-spine strong { font-size:9cqw; white-space:nowrap }
+.kt-shadow .kt-back > strong { font-size:10.8cqw; line-height:1.04 }
+.kt-shangrila .kt-kana, .kt-shadow .kt-kana { width:8.35cqw; padding:3cqw 2cqw; top:34% }
+.kt-shangrila .kt-title, .kt-shadow .kt-title { transform:rotate(-3deg) skewX(-8deg) }
 .kt-kana {
   position:absolute;
   top:31%;

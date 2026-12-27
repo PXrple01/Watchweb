@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="840" viewBox="0 0 480 840" preserveAspectRatio="none">
+  <title>Crossing blades</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#061b34"/>
+      <stop offset=".14" stop-color="#061b34"/>
+      <stop offset=".47" stop-color="#00778d"/>
+      <stop offset=".64" stop-color="#00778d"/>
+      <stop offset=".9" stop-color="#061b34"/>
+    </linearGradient>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="4.5" cy="4.5" r="2.53" fill="#061b34"/>
+    </pattern>
+    <pattern id="lite" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <circle cx="3.5" cy="3.5" r="1.72" fill="#77f5f0"/>
+    </pattern>
+    <path id="spark" fill="#fff2cf" d="M0 -43L4 -5 26 0 4 5 0 43 -4 5 -26 0 -4 -5Z"/>
+    <g id="fang">
+      <path d="M-11 0L-23-80Q-17-176 33-255Q42-142 23-19L10 1Z" fill="#fff2cf" stroke="#061b34" stroke-width="11"/>
+      <path d="M32-245L0-17 18-21Q34-121 32-245Z" fill="#00778d"/>
+      <path d="M3-38L28-220Q-1-139-9-67Z" fill="#77f5f0"/>
+      <path d="M-8-44L12-191Q-22-99-9-49Z" fill="url(#dots)"/>
+      <path d="M-21-19L0-68 17-28 72-61 51-15 17 4 12 102 25 124 0 146 -25 124 -12 102 -18 4 -62-19 -78-60Z" fill="#efa32b" stroke="#061b34" stroke-width="10"/>
+      <path d="M-17 8H17L13 101 0 119 -13 101Z" fill="#061b34"/>
+      <path d="M-11 15l21 8" fill="none" stroke="#77f5f0" stroke-width="5"/>
+      <path d="M-11 32l21 8" fill="none" stroke="#77f5f0" stroke-width="5"/>
+      <path d="M-11 49l21 8" fill="none" stroke="#77f5f0" stroke-width="5"/>
+      <path d="M-11 66l21 8" fill="none" stroke="#77f5f0" stroke-width="5"/>
+      <path d="M-11 83l21 8" fill="none" stroke="#77f5f0" stroke-width="5"/>
+      <path d="M-64-47L0-15 61-47 47-24 0 2 -49-26Z" fill="#fff2cf"/>
+      <path d="M-22-14L0-44 22-14 0 12Z" fill="#061b34"/>
+      <path d="M-9-14L0-30 9-14 0 0Z" fill="#77f5f0"/>
+      <path d="M-7 125L0 117 7 125 0 132Z" fill="#061b34"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H480V840H0Z"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 224L393 303 480 207V691L0 749Z" fill="url(#dots)"/>
+    <circle cx="219" cy="466" r="177" fill="#ffb02d"/>
+    <circle cx="219" cy="466" r="188" fill="none" stroke="#ffb02d" stroke-width="3"/>
+    <circle cx="219" cy="466" r="195" fill="none" stroke="#ffb02d" stroke-width="1"/>
+    <path d="M0 613L87 485 97 551 190 459 166 546 300 456 341 504 480 326V656L0 700Z" fill="#061b34"/>
+    <path d="M-50 588L176 549 117 568 502 449 326 534 504 488 207 608Z" fill="#77f5f0"/>
+    <g transform="translate(277 547) rotate(-51) scale(-1.11 1.11)">
+      <use href="#fang" transform="translate(5 4)"/>
+    </g>
+    <path d="M-47 378Q110 267 249 467T524 485" fill="none" stroke="#061b34" stroke-width="30"/>
+    <path d="M-47 378Q110 267 249 467T524 485" fill="none" stroke="#ff631f" stroke-width="18"/>
+    <g transform="translate(153 539) rotate(37) scale(1.16)">
+      <use href="#fang" transform="translate(0 0)"/>
+    </g>
+    <path d="M-38 611C53 530 135 559 204 609S376 691 515 569" fill="none" stroke="#061b34" stroke-width="36"/>
+    <path d="M-38 611C53 530 135 559 204 609S376 691 515 569" fill="none" stroke="#00778d" stroke-width="24"/>
+    <path d="M-26 596Q66 513 168 580Q43 532-26 634ZM219 605Q333 672 503 547Q336 690 219 605Z" fill="#77f5f0"/>
+    <path d="M68 409L-60 376 20 438ZM388 381L444 258 370 389ZM216 654L156 712 202 686ZM356 375L372 233 358 298ZM17 278L59 313 68 337Z" fill="#fff2cf"/>
+    <use href="#spark" transform="translate(331 322) rotate(19) scale(1.08)"/>
+    <use href="#spark" transform="translate(58 508) rotate(0) scale(0.81)"/>
+    <use href="#spark" transform="translate(338 532) rotate(0) scale(1)"/>
+    <use href="#spark" transform="translate(202 355) rotate(0) scale(0.43)"/>
+  </g>
+</svg>

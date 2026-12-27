@@ -416,8 +416,8 @@ dialog.designer { width:min(600px,95vw);padding-block:20px }
 .chooser section:nth-child(2) img { object-fit:cover;border-radius:7px }
 .designer-footer { display:flex;gap:12px;margin-top:22px }
 .designer-footer .btn { padding-inline:10px }
-dialog.designer[open]:has(.option:nth-child(6)) { display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden }
-.designer .chooser:has(.option:nth-child(6)) { overflow-y:auto;padding:3px;margin:-3px }
+dialog.designer[open] { display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden }
+.designer .chooser { overflow-y:auto;padding:3px;margin:-3px }
 .designer .option>span { overflow-wrap:anywhere }
 @media(min-width:760px) {
   dialog.designer:has(.option:nth-child(6)) { width:min(940px,95vw) }
@@ -472,6 +472,9 @@ dialog.designer[open]:has(.option:nth-child(6)) { display:grid;grid-template-row
   .shelf-item:only-child { width:58cqw }
   .crumbs a { font-size:14px }
   .scene { --shade:#091e37;height:calc(44cqw + 100px);background:var(--shade) }
+  .shangrila .scene { --shade:#082547 }
+  .aoashi .scene { --shade:#05312e }
+  .shadow .scene { --shade:#160c2a }
   .naruto .scene { --shade:#321520 }
   .plane { inset:-1cqw -2.600cqw auto;height:50cqw;--room:1.400 }
   .scene::before,.naruto .scene::before {

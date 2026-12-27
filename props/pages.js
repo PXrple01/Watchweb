@@ -1,5 +1,5 @@
-// The ink of the manga models. All measures are thousandths of the model, so nothing gets
-// stretched. The top half of the texture stays as it is, the bottom half shows the chapter.
+// The ink of the shelf models. All measures are thousandths of the model, so nothing gets
+// stretched. The top half of the texture stays as it is, the bottom half shows the number.
 import { faces } from './motion.js'
 import { pen } from './prints.js'
 
@@ -24,9 +24,10 @@ function lit(value) {
 }
 
 export function libraryPrint(key,ctx) {
-  const page=pages[key]
+  const page=episodes[key] ?? pages[key]
   if(!page)return null
-  const heading=document.documentElement.lang==='en'?'C H A P T E R':'K A P I T E L'
+  const english=document.documentElement.lang==='en'
+  const heading=episodes[key] ? (english?'E P I S O D E':'F O L G E') : (english?'C H A P T E R':'K A P I T E L')
   const draw=pen(ctx)
   // A twinkling star with four points
   draw.mark=(x,y,r,paint)=>{
@@ -59,6 +60,113 @@ export function libraryPrint(key,ctx) {
 // A panel of light bulbs: small ones that are off, and the lit ones.
 function bulbs(ring,[left,top,columns,rows],pitch,off) {
   for(let x=0;x<columns;x++)for(let y=0;y<rows;y++)ring(pitch*.36,off,0,left+(x+.5)*pitch,top+(y+.5)*pitch)
+}
+
+const episodes={
+  twinblades:({heading,ring,rays,line,type,mark})=>[()=>{
+    ring(495,night)
+    ring(423,cobalt,13)
+    rays(8,()=>line('M0 -461L-106 -246L0 -64L106 -246Z',gold,17))
+    ring(297,night)
+    mark(0,0,295,ivory)
+  },value=>{
+    ring(495,night)
+    ring(454,gold,14)
+    rays(16,()=>mark(0,-412,26,sky))
+    type(heading,-174,87,507,sky)
+    type(value,217,452,667,ivory,900)
+    mark(0,307,42,gold)
+  }],
+  waystone:({heading,rect,type,mark,line})=>[()=>{},value=>{
+    rect(-412,-451,824,902,'#042741')
+    for(const s of [-1,1])line('M'+s*355+' -215V215L'+s*326+' 0Z','#72faff')
+    mark(0,-325,61,gold)
+    type(heading,-153,91,431,sky)
+    type(value,203,438,572,'#ebffff',900)
+    mark(0,323,52,gold)
+  }],
+  cartridge:({heading,rect,ring,type,rays,line,mark})=>[()=>{
+    rect(-526,-405,1052,810,night)
+    rays(18,()=>line('M0 0L-66 -705H66Z',cobalt))
+    ring(337,night)
+    ring(313,gold)
+    ring(255,'#b4591d')
+    line('M-110 156L-132 40L-84 -12Q-198 -280 -95 -210L0 -42L78 -212Q174 -289 104 -2L160 62L82 165Z',ivory)
+    for(const s of [-1,1]){
+      ring(21,night,0,s*55,69)
+      mark(s*360,-194,63,ivory)
+      mark(s*402,119,38,gold)
+    }
+  },value=>{
+    rect(-462,-383,924,766,night)
+    rect(-462,-383,924,189,gold)
+    type(heading,-235,113,651,night,900)
+    type(value,222,471,771,ivory,900)
+    for(let i=-6;i<=6;i++)rect(i*61-21,285,42,26,sky)
+  }],
+  cleat:({heading,rect,type,line})=>[()=>{},value=>{
+    rect(-420,-296,840,592,night)
+    for(const s of [-1,1])line('M'+s*393+' -218L'+s*331+' -121V121L'+s*393+' 218Z',gold)
+    type(heading,-99,77,404,gold)
+    type(value,173,367,572,ivory,900)
+  }],
+  whistle:({heading,ring,rays,line,type})=>[()=>{
+    ring(419,night)
+    ring(382,ivory,19)
+    ring(298,'#009695')
+    ring(275,night,21)
+    line('M-191 -76L-75 -56L0 22L75 -56L191 -76L117 51L0 161L-117 51Z',ivory)
+    rays(30,()=>line('M0 -373V-317',gold,12))
+  },value=>{
+    ring(416,night)
+    ring(378,gold,13)
+    type(heading,-145,72,416,'#92ffec')
+    type(value,197,433,592,ivory,900)
+  }],
+  pitch:({heading,rect,line,ring,type})=>[()=>{
+    rect(-606,-393,1212,786,'#147749')
+    for(let i=-2;i<=2;i++)rect(i*240-60,-399,120,798,'#42a858')
+    line('M-562 -341H562V341H-562ZM0 -341V341M-562 -169H-413V169H-562M562 -169H413V169H562',ivory,12)
+    ring(91,ivory,11)
+    ring(17,ivory)
+  },value=>{
+    rect(-556,-349,1112,698,night)
+    for(let i=-7;i<=7;i++)for(let j=-4;j<=4;j++)ring(16,'#222753',0,i*74,j*74)
+    type(heading,-173,107,593,ivory)
+    type(value,246,499,844,gold,900)
+    for(const s of [-1,1])rect(422*s-38,-232,76,45,ivory)
+  }],
+  piano:({heading,rect,type,mark})=>[()=>{},value=>{
+    rect(-453,-334,906,668,ivory)
+    for(const s of [-1,1])for(let i=-2;i<=2;i++)rect(-433,-10+241*s+25*i,866,5,'#936749')
+    rect(-268,-298,536,121,ivory)
+    type(heading,-197,119,444,night)
+    type(value,146,416,713,night,900)
+    rect(-98,154,196,154,ivory)
+    mark(0,238,55,'#936749')
+  }],
+  moonrose:({heading,ring,rays,line,type,mark})=>[()=>{
+    ring(476,plum)
+    ring(437,gold,21)
+    ring(272,gold)
+    ring(242,plum,0,93,-85)
+    mark(142,-76,126,ivory)
+    mark(-33,-136,51,magenta)
+  },value=>{
+    ring(476,plum)
+    ring(443,gold,13)
+    rays(16,()=>line('M0 -439L-28 -389L0 -362L28 -389Z',magenta))
+    type(heading,-146,89,422,ivory)
+    type(value,181,421,655,'#fffae9',900)
+    mark(0,282,61,gold)
+  }],
+  purse:({heading,ring,line,type})=>[()=>{},value=>{
+    ring(459,'#ffdc77')
+    ring(412,'#a24a10',13)
+    type(heading,-152,82,495,'#41130c')
+    type(value,187,426,653,'#41130c',900)
+    line('M-151 255H151L0 305Z','#953f16')
+  }],
 }
 
 const pages={

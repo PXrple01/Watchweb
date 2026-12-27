@@ -1,4 +1,4 @@
-// The models of the manga shelf. They are built from the fittings of the tapes, and from
+// The models of the shelf. They are built from the fittings of the tapes, and from
 // rounded surfaces whose light flows over the edges of the triangles.
 const { PI, cos, sin } = Math
 const [gap,gold,wood,red,black,paper,jade,ruby,seal,label,straw,ivory,steel,
@@ -817,7 +817,321 @@ function buckler({rim,disk,prism,turn,rivet,move,tube}) {
   turn([0,0,.23],'z',[[0,.124],[.072,.075],[.08,0]],jade,9)
 }
 
+// Two curved daggers guarding the guild seal
+function twinblades({move,place,prism,turn,rim,disk,rivet,quad}) {
+  rim([[-.069,.482],[-.04,.569],[.032,.569],[.069,.482]],gold)
+  rim([[-.018,.572],[.018,.572]],cobalt)
+  disk(0,0,.068,.49,seal,56)
+  disk(0,0,-.068,.49,label,56)
+  circle(24,(a,i)=>rivet(.528*sin(a),.528*cos(a),.058,i%3?.014:.023,i%3?indigo:light))
+  for(const s of sides) {
+    move(s===1?1:2)
+    place(([x,y,z])=>[x*s,y,z])
+    const blade=[[0,-.36,.127],[0,-.265,.145],[.036,-.104,.13],[.066,.116,.106],[.081,.392,.075],[.052,.665,.038],[.018,.833,0]]
+    for(const dir of sides){
+      const shape=([x,y,w])=>[[x-w,y,0],[x-.66*w,y,w*.18*dir],[x+.23*w,y,w*.42*dir],[x+w,y,0]]
+      for(let j=1;j<blade.length;j++){
+        const a=shape(blade[j-1]),b=shape(blade[j])
+        for(let i=0;i<3;i++)quad(a[i],a[i+1],b[i+1],b[i],[silver,s===1?jade:cobalt,steel][i])
+      }
+    }
+    turn([0,0,0],'y',[[-.894,0],[-.854,.097],[-.794,.069],[-.357,.071],[-.352,0]],indigo)
+    for(let i=0;i<6;i++)turn([0,-.798+.073*i,0],'y',[[0,.071],[.013,.079],[.025,.071]],i%2===0?gold:orange,16)
+    turn([0,0,0],'y',[[-.905,0],[-.887,.075],[-.844,.104],[-.807,.067]],gold,8)
+    prism([[-.231,-.266],[-.04,-.323],[.21,-.364],[.235,-.464],[.063,-.396],[-.19,-.37]],-.064,.064,.013,gold)
+    prism([[0,-.188],[.101,-.367],[0,-.478],[-.101,-.367]],-.082,.082,.022,indigo)
+    rivet(0,-.348,.092,.057,yolk)
+    place()
+  }
+}
+
+// The fractured beacon opens to expose the luminous heart
+function waystone({move,turn,loft,prism,rivet}) {
+  turn([0,0,0],'y',[[-.825,0],[-.82,.642],[-.745,.714],[-.689,.648],[-.603,.617],[-.58,.489],[-.563,0]],indigo,10)
+  for(const y of [-.76,-.631])turn([0,y,0],'y',[[0,.618],[.015,.716],[.048,.681],[.052,.587]],gold,10)
+  turn([0,-.574,0],'y',[[0,.459],[.02,.459],[.046,.379],[.046,0]],light)
+  for(const s of sides){
+    prism([[.491*s,-.62],[.622*s,-.372],[.768*s,-.28],[.694*s,-.607]],-.09,.128,.018,gold)
+    rivet(.635*s,-.502,.137,.04,jade)
+    move(s===1?1:2)
+    const row=(y,w,d)=>[[0,y,d],[s*w*.658,y,.822*d],[s*w,y,.074*d],[s*w*.633,y,-.854*d],[0,y,-d]]
+    const rows=[row(-.514,0,0),row(-.255,.367,.302),row(.431,.451,.306),row(.886,0,0)]
+    loft(rows,jade)
+    for(let j=1;j<rows.length;j++){
+      const lo=rows[j-1],hi=rows[j]
+      loft([[lo[4],lo[0]],[hi[4],hi[0]]],light)
+    }
+    prism([[0,.281],[.161,.066],[0,-.164]].map(([x,y])=>[s*x,y]),.252,.323,.012,gold)
+    prism([[0,.192],[.096,.066],[0,-.066]].map(([x,y])=>[s*x,y]),.327,.349,.009,cobalt)
+    move(0)
+  }
+  move(3)
+  const hex=[[0,.598],[.445,.332],[.445,-.228],[0,-.495],[-.445,-.228],[-.445,.332]]
+  prism(hex,-.083,.076,.027,gold)
+  prism(hex.map(([x,y])=>[x*.913,y*.914]),.078,.091,.005,light,label)
+}
+
+// A snap case. The orange cover lifts sideways to expose the game card.
+function cartridge({plate,box,turn,rivet,move}) {
+  plate(0,0,-.088,1.336,1.526,.16,.085,indigo)
+  plate(0,0,.003,1.16,1.312,.077,.066,black)
+  plate(0,-.014,.06,1.029,1.055,.128,.045,cobalt)
+  plate(0,.06,.133,.923,.765,.019,.04,label)
+  box(0,-.472,.13,.739,.116,.02,indigo)
+  for(let i=-6;i<=6;i++)box(.056*i,-.468,.147,.036,.092,.015,gold,.004)
+  for(const side of sides){
+    turn([-.593,.397*side,.091],'y',[[-.149,0],[-.149,.093],[.149,.093],[.149,0]],yolk)
+    rivet(.579,.66*side,.012,.026,silver)
+  }
+  move(1)
+  plate(.026,0,.215,1.232,1.456,.117,.088,yolk)
+  plate(0,.088,.276,1.083,.855,.026,.072,indigo)
+  plate(0,.088,.293,1.044,.806,.013,.046,seal)
+  for(let i=-1;i<=1;i++)plate(0,-.501+.081*i,.276,.83,.038,.038,.014,orange)
+  for(const s of sides)rivet(.482*s,.629,.273,.033,silver)
+  plate(.623,-.012,.092,.119,.296,.21,.041,orange)
+}
+
+// Laces and studs. A number is moulded into the sole.
+function cleat({skin,tube,turn,move,plate,ball}) {
+  const shape=[[-.875,-.136,-.112,.021],[-.834,-.244,-.038,.163],[-.711,-.285,.004,.269],
+    [-.501,-.296,.057,.342],[-.301,-.299,.133,.35],[-.112,-.299,.257,.325],
+    [.118,-.299,.441,.294],[.242,-.299,.456,.275],[.384,-.299,.268,.258],
+    [.569,-.299,.314,.273],[.705,-.299,.388,.251],[.789,-.286,.402,.206],[.842,-.213,.336,.125],[.861,-.104,.158,.024]]
+  const section=([x,low,top,w],v=1)=>circle(32,a=>{
+    const f=z=>Math.sign(z)*Math.pow(Math.abs(z),.69)
+    return [x,(top+low)/2+f(sin(a))*(top-low)/2,w*v*f(cos(a))]
+  })
+  const shoe=(rows,color)=>{
+    const cap=row=>row.map(()=>mix(row[0],row[16],.5))
+    skin([cap(rows[0]),...rows,cap(rows.at(-1))],color)
+  }
+  shoe(shape.map(row=>section(row)),black)
+  shoe(shape.map(([x,low,,w])=>section([x*1.004,low-.048,low+.118,w],1.022)),yolk)
+  shoe(shape.map(([x,low,,w])=>section([x*1.008,low-.062,low+.047,w],1.024)),ivory)
+  // Lining and seam around the ankle
+  const rim=a=>[.5+.29*cos(a),.358+.045*cos(2*a),.195*sin(a)]
+  tube(range(0,2*PI,42,rim),.041,yolk,9,[0,1,0])
+  skin(range(0,1,8,d=>circle(42,a=>[.5+d*.295*cos(a),.331+.035*d+.044*d*cos(2*a),d*.197*sin(a)])),indigo)
+  // Sample the upper so that the laces follow the instep
+  const lace=(x,z)=>{
+    const i=shape.findIndex(point=>point[0]>x)
+    const a=shape[i-1],b=shape[i]
+    const [,low,top,w]=mix(a,b,(x-a[0])/(b[0]-a[0]))
+    const height=(1-Math.abs(z/w)**(2/.69))**(.69/2)
+    return [x,(top+low)/2+height*(top-low)/2+.011,z]
+  }
+  for(const s of sides){
+    // Rising stripes beside the laces
+    for(let i=0;i<3;i++){
+      const rows=range(0,1,12,t=>[-1,1].map(side=>[.27+.127*i-.539*t+.036*side,
+        -.215+.261*t+.058*t*t,.005+s*(.271+.081*t+.014*sin(t*4.4)-.016*i*t)]))
+      skin(rows,yolk,true)
+    }
+    for(let i=0;i<5;i++){
+      const x=-.408+.109*i
+      const cord=range(0,1,6,t=>lace(x+.096*t,.171*s*(1-2*t)))
+      tube(cord,.016,ivory,8,[0,1,0])
+      ball(cord[0],.027,[0,1,0],gold,gold,10)
+    }
+    for(const x of [-.69,-.51,-.323,-.112,.478,.687]){
+      const z=x<-.43||x>.4 ? .167 : .263
+      turn([x,-.3,z*s],'y',[[-.168,0],[-.168,.041],[-.146,.053],[-.044,.068],[-.038,.08],[.029,.076]],steel,12)
+      turn([x,-.3,z*s],'y',[[-.122,.057],[-.067,.073],[-.041,.079]],yolk,12)
+    }
+  }
+  tube([[.721,.305,0],[.778,.462,0],[.856,.459,0],[.819,.235,0]],.03,yolk)
+  move(1)
+  plate(-.029,0,.37,.866,.515,.045,.099,black)
+  plate(-.029,0,.398,.839,.495,.017,.091,label)
+}
+
+// Polished referee's whistle on a two-tone cord
+function whistle({rim,disk,plate,box,link,rivet,tube,move}) {
+  const x=.274,y=.035
+  const body=(rows,c)=>rim(rows,c,x,y)
+  body([[-.234,0],[-.234,.43],[-.204,.488],[-.181,.5],[.177,.5],[.22,.473],[.232,.423],[.232,0]],silver)
+  body([[-.176,.497],[-.124,.512],[.14,.512],[.189,.499]],steel)
+  // Mouthpiece with a recess in the top
+  plate(-.259,.265,0,1.15,.326,.398,.064,silver)
+  box(-.816,.265,0,.089,.242,.433,steel,.037)
+  box(-.86,.268,0,.011,.147,.311,black)
+  box(-.247,.427,0,.201,.026,.325,black)
+  plate(-.71,.222,.193,.055,.189,.041,.018,gold)
+  for(const s of sides){
+    const row=(t,d)=>[t*s,d]
+    body([row(.188,.455),row(.222,.504),row(.254,.473),row(.272,.419),row(.236,.402)],gold)
+    for(const i of [-1,1])rivet(x+i*.451,y,s*.258,.028,indigo)
+  }
+  link(.731,.4,0,.077,.124,.026,silver,.64)
+  move(2)
+  const cord=[[.743,.476,0],[.764,.628,0],[.683,.728,-.05],[.494,.737,-.165],[.188,.703,-.261],
+    [-.257,.686,-.29],[-.576,.601,-.307],[-.742,.463,-.354],[-.779,.245,-.372],
+    [-.77,-.094,-.323],[-.64,-.42,-.25],[-.372,-.627,-.21],[.032,-.701,-.192],
+    [.411,-.669,-.216],[.696,-.503,-.21],[.814,-.177,-.089],[.797,.169,0],[.731,.464,0]]
+  const loop=cord.flatMap((p,i)=>i===cord.length-1 ? [p] : [mix(cord[Math.max(i-1,0)],p,.804),mix(p,cord[i+1],.214)])
+  tube(loop,.045,jade)
+  tube(loop.map(([a,b,c])=>[a,b,c+.041]),.009,ivory)
+  move(1)
+  body([[-.039,.396],[-.022,.412],[.022,.412],[.041,.394]],steel)
+  disk(x,y,.041,.401,seal,56)
+  disk(x,y,-.041,.401,label,56)
+}
+
+// A football ground with four banks of lights and a scoreboard on folding supports
+function pitch({skin,plate,box,turn,tube,move}) {
+  const ring=(w,d,y)=>circle(80,a=>{
+    const side=z=>Math.sign(z)*Math.pow(Math.abs(z),.604)
+    return [w*side(cos(a)),y,d*side(sin(a))]
+  })
+  const tier=(a,b,color)=>skin([ring(...a),ring(...b)],color)
+  tier([0,0,-.343],[.788,.561,-.343],indigo)
+  tier([.788,.561,-.343],[.816,.585,-.309],silver)
+  tier([.816,.585,-.309],[.894,.652,-.08],cobalt)
+  tier([.894,.652,-.08],[.919,.676,-.048],ivory)
+  tier([.919,.676,-.048],[.916,.676,-.003],steel)
+  tier([.916,.676,-.003],[.834,.61,.006],ivory)
+  for(let i=0;i<5;i++){
+    const step=(u,h)=>[.834-u*.032,.61-u*.031,h]
+    const y=.006-.041*i
+    tier(step(i,y),step(i+1,y),[cobalt,ivory,cobalt,yolk,cobalt][i])
+    tier(step(i+1,y),step(i+1,y-.041),indigo)
+  }
+  tier([.674,.455,-.199],[0,0,-.199],green)
+  for(const x of [-1,1]){
+    for(const z of [-1,1]){
+      const a=.689*x,b=.462*z
+      tube([[a,-.25,b],[a,.338,b]],.024,steel)
+      box(a,.341,b,.216,.145,.06,indigo)
+      for(const row of [-1,1])for(let i=-1;i<=1;i++)box(a+i*.062,.34+row*.032,b+.031,.052,.043,.033,ivory)
+    }
+    const a=.564*x
+    tube([[a,-.182,-.104],[a,-.073,-.104],[a,-.073,.104],[a,-.182,.104]],.009,ivory,8,[1,0,0])
+    for(let i=-3;i<=3;i++)tube([[a,-.076,.032*i],[a+.08*x,-.192,.032*i]],.005,ivory,6)
+    box(.273*x,.011,-.54,.073,.201,.057,steel)
+  }
+  box(0,.044,-.513,1.203,.048,.118,indigo)
+  box(0,.066,-.513,1.133,.014,.088,gold)
+  move(1)
+  plate(0,0,.176,1.209,.773,.022,.035,seal)
+  move(2)
+  plate(0,0,-.514,1.205,.784,.09,.062,indigo)
+  plate(0,0,-.457,1.154,.745,.045,.038,yolk)
+  plate(0,0,-.426,1.112,.698,.021,.029,label)
+}
+
+// A small grand piano. Its keys settle and the music stand folds up.
+function piano({move,prism,turn,place,box,plate,tube,rivet}) {
+  const shape=[[-.649,.389],[.651,.389],[.651,-.184],[.621,-.308],[.581,-.371],[.494,-.431],
+    [.229,-.511],[.107,-.604],[.013,-.774],[-.103,-.919],[-.181,-.957],[-.342,-.97],
+    [-.478,-.939],[-.578,-.864],[-.649,-.71]]
+  const woodwork=(y,h,f,s=1)=>prism(shape.map(([x,z])=>[x*s,-z*s]),y,y+h,.01,f)
+  place(around.x(-PI/2))
+  woodwork(-.184,.292,glass)
+  woodwork(-.182,.026,gold,1.008)
+  woodwork(.107,.025,gold,1.005)
+  woodwork(.131,.012,wood,.91)
+  place()
+  // Legs, casters and pedals
+  for(const [x,z] of [[-.534,.341],[.534,.341],[-.399,-.691]]){
+    turn([x,0,z],'y',[[-.725,0],[-.725,.044],[-.282,.079],[-.241,.108],[-.162,.108]],black,12)
+    turn([x,0,z],'y',[[-.761,0],[-.761,.046],[-.741,.058],[-.661,.056],[-.653,.042]],gold)
+    turn([x,0,z],'y',[[-.298,.07],[-.294,.096],[-.242,.105],[-.234,.09]],gold,12)
+  }
+  for(const x of [-.077,.077])box(x,-.37,.044,.035,.416,.058,gold)
+  box(0,-.572,.048,.278,.091,.143,glass)
+  for(const x of [-.075,0,.075])box(x,-.556,.16,.038,.043,.15,gold)
+  for(let i=0;i<26;i++){
+    const x=-.521+.041*i
+    const end=Math.min(.823,.36+(.57-x)*.532)
+    tube([[x,.146,.267],[x,.147,-end]],.006,gold,5,[0,1,0])
+  }
+  box(0,-.14,.453,1.285,.093,.37,glass)
+  box(0,-.172,.635,1.257,.021,.029,gold)
+  for(const x of [-.604,.604])box(x,-.064,.479,.081,.235,.335,black,.022)
+  for(let i=0;i<21;i++){
+    const x=-.53+i*.053
+    move(i+2)
+    box(x,-.067,.511,.048,.093,.259,ivory)
+    if(![2,6].includes(i%7))box(x+.027,-.006,.472,.029,.052,.176,black)
+  }
+  move(0)
+  box(0,.039,.368,1.117,.166,.064,glass)
+  box(0,.108,.406,1.143,.021,.026,gold)
+  for(const x of [-.206,.206])rivet(x,.036,.399,.018,gold)
+  // Lid and prop stick
+  place(around.x(-PI/2),around.z(.606),at(-.108,.515,-.183))
+  woodwork(0,.041,glass)
+  woodwork(-.012,.013,gold,1.013)
+  place()
+  tube([[.447,.122,-.247],[.334,.715,-.241]],.021,gold)
+  move(1)
+  plate(0,.419,.319,.967,.686,.054,.03,black)
+  plate(0,.419,.354,.895,.65,.031,.023,label)
+  box(0,.121,.394,1.003,.049,.156,gold)
+}
+
+// A magical flower. The two wreaths of petals bow independently.
+function moonrose({skin,move,prism,rim,disk,rivet}) {
+  rim([[-.272,0],[-.188,.387],[-.108,.506],[-.032,.511],[.012,.458]],gold)
+  move(15)
+  rim([[-.049,.463],[-.029,.495],[.028,.495],[.047,.465]],gold)
+  disk(0,0,.046,.471,label,60)
+  disk(0,0,-.048,.471,seal,60)
+  move(0)
+  circle(12,(a,i)=>{
+    const point=(r,u)=>[r*sin(a+u),r*cos(a+u)]
+    prism([point(.39,-.242),point(.601,-.144),point(i%2?.806:.929,.074),point(.57,.154),point(.389,.19)],-.157,-.102,.015,gold)
+    prism([point(.404,-.169),point(.584,-.109),point(i%2?.741:.849,.061),point(.564,.127)],-.103,-.082,.009,indigo)
+    rivet(...point(.668,.006),-.078,.028,violet)
+  })
+  for(let layer=0;layer<=1;layer++)circle(7,(a,i)=>{
+    move(1+layer*7+i)
+    // Each petal is a curled sheet with a contrasting fold along its lip.
+    const leaf=(u,v)=>{
+      const w=v*(.47+.11*sin(PI*u))+.129*u
+      const r=.454+u*(.317-.086*layer)+.116*sin(PI*u)-.114*v*v*u
+      const z=.086*layer+.032+.088*u-.091*v*u+.039*sin(PI*u)+.073*v*v
+      return [r*sin(w),r*cos(w),z]
+    }
+    const row=u=>range(-1,1,12,v=>leaf(u,v))
+    skin(range(0,.94,9,row),layer?magenta:violet,true)
+    skin([row(.94),row(1)],layer?pink:magenta,true)
+  })
+}
+
+// A gathered velvet bag. A gold coin surfaces as the drawstring slackens.
+function purse({move,skin,tube,ball,rim,disk,rivet,prism}) {
+  const rings=[[-.604,0],[-.591,.312],[-.545,.541],[-.404,.684],[-.118,.714],[.075,.637],
+    [.241,.466],[.302,.342],[.377,.328],[.447,.358],[.63,.546],[.67,.531],[.591,.461],[.381,.278],[.269,.278],[.072,.454]]
+  const body=(y,r)=>circle(84,a=>{
+    const f=r*(1+(.029+.061*Math.max(0,y))*sin(9*a+.6*y)+.034*sin(14*a))
+    return [f*cos(a),y+.061*Math.max(0,y)*sin(7*a),f*sin(a)*.821]
+  })
+  const rows=rings.map(pair=>body(...pair))
+  skin(rows.slice(0,11),crimson)
+  skin(rows.slice(10,12),gold)
+  skin(rows.slice(11),indigo)
+  for(const y of [.336,.395])tube(range(0,2*PI,38,a=>[.373*sin(a),y,.317*cos(a)]),.034,gold,8,[0,1,0])
+  for(const s of sides){
+    tube(range(0,2*PI,32,a=>[s*(.249-.246*cos(a)),.331+.123*sin(a)+.045*(1-cos(a)),.361+.023*sin(a)]),.029,gold,9)
+    tube([[0,.357,.351],[s*.14,.257,.411],[s*.327,.154,.509],[s*.421,.087,.526]],.03,gold)
+    ball([s*.419,.073,.521],.063,[0,1,0],gold)
+    prism([[s*.421,.061],[s*.512,-.133],[s*.341,-.114]],.505,.561,.017,gold)
+  }
+  ball([0,.376,.366],.085,[0,1,0],gold)
+  rim([[.545,.225],[.598,.29],[.642,.28],[.663,.237],[.663,0]],gold,0,-.199)
+  rim([[.664,.237],[.678,.215],[.679,0]],indigo,0,-.199)
+  prism(star(0,-.199,.204,.387,4),.681,.723,.013,gold)
+  rivet(0,-.199,.722,.072,ruby)
+  move(1)
+  rim([[-.068,0],[-.068,.469],[-.048,.522],[.048,.522],[.068,.461]],gold)
+  disk(0,0,.069,.458,label,52)
+  circle(24,a=>rivet(.484*sin(a),.484*cos(a),.065,.017,leather))
+}
+
 export const library={
+  twinblades,waystone,cartridge,cleat,whistle,pitch,piano,moonrose,purse,
   football,board,padlock,capsule,herocard,tower,anvil,helmet,headset,stamp,
   trophy,tactics,locker,portal,hourglass,mimic,gauntlet,furnace,buckler
 }

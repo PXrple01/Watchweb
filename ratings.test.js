@@ -85,7 +85,7 @@ test('a new series uses the same markings, rating scale and completion rules',()
 
 test('side stories of the anime are extras: no rating, but still a sticker',()=>{
   const count = Object.fromEntries(Object.keys(catalog).map(id => [id,load(id).arcs.filter(a=>a.extra).length]))
-  assert.deepEqual(count,{onepiece:23,naruto:10,bleach:5,ippo:0,monster:0,fmab:0})
+  assert.deepEqual(count,{onepiece:23,naruto:10,bleach:5,ippo:0,monster:0,fmab:0,shangrila:0,aoashi:0,shadow:1})
   // An old rating of an extra stays in the save and counts nowhere.
   const show = load('onepiece',{arcs:{1:8,131:2,54:3}})
   markThrough(show,143)
@@ -103,7 +103,7 @@ test('side stories of the anime are extras: no rating, but still a sticker',()=>
 })
 
 test('every movie says what it tells and points to episodes that exist',()=>{
-  const kinds = {original:0,retelling:0,variant:0,canon:0,sequel:0,prequel:0}
+  const kinds = {recap:0,original:0,retelling:0,variant:0,canon:0,sequel:0,prequel:0}
   for (const id of Object.keys(catalog)) {
     const {films,arcs,episodes} = load(id)
     for (const {name,story,arc,lead,note,noteEn} of films) {
@@ -115,5 +115,5 @@ test('every movie says what it tells and points to episodes that exist',()=>{
       assert.equal(!!note,!!noteEn,name)
     }
   }
-  assert.deepEqual(kinds,{original:24,retelling:1,variant:1,canon:1,sequel:2,prequel:1})
+  assert.deepEqual(kinds,{recap:1,original:24,retelling:1,variant:1,canon:1,sequel:2,prequel:1})
 })

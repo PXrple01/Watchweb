@@ -498,7 +498,7 @@ function showStats(show) {
     <div class="stats-progress">
       <span>${count}/${total} ${categories.episodes}</span>
       ${arcs.length ? `<span>${done}/${arcs.length} ${arcNames}</span>` : ''}
-      ${show.films.length ? `<span>${time.films}/${show.films.length} ${t('Filme','Movies')}</span>` : ''}
+      ${show.films.length ? `<span>${time.films}/${show.films.length} ${filmLabel(show.films)}</span>` : ''}
     </div>
     ${rated ? `<div class="metrics">
       ${Object.entries(categories).map(([key,title]) => {
@@ -721,6 +721,8 @@ function roll(rail, ratio) {
   },() => {})
 }
 
+const filmLabel = films => films.every(film => film.type==='Special') ? 'Specials' : t('Filme','Movies')
+
 // Movies whose details are open. They stay open when the page is drawn again.
 const unfolded = new Set()
 
@@ -769,7 +771,7 @@ function renderDetail(show, brief) {
         <div class="view-switch">
           <button class="show-episodes" data-view="episodes" aria-pressed="true">${many}</button>
           <button class="show-arcs" data-view="arcs" aria-pressed="false" ${show.arcs.length?'':'hidden'}>${arcNames}<span hidden></span></button>
-          <button class="show-films" data-view="films" aria-pressed="false" ${show.films.length?'':'hidden'}>${t('Filme','Movies')}</button>
+          <button class="show-films" data-view="films" aria-pressed="false" ${show.films.length?'':'hidden'}>${filmLabel(show.films)}</button>
         </div>
         <button class="find"></button>
         <div class="sieve" hidden>
@@ -1508,7 +1510,7 @@ function findShow() {
     if (arcs.length) heading(arcs.some(({show})=>show.staged) ? t('Arcs & Etappen','Arcs & stages') : 'Arcs')
     for (const {show,item} of arcs.slice(0,4)) row(show,`${escape(show.name)} · ${words(show).many} ${item.range}`,marked(titleOf(item),terms),
       completed(show,item) ? icon('check') : icon('chevron-right'),()=>openAt(show,{n:item.members.find(n=>!show.seen[n]) ?? item.id}))
-    if (films.length) heading(t('Filme','Movies'))
+    if (films.length) heading(filmLabel(films.map(({item}) => item)))
     for (const {show,item} of films.slice(0,4)) row(show,`${escape(show.name)} · ${item.year}`,marked(titleOf(item),terms),
       icon(show.filmSeen[item.id] ? 'check' : 'chevron-right'),()=>openAt(show,{film:item.id}))
     const books = episodes.filter(({show})=>isManga(show)).length

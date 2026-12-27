@@ -66,6 +66,8 @@ function line(show, kind, dye) {
 
 export function ticket(show) {
   const {next,last,kind} = connection(show), {name,note} = words[kind](), total = show.episodes.length
+  const page = show.onward.page
+  const start = page ? t(`Weiter ab Seite ${page}.`,`Continue on page ${page}.`) : note
   const [dark,bright,glint] = coverColors(show), dye = readable(bright,[paper],6.200)
   const day = new Date(Math.max(...Object.values(show.seen))).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'})
   const ends = kind==='end' ? [t('Folge','Episode'),`1–${total}`,t('Kapitel','Chapter'),`1–${last}`] : [t('Folge','Episode'),total,t('Kapitel','Chapter'),next]
@@ -75,7 +77,7 @@ export function ticket(show) {
     <div class="pass-top"><strong>${name}</strong><i></i></div>
     <div class="pass-ends"><div><small>Anime</small><span>${ends[0]} <b>${ends[1]}</b></span></div><div><small>Manga</small><span>${ends[2]} <b>${ends[3]}</b></span></div></div>
     ${line(show,kind,dye)}
-    <div class="pass-foot"><b>${escape(show.name)}</b><span>${note}</span><small>${t('Angekommen am ','Arrived on ')}${day}</small></div>
+    <div class="pass-foot"><b>${escape(show.name)}</b><span>${start}</span><small>${t('Angekommen am ','Arrived on ')}${day}</small></div>
   </div><svg class="pass-dot" viewBox="${cut[0]-13} ${cut[1]-13} 26 26" aria-hidden="true"><path fill="${paper}" d="${hole(...cut)}"/></svg>`
 }
 

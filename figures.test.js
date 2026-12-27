@@ -51,7 +51,7 @@ test('the same day brings the same figure, no figure comes twice, and one day al
     assert.deepEqual(draw(id,structuredClone(shows),{...pile}),one)
     pile[id] = {...one,time:evening(i)}
   }
-  assert.equal(everything,108)
+  assert.equal(everything,135)
   assert.equal(new Set(Object.values(pile).map(({key,edition}) => key+edition)).size,everything)
   assert.equal(draw(dayOf(evening(everything)),shows,pile),null)
   assert.deepEqual(cleanFigures(pile),pile)
@@ -72,8 +72,8 @@ test('print and gold are rare, and the series of the day comes more often',() =>
   assert.ok(share.colour>.78 && share.colour<.87,JSON.stringify(share))
   assert.ok(share.print>.1 && share.print<.17,JSON.stringify(share))
   assert.ok(share.gold>.03 && share.gold<.07,JSON.stringify(share))
-  // Three of eleven parts instead of one of nine
-  assert.ok(Math.abs(own/days-3/11)<.04,own/days)
+  // Weighting one of the twelve series threefold
+  assert.ok(Math.abs(own/days-3/14)<.04,own/days)
 })
 
 test('the figures of all days move in together, and only once',() => memory(saved => {

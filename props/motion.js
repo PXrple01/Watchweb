@@ -1,6 +1,15 @@
 // Centred local UV frames (x, y, width, height) for the illustration and the
 // number. A reversed axis keeps a turned-over surface readable.
 export const faces={
+  twinblades: [[0,0,.98,.98],[0,0,-.98,.98]],
+  waystone: [[0,0,1,1],[0,.065,.824,.902]],
+  cartridge: [[0,.088,1.044,.806],[0,.06,.923,.765]],
+  cleat: [[0,0,1,1],[-.029,0,.84,.59]],
+  whistle: [[.274,.035,.832,.832],[.274,.035,.832,-.832]],
+  pitch: [[0,0,1.2,.762],[0,0,1.112,.698]],
+  piano: [[0,0,1,1],[0,.419,.895,.65]],
+  moonrose: [[0,0,-.942,.942],[0,0,.942,.942]],
+  purse: [[0,0,1,1],[0,0,.915,.915]],
   trophy: [[0,.36,.35,.35],[0,0,1.016,1.016]],
   tactics: [[0,-.045,1.464,1.004],[0,-.045,1.35,.938]],
   locker: [[0,.294,.56,.154],[0,.065,.804,.928]],
@@ -36,6 +45,137 @@ export const faces={
 // Only the selected choreography is inserted in the vertex program. Part 0
 // is the body, while other parts are animated about local axes before posing.
 export const motion={
+  twinblades:`
+    if(part==0.){
+      spin(pos.xz,N.xz,3.141593*b);
+      pos.y+=.018*b;
+    }else{
+      float s=part==1.?1.:-1.;
+      spin(pos.xy,N.xy,s*(-.768+.045*sway*idle+.65*b));
+      pos.z+=mix(.258+s*.075,.069*s,b)+.452*sin(3.141593*b);
+      pos.x+=s*.703*b;
+      pos.y+=.033*s;
+    }
+    spin(pos.xz,N.xz,(-.271+.157*sway)*idle);
+    spin(pos.yz,N.yz,.204*idle);
+    spin(pos.xy,N.xy,(.09+.049*sway)*idle);
+    pos.y+=.037*idle*sway;
+    pos*=.94-.014*b;
+  `,
+  waystone:`
+    if(part==1.||part==2.){
+      float s=part==1.?1.:-1.;
+      float fan=smoothstep(.04,.89,b);
+      spin(pos.xz,N.xz,s*.98*fan);
+      pos.x+=s*.619*fan;
+      pos.y+=.056*idle*sway-.051*fan;
+    }else if(part==3.){
+      pos.xy*=.1+.94*smoothstep(.23,.99,b);
+      spin(pos.xz,N.xz,1.57*(1.-b));
+      pos.z+=.191*b;
+    }
+    spin(pos.yz,N.yz,.188*idle+.053);
+    spin(pos.xz,N.xz,(-.253+.275*sway)*idle);
+    pos*=.946;
+  `,
+  cartridge:`
+    if(part==1.)hinge(pos.xz,N.xz,vec2(-.593,.145),1.515*b);
+    spin(pos.xz,N.xz,(-.426+.177*sway)*idle+.158*b);
+    spin(pos.xy,N.xy,(-.24+.064*sway)*idle);
+    spin(pos.yz,N.yz,.172*idle);
+    pos.x+=.103*b;
+    pos.y+=.038*idle*sway;
+    pos*=.947-.069*sin(3.141593*b);
+  `,
+  cleat:`
+    if(part==1.)spin(pos.yz,N.yz,1.570796);
+    spin(pos.yz,N.yz,.343*idle-1.570796*b);
+    spin(pos.xz,N.xz,(-.31+.161*sway)*idle);
+    spin(pos.xy,N.xy,(.463+.07*sway)*idle);
+    pos.y+=.038*idle*sway;
+    pos*=.985;
+  `,
+  whistle:`
+    if(part==1.){
+      hinge(pos.yz,N.yz,vec2(.035,0.),3.141593*b);
+      pos.z+=.277+.369*sin(3.141593*b);
+    }else if(part==2.){
+      hinge(pos.xy,N.xy,vec2(.731,.464),.079*idle*sway);
+    }
+    spin(pos.xz,N.xz,(.33+.126*sway)*idle);
+    spin(pos.xy,N.xy,(.309+.08*sway)*idle);
+    spin(pos.yz,N.yz,.182*idle);
+    pos.y+=.037*idle*sway;
+    pos.x-=.051*b;
+    pos*=.923+.057*b;
+  `,
+  pitch:`
+    if(part==1.)spin(pos.yz,N.yz,1.570796);
+    float tilt=mix(.69+.045*sway*idle,.321,b);
+    if(part==2.){
+      float lift=smoothstep(.03,.93,b);
+      pos.z=mix(-.514,pos.z,lift);
+      pos.y=pos.y*lift+.052+.28*lift;
+      hinge(pos.yz,N.yz,vec2(.05,-.514),-.246*lift);
+    }
+    spin(pos.yz,N.yz,tilt);
+    spin(pos.xz,N.xz,(-.202+.11*sway)*idle);
+    pos.y+=.035*sway*idle-.165*b;
+    pos*=.963;
+  `,
+  piano:`
+    if(part==1.){
+      pos.z=mix(.319,pos.z,b);
+      pos.y=.117+(pos.y-.117)*b;
+      hinge(pos.yz,N.yz,vec2(.117,.319),-.68*(1.-b));
+    }
+    if(part>1.){
+      float note=pow(max(0.,cos(4.1*t-.351*part)),8.);
+      hinge(pos.yz,N.yz,vec2(-.076,.37),.084*idle*note);
+    }
+    pos.z+=.127*idle;
+    spin(pos.xz,N.xz,(-.573+.151*sway)*idle);
+    spin(pos.yz,N.yz,.279*idle+.087);
+    pos.y+=.031*sway*idle;
+    pos*=.839+.204*b;
+  `,
+  moonrose:`
+    if(part==15.){
+      float show=smoothstep(.15,.83,b);
+      pos.xy*=.503+.497*show;
+      spin(pos.xz,N.xz,3.141593*(1.-show));
+      pos.z+=mix(.277,-.016,show)+.326*sin(3.141593*show);
+    }else if(part>0.){
+      float layer=step(8.,part);
+      float i=mod(part-1.,7.);
+      float open=smoothstep(.04+.231*layer,.713+.264*layer,b);
+      float furl=(1.-open)*(1.77+.42*layer+.157*sin(t*1.93+i*.898)*idle);
+      hinge(pos.yz,N.yz,vec2(.46,.036+.086*layer),furl);
+      spin(pos.xy,N.xy,.897598*i+.438*layer+.237*open);
+    }
+    spin(pos.xy,N.xy,(.46+.21*sway)*idle+.887*sin(3.141593*b));
+    spin(pos.xz,N.xz,(-.332+.172*sway)*idle);
+    spin(pos.yz,N.yz,.053*idle);
+    pos.y+=.039*sway*idle;
+    pos*=.946;
+  `,
+  purse:`
+    float open=smoothstep(.07,.89,b);
+    if(part==1.){
+      spin(pos.xz,N.xz,3.141593*(1.-open));
+      pos.y+=1.063*open;
+      pos.z+=.058*open;
+    }else{
+      pos.xz*=1.+.232*open*smoothstep(-.13,.345,pos.y);
+      pos.y-=.151*open*smoothstep(.21,.596,pos.y);
+    }
+    pos.y-=.479*open;
+    spin(pos.xz,N.xz,(.371+.21*sway)*idle);
+    spin(pos.yz,N.yz,.189*idle);
+    spin(pos.xy,N.xy,(-.155+.06*sway)*idle);
+    pos.y+=.038*sway*idle;
+    pos*=1.067-.215*open;
+  `,
   trophy:`
     if(part==1.)spin(pos.yz,N.yz,-1.570796);
     if(part==2.){
