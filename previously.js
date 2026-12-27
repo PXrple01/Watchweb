@@ -85,7 +85,7 @@ async function playStory(show,history) {
     stage.before(status)
     try {
       generated = await rewrite(key,scenes.map(scene=>scene.lines[1]),t('German','English'),controller.signal)
-      status.textContent = 'Claude · '+t('KI-Rückblick','AI recap')
+      status.textContent = 'Claude Sonnet 4.6 · '+t('KI-Rückblick','AI recap')
     } catch (error) {
       status.textContent = ['401','403'].includes(error.message)
         ? t('Claude-Zugriff abgelehnt · Lokaler Rückblick','Claude access denied · Local recap')
@@ -225,7 +225,7 @@ export function claudeSettings() {
       <label>${saved ? t('Schlüssel ersetzen','Replace key') : 'Anthropic API Key'}
         <input type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-\\S+">
       </label>
-      <p role="status">${saved ? t('Claude ist aktiviert.','Claude is enabled.') : ''}</p>
+      <p role="status">${saved ? t('Claude Sonnet 4.6 ist aktiviert.','Claude Sonnet 4.6 is enabled.') : ''}</p>
       <button class="btn primary">${t('Speichern','Save')}</button>
       ${saved ? `<button class="btn" type="button">${t('Schlüssel löschen','Remove key')}</button>` : ''}
     </form>`)
