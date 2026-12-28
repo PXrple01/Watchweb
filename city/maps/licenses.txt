@@ -1,0 +1,5 @@
+Font of the maps, licensed under the SIL Open Font License, Version 1.1.
+The file only contains the letters the maps need, as cut from the file of Google Fonts (https://github.com/google/fonts).
+The other fonts of the maps belong to the page and to the recap, see their own notes.
+
+IM Fell English SC: Copyright (c) 2010, Igino Marini (mail@iginomarini.com)

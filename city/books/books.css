@@ -1,0 +1,151 @@
+/* A paperback from the lending library. It stands in for a tape: same case, same angles,
+   same names for the parts, so it can be turned, lifted and stamped by the same scripts. */
+.kt-bluelock { --kt-ink:#0b1746; --kt-dye:#1f45e0; --kt-glint:#8fd3ff; }
+.kt-bluelock[data-print="1"] { --kt-ink:#062a30; --kt-dye:#0e6473; --kt-glint:#ff9459; }
+.kt-bluelock[data-print="2"] { --kt-ink:#1d1166; --kt-dye:#3a26cc; --kt-glint:#d8f02c; --kt-letter:#1d1166; }
+.kt-bluelock[data-print="3"] { --kt-ink:#211044; --kt-dye:#492184; --kt-glint:#ffd770; }
+.kt-bluelock[data-print="4"] { --kt-ink:#032622; --kt-dye:#00615b; --kt-glint:#ffb754; }
+.kt-bluelock[data-print="5"] { --kt-ink:#370925; --kt-dye:#a71435; --kt-glint:#ffe8bc; }
+.kt-pickmeup { --kt-ink:#230c4f; --kt-dye:#5a22b8; --kt-glint:#ffc224; }
+.kt-pickmeup[data-print="1"] { --kt-ink:#07291f; --kt-dye:#0f5a4c; --kt-glint:#ffa24a; }
+.kt-pickmeup[data-print="2"] { --kt-ink:#4a0714; --kt-dye:#b3172f; --kt-glint:#8ce8e1; }
+.kt-pickmeup[data-print="3"] { --kt-ink:#061934; --kt-dye:#014071; --kt-glint:#93f7ff; }
+.kt-pickmeup[data-print="4"] { --kt-ink:#340d29; --kt-dye:#771c45; --kt-glint:#ffd478; }
+.kt-pickmeup[data-print="5"] { --kt-ink:#1d0a49; --kt-dye:#3c187d; --kt-glint:#ffa8df; }
+.kt-overgeared { --kt-ink:#3b0d05; --kt-dye:#d8330f; --kt-glint:#ffb11f; }
+.kt-overgeared[data-print="1"] { --kt-ink:#12233a; --kt-dye:#2f5a86; --kt-glint:#f2b134; }
+.kt-overgeared[data-print="2"] { --kt-ink:#05301f; --kt-dye:#0b7a50; --kt-glint:#ffd673; }
+.kt-overgeared[data-print="3"] { --kt-ink:#061836; --kt-dye:#0c3968; --kt-glint:#9ee9ff; }
+.kt-overgeared[data-print="4"] { --kt-ink:#390c0e; --kt-dye:#9e2111; --kt-glint:#ffd080; }
+.kt-overgeared[data-print="5"] { --kt-ink:#032619; --kt-dye:#004e39; --kt-glint:#ffd475; }
+
+.kt-book { --kt-leaf:#fff6e4; --kt-print-ink:#2a2230; }
+.kt-book :is(.kt-model,.kt-case) { --kt-depth:7.6cqw; }
+.kt-book :is(.kt-front,.kt-back,.kt-spine,.kt-edge,.kt-base) { border-radius:.5cqw; }
+.kt-book .kt-front { background:var(--kt-dye); }
+.kt-book .kt-art { object-fit:cover; object-position:50% 46%; }
+/* The fold beside the spine and a soft light over the laminated cover. */
+.kt-book .kt-front::before { background:linear-gradient(90deg,#0003,#fff3 1.2%,transparent 2.4%,#0002 5.4%,#ffffff30 6.4%,transparent 9%),linear-gradient(112deg,#ffffff24,transparent 34% 70%,#0000001c); }
+.kt-book[data-bind=right] .kt-front::before { transform:scaleX(-1); }
+.kt-imprint {
+  position:absolute; inset:0 0 auto; height:6.4%; padding:0 5%; display:flex; align-items:center; justify-content:space-between;
+  font:700 4cqw/1 var(--kt-heading); letter-spacing:.075em; color:var(--kt-letter,var(--kt-leaf));
+}
+.kt-imprint b { font-size:1.3em; font-style:italic; letter-spacing:-.08em; margin-right:.4em; color:var(--kt-letter,var(--kt-glint)); }
+.kt-front .kt-logo { position:absolute; left:4.5%; top:6.6%; width:91%; height:auto; }
+.kt-book .kt-front .kt-kana { top:26.5%; right:3.4%; width:8.4cqw; padding:3cqw 1.700cqw; }
+.kt-overgeared .kt-front .kt-kana { width:9.6cqw; }
+
+/* The paper band around the cover says where you are. */
+.kt-band {
+  position:absolute; inset:auto 0 0; height:16.5%; z-index:1; display:grid; align-content:center; justify-items:start; gap:.8cqw; padding:1.2cqw 5% 0;
+  color:var(--kt-print-ink); background:linear-gradient(var(--kt-dye) 5%,transparent 5% 8.5%,var(--kt-dye) 8.5% 10%,transparent 10%),url("../vhs/grain.webp") 0 0/160px,linear-gradient(90deg,#e9dcc2,#fff8e8 7% 84%,#e6d9bf);
+  box-shadow:0 -.5cqw 1cqw #0000004d; text-transform:uppercase;
+}
+.kt-band small { font:700 5cqw/1 var(--kt-heading); letter-spacing:.09em; color:var(--kt-dye); }
+.kt-band strong { font:700 14.5cqw/.9 var(--kt-heading); letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kt-band .long { font-size:12.8cqw; line-height:1.02; }
+/* The three stripes of the library */
+.kt-band i { position:absolute; right:5%; bottom:20%; width:13cqw; height:11cqw; transform:skew(-16deg); background:linear-gradient(90deg,var(--kt-dye) 25%,transparent 25% 37.5%,var(--kt-ink) 37.5% 62.5%,transparent 62.5% 75%,var(--kt-glint) 75%); }
+
+/* Spine on one side, the cut pages on the other and below. */
+.kt-book .kt-spine { background:linear-gradient(90deg,#0006,#fff2 22%,#0000 50%,#0003 86%,#fff2),var(--kt-dye); padding:0; overflow:hidden; }
+.kt-book .kt-spine em { position:absolute; top:3.2%; left:0; right:0; text-align:center; font:700 8cqw/1 var(--kt-heading); color:var(--kt-leaf); }
+.kt-spine .kt-logo { position:absolute; left:50%; top:46%; width:46cqw; max-width:none; transform:translate(-50%,-50%) rotate(90deg); }
+.kt-spine .kt-band { padding:0; }
+.kt-edge {
+  position:absolute; inset:0 0 0 auto; width:calc(2 * var(--kt-depth)); backface-visibility:hidden; display:block;
+  transform-origin:right; transform:translateZ(calc(-1 * var(--kt-depth))) rotateY(90deg);
+  background:linear-gradient(90deg,var(--kt-ink) 4.500%,#0006 4.500% 8%,transparent 20% 82%,#0006 92% 95.500%,var(--kt-ink) 95.500%),linear-gradient(#0002,transparent 8% 90%,#0003),
+    repeating-linear-gradient(90deg,#cdbf9f 0 .5px,#fbf1da .5px 1.7px,#e8dabb 1.7px 2.2px,#fff6e2 2.2px 3.4px);
+}
+.kt-book[data-bind=right] .kt-spine { left:auto; right:0; transform-origin:right; transform:translateZ(calc(-1 * var(--kt-depth))) rotateY(90deg); }
+.kt-book[data-bind=right] .kt-edge { right:auto; left:0; transform-origin:left; transform:translateZ(calc(-1 * var(--kt-depth))) rotateY(-90deg); }
+.kt-book .kt-base { background:linear-gradient(var(--kt-ink) 4.500%,#0007 4.500% 9%,#0002 24% 80%,#0007 91% 95.500%,var(--kt-ink) 95.500%),repeating-linear-gradient(#bfb091 0 .5px,#eee2c6 .5px 1.700px,#d8c9a8 1.700px 2.200px,#f3e8cd 2.200px 3.400px); }
+
+/* The back: a pocket with the lending card. The lower half belongs to the stickers. */
+.kt-book .kt-back { padding:0; background:radial-gradient(120% 90% at 50% 20%,var(--kt-dye),var(--kt-ink) 78%); font:700 4.4cqw/1.3 var(--kt-heading); }
+.kt-book .kt-back::before { background:radial-gradient(circle,#0004 26%,transparent 30%) 0 0/2.600cqw 2.600cqw,url("../vhs/grain.webp") 0 0/160px; -webkit-mask:linear-gradient(transparent 35%,#000); mask:linear-gradient(transparent 35%,#000); }
+.kt-book .kt-back::after { background:linear-gradient(68deg,#0002,transparent 30% 66%,#ffffff1f); }
+.kt-back .kt-logo { position:absolute; left:20%; top:3.4%; width:60%; }
+.kt-back .kt-kana { top:auto; bottom:12%; right:auto; left:50%; width:auto; height:38%; padding:0; background:none; opacity:.13; transform:translateX(-50%); }
+.kt-pocket { position:absolute; z-index:1; left:10%; right:10%; top:17%; height:40%; }
+.kt-card { position:absolute; inset:0 5% 6%; display:flex; flex-direction:column; padding:2.4cqw 3cqw 0; border-radius:1cqw; color:var(--kt-print-ink); background:linear-gradient(#0000 70%,#0002),#fff4dc; box-shadow:0 1cqw 2.400cqw #0006; transform:rotate(-1.2deg); }
+.kt-card-head { display:grid; grid-template-columns:1fr 1.3fr; row-gap:1.200cqw; padding-bottom:1cqw; border-bottom:.5cqw solid var(--kt-print-ink); }
+.kt-card-head b { grid-column:1/-1; font:700 5.4cqw/1 var(--kt-heading); letter-spacing:.12em; }
+.kt-card-head i { font:700 3cqw/1 var(--kt-heading); letter-spacing:.08em; opacity:.7; }
+.kt-card-row { display:grid; grid-template-columns:1fr 1.3fr; align-items:center; height:6.500cqw; border-bottom:.3cqw solid #2a223030; }
+.kt-card-row b { font:700 5cqw/1 var(--kt-mono); letter-spacing:-.05em; color:#b3202c; white-space:nowrap; transform:rotate(-1.500deg); }
+.kt-card-row b+b { color:#33409b; transform:rotate(1.200deg); }
+.kt-card-row:nth-child(odd) b { transform:rotate(1.600deg) translateY(.4cqw); }
+/* Beside the card: the leaf of a tear-off calendar with the day of the next chapter. It
+   comes out of the pocket when the book has turned around. */
+.kt-two .kt-card { inset:0 39% 6% 2%; padding-inline:2.600cqw; }
+.kt-two .kt-card :is(.kt-card-head,.kt-card-row) { grid-template-columns:1fr 1.18fr; }
+.kt-two .kt-card-row b { font-size:4.500cqw; }
+.kt-due { position:absolute; right:1.500%; top:-1.600cqw; width:30cqw; height:47cqw; display:flex; flex-direction:column; align-items:center; border-radius:1cqw; overflow:hidden; color:var(--kt-print-ink); background:radial-gradient(circle at 50% 0,#0000 0),#fffaf0; box-shadow:0 1cqw 2.400cqw #0006; text-transform:uppercase; white-space:nowrap; transform:translateY(11cqw) rotate(1.800deg); transition:transform .5s cubic-bezier(.4,0,.7,.4); }
+.kt-book[data-flipped=true] .kt-due { transform:rotate(1.800deg); transition:transform 1s .55s cubic-bezier(.22,.74,.24,1); }
+.kt-due i { align-self:stretch; padding:2.500cqw 0 1.500cqw; text-align:center; font:700 5cqw/1 var(--kt-heading); letter-spacing:.03em; color:var(--kt-leaf); background:radial-gradient(circle at 50% 50%,#0006 34%,transparent 40%) 50% .4cqw/2cqw 1.400cqw repeat-x,color-mix(in srgb,var(--kt-dye) 70%,var(--kt-ink)); }
+.kt-due small { margin-top:1.700cqw; font:700 3.900cqw/1 var(--kt-heading); letter-spacing:.08em; }
+.kt-due b { font:700 17cqw/.86 var(--kt-heading); letter-spacing:-.02em; font-variant-numeric:lining-nums; }
+.kt-due strong { font:700 6.800cqw/1 var(--kt-heading); letter-spacing:.01em; }
+.kt-due .long { font-size:5.700cqw; line-height:1.190; }
+.kt-due em { margin-top:.6cqw; font:700 3.700cqw/1.2 var(--kt-heading); letter-spacing:.03em; text-transform:none; }
+.kt-due.sunday b { color:#b3202c; }
+.kt-due[data-state=late] em { padding:.3cqw 1.400cqw; border:.5cqw solid; border-radius:.8cqw; color:#b3202c; text-transform:uppercase; transform:rotate(-3deg); }
+.kt-due[data-state=break] strong { margin:9cqw 0 2cqw; }
+.kt-flap { position:absolute; inset:auto 0 0; height:30%; display:grid; grid-template-columns:auto 1fr; align-items:center; align-content:center; gap:1.400cqw 3cqw; padding:0 5cqw; border-radius:.8cqw .8cqw 2cqw 2cqw; color:var(--kt-print-ink); background:linear-gradient(#fff6,transparent 12%),#e2c08a; box-shadow:0 -.4cqw 1cqw #0005,0 1cqw 2cqw #0004; }
+.kt-flap small { font:700 4.400cqw/1 var(--kt-heading); letter-spacing:.09em; opacity:.75; }
+.kt-flap b { justify-self:end; font:700 8.600cqw/1 var(--kt-heading); font-variant-numeric:tabular-nums; }
+.kt-flap .kt-progress { grid-column:1/-1; height:2cqw; border-radius:2cqw; background:linear-gradient(90deg,var(--kt-dye) var(--kt-watched),#2a223033 var(--kt-watched)); }
+.kt-book .kt-meta { position:absolute; inset:auto 7% 3.500%; margin:0; padding-top:3cqw; font:700 3.700cqw/1.6 var(--kt-mono); }
+
+/* The inside, only there while the book flies. reading.js turns the leaves around the spine,
+   the eye is the one from the shelf. */
+.kt-leaf { position:absolute; inset:0; display:block; overflow:hidden; border-radius:.5cqw; transform-origin:0 50%; container-type:inline-size; background-color:var(--kt-leaf); }
+.kt-book .kt-front { transform-origin:0 50%; }
+.kt-book[data-bind=right] :is(.kt-leaf,.kt-front) { transform-origin:100% 50%; }
+.kt-paper { background:url("page.svg") 0 0/100% 100% var(--kt-leaf,#fff6e4); }
+.kt-first, .kt-inside { backface-visibility:hidden; }
+.kt-first { background:linear-gradient(90deg,#2a22304d,transparent 9%),url("../vhs/grain.webp") 0 0/160px,var(--kt-leaf); color:var(--kt-print-ink); }
+.kt-book[data-bind=right] .kt-first { background:linear-gradient(-90deg,#2a22304d,transparent 9%),url("../vhs/grain.webp") 0 0/160px,var(--kt-leaf); }
+.kt-library { position:absolute; inset:7cqw 9cqw auto; display:flex; align-items:center; justify-content:space-between; font:700 8.6cqw/1 var(--kt-heading); letter-spacing:.04em; text-transform:uppercase; }
+:is(.kt-library,.kt-plate) i { width:13cqw; height:8cqw; transform:skew(-16deg); background:linear-gradient(90deg,var(--kt-dye) 25%,transparent 25% 37.5%,var(--kt-ink) 37.5% 62.5%,transparent 62.5% 75%,var(--kt-glint) 75%); }
+/* The same measures are in reading.js: the stamp has to hit a row. */
+.kt-first .kt-card { inset:22.200cqw 8cqw auto; height:104cqw; padding:0 5cqw; transform:none; box-shadow:0 .8cqw 2.400cqw #0005; }
+.kt-first .kt-card-head { height:17.800cqw; align-content:center; padding:0; row-gap:2.200cqw; }
+.kt-first .kt-card-head b { font-size:8cqw; }
+.kt-first .kt-card-head i { font-size:4.600cqw; }
+.kt-first .kt-card-row { height:13.300cqw; }
+.kt-first .kt-card-row b { font-size:9.400cqw; }
+.kt-first .kt-card-row.fresh b { font:900 12.600cqw/1 var(--kt-heading); letter-spacing:.01em; color:#c81f2d; }
+.kt-envelope { position:absolute; inset:auto 5cqw 7cqw; height:37cqw; display:grid; place-items:center; border-radius:1cqw 1cqw 2.500cqw 2.500cqw; background:linear-gradient(#fff6,transparent 10%),#e2c08a; box-shadow:0 -.5cqw 1.400cqw #0005,0 1cqw 2.400cqw #0004; font:900 italic 15cqw/1 var(--kt-heading); letter-spacing:-.03em; text-transform:uppercase; color:#2a2230cc; }
+.kt-return { position:absolute; left:50%; top:66cqw; padding:2cqw 5cqw 1.600cqw; border:1.400cqw solid; border-radius:3cqw; color:#c81f2d; background:#fff4dccc; text-align:center; white-space:nowrap; transform:translateX(-50%) rotate(-11deg); }
+.kt-return b { display:block; font:900 19cqw/.94 var(--kt-heading); letter-spacing:-.01em; text-transform:uppercase; }
+.kt-return i { display:block; font:700 8.400cqw/1 var(--kt-mono); letter-spacing:-.04em; }
+/* The back of the cover is printed in its colour and carries the name plate of the owner. */
+.kt-inside { background:linear-gradient(-90deg,#0006,transparent 9%),repeating-linear-gradient(-58deg,transparent 0 5cqw,#ffffff14 5cqw 6cqw),var(--kt-dye); }
+.kt-book[data-bind=right] .kt-inside { background:linear-gradient(90deg,#0006,transparent 9%),repeating-linear-gradient(-58deg,transparent 0 5cqw,#ffffff14 5cqw 6cqw),var(--kt-dye); }
+.kt-plate { position:absolute; left:18%; right:18%; top:31%; display:grid; justify-items:center; gap:3cqw; padding:7cqw 5cqw; border-radius:1.500cqw; background:var(--kt-leaf); color:var(--kt-print-ink); box-shadow:inset 0 0 0 1cqw var(--kt-leaf),inset 0 0 0 1.500cqw var(--kt-print-ink),0 1cqw 3cqw #0005; }
+.kt-plate small { font:700 6.400cqw/1 var(--kt-heading); letter-spacing:.16em; text-transform:uppercase; }
+.kt-plate b { max-width:100%; font:900 11cqw/1.1 var(--kt-heading); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  /* A book leans out a little, so that you still see its pages. */
+  .kt-book:hover .kt-model .kt-case { --kt-bank:7deg; --kt-tilt:2deg; }
+}
+.shelf .kt-book,.sample .kt-book { aspect-ratio:2/3; }
+.kt-book .stickered { padding:0; }
+/* The open book on the desk */
+/* Its shadow has soft edges everywhere, also where the cover has not arrived yet. */
+.kt-ground { position:absolute; inset:0 auto 0 0; width:198%; transform-origin:0 50%; }
+.kt-book[data-bind=left] .kt-ground { left:auto; right:0; transform-origin:100% 50%; }
+.kt-ground::before { content:""; position:absolute; inset:4cqw 3.500cqw; border-radius:3cqw; background:#110c1638; box-shadow:0 0 4cqw 4cqw #110c1638,6cqw -3cqw 15cqw 3cqw #110c1640; }
+/* The cut pages cover the edge of the front cover as soon as it is open. */
+.kt-cut { position:absolute; inset:0; background:repeating-linear-gradient(#bfb091 0 .5px,#eee2c6 .5px 1.700px,#d8c9a8 1.700px 2.200px,#f3e8cd 2.200px 3.400px); -webkit-mask:linear-gradient(#000 14%,transparent 34%); mask:linear-gradient(#000 14%,transparent 34%); }
+.kt-edge .kt-cut { background:repeating-linear-gradient(90deg,#cdbf9f 0 .5px,#fbf1da .5px 1.7px,#e8dabb 1.7px 2.2px,#fff6e2 2.2px 3.4px); -webkit-mask:linear-gradient(-90deg,#000 14%,transparent 34%); mask:linear-gradient(-90deg,#000 14%,transparent 34%); }
+.kt-shade { position:absolute; inset:0; z-index:4; background:#120a14; opacity:0; pointer-events:none; }
+.gatefold { position:absolute; left:50%; top:50%; transform-origin:0 0; transform-style:preserve-3d; }
+.kt-book.kt-custom .kt-logo { color:white;font:900 12cqw/1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere;text-shadow:0 1px 5px #10192f }
+.kt-book.kt-custom .kt-spine .kt-logo { font-size:5cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.tome.kt-custom>.icon { position:absolute;inset:30% 20%;width:60%;height:40%;color:#fff }

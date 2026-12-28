@@ -1,0 +1,52 @@
+/* The dark room with the instant photo. Only transform and opacity move here. The photo itself
+   is in style.css, because it also lies under the card. */
+.quiz-room { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none;box-shadow:none;animation:none;color:#f8f2e7;user-select:none;-webkit-user-select:none }
+.quiz-room::backdrop { background:none;backdrop-filter:none }
+/* The light is behind the photo, so the answers below stay easy to read. */
+.quiz-wall { position:absolute;inset:0;outline:none;background:radial-gradient(75% 58% at 50% 36%,#443a4d,#241d2b 52%,#141019 92%) }
+.quiz-cut { position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0 }
+.quiz-table { --row:62px;--rows:2;--photo:max(220px,min(560px,100vw - 40px,(100dvh - 318px)*1.413));position:absolute;left:0;top:0;width:100%;height:100%;overflow:auto;transform-origin:0 0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:safe center;padding:max(28px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)) }
+.quiz-photo { width:var(--photo);perspective:1500px }
+.quiz-photo .instant { position:relative;left:auto;width:100%;margin:0;rotate:none;transition:none }
+.instant-shadow { position:absolute;inset:0;border-radius:5px;box-shadow:0 2px 6px #0006,0 18px 50px #0007 }
+.quiz-photo :is(img,canvas,i:not([class])) { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none }
+.instant-view i { background:linear-gradient(160deg,#39342f,#1d1a18 70%) }
+.quiz-answers { position:relative;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:var(--row);gap:8px;width:100%;max-width:max(520px,var(--photo));height:calc(var(--rows)*(var(--row) + 8px) - 8px);margin-top:22px }
+.quiz-answer { display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:0;min-width:0;padding:0 14px;border:1px solid #ffffff2e;border-radius:11px;background:#ffffff12;text-align:left;transition:color .35s,background-color .35s,border-color .35s }
+.quiz-answer small { position:relative;display:block;margin-bottom:1px;color:#e4dce8;font-size:11.500px;font-weight:650;line-height:1.300;white-space:nowrap }
+.quiz-answer b { flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;font-weight:750;line-height:1.180 }
+.quiz-answer i { position:absolute;right:-4px;top:50%;display:grid;place-items:center;width:18px;height:18px;margin-top:-10px;border-radius:50% }
+.quiz-answer .icon { width:11px;height:11px;stroke-width:3.500 }
+.quiz-answer[aria-disabled] { cursor:default }
+[data-result=right] { border-color:#fdf9ef;background:#fdf9ef;color:#1c1b19 } [data-result=right] small { color:#5a554c }
+[data-result=right] i { background:#137147;color:#fff }
+[data-result=wrong] i { background:#ffffff2e;color:#fff }
+[data-result=other] { border-color:transparent;background:none;color:#bdb4c3 } [data-result=other] small { color:inherit }
+.quiz-then { display:flex;justify-content:center;gap:10px;margin-top:18px;min-height:44px;visibility:hidden }
+.quiz-then.there { visibility:visible }
+.quiz-then .btn { width:auto }
+.quiz-next { background:#fdf9ef;color:#1c1b19;box-shadow:none }
+.quiz-next:hover:not(:disabled) { background:#fff }
+.quiz-close { position:absolute;z-index:4;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50% }
+.quiz-room .glass { background:#0d0a12b0;color:#f8f2e7;-webkit-backdrop-filter:none;backdrop-filter:none }
+.instant.away { visibility:hidden }
+@media(hover:hover) {
+  .quiz-answer:not([aria-disabled]):hover { background:#ffffff24;border-color:#ffffff5c }
+  .quiz-room .glass:hover { background:#0d0a12e0 }
+}
+@media(max-width:680px) {
+  .quiz-wall { background:radial-gradient(90% 46% at 50% 22%,#443a4d,#241d2b 52%,#141019 92%) }
+  .quiz-table { --rows:4;--row:clamp(54px,(100dvh - 330px)/4,62px);--photo:max(220px,min(100vw - 32px,(100dvh - 420px)*1.413));padding:max(58px,calc(env(safe-area-inset-top) + 58px)) 16px max(16px,env(safe-area-inset-bottom)) }
+  .quiz-answers { grid-template-columns:minmax(0,1fr);margin-top:16px }
+  .quiz-then { margin-top:14px }
+}
+/* What the card throws on the white edge while the photo still lies under it */
+.instant-shade { position:absolute;left:0;right:0;bottom:0;height:22cqw;border-radius:0 0 5px 5px;opacity:0;background:linear-gradient(to top,#190e0700,#190e0701 17%,#190e0711 34%,#190e0724 51%,#190e0742 68%,#190e0766) }
+/* A phone on its side: the photo is on the left, the answers on the right. */
+@media(max-height:520px) and (orientation:landscape) {
+  .quiz-wall { background:radial-gradient(46% 80% at 26% 50%,#443a4d,#241d2b 52%,#141019 92%) }
+  .quiz-table { --rows:4;--row:clamp(50px,(100dvh - 120px)/4,58px);--photo:max(220px,min(46vw,(100dvh - 60px)*1.413));grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:24px;padding:16px calc(72px + env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left)) }
+  .quiz-photo { grid-row:1/3 }
+  .quiz-answers { grid-template-columns:minmax(0,1fr);margin-top:0 }
+  .quiz-then { justify-self:start;margin-top:12px }
+}

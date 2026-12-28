@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="136" viewBox="0 0 24 136">
+  <title>ワンピース</title>
+  <g stroke="#fff2cf" fill="none" stroke-width="3.3" stroke-linejoin="round">
+    <path d="M4 13V5H20Q19 17 7 21"/>
+    <path d="M4 32L11 37M4 48Q16 46 21 34"/>
+    <path d="M5 60V73Q5 77 20 76M5 68Q11 67 18 63"/>
+    <circle cx="19" cy="60" r="2.6" stroke-width="1.8"/>
+    <path d="M12 86V106M5 117H18Q15 127 3 133M13 125L21 133"/>
+  </g>
+</svg>

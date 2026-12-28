@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kassetto City · Kassetto</title>
+  <meta name="theme-color" content="#f6f3eb">
+  <meta name="apple-mobile-web-app-title" content="Kassetto">
+  <link rel="icon" href="assets/tape.svg">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="vhs/vhs.css" data-recap>
+  <link rel="stylesheet" href="books/books.css" data-recap>
+  <!-- Ask for everything at once, not only when the file before has arrived. -->
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="icons.js">
+  <link rel="modulepreload" href="sound.js">
+  <link rel="modulepreload" href="motion.js">
+  <link rel="modulepreload" href="rack.js">
+  <link rel="modulepreload" href="cinema.js">
+  <link rel="modulepreload" href="city-venues.js">
+  <link rel="modulepreload" href="city-life.js">
+  <link rel="modulepreload" href="city-glass.js">
+  <link rel="modulepreload" href="city-audio.js">
+  <link rel="modulepreload" href="city.js">
+  <link rel="modulepreload" href="city-view.js">
+  <link rel="modulepreload" href="city-visibility.js">
+  <link rel="modulepreload" href="city-mesh.js">
+  <link rel="modulepreload" href="city-doors.js">
+  <link rel="modulepreload" href="city-coast.js">
+  <link rel="modulepreload" href="city-shore.js">
+  <link rel="modulepreload" href="city-streets.js">
+  <link rel="modulepreload" href="city-flight.js">
+  <link rel="modulepreload" href="city-portal.js">
+  <link rel="modulepreload" href="city-textures.js">
+  <link rel="modulepreload" href="city-worlds.js">
+  <link rel="modulepreload" href="sleeves.js">
+  <link rel="modulepreload" href="idle.js">
+  <link rel="modulepreload" href="recorder.js">
+  <link rel="modulepreload" href="cassette.js">
+  <link rel="modulepreload" href="reading.js">
+  <link rel="modulepreload" href="popup.js">
+  <link rel="modulepreload" href="depth.js">
+  <link rel="modulepreload" href="space.js">
+  <link rel="modulepreload" href="stamp.js">
+  <link rel="modulepreload" href="manga.js">
+  <link rel="modulepreload" href="volumes.js">
+  <link rel="modulepreload" href="tracker.js">
+  <link rel="modulepreload" href="story.js">
+  <link rel="modulepreload" href="claude.js">
+  <link rel="modulepreload" href="previously.js">
+  <link rel="modulepreload" href="ratings.js">
+  <link rel="modulepreload" href="theme.js">
+  <link rel="modulepreload" href="colors.js">
+  <link rel="modulepreload" href="finds.js">
+  <link rel="modulepreload" href="lost.js">
+  <link rel="modulepreload" href="banners.js">
+  <link rel="modulepreload" href="search.js">
+  <link rel="modulepreload" href="stickers.js">
+  <link rel="modulepreload" href="badges.js">
+  <link rel="modulepreload" href="card.js">
+  <link rel="modulepreload" href="cabinet.js">
+  <link rel="modulepreload" href="pocket.js">
+  <link rel="modulepreload" href="figures.js">
+  <link rel="modulepreload" href="secrets.js">
+  <link rel="modulepreload" href="osd.js">
+  <link rel="modulepreload" href="films.js">
+  <link rel="modulepreload" href="marathon.js">
+  <link rel="modulepreload" href="receipt.js">
+  <link rel="modulepreload" href="slip.js">
+  <link rel="modulepreload" href="night.js">
+  <link rel="modulepreload" href="onward.js">
+  <link rel="modulepreload" href="particles.js">
+  <link rel="modulepreload" href="sync.js">
+  <link rel="modulepreload" href="episodes.js">
+  <link rel="modulepreload" href="chapters.js">
+  <link rel="modulepreload" href="news.js">
+  <link rel="modulepreload" href="recap.js">
+  <link rel="modulepreload" href="atlas.js">
+  <link rel="modulepreload" href="quiz.js">
+  <link rel="modulepreload" href="props/choices.js">
+  <link rel="modulepreload" href="song.js">
+  <link rel="modulepreload" href="props/decoration.js">
+  <link rel="modulepreload" href="props/geometry.js">
+  <link rel="modulepreload" href="props/index.js">
+  <link rel="modulepreload" href="props/library.js">
+  <link rel="modulepreload" href="props/materials.js">
+  <link rel="modulepreload" href="props/models.js">
+  <link rel="modulepreload" href="props/motion.js">
+  <link rel="modulepreload" href="props/pages.js">
+  <link rel="modulepreload" href="props/prints.js">
+  <link rel="modulepreload" href="props/programs.js">
+  <link rel="modulepreload" href="props/studies.js">
+  <link rel="preload" href="data/aniworld.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/previously.json" as="fetch" crossorigin fetchpriority="low">
+  <link rel="preload" href="data/guides.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/stickers.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/manga.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/onepiece.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/naruto.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/bleach.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/ippo.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/monster.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/fmab.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/shangrila.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/aoashi.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/shadow.json" as="fetch" crossorigin>
+  <script>
+    // Paint the page in the right colours before anything is visible.
+    try {
+      const page = document.documentElement, design = localStorage.getItem('kassetto-theme') || 'light'
+      const mix = design==='own' && JSON.parse(localStorage.getItem('kassetto-mix'))
+      page.dataset.theme = design
+      page.dataset.tone = (mix ? mix.dark : design!=='light') ? 'dark' : 'light'
+      page.toggleAttribute('data-mixed',!['light','dark'].includes(design))
+      for (const name in mix.colors) page.style.setProperty('--'+name,mix.colors[name])
+    } catch {}
+  </script>
+  <script defer src="vhs/vhs.js"></script>
+  <script defer src="books/books.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a href="#city" class="brand" aria-label="Kassetto – Watchlist"><svg viewBox="0 0 48 36" width="47" height="36" aria-hidden="true"><g transform="translate(6 2) skewX(-11)"><path fill-rule="evenodd" d="M3 0H39Q42 0 42 3V29Q42 32 39 32H3Q0 32 0 29V3Q0 0 3 0M11 7a6 6 0 1 0 0 12h20a6 6 0 1 0 0-12ZM9 25l-1 4h26l-1-4Z"/><circle cx="11" cy="13" r="3.3"/><circle cx="31" cy="13" r="3.3"/><path d="M16 9h10v8H16z"/></g></svg>Kassetto</a>
+      <nav aria-label="Bibliothek">
+        <a href="#city" aria-current="page"><i data-icon="city"></i>Watchlist</a>
+        <a href="#watchlist"><i data-icon="bookmark"></i>Regale</a>
+        <a href="#verlauf"><i data-icon="history"></i>Verlauf</a>
+      </nav>
+      <div class="tools">
+        <button id="search" aria-label="Serie suchen" title="Serie suchen"><i data-icon="search"></i></button>
+        <div class="settings">
+          <button id="gear" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="big"><path d="M-1.75 -7.29L-1.41 -9.90L1.41 -9.90L1.75 -7.29L3.92 -6.39L6.00 -8.00L8.00 -6.00L6.39 -3.92L7.29 -1.75L9.90 -1.41L9.90 1.41L7.29 1.75L6.39 3.92L8.00 6.00L6.00 8.00L3.92 6.39L1.75 7.29L1.41 9.90L-1.41 9.90L-1.75 7.29L-3.92 6.39L-6.00 8.00L-8.00 6.00L-6.39 3.92L-7.29 1.75L-9.90 1.41L-9.90 -1.41L-7.29 -1.75L-6.39 -3.92L-8.00 -6.00L-6.00 -8.00L-3.92 -6.39z"/><circle r="2.9"/></g><g class="small"><path fill-rule="evenodd" d="M-1.09 -3.95L-0.95 -5.52L0.95 -5.52L1.09 -3.95L2.41 -3.32L3.72 -4.18L4.91 -2.70L3.77 -1.61L4.10 -0.18L5.59 0.30L5.17 2.15L3.61 1.94L2.70 3.09L3.25 4.56L1.54 5.38L0.73 4.03L-0.73 4.03L-1.54 5.38L-3.25 4.56L-2.70 3.09L-3.61 1.94L-5.17 2.15L-5.59 0.30L-4.10 -0.18L-3.77 -1.61L-4.91 -2.70L-3.72 -4.18L-2.41 -3.32zM1.5 0a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0z"/></g></svg></button>
+          <div id="settings" role="group" inert>
+            <div class="row designs"><i data-icon="palette"></i><span data-label="scheme"></span><small id="design"></small><button id="mix" hidden><i data-icon="pencil"></i></button>
+              <div class="themes" role="group">
+                <button data-theme="light"></button>
+                <button data-theme="dark"></button>
+                <button data-theme="glut"></button>
+                <button data-theme="roehre"></button>
+                <button data-theme="mitternacht"></button>
+                <button data-theme="neon"></button>
+                <button data-theme="av1" hidden></button>
+                <button data-theme="own"></button>
+              </div>
+            </div>
+            <button id="tint" class="row" role="switch"><i data-icon="droplet"></i><span data-label="tint"></span><b class="switch"></b></button>
+            <div class="row"><i data-icon="globe"></i><span data-label="language"></span>
+              <div class="languages" role="group">
+                <button data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+                <button data-lang="en" lang="en" aria-label="English">EN</button>
+              </div>
+            </div>
+            <button id="sound" class="row" role="switch"><i data-icon="sound"></i><span data-label="sound"></span><b class="switch"></b></button>
+            <button id="recorder" class="row" role="switch"><i data-icon="recorder"></i><span data-label="recorder"></span><b class="switch"></b></button>
+            <button id="claude" class="row"><i data-icon="history"></i><span data-label="claude"></span><i data-icon="chevron-right"></i></button>
+            <button id="sync" class="row"><i data-icon="cloud"></i><span><span data-label="sync"></span><small></small></span><i data-icon="chevron-right"></i></button>
+            <button id="install" class="row" hidden><i data-icon="download"></i><span data-label="install"></span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-title">
+      <h1>Meine Watchlist</h1>
+      <div class="shelves" role="group" aria-label="Regal wählen" data-shelf="anime">
+        <a href="#watchlist" aria-current="page"><i data-icon="film"></i>Anime</a>
+        <a href="#manga"><i data-icon="book"></i>Manga</a>
+      </div>
+      <div class="actions">
+        <label id="filter" class="btn muted"><i data-icon="sliders-horizontal"></i><span>Alle Serien</span><i data-icon="chevron-down"></i>
+          <select aria-label="Nach Status filtern">
+            <option value="all">Alle Serien</option>
+            <option value="planned">Geplant</option>
+            <option value="watching">Angefangen</option>
+            <option value="done">Abgeschlossen</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="library"><noscript>Bitte aktiviere JavaScript für deine Watchlist.</noscript></div>
+  </main>
+  <dialog aria-labelledby="modal-heading" id="modal"></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
