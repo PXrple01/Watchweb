@@ -5,11 +5,12 @@ import { ask, rewrite } from './claude.js'
 test('Claude receives only the selected captions and uses the key as a header', async () => {
   const lines = await rewrite('test-secret',['Safe'],'German',undefined,async (url,options)=>{
     assert.equal(url,'https://api.anthropic.com/v1/messages')
-    assert.equal(JSON.parse(options.body).model,'claude-sonnet-4-6')
+    assert.equal(JSON.parse(options.body).model,'claude-sonnet-5-6')
+    assert.equal(JSON.parse(options.body).output_config.effort,'low')
     assert.equal(options.headers['x-api-key'],'test-secret')
     assert.ok(!options.body.includes('test-secret'))
     assert.equal(JSON.parse(options.body).messages[0].content,'["Safe"]')
-    return Response.json({stop_reason:'end_turn',content:[{text:'["Sicher"]'}]})
+    return Response.json({stop_reason:'end_turn',content:[{type:'thinking',signature:'opaque'},{type:'text',text:'["Sicher"]'}]})
   })
   assert.deepEqual(lines,['Sicher'])
 })
@@ -49,7 +50,7 @@ test('follow-ups use a bounded conversation, no images and a plain-text answer',
     const payload = JSON.parse(options.body)
     assert.ok(payload.system.includes(JSON.stringify(notes)))
     assert.ok(!options.body.includes('secret'))
-    assert.equal(payload.model,'claude-sonnet-4-6')
+    assert.equal(payload.model,'claude-sonnet-5-6')
     assert.deepEqual(payload.messages,[...turns.slice(2),{role:'user',content:'Why?'}])
     return Response.json({stop_reason:'end_turn',content:[{type:'text',text:'Because.'}]})
   })

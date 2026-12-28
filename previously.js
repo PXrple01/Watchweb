@@ -97,7 +97,7 @@ async function playStory(show,history) {
       }
       generated = replays.get(id).lines
       pictures = replays.get(id).picks
-      status.textContent = 'Claude Sonnet 4.6 · '+(Object.keys(pictures).length ? t('Mit Bildauswahl','Image selection') : t('KI-Rückblick','AI recap'))
+      status.textContent = 'Claude Sonnet 5.6 · '+(Object.keys(pictures).length ? t('Mit Bildauswahl','Image selection') : t('KI-Rückblick','AI recap'))
     } catch (error) {
       status.textContent = problem(error,controller.signal)+' · '+t('Lokaler Rückblick','Local recap')
     } finally {
@@ -255,7 +255,7 @@ export function claudeSettings() {
         <input type="password" autocomplete="off" placeholder="sk-ant-…" required pattern="sk-ant-\\S+">
       </label>
       <label class="image-choice"><input type="checkbox"> ${t('Bildauswahl durch Claude · sendet kleine Vorschaubilder an Anthropic, zusätzliche Kosten möglich','Claude image selection · sends small previews to Anthropic, extra charges may apply')}</label>
-      <p role="status">${saved ? t('Claude Sonnet 4.6 ist aktiviert.','Claude Sonnet 4.6 is enabled.') : ''}</p>
+      <p role="status">${saved ? t('Claude Sonnet 5.6 ist aktiviert.','Claude Sonnet 5.6 is enabled.') : ''}</p>
       <button class="btn primary">${t('Speichern','Save')}</button>
       ${saved ? `<button class="btn" type="button">${t('Schlüssel löschen','Remove key')}</button>` : ''}
     </form>`)
