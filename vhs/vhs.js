@@ -96,6 +96,7 @@
     tape.type = 'button';
     tape.className = 'kt-tape kt-' + id;
     tape.dataset.print = String(variant);
+    tape.dataset.motif = art[id][variant] ?? art[id][0]
     const label = `<span class="kt-label"><span><b>///</b> KASSETTO VIDEO</span>VOL. ${volume}</span>`;
     const edge = `<b>VHS</b><strong></strong> KV ${volume}`;
     const reel = '<span class="kt-reel"><i></i></span>';

@@ -442,3 +442,17 @@
 .kt-print { position:relative; }
 .kt-photo { background:var(--kt-ink); }
 .kt-photo .kt-art { inset:0 auto 0 -4%; width:108%; object-fit:cover; object-position:50% 64%; }
+
+/* WebKit can paint a mirrored back on top when it flattens the 3D case. */
+.shelf .kt-tape[data-motif][data-flipped=false] .kt-front { z-index:1 }
+
+/* Only the shelf gets a second print. Flying copies and previews use the original. */
+.kt-film { display:none }
+@media (prefers-reduced-motion:no-preference) {
+  .shelf .kt-film { display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0 }
+  .kt-film span { position:absolute;inset:0;background-image:var(--plates);background-repeat:no-repeat;background-size:400% 100% }
+  .kt-film > i {
+    position:absolute;width:15%;aspect-ratio:3/4;translate:-50% -50%;opacity:0;
+    background:#fffce1;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 42%);
+  }
+}

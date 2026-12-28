@@ -262,6 +262,7 @@ Ist seit deinem letzten Besuch etwas erschienen, schiebt sich oben der Zettel **
 
 ## Regal und Animationen
 
+- Auf dem Anime-Regal bewegt sich nach einer kurzen Pause jeweils eine sichtbare **Kassettenhülle**. Zum Beispiel schaukelt der Strohhut auf den Wellen. Maus und Tastatur können eine Hülle vorziehen. Auf der Rückseite drehen sich die Spulen passend zur Bandmenge. Dein Sehstand bleibt dabei gleich. Bei reduzierter Bewegung bleiben die Bilder still.
 - Beide Regale stehen Rücken an Rücken wie ein **Drehregal**. Wechselst du zwischen „Anime“ und „Manga“, dreht sich jedes Fach langsam um, und hinter der Kassette steht ein Buch. Ein Tipper beendet die Drehung, bei reduzierter Bewegung entfällt sie. Das macht `rack.js`.
 - Haken lassen sich fünf Sekunden lang rückgängig machen.
 - Der **Verlauf** zeigt 18 Wochen und die Tage in Folge. Viele auf einmal gesetzte Haken zählen dabei nicht.
@@ -405,6 +406,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `ui.js`, `icons.js` | Kleine Helfer für Texte, Dialoge und Meldungen, und die Symbole auf den Knöpfen |
 | `theme.js`, `colors.js` | Designs, eigener Mischer und Farbe der Kassette |
 | `banners.js`, `depth.js` | Die Banner und ihre Ebenen, die sich beim Wischen und Scrollen verschieben |
+| `sleeves.js` | Bewegungen der Hüllen und Spulen im Anime-Regal. Die Bildebenen werden beim ersten Abspielen geladen. |
 | `motion.js`, `recorder.js`, `cassette.js` | Bewegungen der Kassetten, der Videorekorder und die Kassette ohne Hülle |
 | `rack.js` | Das Drehregal: Beim Wechsel der Regale dreht sich jedes Fach um |
 | `idle.js` | Arbeiten, die warten können: Sie laufen in kleinen Stücken, solange du die Seite nicht berührst |
@@ -442,7 +444,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `props/` | Die 3D-Objekte: Formen, Bewegungen, Aufdrucke und Farben. Ihre Namen stehen in `choices.js`. `programs.js` startet die Programme für den Grafikchip |
 | `depth/` | Die ausgeschnittenen Figuren der Banner und die Stellen dahinter |
 | `AGENTS.md` | Kurze Regeln für Programmierhelfer, die an diesem Projekt arbeiten |
-| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Dazu die Skripte für die Manga-Schriftzüge, die Schrift des Videotexts, die Ebenen der Banner und die Figuren der Vitrine und zwei Anleitungen für die Bilder |
+| `artwork/` | Die gezeichneten Vorlagen der Hüllen. `node artwork/print.cjs` macht daraus die Bilder in `vhs/`. Für die bewegten Hüllen die Gruppen der Zeichnung in `artwork/plates.cjs` prüfen und `node artwork/plates.cjs` mit Playwright ausführen. Dazu die Skripte für die Manga-Schriftzüge, die Schrift des Videotexts, die Ebenen der Banner und die Figuren der Vitrine und zwei Anleitungen für die Bilder |
 
 ## Prüfung
 
@@ -453,6 +455,8 @@ Für die Browserprüfungen müssen Playwright und Chromium verfügbar sein. Der 
 ```sh
 node checks/watchlist.cjs
 node checks/watchlist.cjs Kassetto.html
+node checks/sleeves.cjs
+node checks/sleeves.cjs Kassetto.html
 ```
 
 `node checks/map.cjs onepiece` macht Bilder einer Landkarte am Anfang, in der Mitte und am Ende. Mit einer Zahl dahinter, zum Beispiel `322`, zeigt es den Stand nach so vielen Folgen auf Handy, iPad und Computer. Die Bilder liegen in `dist/karten/`.

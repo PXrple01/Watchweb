@@ -1,3 +1,4 @@
+import { livingShelf } from './sleeves.js'
 import { setupReplay, storyTitle, claudeSettings } from './previously.js'
 import { prepareRatings, completed, rate, stats, skippedArc, storyArcs, highlight } from './ratings.js'
 import { createProp, prepareProps, propCanvas, propChoices } from './props/index.js'
@@ -361,7 +362,10 @@ function fillShelf(manga) {
   for (const show of visible) board.append(shelfItem(show))
   if (!manga && filter.value==='all' && when('end')) board.append(lostTape(() => openLost('again').catch(missing)))
   library.append(board)
-  if (!manga) prank()
+  if (!manga) {
+    destroyScene = livingShelf(board,busy)
+    prank()
+  }
 }
 
 // After the very last episode the recorder pushes out a ticket, see onward.js. Like a receipt
