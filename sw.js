@@ -589,7 +589,7 @@ const files = {
   'stamp.js':'1d33bd2850',
   'stickers.js':'ef4ce61f76',
   'story.js':'4ede8e4ab6',
-  'style.css':'d7b6656d01',
+  'style.css':'afe1e1e6a4',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'b7c09d3df5',
   'tracker.js':'f9732c9f86',

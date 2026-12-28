@@ -341,7 +341,17 @@ dialog.finder { width:min(560px,94vw) }
 .crumbs a:hover,.crumbs .more:hover { color:var(--accent-text) }
 .crumbs .more { width:44px;height:44px;margin-right:-10px;border-radius:50% }
 .crumbs .more .icon { width:22px;height:22px }
-.series article { position:relative }
+/* Let the panorama extend beyond the episode grid. */
+.series article {
+  position:relative;
+  margin-inline:max(-168px,calc(50% - 47vw));
+}
+@media(min-width:981px) {
+  .series article { container-type:inline-size }
+}
+@media(max-width:980px) {
+  .series article { margin-inline:-2vw }
+}
 .details { width:24cqw;left:4cqw }
 .details h1 { margin:0;font-size:clamp(23px,3.8cqw,49px);letter-spacing:-.04em;line-height:1 }
 .custom .details h1 { display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere }
