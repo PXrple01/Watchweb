@@ -606,7 +606,7 @@ const files = {
   'stamp.js':'1d33bd2850',
   'stickers.js':'ef4ce61f76',
   'story.js':'4ede8e4ab6',
-  'style.css':'e6c4a8bf48',
+  'style.css':'7da4b7a260',
   'sync.js':'ec1b7e5aa6',
   'theme.js':'b7c09d3df5',
   'tracker.js':'f9732c9f86',
