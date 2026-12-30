@@ -69,7 +69,7 @@ export const lockOf = Object.fromEntries(unlocks.map(u => [u.id,u]))
 
 const plain = (n, lang) => n.toLocaleString(lang==='en' ? 'en-GB' : 'de-DE')
 export const task = (u, lang) => words[u.key](u.n>=1000 ? plain(u.n,lang) : String(u.n))[lang==='en' ? 1 : 0]
-export const other = (u, lang) => u.sum ? lang==='en' ? `or ${plain(u.sum,lang)} points in total` : `oder ${plain(u.sum,lang)} Punkte insgesamt` : ''
+export const other = (u, lang, now) => u.sum ? `${lang==='en' ? 'or' : 'oder'} ${plain(Math.min(Math.floor(now),u.sum),lang)}\u00a0/\u00a0${plain(u.sum,lang)} ${lang==='en' ? 'points in total' : 'Punkte insgesamt'}` : ''
 // The name of the thing that opens
 export function title(u, lang) {
   const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf}[u.type][u.what]

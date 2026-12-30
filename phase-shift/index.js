@@ -10,13 +10,14 @@ import { heroes, heroOf } from './heroes.js'
 import { byId } from './items.js'
 import { chart, parlour } from './map-view.js'
 import { openFile } from './profile.js'
+import { emblem } from './ranks.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
 import { slots } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
-import { picture, sheet, speaker } from './view.js'
+import { picture, sheet, speaker, symbol } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -63,7 +64,6 @@ export function openArena(lang) {
       <b>PHASE <em>SHIFT</em></b><span data-hud="wave"></span>
       <span class="phase-pace"><small>Tempo</small><i><u></u></i><small data-hud="pace"></small></span>
       <span class="phase-rank"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button>
-      <i class="phase-boss" hidden><u></u></i>
     </div>
     <div class="phase-field"><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p></div>
     <div class="phase-foot">
@@ -84,7 +84,7 @@ export function openArena(lang) {
   const canvas = find('canvas'), ctx = canvas.getContext('2d')
   const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note')
   const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
-  const bars = {pace:find('.phase-pace u'),boss:find('.phase-boss u'),life:find('.phase-life u'),old:find('.phase-life s'),guard:find('.phase-life em')}
+  const bars = {pace:find('.phase-pace u'),life:find('.phase-life u'),old:find('.phase-life s'),guard:find('.phase-life em')}
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
 
   const scores = scoreBook(), profile = openFile(undefined,scores.read()), talk = speaker(t,number)
@@ -92,10 +92,11 @@ export function openArena(lang) {
   let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
-  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, bossMax = 0, packed = ''
+  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),ult:profile.open('ult:'+(load?.kit ?? hero))})
     phase = ''
+    idle = true
     news = []
     gift = null
     game.calm = still.matches
@@ -157,7 +158,7 @@ export function openArena(lang) {
 
   const put = (o, text) => { if (o.textContent!==text) o.textContent = text }
   const size = (o, share, axis = 'X') => { const s = `scale${axis}(${clamp(share,0,1).toFixed(3)})`; if (o.style.transform!==s) o.style.transform = s }
-  const name = id => t(kinds[id].de,kinds[id].en)
+  const name = id => t(kinds[id].de,kinds[id].en), tag = o => t(...kinds[o.id].tag ?? [kinds[o.id].de,kinds[o.id].en])
   function bag() { // pictures of your items, only after something has changed
     const now = game.bag.map(b => b.id+(b.key ?? '')).join()+game.ult
     if (now===packed) return
@@ -191,25 +192,23 @@ export function openArena(lang) {
   }
   function paint() {
     const {hero} = game
-    draw(ctx,game,{aim:aiming?.to,scale:scale*canvas.width/canvas.clientWidth || 1,calm:game.calm,own})
+    draw(ctx,game,{aim:aiming?.to,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
     if (pending && locked()) {
       cursor.style.transform = `translate3d(${localX-2}px,${localY-2}px,0)`
       pending = false
     }
     if (game.wave!==seen) {
       seen = game.wave
-      bossMax = 0
       const id = game.bossWave ? game.foes.find(o => o.boss)?.id : game.fresh
       tip = game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 ? '' : game.bossWave ? name(id) : t('Neu: ','New: ')+name(id)
       tipEnd = game.time+(game.twist ? 3.6 : 2.6)
       put(hud.wave,t('Welle ','Wave ')+seen)
     }
-    const bosses = game.foes.filter(o => o.boss), left = bosses.reduce((n, o) => n+Math.max(0,o.hp),0)
-    bossMax = Math.max(bossMax,bosses.reduce((n, o) => n+o.max,0))
-    if (find('.phase-boss').hidden===!!left) find('.phase-boss').hidden = !left
-    if (left) size(bars.boss,left/bossMax)
     put(hud.score,number(game.score))
-    put(find('.phase-rank'),rank(game.score))
+    if (tier!==rank(game.score)) {
+      tier = rank(game.score)
+      find('.phase-rank').innerHTML = `<span>${tier}</span>${emblem(tier)}`
+    }
     size(bars.pace,game.pace())
     put(hud.pace,'×'+game.tempo().toLocaleString(t('de-DE','en-GB'),{minimumFractionDigits:1,maximumFractionDigits:1}))
     put(hud.life,`${number(hero.hp>0 ? Math.max(1,hero.hp) : 0)} / ${number(hero.max)}`)
@@ -273,11 +272,12 @@ export function openArena(lang) {
 
   // --- The run ------------------------------------------------------------------------------------------
 
-  function keep(now = performance.now()) {
-    if (mode==='start') return
+  // all: also what has happened in the middle of a wave, for a pause or when the page closes
+  function keep(now = performance.now(), all = false) {
+    if (mode==='start' || idle) return
     // The file and the run are stored at every new moment: a wave starts, a room or the shop opens.
     const moment = game.state+game.wave+(game.board?.at ?? '')
-    if (moment!==phase) { phase = moment; news.push(...profile.take(game)) }
+    if (all || moment!==phase) { phase = moment; news.push(...profile.take(game)) }
     if (saved===game.score) return
     saved = game.score
     savedAt = now
@@ -289,8 +289,8 @@ export function openArena(lang) {
     watch(dt)
     acc += dt
     if (walk && now-walk.at>82) {
-      game.order(aim)
-      walk = game.focus ? null : {...walk,at:now}
+      game.stroll(aim)
+      walk.at = now
     }
     while (acc>=step) { game.tick(step); acc -= step }
     if (profile.earned(game)) earn()
@@ -344,8 +344,8 @@ export function openArena(lang) {
   // --- Start, pause and end -------------------------------------------------------------------------------
 
   function menu(next) {
+    if (next!=='start') keep(undefined,true)
     halt(next)
-    if (next!=='start') keep()
     quiet()
     store.inert = true
     veil.hidden = false
@@ -353,12 +353,12 @@ export function openArena(lang) {
     card.toggleAttribute('data-wide',first)
     card.toggleAttribute('data-stats',pausing)
     const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
-      : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner für automatische Angriffe.','Right-click to move. Right-click an enemy to auto-attack.')
+      : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner greift ihn an.','Right-click to move. Right-click an enemy to attack it.')
     if (end && !game.score) scores.save(0,game.wave)
     const record = scores.read(), goal = tiers.find(([n]) => n>game.score)
     card.innerHTML = `
     ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : t('DEIN ARENA-RANG','YOUR ARENA RANK')}</small>
-      <h1>${rank(game.score)}</h1>
+      <div class="phase-tier">${emblem(rank(game.score))}<h1>${rank(game.score)}</h1></div>
       <p>${t('Welle','Wave')} ${game.wave} · ${number(game.score)} ${t('Punkte','points')}<br>${goal ? `${number(goal[0]-game.score)} ${t('bis','to')} ${goal[1]}` : t('Höchster Rang','Top tier')}</p>
       ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
@@ -376,21 +376,29 @@ export function openArena(lang) {
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
     ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${waits.wave+(waits.state==='next' ? 1 : 0)}`,`Continue: wave ${waits.wave+(waits.state==='next' ? 1 : 0)}`)} →</button>` : ''}
     <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
-    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : `<button data-act="book">${t('Akte','File')}</button>`}
-    ${end ? `<button data-act="lobby">${t('Figur wechseln','Change figure')}</button>` : ''}
-    <button data-act="fullscreen" hidden></button>
-    <details><summary>${t('Ränge & Regeln','Ranks & rules')}</summary>${first ? `<p>${legend}</p>` : ''}<div>${tiers.map(([n,s]) => `<span>${s} <b>${number(n)}</b></span>`).join('')}</div>
+    ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}
+    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
+    <div class="phase-menu">
+    ${pausing ? '' : row('book','book',t('Akte','File'))}
+    ${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}
+    ${row('fullscreen','screen','','hidden')}
+    <details><summary>${symbol('cup')}<span>${t('Ränge & Regeln','Ranks & rules')}</span></summary>${first ? `<p>${legend}</p>` : ''}<div>${tiers.map(([n,s]) => `<span>${emblem(s)}${s} <b>${number(n)}</b></span>`).join('')}</div>
     <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne machen Items besser. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
       `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores make items better. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p></details>
-    ${desktop ? '<button data-act="back">← PurpleOS</button>' : ''}`
+    ${desktop ? row('back','back','PurpleOS') : ''}</div>`
     if (first) lobby()
     fullscreenLabel()
     veil.scrollTop = 0
     card.querySelector('.phase-start').focus({preventScroll:true})
     if (end) fade(veil)
   }
-  const meter = (u, now = profile.value(u.key)) => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,now/u.n).toFixed(3)})"></u></i>`
-  const trial = (u, now = Math.min(u.n,profile.value(u.key)+(mode==='start' ? 0 : game.tally[u.key] || 0))) => `${talk.say(task(u,lang))}: ${number(now)}\u00a0/\u00a0${number(u.n)}<small>${other(u,lang)}</small>${meter(u,now)}`
+  const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
+  const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
+  // Two ways to the ultimate ability. The bar shows the one that has come further.
+  function trial(u) {
+    const now = Math.min(u.n,profile.value(u.key)+(mode==='start' ? 0 : game.tally[u.key] || 0)), points = profile.file.sum+(mode==='start' ? 0 : Math.max(0,game.score-game.counted))
+    return `${talk.say(task(u,lang))}: ${number(now)}\u00a0/\u00a0${number(u.n)}<small>${other(u,lang,points)}</small>${meter(Math.max(now/u.n,points/u.sum))}`
+  }
   // Six figures. A locked one says what it wants.
   let shown = ''
   function lobby(at = shown || hero) {
@@ -400,7 +408,7 @@ export function openArena(lang) {
       <h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
         <div><dt><kbd>F</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${trial(ult)}`}</dd></div></dl>`
-      : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(lock)}`}`
+      : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(profile.value(lock.key)/lock.n)}`}`
     const start = find('[data-act=play]')
     if (start) start.disabled = !open
     if (open && at!==hero) { hero = profile.file.hero = at; profile.write() }
@@ -417,7 +425,7 @@ export function openArena(lang) {
     const button = find('[data-act=fullscreen]')
     if (!button || !document.fullscreenEnabled || !root.requestFullscreen) return
     button.hidden = false
-    button.textContent = document.fullscreenElement===root ? t('Vollbild verlassen','Exit fullscreen') : t('Vollbild','Fullscreen')
+    button.querySelector('span').textContent = document.fullscreenElement===root ? t('Vollbild verlassen','Exit fullscreen') : t('Vollbild','Fullscreen')
   }
   on(document,'fullscreenchange',fullscreenLabel)
   function resume(load) {
@@ -426,6 +434,7 @@ export function openArena(lang) {
     wake()
     if (mode==='start' || mode==='end') {
       fresh(game.width,game.height,load)
+      idle = false
       store.hidden = true
       if (between()) { veil.hidden = true; return market() }
     }
@@ -436,7 +445,7 @@ export function openArena(lang) {
     store.querySelector('h2')?.focus({preventScroll:true})
   }
   function exit() {
-    keep()
+    keep(undefined,true)
     releaseMouse()
     quiet()
     if (!desktop) {
@@ -492,8 +501,7 @@ export function openArena(lang) {
       if (!locked()) aim = pos(e)
       if (e.button!==2 && e.pointerType==='mouse') return
       e.preventDefault()
-      game.order(aim,e.pointerType==='mouse' ? 8 : 18)
-      if (game.focus) return
+      if (game.order(aim,e.pointerType==='mouse' ? 8 : 18)) return
       walk = {id:e.pointerId,at:performance.now()}
       if (!locked()) root.setPointerCapture(e.pointerId)
     }
@@ -513,7 +521,7 @@ export function openArena(lang) {
       aiming = null
     }
     if (walk?.id!==e.pointerId) return
-    if (!locked() && mode==='play' && (e.clientX<0 || e.clientY<0 || e.clientX>=innerWidth || e.clientY>=innerHeight)) game.order(pos(e))
+    if (!locked() && mode==='play' && (e.clientX<0 || e.clientY<0 || e.clientX>=innerWidth || e.clientY>=innerHeight)) game.stroll(pos(e))
     walk = null
   })
   on(root,'pointercancel',e => {
@@ -536,7 +544,11 @@ export function openArena(lang) {
     if (mode==='play') pause()
     quiet()
   })
-  on(window,'pagehide',() => desktop ? exit() : keep())
+  // Another tab has stored something: the start page shows it.
+  const fresher = () => { if (mode==='start' && profile.sync()) menu('start') }
+  on(window,'storage',fresher)
+  on(window,'pageshow',fresher)
+  on(window,'pagehide',() => desktop ? exit() : keep(undefined,true))
   prepare([...heroes.map(h => 'hero:'+h.id),...Object.keys(kinds)]).then(() => { if (mode==='start') paint() })
   resize()
   menu('start')

@@ -42,7 +42,7 @@ function picture(id, size, tone = '') {
 }
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
-export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
+export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, name = () => ''} = {}) {
   const {hero} = g, self = 'hero:'+g.kit.id
   c.clearRect(0,0,g.width,g.height)
   c.lineCap = 'round'
@@ -103,12 +103,13 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
     if (p.left<3) arc(p.x,p.y,16,shade('#c6a9ff',.7),2,p.left/3)
   }
-  // How far your attacks go, as soon as something makes them longer or shorter. It grows and fades softly.
+  // How far your attacks go: always there but faint, clearer when something makes them longer or shorter.
   const other = Math.abs(g.v.range-g.reach)>1, past = calm ? 1 : clamp(g.time-(own.at ?? g.time),0,.1)
   own.at = g.time
   own.see = clamp((own.see ?? 0)+(other ? 1 : -1)*(calm ? 1 : past*3),0,1)
   own.reach = calm ? g.v.range : (own.reach ?? g.reach)+(g.v.range-(own.reach ?? g.reach))*Math.min(1,past*8)
-  if (own.see>0) { disc(hero.x,hero.y,own.reach,shade(mint,.025*own.see)); arc(hero.x,hero.y,own.reach,shade(mint,.34*own.see),1.5) }
+  if (own.see>0) disc(hero.x,hero.y,own.reach,shade(mint,.025*own.see))
+  arc(hero.x,hero.y,own.reach,shade(mint,.2+.18*own.see),1.5)
   if (g.rule?.at) { const p = g.rule.at; disc(p.x,p.y,p.r,shade('#8ff5b0',.12)); arc(p.x,p.y,p.r,'#8ff5b0',2.5,clamp((g.rule.left ?? 7)/7,0,1)) }
   if (g.zone) { // outside of this circle you lose life
     const z = g.zone
@@ -277,6 +278,47 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     }
   }
   for (const p of g.pets) if (p.kind==='bug') { disc(p.x,p.y,5.5,'#b78bff'); disc(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,3,'#efe4ff') }
+
+  // --- The life of a boss: large, above its head and with its name ----------------------------------
+
+  const tags = own.tags ??= new Map(), k = clamp(.9/zoom,1,1.25), wide = 184*k, high = 13*k, font = `800 ${Math.round(18*k)}px Manrope,sans-serif`
+  for (const o of tags.keys()) if (o.hp<=0 || !g.foes.includes(o)) tags.delete(o)
+  const bosses = g.foes.filter(o => o.boss && o.hp>0 && !(o.born>0)).sort((a, b) => a.y-b.y), twin = bosses.length>1 ? .72 : 1
+  let behind = false
+  for (const o of bosses) {
+    const up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tag = tags.get(o) ?? {old:1,see:0,under:false,y:null}, w = wide*twin
+    tags.set(o,tag)
+    // Two of them close together: the lower one carries its name under its feet for that time.
+    const near = bosses[0]!==o && Math.abs(bosses[0].x-o.x)<w+12, gap = o.y-bosses[0].y
+    tag.under = near && gap<(tag.under ? 78 : 46)*k
+    const goal = tag.under ? o.r*1.2+30*k : -o.r*1.62-up-11*k-high
+    tag.y = tag.y===null || calm ? goal : tag.y+(goal-tag.y)*Math.min(1,past*9)
+    const x = clamp(o.x,w/2+8,g.width-w/2-8), y = clamp(o.y+tag.y,22*k,g.height-high-8), left = clamp(o.hp/o.max,0,1)
+    // It steps back a little when you stand behind it, or while the boss is away.
+    const covers = Math.abs(hero.x-x)<w/2+hero.r && hero.y+hero.r>y-24*k && hero.y-hero.r*2.8<y+high, see = covers || o.gone>0 ? .35 : 1
+    behind ||= covers
+    tag.see = calm ? see : tag.see+(see-tag.see)*Math.min(1,past*7)
+    tag.old = calm ? left : Math.max(left,tag.old-past*.35)
+    c.globalAlpha = tag.see
+    c.font = font
+    c.fillStyle = dark
+    c.fillText(name(o),x+1.2,y-11.5*k+1.8)
+    c.fillStyle = white
+    c.fillText(name(o),x,y-11.5*k)
+    c.fillStyle = dark
+    c.fillRect(x-w/2-3,y-3,w+6,high+6)
+    c.fillStyle = '#43305c'
+    c.fillRect(x-w/2,y,w,high)
+    c.fillStyle = '#f4e9ff'
+    c.fillRect(x-w/2,y,w*tag.old,high)
+    c.fillStyle = '#ff5f74'
+    c.fillRect(x-w/2,y,w*left,high)
+    c.fillStyle = '#ff97a4'
+    c.fillRect(x-w/2,y,w*left,high*.36)
+    if (o.shield>0) { c.fillStyle = '#eef6ff'; c.fillRect(x-w/2,y,w*clamp(o.shield/(o.max*.6),0,1),high*.45) }
+    c.globalAlpha = 1
+  }
+  if (behind) me() // you always stay visible
 
   // --- In the air -----------------------------------------------------------------------------------
 

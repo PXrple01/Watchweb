@@ -65,7 +65,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,w:0,e:0,r:0,f:0},trail:[]}
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,
-    score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,goal:null,
+    score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
     bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',lift:1,kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult,gems:[],zone:null,
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
@@ -512,10 +512,22 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // --- What you can do ----------------------------------------------------------------------------
 
   g.select = (pos, pad = 8) => g.foes.filter(o => ready(o) && Math.hypot(pos.x-o.x,pos.y-o.y)<=o.r*1.35+pad).sort((a, b) => dist(pos,a)-dist(pos,b))[0]
+  // An order on an enemy attacks it, everywhere else you walk. Says if it was an attack.
   g.order = (target, pad) => {
-    g.focus = g.select(target,pad) ?? null
-    g.goal = g.focus ? null : g.free(target.x,target.y,hero.r)
-    if (g.goal) g.spark(g.goal.x,g.goal.y,'#5af4e1',15,.34,'mark')
+    const o = g.select(target,pad)
+    if (!o) return g.stroll(target)
+    g.focus = o
+    g.chase = true
+    g.goal = null
+    return true
+  }
+  // Only walks, also over enemies. With one item the enemy you have chosen stays chosen on the way.
+  g.stroll = target => {
+    if (!g.v.run) g.focus = null
+    g.chase = false
+    g.goal = g.free(target.x,target.y,hero.r)
+    g.spark(g.goal.x,g.goal.y,'#5af4e1',15,.34,'mark')
+    return false
   }
   // A shot that always finds its target. part: how much of an attack it does
   g.bolt = (o, more) => g.bolts.push({x:hero.x,y:hero.y,o,speed:825,r:4,c:'#f8f6ff',part:1,first:true,...more})
@@ -738,14 +750,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       if (d.left<=0) hero.dash = null
     } else if (!(hero.stun>0) && !(hero.gone>0)) {
       if (g.focus && !ready(g.focus)) g.focus = null
-      let o = g.focus
-      if (o && dist(o,hero)>g.v.range+o.r) { walk(hero,o,speed*dt); o = null }
-      else if (!o && g.goal) {
+      const o = g.focus, far = o && dist(o,hero)>g.v.range+o.r, stands = !g.goal
+      if (g.goal) {
         walk(hero,g.goal,speed*dt)
         if (dist(hero,g.goal)<2 || dist(hero,{x,y})<speed*dt*.12) g.goal = null
-      } else if (!o) o = g.near(hero,g.v.range)[0] // standing still: take the closest one
-      if (!o && g.v.run) o = g.near(hero,g.v.range)[0]
-      if (o && hero.cd.aa<=0) attack(o)
+      } else if (far && g.chase) walk(hero,o,speed*dt)
+      // You never attack on your own: only the enemy you have chosen, and only that one.
+      if (o && !far && (stands || g.v.run) && hero.cd.aa<=0) attack(o)
     }
     settle(hero,hero.r)
     const gone = dist(hero,{x,y})
@@ -802,7 +813,12 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       const s = Math.min(need-d,65*dt)/d/2
       a.x -= x*s; a.y -= y*s; b.x += x*s; b.y += y*s
     }
-    for (const o of list) o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
+    for (const o of list) {
+      // A boss comes back down from the upper edge, so that its name and its life fit above it.
+      const top = o.r*1.7+(o.fly ? 70 : 56)
+      if (o.boss && o.y<top && !o.dash && !o.high && !(o.air>0) && !(o.busy>0)) o.y = Math.min(top,o.y+130*dt)
+      o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
+    }
   }
 
   function moveBolts(dt) {

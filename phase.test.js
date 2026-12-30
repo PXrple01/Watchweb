@@ -18,6 +18,7 @@ import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
 import { lockOf, other, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
+import { emblem } from './phase-shift/ranks.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
@@ -301,24 +302,74 @@ test('lightning shows which items belong together and how strong the combo is', 
 })
 
 globalThis.Image ??= class {} // pictures only exist in the browser
-test('the attack range is shown as soon as something changes it', () => {
-  const rings = g => { // every circle that is only a line around you
-    const list = [], c = new Proxy({createLinearGradient:() => ({addColorStop() {}}),createRadialGradient:() => ({addColorStop() {}}),measureText:() => ({width:1}),arc(x, y, r) { if (x===g.hero.x && y===g.hero.y) list.push(Math.round(r)) }},{get:(o, k) => o[k] ?? (() => {}),set:() => true})
-    draw(c,g,{calm:true})
-    return list
-  }
+// A pen that only remembers: every text, and every circle around the hero with its colour
+function pen(g) {
+  const rings = new Map(), texts = [], soft = () => ({addColorStop() {}})
+  let ring = null
+  const c = new Proxy({createLinearGradient:soft,createRadialGradient:soft,measureText:() => ({width:1}),fillText:(text, x, y) => texts.push({text,x,y}),
+    beginPath() { ring = null },arc(x, y, r) { if (x===g.hero.x && y===g.hero.y) ring = Math.round(r) },stroke() { if (ring!==null) rings.set(ring,o.strokeStyle) }},{get:(at, k) => at[k] ?? (() => {}),set(at, k, n) { o[k] = n; return true }}), o = {}
+  return {c,rings,texts}
+}
+test('the attack range is always there, and clearer when something changes it', () => {
+  const ring = g => { const p = pen(g); draw(p.c,g,{calm:true}); const col = p.rings.get(Math.round(g.v.range)); return col ? parseInt(col.slice(7),16) : 0 }
   for (const {id} of heroes) {
     const g = newGame(960,570,dice(4),{hero:id})
     g.warns = []
-    assert.ok(!rings(g).includes(Math.round(g.reach)),id+' shows a range nothing has changed')
+    const faint = ring(g)
+    assert.ok(faint>30 && faint<90,id+' does not show its range softly: '+faint)
     shop.put(g,'weitblick')
     g.refresh()
-    assert.ok(g.v.range>g.reach && rings(g).includes(Math.round(g.v.range)),id+' does not show the longer range')
+    assert.ok(g.v.range>g.reach && ring(g)>faint*1.5,id+' does not show the longer range')
     g.bag = []
     g.twist = twists.find(w => w.id==='close')
     g.refresh()
-    assert.ok(g.v.range<g.reach && rings(g).includes(Math.round(g.v.range)),id+' does not show the shorter range')
+    assert.ok(g.v.range<g.reach && ring(g)>faint*1.5,id+' does not show the shorter range')
   }
+})
+
+test('a boss carries its name and its life above its head', () => {
+  for (const {id,de,tag} of bosses.map(k => ({...k,id:Object.keys(kinds).find(i => kinds[i]===k)}))) {
+    const g = field(10,3), o = g.call(id,{x:480,y:20,born:0}), name = o => (kinds[o.id].tag ?? [kinds[o.id].de])[0]
+    for (const x of g.foes) x.cd = x.t = 99
+    for (let i = 0; i<90; i++) { o.busy = o.stun = 0; o.cd = o.t = 99; g.tick(1/60) }
+    assert.ok(o.y>o.r*1.7+40,id+' hides its bar at the upper edge')
+    const p = pen(g)
+    draw(p.c,g,{calm:true,name})
+    const row = p.texts.find(t => t.text===(tag?.[0] ?? de))
+    assert.ok(row && row.y>10 && row.y<o.y-o.r,id+' has no name above it')
+  }
+})
+
+test('nobody is attacked without an order', () => {
+  const start = () => { const g = field(3); g.rocks = []; const foe = x => { const o = g.call('jumper',{born:0,x:g.hero.x+x,y:g.hero.y,life:1e6}); o.stun = 99; return o }; return {g,foe} }
+  const shots = (g, seconds, each) => { let n = 0; for (let i = 0; i<seconds*60; i++) { each?.(); g.tick(1/60); n += g.sounds.filter(s => s==='shoot').length; g.sounds.length = 0 } return n }
+  {
+    const {g,foe} = start(), o = foe(90), other = foe(-90)
+    assert.equal(shots(g,2),0,'standing still is no order')
+    assert.equal(shots(g,1,() => g.stroll(o)),0,'walking over an enemy is no order')
+    assert.equal(g.focus,null)
+    assert.ok(g.order(o) && shots(g,1)>0 && g.focus===o)
+    o.hp = 0
+    assert.equal(shots(g,2),0,'the next one waits for an order')
+    assert.ok(other.hp===other.max)
+    g.order(other)
+    assert.ok(!g.order({x:other.x,y:other.y+200}) && !g.focus,'walking away ends the attack')
+  }
+  const {g,foe} = start(), o = foe(90)
+  shop.put(g,'dauerfeuer')
+  g.refresh()
+  assert.equal(shots(g,1,() => g.stroll({x:g.hero.x-9,y:g.hero.y})),0)
+  g.order(o)
+  assert.ok(shots(g,1,() => g.stroll({x:g.hero.x-9,y:g.hero.y}))>0 && g.focus===o,'this item attacks on the way')
+  g.stroll({x:80,y:g.hero.y})
+  shots(g,6)
+  assert.ok(Math.abs(g.hero.x-80)<30,'nobody walks back on their own')
+})
+
+test('every rank has a sign of its own', () => {
+  const all = tiers.map(([,name]) => emblem(name))
+  assert.equal(new Set(all).size,tiers.length)
+  for (const s of all) assert.ok(s.startsWith('<svg') && !/NaN|undefined/.test(s))
 })
 
 test('the pause shows all values and marks only the changed ones', () => {
@@ -466,6 +517,35 @@ test('the file adds up all points and keeps the run', () => {
   file.take(g)
   assert.ok(!openFile(() => box).file.run,'a finished run is gone')
   assert.ok(openFile(() => { throw new Error('blocked') }).open('hero:hunter'))
+})
+
+test('progress is never lost: in the middle of a wave, with two tabs, without space', () => {
+  const box = memory(), one = openFile(() => box), two = openFile(() => box), game = () => newGame(960,570,dice(6),{map:true})
+  const a = game(), b = game()
+  a.go(choices(a)[0])
+  assert.equal(a.state,'fight')
+  a.score = 5000
+  a.tally['trial:hunter'] = 12
+  one.take(a) // a pause in the wave
+  assert.deepEqual([openFile(() => box).value('sum'),openFile(() => box).value('trial:hunter')],[5000,12])
+  b.score = 300
+  b.tally['trial:hunter'] = 2
+  two.take(b) // the other tab has been open for longer
+  assert.deepEqual([two.value('sum'),two.value('trial:hunter')],[5300,14])
+  assert.ok(one.sync() && !one.sync())
+  assert.deepEqual([one.value('sum'),one.value('trial:hunter')],[5300,14])
+  one.write()
+  two.write()
+  assert.equal(openFile(() => box).value('sum'),5300,'nothing counts twice')
+  assert.match(other(lockOf['ult:hunter'],'de',5300.4),/^oder 5\.300\u00a0\/\u00a030\.000 Punkte/)
+
+  // Too little space for the run: the progress is stored without it.
+  const small = {getItem:k => box.getItem(k),setItem:(k, v) => { if (v.includes('"board"')) throw new Error('full'); box.setItem(k,v) }}, tight = openFile(() => small), c = game()
+  c.go(choices(c)[0])
+  c.score = 700
+  tight.take(c)
+  assert.ok(tight.file.kept && openFile(() => box).value('sum')===6000)
+  assert.equal(openFile(() => { throw new Error('blocked') }).write(),false)
 })
 
 test('cores make an item stronger, at most five times', () => {

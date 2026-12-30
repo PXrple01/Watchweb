@@ -27,12 +27,11 @@
 #phase .phase-pace i{width:clamp(52px,10vw,150px);height:8px;background:#37345a;border-radius:4px;overflow:hidden}
 #phase .phase-head u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
 #phase .phase-pace small:last-child{color:var(--gold);min-width:2.2em}
-#phase .phase-rank{margin-left:auto;color:var(--lilac)}
+#phase .phase-rank{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--lilac)}
+#phase .phase-rank svg{width:30px;height:30px;margin-block:-4px}
 #phase .phase-head strong{font-weight:800;font-size:20px;color:var(--mint)}
 #phase .phase-head button{width:44px;height:44px;font-size:18px;margin-right:-10px}
 #phase .phase-head button:hover{background:#ffffff14}
-#phase .phase-boss{position:absolute;inset:auto 0 0;height:5px;background:#37345a;z-index:1}
-#phase .phase-boss u{background:#ff8f9c}
 
 #phase .phase-foot{height:66px}
 #phase .phase-life{flex:1 1 200px;max-width:460px;min-width:0}
@@ -84,12 +83,26 @@
 #phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}
 #phase .phase-start{width:100%;min-height:50px;margin:12px 0 6px;border-radius:11px;background:#c9afff;color:#181127;font-size:16px;font-weight:800}
 #phase .phase-start:hover{background:#e0d0ff}
-#phase .phase-card :is([data-act=fullscreen],[data-act=back]){margin:auto;min-height:44px;padding:0 18px;font-size:14px;color:#dcd8ef}
-#phase .phase-card :is([data-act=fullscreen],[data-act=back]):hover{background:#ffffff14}
-#phase summary{cursor:pointer;padding:11px;color:#e5d7ff;font-size:14px}
-#phase details div{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 22px;font-size:14px;text-align:left}
-#phase details b{float:right;color:#7fead7}
-#phase .phase-card details p{max-width:none;text-align:left;font-size:14px;margin:14px 0 8px}
+/* One list for everything below the large button */
+#phase .phase-menu{margin:14px 0 12px;border-radius:13px;background:#0f1025;box-shadow:inset 0 0 0 1px #3d3868;overflow:hidden;text-align:left}
+#phase .phase-menu>:not([hidden])~*{border-top:1px solid #2d2a52}
+#phase .phase-menu :is(button,summary){display:flex;align-items:center;gap:14px;width:100%;min-height:45px;padding:0 16px;border-radius:0;list-style:none;cursor:pointer;color:#ece9fb;font-size:15px;font-weight:700}
+#phase .phase-menu summary::-webkit-details-marker{display:none}
+#phase .phase-menu :is(button,summary):hover{background:#242050}
+#phase .phase-menu :is(button,summary):focus-visible{outline-offset:-3px}
+#phase .phase-menu :is(button,summary)>svg{flex:none;width:20px;height:20px;color:var(--lilac)}
+#phase .phase-menu :is(button,summary):after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border:solid #a49dcb;border-width:2px 2px 0 0;transform:rotate(45deg)}
+#phase .phase-menu [open] summary:after{transform:translateY(-3px) rotate(135deg)}
+#phase .phase-menu :is([data-act=back],[data-act=fullscreen]):after{content:none}
+#phase details div{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 26px;padding:8px 16px 0;font-size:14px}
+#phase details div span{display:flex;align-items:center;gap:8px;min-height:34px}
+#phase details div svg{flex:none;width:30px;height:30px}
+#phase details b{margin-left:auto;color:#7fead7}
+#phase .phase-card details p{max-width:none;padding:0 16px;font-size:14px;margin:12px 0 14px}
+/* The rank, with its sign behind it */
+#phase .phase-tier{display:grid;justify-items:center}
+#phase .phase-tier svg{width:156px;height:156px;margin:0 0 -55px;-webkit-mask-image:linear-gradient(#000 56%,#0000 86%);mask-image:linear-gradient(#000 56%,#0000 86%)}
+#phase .phase-tier h1{position:relative;text-shadow:0 2px 14px #15122c,0 0 4px #15122c}
 #phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
 #phase .phase-build img{width:44px;height:44px}
 
@@ -249,8 +262,6 @@
 #phase .phase-start:disabled{background:#2b2850;color:#bfbcd8}
 #phase .phase-start[data-second]{background:#3b3570;color:#f6f7ff;margin-top:4px}
 #phase .phase-start[data-second]:hover{background:#4a4389}
-#phase .phase-card :is([data-act=book],[data-act=lobby]){display:inline-block;min-height:44px;padding:0 18px;color:#e5d7ff;font-size:15px}
-#phase .phase-card :is([data-act=book],[data-act=lobby]):hover{background:#ffffff14}
 #phase .phase-news{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 #phase .phase-news p{flex-basis:100%;margin:0;color:var(--gold)}
 #phase .phase-news span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:#2d2a5a;font-size:14px}
@@ -272,7 +283,7 @@
 @media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
 /* --- Map --- */
-#phase .phase-chart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;max-width:1500px;margin:auto}
+#phase .phase-chart{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;max-width:1500px;margin:auto}
 #phase .phase-chart>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding:14px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));font-size:15px;color:var(--soft)}
 #phase .phase-chart>header h2{margin-right:auto;color:#fff}
 #phase .phase-chart>header b{color:var(--mint)}
@@ -308,8 +319,9 @@
 #phase .phase-plan [data-state=here]{background:var(--mint);color:#0c1a2c}
 #phase .phase-plan [data-state=open]{background:#4a4192;box-shadow:0 0 0 5px var(--ground),0 0 0 7px #fff}
 #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 5px var(--ground),0 0 0 8px var(--mint)}
-#phase .phase-chart>footer{display:flex;align-items:center;gap:20px;min-height:104px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#0f1025}
-#phase .phase-chart>footer>p{margin:auto;color:var(--soft);font-weight:600}
+/* What you have chosen. Nothing is there before that. */
+#phase .phase-chart>footer{position:absolute;z-index:3;inset:auto 0 max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:22px;width:min(720px,100% - 24px);margin:auto;padding:13px 14px 13px 20px;border-radius:16px;background:#0f1025;box-shadow:0 0 0 1px #4a4478,0 12px 30px #0b0c1c}
+#phase .phase-chart>footer:empty{display:none}
 #phase .phase-chart>footer>div{flex:1;min-width:0}
 #phase .phase-chart>footer div p{font-weight:600;line-height:1.45;color:#e8e6f6}
 #phase .phase-chart>footer .phase-values{color:var(--mint)}
@@ -387,13 +399,12 @@
   #phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px var(--ground),0 0 0 5px #fff}
   #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ground),0 0 0 6px var(--mint)}
 }
-@media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{min-height:74px;padding-block:8px}#phase .phase-chart>header{padding-block:8px 4px}}
+@media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{bottom:max(6px,env(safe-area-inset-bottom));padding-block:7px}#phase .phase-chart>header{padding-block:8px 4px}}
 
 /* --- Small screens --- */
 @media (max-width:1100px){#phase .phase-bag{display:none}#phase .phase-keys{margin-left:auto}}
 @media (max-width:720px){
-  #phase .phase-head b,#phase .phase-pace small:first-child,#phase .phase-rank{display:none}
-  #phase .phase-head strong{margin-left:auto}
+  #phase .phase-head b,#phase .phase-pace small:first-child,#phase .phase-rank span{display:none}
   #phase .phase-foot{flex-wrap:wrap;height:auto;gap:10px;padding-block:10px max(10px,env(safe-area-inset-bottom))}
   #phase .phase-life{flex-basis:100%;max-width:none;display:flex;align-items:center;gap:10px}
   #phase .phase-life span{margin:0;order:1}
@@ -410,6 +421,7 @@
   #phase .phase-prize article>img{width:64px;height:64px;margin:0}
 }
 @media (max-width:380px){#phase .phase-slots{gap:4px}}
+@media (max-width:480px){#phase details div{grid-template-columns:minmax(0,1fr);gap:0}}
 @media (min-width:640px) and (max-width:999px) and (max-height:510px){
   #phase .phase-store{grid-template-columns:minmax(0,1fr) 150px}
   #phase .phase-store h2,#phase .phase-store>header strong{font-size:18px}

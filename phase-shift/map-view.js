@@ -35,25 +35,23 @@ export function chart(root, g, {t, number, sound, done}) {
     return {twist,list:[...w ? changes(w.m,t) : [],...twist ? changes(twist.m,t) : []],text:twist ? t(twist.text.de,twist.text.en) : w ? t(w.text.de,w.text.en) : t('Danach kommt der Shop.','The shop comes next.')}
   }
   function detail() {
-    const n = board.nodes[picked]
-    if (!n) return `<p>${t('Wähle einen leuchtenden Raum.','Choose a glowing room.')}</p>`
-    const {twist,list,text} = facts(n)
+    const n = board.nodes[picked], {twist,list,text} = facts(n)
     return `<div><h3>${of(n).name}</h3>${text ? `<p>${twist ? `<b>${t(twist.de,twist.en)}.</b> ` : ''}${text}</p>` : ''}${list.length ? `<p class="phase-values">${list.join(', ')}</p>` : ''}</div>
       ${open.includes(picked) ? `<button data-do="enter" class="phase-start">${t('Betreten','Enter')} →</button>` : ''}`
   }
   root.innerHTML = `<div class="phase-chart">
     <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
     <div class="phase-road"><div class="phase-plan"></div><div class="phase-hint" aria-hidden="true"></div></div>
-    <footer>${detail()}</footer></div>`
+    <footer></footer></div>`
   const find = s => root.querySelector(s), road = find('.phase-road'), plan = find('.phase-plan'), hint = find('.phase-hint'), foot = find('footer')
 
   // --- The rooms. Their places are in pixels, so that the camera can move over them. ---
-  let wide, across, along, cam, roof // roof: room for the hint above the highest path
+  let wide, across, along, cam, roof, low // room for the hint above the highest path, and for the answer below
   const at = n => wide ? [n.row*along,(n.lane+.5)*across] : [(n.lane+.5)*across,-n.row*along]
   const seen = n => n.row<=view.to && (n.row>=view.row || board.been.includes(board.nodes.indexOf(n)))
   // The camera shows these rooms as large as they fit. most: how far it may come closer
   function frame(list, most) {
-    const w = road.clientWidth, h = road.clientHeight, spots = list.map(at), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
+    const w = road.clientWidth, h = road.clientHeight-low, spots = list.map(at), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
     const [l,r,o,u] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], s = Math.min(most,(w-108)/Math.max(1,r-l),(h-roof-84)/Math.max(1,u-o))
     return {x:w/2-s*(l+r)/2,y:(h+roof)/2-s*(o+u)/2,s}
   }
@@ -61,7 +59,8 @@ export function chart(root, g, {t, number, sound, done}) {
   const rest = () => frame([...ahead].map(i => board.nodes[i]).concat(here ?? []),1.6)
   const css = c => `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${c.s.toFixed(3)})`
   function build() {
-    const w = road.clientWidth, h = road.clientHeight
+    low = Math.max(road.clientHeight<430 ? 64 : 92,foot.childElementCount ? foot.offsetHeight+22 : 0)
+    const w = road.clientWidth, h = road.clientHeight-low
     wide = w>h*1.1 && w>620
     roof = h>420 && matchMedia('(hover:hover)').matches ? 74 : 0
     across = Math.min(wide ? (h-roof-84)/(lanes-1) : (w-84)/(lanes-1),124)
@@ -121,12 +120,14 @@ export function chart(root, g, {t, number, sound, done}) {
   function choose(i) {
     picked = i
     tell(null)
-    mute = board.nodes[i] // the bar below says more now
+    mute = board.nodes[i] // the card below says more now
     for (const b of plan.querySelectorAll('button')) b.setAttribute('aria-pressed',Number(b.dataset.at)===i)
-    const high = road.clientHeight
+    const first = !foot.childElementCount
     foot.innerHTML = detail()
-    if (road.clientHeight===high) return
-    const from = css(cam) // the bar below has grown on a small screen: the camera makes room for it
+    if (first && !still) foot.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'})
+    if (foot.offsetHeight+22<=low) return
+    low = foot.offsetHeight+22
+    const from = css(cam) // the card is high on a small screen: the camera makes room for it
     cam = rest()
     plan.style.transform = css(cam)
     if (!still) plan.animate([{transform:from},{transform:css(cam)}],{duration:420,easing:glide})

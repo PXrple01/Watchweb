@@ -739,7 +739,7 @@ export const items = [
     'Jede Kombo, die gerade wirkt, hebt deinen Schaden und deine Health um 8 %.','Every combo at work raises your damage and your Health by 8%.',
     {more:(v, b, g) => { v.dmg *= 1+.08*g.pairs.length; v.hp *= 1+.08*g.pairs.length }}],
   ['dauerfeuer','Dauerfeuer','Nonstop Fire',4500,{as:40,ad:15},'',
-    'Du kannst im Laufen angreifen.','You can attack while walking.',{stat:v => { v.run = 1 }}],
+    'Du kannst im Laufen angreifen. Dein Ziel bleibt dabei gewählt.','You can attack while walking. Your target stays chosen.',{stat:v => { v.run = 1 }}],
   ['chaoswuerfel','Chaoswürfel','Chaos Die',4500,{ad:20,ap:30},'',
     'Jede Welle würfelt einen von sechs starken Boni für dich aus.','Every wave rolls one of six strong bonuses for you.',
     {wave:(g, b) => { b.n = Math.floor(g.random()*6); g.dirty = true; g.word(g.hero.x,g.hero.y-60,['⚀','⚁','⚂','⚃','⚄','⚅'][b.n],'#ffdc94',30,1.6) },
