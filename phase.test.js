@@ -20,7 +20,7 @@ import { lockOf, other, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
 import { emblem } from './phase-shift/ranks.js'
 import { grown, scaling } from './phase-shift/scales.js'
-import { crest } from './phase-shift/stage.js'
+import { crest, tape } from './phase-shift/stage.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
@@ -386,6 +386,15 @@ test('the menu shows the rank, the points and the way to the next rank', () => {
   const part = n => +(show(n,'de').match(/stroke-dasharray="([\d.]+) 400"/g)[1]?.match(/[\d.]+/)[0] ?? 0)
   assert.ok(part(0)===0 && part(8000)>part(7000) && part(12900)>part(13100))
   for (const h of heroes) assert.match(h.c,/^#[0-9a-f]{6}$/)
+})
+
+test('the pause shows the run as a tape that goes from one reel to the other', () => {
+  const reels = part => [...tape(part,'Welle 1','von 100').matchAll(/r="([\d.]+)" fill="#37316b"/g)].map(m => +m[1])
+  assert.deepEqual(reels(0),[33,15])
+  assert.deepEqual(reels(1),[15,33])
+  // The tape does not get longer or shorter on its way
+  for (const part of [.05,.37,.5,.8]) { const [a,b] = reels(part); assert.ok(Math.abs(a*a+b*b-33*33-15*15)<8,String(part)) }
+  assert.match(tape(.37,'Welle 37','von 100'),/aria-label="Welle 37 von 100"/)
 })
 
 test('every figure grows in several ways, and the shop shows them', () => {

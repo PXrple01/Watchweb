@@ -1,5 +1,5 @@
 // Small helpers for all pages of the game: map, rooms, shop and the file.
-import { byId } from './items.js'
+import { byId, gifts } from './items.js'
 import { cooldown } from './math.js'
 
 export const picture = id => new URL('items/'+id+'.webp',import.meta.url).href
@@ -19,6 +19,13 @@ export function speaker(t, number) {
   const pieces = values => plus(values).split(', ').map((s, at, all) => `<span>${s}${at<all.length-1 ? ',' : ''}</span>`).join(' ')
   const keyLine = i => i.key ? `<em>${t(`Aktiv, alle ${i.cd} Sekunden`,`Active, every ${i.cd} seconds`)}</em>` : ''
   return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
+}
+
+// Values of an item with its upgrades
+export function worth(i, up) {
+  const out = Object.fromEntries(Object.entries(i.s).map(([k,n]) => [k,n*(1+.1*up)]))
+  if (up) for (const [k,n] of Object.entries(gifts[i.k] ?? {})) out[k] = (out[k] || 0)+n*up*(k==='dmg' ? 100 : 1)
+  return out
 }
 
 // Signs of the rooms and of the menu, 24 x 24

@@ -11,14 +11,14 @@ import { byId } from './items.js'
 import { chart, parlour } from './map-view.js'
 import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
-import { crest, enter } from './stage.js'
+import { crest, enter, ring, runOut, tape } from './stage.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
 import { slots, toolKeys } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
-import { picture, sheet, speaker, symbol } from './view.js'
+import { picture, sheet, speaker, symbol, worth } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -311,6 +311,7 @@ export function openArena(lang) {
     mode = 'play'
     veil.hidden = store.hidden = true
     wrap.inert = false
+    wrap.toggleAttribute('data-away',false)
     root.focus({preventScroll:true})
     last = performance.now()
     acc = 0
@@ -351,12 +352,12 @@ export function openArena(lang) {
     quiet()
     store.inert = true
     veil.hidden = false
+    wrap.toggleAttribute('data-away',true) // no bars of the game behind a menu
     const first = next==='start', end = next==='end', won = game.state==='won', pausing = next==='pause', waits = first && profile.file.run
-    const wide = first || end
-    veil.toggleAttribute('data-stage',wide)
+    const at = waits && (waits.wave+(waits.state==='next' ? 1 : 0) || 1) // before the first wave it is still 0
+    veil.dataset.stage = next
     veil.removeAttribute('data-rules')
     for (const o of veil.querySelectorAll('.phase-top,.phase-left,.phase-right')) o.remove()
-    card.toggleAttribute('data-stats',pausing)
     const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
       : t('Rechtsklick zum Laufen oder Angreifen. X greift den Gegner an, der der Maus am nächsten ist.','Right-click to move or attack. X attacks the enemy closest to the mouse.')
     if (end && !game.score) scores.save(0,game.wave)
@@ -366,39 +367,48 @@ export function openArena(lang) {
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
       ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
-    : `<div class="phase-logo" aria-hidden="true">${figure('jumper')}${figure('hero:'+game.kit.id)}${figure('beam')}</div><small>PHASE SHIFT</small>
-      <h1>Pause</h1>
-      <p>${legend}</p>
-      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>R</kbd> ${t(game.kit.ult.de,game.kit.ult.en)}` : ''}</p>`}
+    : `<small>PHASE SHIFT</small><h1>Pause</h1>
+      ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
     ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
-    ${first || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
-    ${wide || record.last===null ? '' : `<div class="phase-scores"><span>${t('Letzter Score','Last score')} <b>${number(record.last)}</b></span><span>${t('Bestwert','Best score')} <b>${number(record.best)}</b></span></div>`}
+    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
+    ${!end || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
       <label><input type="checkbox" data-option="sound" ${soundOn() ? 'checked' : ''}>${t('Töne','Sounds')}</label>
     </div>
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
-    ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${waits.wave+(waits.state==='next' ? 1 : 0)}`,`Continue: wave ${waits.wave+(waits.state==='next' ? 1 : 0)}`)} →</button>` : ''}
+    ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
     <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
-    ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}
-    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
-    ${wide ? '' : `<div class="phase-menu">
-    ${row('fullscreen','screen','','hidden')}
-    <details><summary>${symbol('cup')}<span>${t('Ränge & Regeln','Ranks & rules')}</span></summary>${rules(rank(game.score))}</details>
-    ${desktop ? row('back','back','PurpleOS') : ''}</div>`}`
-    if (wide) {
-      const score = end ? game.score : record.best ?? 0, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
-      card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${desktop ? row('back','back','PurpleOS') : ''}${row('fullscreen','screen','','hidden')}</div>
-        <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" aria-hidden="true"></div>${row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}</section>`)
-      card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:end ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
-        <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
-      if (end) enter(find('.phase-stand'),game.kit.id,{calm:true})
+    ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}`
+    const score = first ? record.best ?? 0 : game.score, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
+    card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${desktop ? row('back','back','PurpleOS') : ''}${row('fullscreen','screen','','hidden')}</div>
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}</section>`)
+    card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:!first ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
+      <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
+    if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
+    if (pausing) {
+      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,src:picture(b.id)})),game.bag.map(b => talk.name(b.id)),slots)
+      tell(-1)
     }
     if (first) lobby()
     fullscreenLabel()
     veil.scrollTop = 0
     card.querySelector('.phase-start').focus({preventScroll:true})
-    if (end) fade(veil)
+    if (!first) fade(veil)
+    if (pausing && !still.matches) runOut(veil)
+  }
+  // Below the figure: what your keys do, or what the item is that you point at
+  let told
+  function tell(at) {
+    const box = find('.phase-tell'), b = game.bag[at], h = game.kit, i = b && byId[b.id]
+    if (!box || box.firstChild && told===at) return
+    const first = !box.firstChild
+    told = at
+    for (const o of veil.querySelectorAll('[data-item]')) o.toggleAttribute('data-on',Number(o.dataset.item)===at)
+    box.innerHTML = b ? `<h2>${talk.name(b.id)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(worth(i,b.up || 0))}</p><p>${talk.about(i)}</p>`
+      : `<h2>${t(h.de,h.en)}</h2><p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>R</kbd> ${t(h.ult.de,h.ult.en)}` : ''}</p>
+        ${game.ult ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
+    if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
     <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne machen Items besser. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
@@ -510,12 +520,17 @@ export function openArena(lang) {
       find('.phase-peak').inert = open
     }
     if (a==='pause') pause()
+    if (mode==='pause' && a!=='pause') tell(Number(e.target.closest('[data-item]')?.dataset.item ?? -1)) // for fingers
   })
   on(root,'pointerover',e => {
     const who = mode==='start' && e.pointerType==='mouse' && e.target.closest?.('[data-hero]')?.dataset.hero
     if (who) look(who)
+    const item = mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('[data-item]')
+    if (item) tell(Number(item.dataset.item))
   })
+  on(root,'focusin',e => { if (mode==='pause' && e.target.matches('[data-item]:focus-visible')) tell(Number(e.target.dataset.item)) })
   on(root,'pointerout',e => { if (mode==='start' && e.target.closest?.('.phase-row') && !e.relatedTarget?.closest?.('.phase-row')) look(shown) })
+  on(root,'pointerout',e => { if (mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('.phase-stand') && !e.relatedTarget?.closest?.('.phase-stand')) tell(-1) })
   on(root,'change',e => { if (e.target.dataset.option==='sound') setSound(e.target.checked) })
   on(root,'contextmenu',e => e.preventDefault())
   on(root,'pointerdown',e => {
