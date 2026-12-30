@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09080c">
+  <title>ROOM 01</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="room.css?sketch=1">
+  <link rel="stylesheet" href="purple.css">
+  <link rel="stylesheet" href="arena.css">
+</head>
+<body>
+  <main>
+    <div id="set">
+      <div id="screen">
+        <img id="still" src="room.webp?sketch=1" alt="" draggable="false">
+        <img id="detail" alt="" draggable="false" hidden>
+        <canvas aria-hidden="true"></canvas>
+        <video playsinline muted preload="none" hidden></video>
+        <div class="lights" aria-hidden="true"></div>
+        <div class="ambient" aria-hidden="true">
+          <i class="keystream"></i><i class="diode"></i><i class="diode second"></i>
+          <i class="street west"></i><i class="street east"></i>
+          <svg class="purr" viewBox="0 0 30 27"><path d="M1 17 4 2 9 3 5 18Z M9 19 20 4 24 9 12 21Z M14 23 27 17 29 22 15 26Z"/></svg>
+          <i class="amber"></i><i class="lilac"></i><i class="moonlight"></i>
+          <svg class="stars" viewBox="0 0 170 103" style="height:auto">
+            <path d="M12 38 41 22 73 58 99 40 122 73 157 52" stroke="#ffe0a680" stroke-width="1"/>
+            <g fill="#fff1bc" stroke="none">
+              <circle cx="12" cy="38" r="3"/><circle cx="41" cy="22" r="2"/><circle cx="73" cy="58" r="4"/>
+              <circle cx="99" cy="40" r="2"/><circle cx="122" cy="73" r="3"/><circle cx="157" cy="52" r="2"/>
+            </g>
+          </svg>
+          <div class="bonus" hidden>1UP</div>
+          <div class="night" hidden></div>
+          <svg class="heart" hidden viewBox="0 0 16 16" style="height:auto"><path fill="#ff7aba" stroke="#fff1df" stroke-width="1" d="M1 4h2V2h3v2h4V2h3v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z"/></svg>
+        </div>
+        <svg class="move-mark" viewBox="0 0 48 22" aria-hidden="true"><path d="M34 4C24 0 3 4 3 12s39 10 42-1C47 4 30 2 20 2"/><path d="M21 11q3-4 6 0t-6 0" fill="#522437"/></svg>
+        <div class="speed" aria-hidden="true"><i></i></div>
+        <div id="objects">
+          <button data-go="kassetto" class="crt" aria-label="Kassetto"></button>
+          <button data-go="kassetto" class="tapes" aria-label="Kassetto"></button>
+          <button data-go="chess" class="board" aria-label="LucidChess"></button>
+          <button class="computer" data-go="pc" aria-label="PurpleOS"></button>
+          <button class="reading" aria-pressed="false"></button>
+          <button class="lantern" aria-pressed="false"></button>
+          <button class="drapes" aria-pressed="false"></button>
+          <button class="clock" aria-pressed="false"></button>
+          <button class="handheld"></button>
+          <button class="pet" aria-label="Katze"></button>
+          <button class="platter" aria-label="Plattenspieler" aria-pressed="false"></button>
+          <button data-go="drive" class="car" aria-label="Fuldrive"></button>
+        </div>
+        <div id="actions">
+          <button class="subject" hidden></button>
+        </div>
+      </div>
+    </div>
+    <button id="back" class="circle" aria-label="Room 01" hidden><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg></button>
+  </main>
+  <section id="desktop" hidden aria-label="PurpleOS"></section>
+  <script src="entry.js?sketch=1" data-room="hub"></script>
+  <script type="module" src="lobby.js?sketch=1"></script>
+</body>
+</html>
