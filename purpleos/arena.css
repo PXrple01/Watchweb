@@ -49,3 +49,8 @@
 @media (max-height:510px){.phase-head,.phase-foot{height:40px}}
 
 @media (max-width:400px){.phase-head b{display:none}.phase-head [data-hud=wave]{margin-left:0;margin-right:auto}.phase-foot{gap:4px}#phase .phase-foot [data-skill]{padding:4px;gap:3px}}
+.phase-scores{display:flex;justify-content:center;gap:8px 24px;flex-wrap:wrap;font-size:13px;color:#ddd5f7;margin-top:12px}
+.phase-scores b{margin-left:4px;color:#81f5df;font-size:16px}
+.phase-pointer{position:absolute;top:0;left:0;pointer-events:none;will-change:transform}
+.phase-lock{display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;font-size:13px;color:#ded6f8;padding-top:12px}
+.phase-lock input{width:16px;height:16px;accent-color:#c9afff;cursor:pointer}

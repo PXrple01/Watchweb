@@ -13,15 +13,15 @@ const ink = {
 }
 export const tiers = [
   [0, 'Iron'],
-  [500, 'Bronze'],
-  [1100, 'Silver'],
-  [1900, 'Gold'],
-  [3000, 'Platinum'],
-  [4400, 'Emerald'],
-  [5900, 'Diamond'],
-  [8000, 'Master'],
-  [10500, 'Grandmaster'],
-  [13500, 'Challenger']
+  [3000, 'Bronze'],
+  [7000, 'Silver'],
+  [12000, 'Gold'],
+  [18000, 'Platinum'],
+  [25000, 'Emerald'],
+  [33000, 'Diamond'],
+  [42000, 'Master'],
+  [53000, 'Grandmaster'],
+  [65000, 'Challenger']
 ]
 export const rank = (score) => tiers.filter(([min]) => score >= min).at(-1)[1]
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
@@ -425,6 +425,37 @@ function render(ctx, g, aim) {
     arc(aim.x, aim.y, 8, mint)
   }
 }
+// Only two numbers, shared by the standalone game and PurpleOS on this origin.
+export function scoreBook(storage = () => window.localStorage) {
+  const name = 'phase-shift.scores.v1'
+  const valid = (n) => Number.isSafeInteger(n) && n >= 0
+  let last = null, best = 0
+  function read() {
+    try {
+      const row = JSON.parse(storage().getItem(name))
+      if (valid(row?.last) && valid(row.best)) {
+        last = row.last
+        best = Math.max(best, row.best, last)
+      }
+    } catch {
+      // Private browsing or a damaged record must not block a round.
+    }
+    return { last, best }
+  }
+  function save(points) {
+    if (!valid(points)) return
+    read()
+    last = points
+    best = Math.max(best, points)
+    try {
+      storage().setItem(name, JSON.stringify({ last, best }))
+    } catch {
+      // Keep session scores in memory when the browser refuses writes.
+    }
+  }
+  return { read, save }
+}
+
 export function openArena(lang) {
   const t = (de, en) => (lang === 'en' ? en : de),
     desktop = document.querySelector('#desktop')
@@ -438,6 +469,10 @@ export function openArena(lang) {
    <div class="phase-field"><canvas aria-label="Phase Shift"></canvas><div class="phase-note"></div></div>
    <div class="phase-foot"><div class="phase-hp" aria-label="HP">${'<i></i>'.repeat(6)}</div><span class="phase-rank"></span><button data-skill="q">Q <span></span></button><button data-skill="d">D <span></span></button></div>
  </div>
+ <svg class="phase-pointer" hidden aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+   <path d="M2 2 21 15 13 16 8 22Z" fill="#eafffb" stroke="#13122b" stroke-width="2" stroke-linejoin="round"/>
+   <path d="m6 8 9 6-5 .5-1.6 3Z" fill="#26bca8"/>
+ </svg>
  <div class="phase-cover"><div class="phase-card"></div></div>`
   if (desktop) desktop.inert = true
   document.body.append(root)
@@ -461,10 +496,63 @@ export function openArena(lang) {
     aim = { x: 650, y: 285 },
     hold,
     heldAt = 0
+  const scores = scoreBook()
+  let saved = 0
   const events = new AbortController()
   const on = (obj, name, fn, capture = false) => obj.addEventListener(name, fn, { capture, signal: events.signal })
+  // Use CSS pixels for relative mouse deltas. Keep the HUD clickable at the
+  // edges while commands in that area still reach the edge of the arena.
+  const cursor = find('.phase-pointer')
+  const canLock = !touch && !!root.requestPointerLock
+  const locked = () => document.pointerLockElement === root
+  let lockWanted = canLock, hadLock = false, denied = false
+  let localX, localY, field, viewHeight, pendingCursor = false
+  function moveCursor(x, y) {
+    localX = clamp(x, 0, field.width - 1)
+    localY = clamp(y, 0, viewHeight - 1)
+    aim = pos({ clientX: localX, clientY: localY }, field)
+    pendingCursor = true
+  }
+  function releaseMouse() {
+    cursor.setAttribute('hidden', '')
+    hadLock = false
+    if (locked()) document.exitPointerLock()
+  }
+  function lockError() {
+    if (mode !== 'play' || locked()) return
+    denied = true
+    pause()
+  }
+  function captureMouse() {
+    if (!lockWanted) return
+    field = canvas.getBoundingClientRect()
+    viewHeight = root.clientHeight
+    moveCursor(aim.x / game.width * field.width, field.top + aim.y / game.height * field.height)
+    try {
+      // Firefox and older Chromium releases can return void.
+      root.requestPointerLock()?.catch(lockError)
+    } catch {
+      lockError()
+    }
+  }
+  on(document, 'pointerlockerror', lockError)
+  on(document, 'pointerlockchange', () => {
+    if (locked()) {
+      if (mode !== 'play') return releaseMouse()
+      hadLock = true
+      denied = false
+      cursor.removeAttribute('hidden')
+    } else if (hadLock) pause()
+  })
+  on(document, 'mousemove', (e) => {
+    if (mode === 'play' && locked()) moveCursor(localX + e.movementX, localY + e.movementY)
+  })
   function paint() {
     render(ctx, game, hold?.skill ? aim : null)
+    if (pendingCursor && locked()) {
+      cursor.style.transform = 'translate3d(' + (localX - 2) + 'px,' + (localY - 2) + 'px,0)'
+      pendingCursor = false
+    }
     const p = game.hero
     const put = (el, text) => {
       if (el.textContent !== text) el.textContent = text
@@ -500,6 +588,11 @@ export function openArena(lang) {
     game.resize(w / scale, h / scale)
     canvas.width = Math.round(w * density)
     canvas.height = Math.round(h * density)
+    if (locked()) {
+      field = canvas.getBoundingClientRect()
+      viewHeight = root.clientHeight
+      moveCursor(localX, localY)
+    }
     ctx.setTransform(canvas.width / game.width, 0, 0, canvas.height / game.height, 0, 0)
     canvas.parentElement.style.setProperty('--cell', scale * 30 + 'px')
     paint()
@@ -516,12 +609,18 @@ export function openArena(lang) {
       game.tick(1 / 120)
       acc -= 1 / 120
     }
+    // Checkpoint only when the score changes, never on every animation frame.
+    if (saved !== game.score) {
+      saved = game.score
+      scores.save(saved)
+    }
     paint()
     if (game.hero.hp <= 0) return menu('end')
     frame = requestAnimationFrame(run)
   }
   function menu(state) {
     mode = state
+    releaseMouse()
     hold = null
     cancelAnimationFrame(frame)
     veil.hidden = false
@@ -537,6 +636,8 @@ export function openArena(lang) {
           'Rechtsklick zum Laufen. Rechtsklick auf einen Gegner für automatische Angriffe.',
           'Right-click to move. Right-click an enemy to auto-attack.'
         )
+    if (end && !saved) scores.save(0)
+    const record = scores.read()
     const next = tiers.find(([n]) => n > game.score)
     card.innerHTML = `<div class="phase-logo"><i></i><i></i><i></i></div><small>${first ? 'MOBA TRAINER' : end ? t('DEIN ARENA-RANG', 'YOUR ARENA RANK') : 'PHASE SHIFT'}</small>
    <h1>${first ? 'PHASE <em>SHIFT</em>' : end ? rank(game.score) : 'Pause'}</h1>
@@ -546,6 +647,13 @@ export function openArena(lang) {
        : `<p>${legend}</p>
    <div class="phase-keys"><b>Q</b> Skillshot <b>D</b> Flash</div>`
    }
+   ${record.last === null ? '' : `<div class="phase-scores">
+     <span>${t('Letzter Score', 'Last score')} <b>${record.last}</b></span>
+     <span>${t('Bestwert', 'Best score')} <b>${record.best}</b></span>
+   </div>`}
+   ${canLock ? `<label class="phase-lock"><input type="checkbox" ${lockWanted ? 'checked' : ''}>
+     ${t('Maus im Spiel halten · Esc pausiert', 'Lock cursor to game · Esc pauses')}</label>` : ''}
+   ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.', 'Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
    <button class="phase-start" data-act="play">${first ? t('Runde starten', 'Play') : end ? t('Neue Runde', 'Play again') : t('Weiter', 'Resume')} →</button>
    <button data-act="fullscreen" hidden></button>
    <details><summary>${t('Ränge & Regeln', 'Ranks & rules')}</summary><div>${tiers.map(([n, s]) => '<span>' + s + ' <b>' + n + '</b></span>').join('')}</div>
@@ -566,18 +674,23 @@ export function openArena(lang) {
   on(document, 'fullscreenchange', fullscreenLabel)
   function resume() {
     if (mode === 'end' || mode === 'start') {
+      saved = 0
       game = arena(game.width, game.height)
       aim = { x: game.width / 2 + 170, y: game.height / 2 }
     }
+    lockWanted = !!find('.phase-lock input')?.checked
+    denied = false
     mode = 'play'
     veil.hidden = true
     find('.phase-wrap').inert = false
     root.focus({ preventScroll: true })
     last = performance.now()
     acc = 0
-    frame = requestAnimationFrame(run)
+    captureMouse()
+    if (mode === 'play') frame = requestAnimationFrame(run)
   }
   function exit() {
+    releaseMouse()
     if (!desktop) {
       game = arena(game.width, game.height)
       paint()
@@ -592,8 +705,7 @@ export function openArena(lang) {
   function pause() {
     if (mode === 'play') menu('pause')
   }
-  function pos(e) {
-    const b = canvas.getBoundingClientRect()
+  function pos(e, b = canvas.getBoundingClientRect()) {
     return {
       x: clamp((e.clientX - b.left) / b.width, 0, 1) * game.width,
       y: clamp((e.clientY - b.top) / b.height, 0, 1) * game.height
@@ -614,25 +726,31 @@ export function openArena(lang) {
   on(root, 'contextmenu', (e) => e.preventDefault())
   on(root, 'pointerdown', (e) => {
     if (mode !== 'play') return
-    const skill = e.target.closest('button')?.dataset.skill
+    const button = (locked() ? document.elementFromPoint(localX, localY) : e.target)?.closest('button')
+    const skill = button?.dataset.skill
+    if (locked() && e.button === 0 && button) {
+      if (button.dataset.act === 'pause') pause()
+      else if (skill) game.cast(skill, aim)
+      return
+    }
     if (skill && e.button === 0) {
       hold = { skill, id: e.pointerId, x: e.clientX, y: e.clientY }
       root.setPointerCapture(e.pointerId)
-    } else if (e.button === 2 || !e.target.closest('button')) {
-      aim = pos(e)
+    } else if (e.button === 2 || !button) {
+      if (!locked()) aim = pos(e)
       if (e.button === 2 || e.pointerType !== 'mouse') {
         e.preventDefault()
         game.order(aim, e.pointerType !== 'mouse' ? 18 : 8)
         if (!game.focus) {
           heldAt = performance.now()
           hold = { move: true, id: e.pointerId }
-          root.setPointerCapture(e.pointerId)
+          if (!locked()) root.setPointerCapture(e.pointerId)
         }
       }
     }
   })
   on(root, 'pointermove', (e) => {
-    if (mode !== 'play') return
+    if (mode !== 'play' || locked()) return
     if (hold?.skill) {
       const x = e.clientX - hold.x,
         y = e.clientY - hold.y,
@@ -644,7 +762,7 @@ export function openArena(lang) {
     if (!hold || e.pointerId !== hold.id) return
     if (hold.skill && mode === 'play') game.cast(hold.skill, aim)
     if (
-      hold.move &&
+      !locked() && hold.move &&
       mode === 'play' &&
       (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)
     )
