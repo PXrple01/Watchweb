@@ -19,6 +19,7 @@ import { twists } from './phase-shift/twists.js'
 import { lockOf, other, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
 import { emblem } from './phase-shift/ranks.js'
+import { grown, scaling } from './phase-shift/scales.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
@@ -373,6 +374,44 @@ test('nobody is attacked without an order', () => {
   g.stroll({x:80,y:g.hero.y})
   shots(g,6)
   assert.ok(Math.abs(g.hero.x-80)<30,'nobody walks back on their own')
+})
+
+test('every figure grows in several ways, and the shop shows them', () => {
+  const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), values = {ad:300,ap:400,as:180,cr:90,hp:4000,ar:240,ms:60,ha:120}
+  for (const h of heroes) {
+    const g = newGame(960,570,dice(6),{hero:h.id}), all = [...Object.values(h.scales.q),...Object.values(h.scales.r)], by = new Set(all.flatMap(s => Object.keys(s.by)))
+    assert.ok(by.size>=3,h.id+' has only one way')
+    for (const s of all) for (const k in s.by) {
+      const more = {...g.plain,[k==='cdr' ? 'ha' : k]:values[k==='cdr' ? 'ha' : k]}
+      assert.ok(grown(s,more,5)>grown(s,g.plain,5),`${h.id} ${s.en} does not grow with ${k}`)
+      assert.ok(grown(s,more,5)<=s.max)
+    }
+    for (const lang of ['de','en']) {
+      const t = (de, en) => lang==='de' ? de : en, text = plain(scaling(g,t,n => n.toLocaleString(lang)))
+      for (const s of all) assert.ok(text.includes(t(s.de,s.en)),`${h.id}: ${s.en} is missing`)
+      assert.ok(!/undefined|NaN|Infinity/.test(text),text)
+      assert.ok(text.includes(t('gesperrt','locked'))===false && plain(scaling({...g,ult:false},t,String)).includes(t('gesperrt','locked')))
+    }
+    // The strongest values still run without trouble
+    Object.assign(g.extra,values)
+    g.refresh()
+    play(g,6,(g, t) => { g.hero.hp = g.hero.max; if (t%.5<.02) { g.hero.cd.q = 0; g.cast('q',g.foes[0] ?? {x:500,y:200}) } if (t<.02) g.cast('r',g.foes[0] ?? {x:500,y:200}) })
+    healthy(g,h.id+' with a lot of everything')
+  }
+  // The Phase Hunter: more Attack Speed, more beams
+  const beams = as => {
+    const g = newGame(960,570,dice(6))
+    g.extra.as = as
+    g.refresh()
+    g.foes = []
+    g.queue = []
+    g.plans = [{left:99,waits:true,run() {}}]
+    g.cast('r',{x:500,y:200})
+    const met = new Set()
+    for (let i = 0; i<60*5; i++) { g.tick(1/60); for (const b of g.bolts) if (b.key==='r') met.add(b) }
+    return met.size
+  }
+  assert.ok(Math.abs(beams(0)-25)<2 && Math.abs(beams(120)-45)<2,`${beams(0)} and ${beams(120)} beams`)
 })
 
 test('an attack move goes to the enemy closest to the mouse', () => {
