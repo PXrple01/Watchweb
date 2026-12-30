@@ -1,0 +1,345 @@
+// Items that belong together. While you carry all of them they do something extra. Nobody tells you
+// which ones fit: the file in the lobby only gives a hint, a much better one for the last of three.
+//
+// One row: the items, German name, English name, then one or more effects. An effect knows what it
+// does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
+import { TAU, ahead, angle, dist, near } from './math.js'
+
+const num = n => String(n).replace('.',',')
+const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
+const power = g => 20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap // what one small hit of a combo does
+const rested = (g, b, wait) => { if (b.rest>g.time) return false; b.rest = g.time+wait; return true }
+const nth = (b, n) => { b.n = ((b.n || 0)+1)%n; return !b.n }
+const spot = g => g.near(g.hero,520)[0] ?? g.hero
+
+// --- When it happens -----------------------------------------------------------------------------------
+
+// Each one answers with its words and with the hook that calls run(g, b, place, enemy)
+const hit = n => [n===1 ? 'Bei jedem Angriff' : `Bei jedem ${n}. Angriff`,n===1 ? 'With every attack' : `With every ${th(n)} attack`,run => ({hit:(g, o, b, _, at) => { if (n===1 || nth(b,n)) run(g,b,at,o) }})]
+const crit = ['Bei kritischen Treffern','On critical hits',run => ({hit:(g, o, b, _, at, crit) => { if (crit && rested(g,b,.5)) run(g,b,at,o) }})]
+const skill = n => [`Bei jedem ${n}. Treffer deiner Fähigkeiten`,`With every ${th(n)} hit of your abilities`,run => ({skill:(g, o, b) => { if (rested(g,b,.06) && nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})]
+const cast = n => [n===1 ? 'Bei jeder Fähigkeit' : `Bei jeder ${n}. Fähigkeit`,n===1 ? 'With every ability' : `With every ${th(n)} ability`,run => ({cast:(g, b) => { if (n===1 || nth(b,n)) run(g,b,spot(g)) }})]
+const flash = ['Nach jedem Flash','After every Flash',run => ({flash:(g, b) => run(g,b,g.hero)})]
+const kill = n => [n===1 ? 'Bei jedem Kill' : `Bei jedem ${n}. Kill`,n===1 ? 'With every kill' : `With every ${th(n)} kill`,run => ({kill:(g, o, b) => { if (n===1 || nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})]
+const hurt = ['Wirst du getroffen,','When you are hit,',run => ({wounded:(g, b) => { if (rested(g,b,1)) run(g,b,g.hero) }})]
+const time = n => [`Alle ${n} Sekunden`,`Every ${n} seconds`,run => ({tick:(g, b, dt) => { b.t = (b.t ?? n)-dt; if (b.t>0 || g.wait) return; b.t = n; run(g,b,spot(g)) }})]
+const wave = ['Zu Beginn jeder Welle','At the start of every wave',run => ({wave:(g, b) => run(g,b,g.hero)})]
+const clear = ['Nach jeder Welle','After every wave',run => ({clear:(g, b) => run(g,b,g.hero)})]
+const low = ['Fällst du unter 30 % Leben, einmal pro Welle','If you fall below 30% life, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})]
+
+// --- What happens ---------------------------------------------------------------------------------------
+
+const burst = (k = 1.6, r = 95) => ['knallt es, und alles daneben wird verletzt','a blast hurts everything nearby',(g, b, p) => { g.blast(p.x,p.y,r,power(g)*k,'item','#ffdc94') }]
+const chain = (n = 4) => [`springt ein Blitz auf bis zu ${n} Gegner`,`lightning jumps to up to ${n} enemies`,(g, b, p) => { g.chain(p,power(g)*1.25,n,240,'item',.92) }]
+const stars = (n = 2) => [`fallen ${n} Sterne auf Gegner`,`${n} stars fall on enemies`,g => { for (const o of g.near(g.hero,560).slice(0,n)) { g.fx.push({kind:'star',x:o.x,y:o.y,r:52,c:'#cf9bff',end:.3,left:.3}); g.blast(o.x,o.y,54,power(g)*1.5,'item','#cf9bff') } }]
+const sparks = (n = 4) => [`fliegen ${n} Funken auf Gegner`,`${n} sparks fly at enemies`,(g, b, p) => { const list = g.near(p,420); for (let i = 0; i<n && list.length; i++) g.bolt(list[i%list.length],{x:p.x,y:p.y,speed:520,r:4,c:'#ffd68a',land:x => g.harm(x,power(g)*.75,'item')}) }]
+const heal = n => [`heilst du ${n} % deines Lebens`,`you heal ${n}% of your life`,g => g.heal(n/100*g.hero.max,n<4)]
+const guard = n => [`bekommst du einen Schild über ${n} % deines Lebens`,`you get a shield worth ${n}% of your life`,g => g.guard(n/100*g.hero.max,5)]
+const stun = n => [`erstarrt der nächste Gegner für ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'}`,`the closest enemy freezes for ${n} ${n===1 ? 'second' : 'seconds'}`,(g, b, p, o) => { const x = o?.hp>0 ? o : g.near(p,360)[0]; if (x) { g.stun(x,n); g.spark(x.x,x.y,'#9deeff',34,.3) } }]
+const chill = n => [`werden alle Gegner in der Nähe ${n} % langsamer`,`all enemies nearby become ${n}% slower`,(g, b, p) => { g.spark(p.x,p.y,'#9deeff',170,.35); for (const o of g.near(p,170)) g.chill(o,n/100,2) }]
+const burn = n => [`brennt alles in der Nähe und verliert ${n} % Leben pro Sekunde`,`everything nearby burns and loses ${n}% life per second`,(g, b, p) => { g.spark(p.x,p.y,'#ff9a5c',130,.3,'burst'); for (const o of g.near(p,130)) g.burn(o,n/100,3) }]
+const bugs = (n = 1) => [n===1 ? 'schlüpft ein Käfer, der für dich kämpft' : `schlüpfen ${n} Käfer, die für dich kämpfen`,n===1 ? 'a beetle hatches and fights for you' : `${n} beetles hatch and fight for you`,(g, b, p) => { for (let i = 0; i<n; i++) g.bug(p.x+i*12-6,p.y,1.6,6) }]
+const ready = ['ist dein Q sofort bereit','your Q is ready at once',g => { g.hero.cd.q = 0 }]
+const soon = n => [`sind deine Fähigkeiten ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'} früher bereit`,`your abilities are ready ${n} ${n===1 ? 'second' : 'seconds'} sooner`,g => { for (const k of ['q','w','e','r','f']) g.hero.cd[k] -= n }]
+const dash = n => [`ist Flash ${num(n)} Sekunden früher bereit`,`Flash is ready ${n} seconds sooner`,g => { g.hero.cd.d -= n }]
+const core = (n = 1) => [n===1 ? 'bekommst du einen Kern' : `bekommst du ${n} Kerne`,n===1 ? 'you get a core' : `you get ${n} cores`,(g, b, p) => g.core(n,p.x,p.y-30,true)]
+const coins = n => [`bekommst du ${n} Punkte und dazu 2 für jede Welle`,`you get ${n} points plus 2 for every wave`,(g, b, p) => g.gain(n+2*g.wave,p.x,p.y-20)]
+const rage = (n, s = 4) => [`machst du ${s} Sekunden lang ${n} % mehr Schaden`,`you deal ${n}% more damage for ${s} seconds`,(g, b) => { b.rage = g.time+s },{mul:(g, o, b) => b.rage>g.time ? 1+n/100 : 1}]
+const haste = (n, s = 4) => [`greifst du ${s} Sekunden lang ${n} % schneller an`,`you attack ${n}% faster for ${s} seconds`,(g, b) => { b.fast = s; g.dirty = true },{stat:(v, b) => { if (b.fast>0) v.as += n },tick:(g, b, dt) => { if (b.fast>0 && (b.fast -= dt)<=0) g.dirty = true }}]
+const slow = ['vergeht die Zeit dort 2 Sekunden lang nur halb so schnell','time passes only half as fast there for 2 seconds',(g, b, p) => { g.pets.push({kind:'slow',...g.point(p.x,p.y),r:105,left:2}) }]
+const echo = ['kommt dein Q gleich noch einmal mit halber Kraft','your Q comes again with half its power',g => g.echoQ(.5,.2)]
+const beam = ['schießt ein Strahl durch alle Gegner in einer Linie','a beam shoots through all enemies in a line',(g, b, p, o) => {
+  const x = o?.hp>0 ? o : g.near(g.hero,700)[0]
+  if (!x) return
+  const q = ahead(g.hero,angle(g.hero,x),620)
+  g.fx.push({kind:'streak',x:g.hero.x,y:g.hero.y,tx:q.x,ty:q.y,c:'#eafffb',end:.3,left:.3})
+  for (const y of g.foes) if (g.ready(y) && near(g.hero,q,y,16+y.r)) g.harm(y,power(g)*1.7,'item')
+}]
+const fire = c => ['bleibt dort 3 Sekunden lang eine Wolke, die Gegner verletzt','a cloud that hurts enemies stays there for 3 seconds',(g, b, p) => {
+  let wait = 0
+  g.pets.push({kind:'mist',c,x:p.x,y:p.y,r:70,left:3,tick:(g, z, dt) => { if ((wait -= dt)>0) return; wait = .5; for (const o of g.near(z,z.r)) g.harm(o,power(g)*.45,'item') }})
+}]
+const pull = ['zieht es alle Gegner in der Nähe zusammen','all enemies nearby are pulled together',(g, b, p) => { const at = {x:p.x,y:p.y}; g.spark(at.x,at.y,'#d6b8ff',180,.35); for (const o of g.near(at,190)) if (!o.boss && !o.still && !o.dash) o.dash = {...ahead(at,angle(at,o),o.r+20),speed:420,left:.4} }]
+const push = ['fliegen alle Gegner in der Nähe von dir weg','all enemies nearby fly away from you',g => { g.spark(g.hero.x,g.hero.y,'#d9ecff',150,.3); for (const o of g.near(g.hero,150)) if (!o.boss && !o.still) o.dash = {...ahead(o,angle(g.hero,o),110),speed:620,left:.25} }]
+const veil = ['kann dich eine Sekunde lang nichts treffen','nothing can hit you for one second',g => { g.hero.safe = Math.max(g.hero.safe,1) }]
+const leaves = n => [`fliegen ${n} Klingen in alle Richtungen`,`${n} blades fly in all directions`,g => { for (let i = 0; i<n; i++) g.shoot(i/n*TAU+.3,{n:power(g)*.9,key:'item',r:6,speed:720,left:.42,c:'#e6ecff'}) }]
+
+// Puts a moment and what happens then into one effect
+const when = (w, ...acts) => {
+  const all = w[2]((g, b, p, o) => { for (const a of acts) a[2](g,b,p,o) })
+  for (const a of acts) for (const k in a[3] ?? {}) { const f = all[k]; all[k] = f ? (...x) => { f(...x); return a[3][k](...x) } : a[3][k] }
+  return {de:w[0]+' '+acts.map(a => a[0]).join(', und dann ')+'.',en:(w[1]+(w[1].endsWith(',') ? ' ' : ', ')+acts.map(a => a[1]).join(', and then ')+'.'),on:all}
+}
+const plain = (de, en, on) => ({de:de+'.',en:en+'.',on})
+
+// --- What is simply true ------------------------------------------------------------------------------------
+
+const dmg = n => plain(`Du machst ${n} % mehr Schaden`,`You deal ${n}% more damage`,{more:v => { v.dmg *= 1+n/100 }})
+const kinds = {
+  burning:['brennende Gegner','burning enemies',(g, o) => o.burnLeft>0],slowed:['verlangsamte Gegner','slowed enemies',(g, o) => o.slowLeft>0],boss:['Bosse','bosses',(g, o) => o.boss],elite:['Elite-Gegner','elite enemies',(g, o) => !!o.elite],
+  full:['Gegner mit vollem Leben','enemies with full life',(g, o) => o.hp>=o.max*.999],weak:['Gegner unter 35 % Leben','enemies below 35% life',(g, o) => o.hp<o.max*.35],far:['weit entfernte Gegner','enemies far away',(g, o) => dist(g.hero,o)>230],
+  close:['Gegner direkt bei dir','enemies right next to you',(g, o) => dist(g.hero,o)<130+o.r],big:['große Gegner','big enemies',(g, o) => o.r>18],small:['kleine Gegner','small enemies',(g, o) => o.r<15]
+}
+const vs = (k, n) => plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1})
+const states = {
+  guard:['du einen Schild hast','you have a shield',g => g.hero.guard>0],still:['du still stehst','you stand still',g => Math.hypot(g.hero.vx,g.hero.vy)<25],run:['du läufst','you walk',g => Math.hypot(g.hero.vx,g.hero.vy)>60],
+  healthy:['du über 80 % Leben hast','you have more than 80% life',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halbem Leben bist','you are below half of your life',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean]
+}
+const during = (k, n) => plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{mul:g => states[k][2](g) ? 1+n/100 : 1})
+const tough = (k, n) => plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x})
+const names = {ad:['Angriffsschaden','attack damage'],as:['% Angriffstempo','% attack speed'],cr:['% Krit-Chance','% crit chance'],ls:['% Lebensraub','% lifesteal'],ap:['Fähigkeitsstärke','ability power'],ha:['Fähigkeitstempo','ability haste'],hp:['Leben','life'],ar:['Rüstung','armour'],rg:['Leben pro Sekunde','life per second'],ms:['% Lauftempo','% walking speed'],cd:['% Schaden bei Krits','% damage on crits']}
+const gain = values => { const e = Object.entries(values); return plain(e.map(([k,n]) => `+${n} ${names[k][0]}`).join(' und '),e.map(([k,n]) => `+${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]}`).join(' and '),{stat:v => { for (const [k,n] of e) v[k] += n }}) }
+const part = (from, to, n) => plain(`${n} % von ${from==='hp' ? 'deinem Leben' : from==='ar' ? 'deiner Rüstung' : from==='ap' ? 'deiner Fähigkeitsstärke' : from==='ms' ? 'deinem zusätzlichen Lauftempo' : 'deinem Angriffsschaden'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra walking speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }})
+const grow = (w, k, n, max) => { const e = w[2]((g, b) => { if ((b.sum || 0)<max) { b.sum = (b.sum || 0)+n; g.dirty = true } }); return {de:`${w[0]} bekommst du +${n} ${names[k][0]} für den ganzen Lauf, bis zu ${max}.`,en:`${w[1].replace(/,$/,'')}, you get +${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]} for the whole run, up to ${max}.`,on:{...e,stat:(v, b) => { v[k] += b.sum || 0 }}} }
+const rich = n => plain(`Kills geben ${n} % mehr Punkte`,`Kills give ${n}% more points`,{stat:v => { v.pts += n/100 }})
+const far = n => plain(`Deine Angriffe reichen ${n} % weiter`,`Your attacks reach ${n}% further`,{stat:v => { v.range *= 1+n/100 }})
+const cool = n => plain(`Flash ist ${n} % früher bereit`,`Flash is ready ${n}% sooner`,{stat:v => { v.flash *= 1-n/100 }})
+
+const list = [
+  // --- Parts, for the first shops ---------------------------------------------------------------------
+  ['kurzklinge flinkdolch','Erste Schritte','First Steps',when(hit(6),sparks(2))],
+  ['funkenstein taktkugel','Kleine Zauberei','Minor Magic',when(cast(3),sparks(3))],
+  ['zielauge blutzahn','Blutspur','Blood Trail',when(crit,heal(1))],
+  ['rotglas moosperle','Gartenkraft','Garden Strength',when(clear,heal(8))],
+  ['blechweste wanderschuhe','Marschgepäck','Marching Kit',tough('run',10)],
+  // --- Attack -------------------------------------------------------------------------------------------
+  ['sonnenklinge blutmond','Finsternis','Eclipse',when(crit,burst(2,110))],
+  ['sonnenklinge adlerauge','Mittagssonne','High Noon',gain({cd:35})],
+  ['dreifachsehne splitterpfeil','Pfeilregen','Rain of Arrows',when(hit(4),sparks(5))],
+  ['dreifachsehne bohrbolzen','Durchschuss','Straight Through',when(hit(5),beam)],
+  ['donnerfeder blitzableiter','Gewitterfront','Storm Front',when(hit(7),chain(6))],
+  ['donnerfeder windschuhe','Rückenwind','Tailwind',during('run',14)],
+  ['weitblick fernrohr','Freie Sicht','Clear View',vs('far',16),far(8)],
+  ['weitblick kopfgeldbrief','Der erste Schuss','The First Shot',vs('full',30)],
+  ['koenigsdorn riesenfaeller','Königsmord','Regicide',vs('boss',18)],
+  ['drittschlag kriegstrommel','Dreivierteltakt','Waltz Time',when(hit(9),burst(2.4,150))],
+  ['drittschlag taktgeber','Im Rhythmus','In Rhythm',when(hit(3),soon(.2))],
+  ['glutklinge restglut','Weißglut','White Heat',vs('weak',18)],
+  ['glutklinge feuerzeug','Zündstoff','Kindling',when(hit(5),burn(2))],
+  ['blutmond blutegel','Aderlass','Bloodletting',when(kill(3),heal(4))],
+  ['blutmond mondscherbe','Mondphasen','Moon Phases',when(flash,rage(20))],
+  ['kreissaege pendelaxt','Holzfäller','Lumberjack',vs('close',14)],
+  ['kreissaege klingenwirbel','Sägewerk','Sawmill',when(kill(4),leaves(8))],
+  ['schlussstrich kopfgeldbrief','Aktenzeichen','Case Closed',rich(12),vs('weak',10)],
+  ['schlussstrich tintenfass','Unterschrift','Signature',when(kill(6),stars(3))],
+  ['riesenfaeller jagdhorn','Großwildjagd','Big Game Hunt',vs('elite',22)],
+  ['rostbrecher wuchtring','Abrissbirne','Wrecking Ball',when(hit(4),burst(1.8,80))],
+  ['rostbrecher leerennadel','Loch im Panzer','Chink in the Armour',dmg(8)],
+  ['eisfaust hagelkorn','Kalter Schlag','Cold Blow',vs('slowed',14)],
+  ['eisfaust ankerkette','Eisgang','Ice Drift',when(hit(8),stun(1))],
+  ['siegeslauf startglocke','Fliegender Start','Flying Start',when(wave,haste(45,8))],
+  ['siegeslauf schnellfeuergurt','Siegesrausch','Victory Rush',when(kill(3),haste(30,3))],
+  ['ehrgeiz goldzahn','Eitelkeit','Vanity',rich(10),dmg(5)],
+  ['ehrgeiz startglocke','Neuer Tag','A New Day',grow(clear,'ad',1,60)],
+  ['pendelaxt gegengewicht','Schwungmasse','Swinging Mass',when(hit(6),pull,burst(1.6,120))],
+  ['bohrbolzen fernrohr','Tiefenbohrung','Deep Drilling',vs('far',14)],
+  ['zwillingsdolche drittschlag','Eins, zwei, drei','One, Two, Three',gain({as:22})],
+  ['zwillingsdolche spiegelkoenig','Doppelleben','Double Life',when(hit(5),sparks(3))],
+  ['stachelkette blutzahn','Bissspur','Bite Mark',vs('burning',12)],
+  ['stachelkette igelpanzer','Stacheldraht','Barbed Wire',when(hurt,leaves(8))],
+  ['adlerauge lupe','Scharfblick','Keen Eye',gain({cr:12})],
+  ['schnellfeuergurt geschuetz','Stellungskrieg','Dug In',during('still',16)],
+  ['wuchtring rammbock','Mit Anlauf','With a Run-up',when(hit(5),stun(.7))],
+  ['blutvertrag blutharnisch','Blut für Blut','Blood for Blood',during('hurt',20)],
+  ['blutvertrag letzte-linie','Alles oder nichts','All or Nothing',when(low,rage(40,6))],
+  ['splitterpfeil glaskanone','Scherbenhaufen','Pile of Shards',when(crit,sparks(4))],
+  ['magnetklinge schwarzes-loch','Ereignishorizont','Event Horizon',when(kill(5),pull,burst(1.8,120))],
+  ['magnetklinge kernmagnet','Pluspol und Minuspol','Plus and Minus',when(kill(35),core())],
+  ['messerfaecher phasenklinge','Klingenschritt','Blade Step',when(flash,leaves(10))],
+  ['messerfaecher faecherlinse','Fächertanz','Fan Dance',when(cast(4),leaves(8))],
+  ['jagdhorn jagdguertel','Halali','Tally-ho',when(kill(8),rage(18,5))],
+  // --- Magic ---------------------------------------------------------------------------------------------
+  ['hexenspitze nachtlaterne','Hexenlicht','Witchlight',gain({ap:35})],
+  ['hexenspitze verwandlungsstab','Froschkönig','Frog King',when(cast(6),stun(1.2))],
+  ['echofunken nachklang','Widerhall','Reverberation',when(cast(4),echo)],
+  ['echofunken klangkristall','Glasharfe','Glass Harp',when(skill(6),sparks(5))],
+  ['fiebermaske giftflasche','Seuche','Plague',when(skill(8),fire('#b7e34d'))],
+  ['fiebermaske doppelkerze','Fieberwahn','Delirium',vs('burning',16)],
+  ['reifzepter hagelkorn','Tiefkühltruhe','Deep Freeze',when(skill(7),chill(45))],
+  ['reifzepter eisatem','Permafrost','Permafrost',vs('slowed',14)],
+  ['nachklang zauberfaust','Handauflegen','Laying on of Hands',when(hit(6),chain(3))],
+  ['taktgeber stoppuhr','Auf die Sekunde','To the Second',gain({ha:18})],
+  ['taktgeber uhrwerkherz','Herzschlag','Heartbeat',when(time(5),sparks(6))],
+  ['faecherlinse spiegelprisma','Kaleidoskop','Kaleidoscope',when(cast(5),beam)],
+  ['wurfholz siebenmeiler','Hin und zurück','There and Back',when(flash,ready)],
+  ['wurfholz rueckspultaste','Und noch einmal','Once More',when(cast(5),echo)],
+  ['jahresring wurzelwerk','Der alte Baum','The Old Tree',grow(clear,'hp',8,400)],
+  ['jahresring waldherz','Altes Holz','Old Wood',when(time(8),heal(5))],
+  ['sturmzeichen gewitterkrone','Auge des Sturms','Eye of the Storm',when(time(6),chain(6))],
+  ['sturmzeichen kettenblitz','Hochspannung','High Voltage',when(skill(6),chain(4))],
+  ['restglut meteor','Einschlagkrater','Impact Crater',when(skill(9),burst(2.8,130))],
+  ['nachtlaterne nachtfalter','Licht und Motten','Moth to a Flame',when(time(3),sparks(3))],
+  ['leerennadel seelenglas','Leere Hülle','Empty Shell',when(kill(5),sparks(5))],
+  ['zauberfaust glutklinge','Funkenschlag','Striking Sparks',when(hit(4),sparks(2))],
+  ['saugkerze seelenpumpe','Dochtsauger','Wick Drinker',when(skill(5),heal(2))],
+  ['saugkerze doppelkerze','Kerzenschein','Candlelight',when(kill(4),burn(3))],
+  ['sonnenuhr stoppuhr','Zeit ist Kraft','Time Is Power',grow(clear,'ap',2,120)],
+  ['sonnenuhr winteruhr','Sommer und Winter','Summer and Winter',when(time(7),slow)],
+  ['giftflasche fallenkiste','Giftmischer','Poisoner',when(kill(4),fire('#b7e34d'))],
+  ['mondscherbe klarschuhe','Mondspaziergang','Moonwalk',cool(14)],
+  ['tintenfass notizbuch','Tagebuch','Diary',grow(kill(15),'ap',1,100)],
+  ['seelenglas schattenkrone','Flaschengeist','Bottled Ghost',when(kill(6),bugs(2))],
+  ['stossstab schockwelle','Abstand, bitte','Keep Your Distance',when(hurt,push)],
+  ['stossstab rammbock','Dickschädel','Thick Skull',gain({ar:20,ap:20})],
+  ['runenstein tintenfass','Keilschrift','Cuneiform',when(skill(7),burst(2,95))],
+  ['runenstein bergkristall','Runenader','Rune Vein',during('guard',14)],
+  ['klangkristall klangschale','Stimmgabel','Tuning Fork',when(cast(4),guard(8))],
+  ['nachtfalter kaefernest','Insektenkunde','Entomology',when(time(6),bugs(1))],
+  // --- Defence -------------------------------------------------------------------------------------------
+  ['riesenherz turmhoch','Fee-fi-fo-fum','Fee-fi-fo-fum',vs('small',18)],
+  ['riesenherz titanenform','Der letzte Riese','The Last Giant',gain({hp:180})],
+  ['ofenpanzer feuerspur','Brandstifter','Fire Starter',when(time(3),burn(2))],
+  ['ofenpanzer drachenherz','Hochofen','Blast Furnace',vs('close',16)],
+  ['igelpanzer schmerzspeicher','Rührmichnichtan','Touch-me-not',when(hurt,burst(3,130))],
+  ['waldherz heilkreis','Lichtung','The Clearing',gain({rg:5})],
+  ['blutharnisch riesenherz','Volles Blut','Full-blooded',part('hp','ad',1)],
+  ['letzte-linie zweites-leben','Totgesagte','Reports of My Death',when(low,veil,heal(15))],
+  ['schmerzspeicher rachegeist','Offene Rechnung','Unfinished Business',when(hurt,rage(20,5))],
+  ['nebelschleier tarnkappe','Wie weggeblasen','Gone Like Smoke',when(time(9),veil)],
+  ['winteruhr zeitlupe','Eiszapfenzeit','Icicle Time',when(cast(5),slow)],
+  ['klangschale waldherz','Stille im Wald','Silence in the Woods',tough('healthy',12)],
+  ['seelenpumpe blutegel','Herzpumpe','Heart Pump',when(time(6),heal(4))],
+  ['rammbock siebenmeiler','Mit der Tür ins Haus','Barging In',when(flash,burst(2.6,120),stun(.8))],
+  ['schuppenhaut eisenlunge','Alter Drache','Old Dragon',tough('hurt',18)],
+  ['schuppenhaut gegengewicht','Schwere Schuppen','Heavy Scales',part('ar','ap',35)],
+  ['kugelfang windmauer','Windschatten','Slipstream',tough('still',22)],
+  ['kugelfang turmschild','Bollwerk aus Blei','Leaden Rampart',when(hurt,guard(6))],
+  ['steinmantel schneckenhaus','Eingerollt','Curled Up',tough('still',20)],
+  ['steinmantel dauerfeuer','Standhaft','Steadfast',during('still',18)],
+  ['ankerkette hakenwurf','An der Angel','On the Hook',when(hit(7),pull)],
+  ['ankerkette notanker','Vor Anker','At Anchor',gain({hp:120,ar:12})],
+  ['turmschild prallschild','Zugbrücke','Drawbridge',when(wave,guard(20))],
+  ['blutegel goldzahn','Beutelschneider','Cutpurse',when(kill(10),coins(40))],
+  ['rachegeist zeitzuender','Späte Rache','Late Revenge',when(hurt,stars(4))],
+  ['federkissen federleicht','Kissenschlacht','Pillow Fight',during('clean',18)],
+  ['federkissen porzellanhaut','Bitte nicht werfen','Handle with Care',tough('clean',20)],
+  ['eisenlunge drachenherz','Tiefer Atemzug','Deep Breath',when(cast(6),burn(3))],
+  ['schneckenhaus wanderschuhe','Wohnmobil','Mobile Home',gain({hp:90,ms:6})],
+  ['notanker thermoskanne','Seemannsgarn','Sailor’s Yarn',when(low,heal(18))],
+  // --- Extras --------------------------------------------------------------------------------------------
+  ['klarschuhe duesenrucksack','Raketenstart','Lift-off',when(flash,sparks(6))],
+  ['kampfschuhe magnetklinge','Nahkampfschule','Melee School',vs('close',12)],
+  ['kampfschuhe schnellfeuergurt','Stiefel und Kugeln','Boots and Bullets',gain({as:20})],
+  ['eisenschuhe ankerkette','Kettensprenger','Chain Breaker',gain({ar:25})],
+  ['funkenschuhe donnerfeder','Barfuß im Gewitter','Barefoot in a Storm',when(time(4),chain(3))],
+  ['funkenschuhe blitzableiter','Statisch geladen','Static Charge',when(flash,chain(5))],
+  ['sparschwein goldzahn','Zahngold','Tooth Gold',rich(14)],
+  ['sparschwein goldene-hand','Notgroschen','Nest Egg',when(clear,coins(60))],
+  ['stammkarte tauschmuenze','Stammkunde','Regular Customer',when(clear,coins(45))],
+  ['stammkarte werkzeugtasche','Werkstattrabatt','Workshop Discount',when(clear,core())],
+  ['weisse-weste porzellanhaut','Blütenweiß','Spotless White',during('clean',16)],
+  ['jagdguertel lupe','Fährtenleser','Tracker',vs('elite',18)],
+  ['thermoskanne heilkreis','Teepause','Tea Break',when(clear,heal(12))],
+  ['tauschmuenze waage','Ausgleich','Balance',gain({ad:18,ap:30})],
+  ['wuerfelbecher zockerhand','Hausbank','The House',when(crit,coins(3))],
+  ['wuerfelbecher chaoswuerfel','Sechserpasch','Double Six',gain({cr:10,ha:10})],
+  ['gluecksklee gluecksrad','Glückspilz','Lucky Devil',when(kill(20),core(),heal(6))],
+  ['gluecksklee sparschwein','Glücksschwein','Lucky Pig',rich(12),when(clear,coins(20))],
+  ['kompass schatzkarte','Das Kreuz auf der Karte','X Marks the Spot',when(clear,core())],
+  ['kompass sternenspeer','Polarstern','North Star',vs('far',16)],
+  ['siebenmeiler windschuhe','Über alle Berge','Over the Hills',when(flash,haste(35))],
+  ['notizbuch lupe','Spurensicherung','Forensics',dmg(7)],
+  ['feuerzeug doppelkerze','Geburtstag','Birthday',when(kill(5),burn(3),heal(2))],
+  ['werkzeugtasche geschuetz','Heimwerker','Handyman',when(time(5),sparks(5))],
+  ['startglocke kriegstrommel','Alle auf Position','Places, Everyone',when(wave,rage(25,8))],
+  ['schatzkarte enterhaken','Piratenleben','A Pirate’s Life',when(kill(18),coins(80))],
+  ['schneekugel eiszeit','Kleine Eiszeit','Little Ice Age',when(wave,chill(55),guard(12))],
+  ['schneekugel winteruhr','Winterschlaf','Hibernation',tough('still',18)],
+  // --- Abilities -----------------------------------------------------------------------------------------
+  ['duesenrucksack meteor','Raumfahrt','Space Travel',when(cast(4),stars(3))],
+  ['stille-sekunde zeitstopp','Atemlos','Breathless',gain({ha:22})],
+  ['eisatem schockwelle','Kältewelle','Cold Wave',when(cast(4),chill(50))],
+  ['prallschild bergkristall','Panzerglas','Bulletproof Glass',during('guard',16)],
+  ['kettenblitz klingensprung','Blitzbesuch','Flying Visit',when(cast(4),chain(5))],
+  ['rueckspultaste zeitmaschine','Gestern','Yesterday',when(cast(7),soon(1.5))],
+  ['doppelgaenger spiegelkoenig','Wer ist wer','Who Is Who',when(hurt,veil)],
+  ['doppelgaenger schattenkrone','Schattentheater','Shadow Theatre',when(kill(7),bugs(2))],
+  ['zeitlupe zeitstopp','Zeitvertreib','Pastime',when(time(10),slow)],
+  ['klingensprung phasenklinge','Zwischen den Bildern','Between the Frames',when(flash,rage(22,3))],
+  ['windmauer federleicht','Aufwind','Updraught',during('run',14)],
+  ['fallenkiste schatzkarte','Vergrabene Falle','Buried Trap',when(kill(9),burst(2.6,140))],
+  ['sternenregen nachthimmel','Sternennacht','Starry Night',when(time(4),stars(2))],
+  ['schwarzes-loch weltenkette','Schwerkraft','Gravity',when(skill(9),pull)],
+  ['titanenform gegengewicht','Kolossalstatue','Colossal Statue',part('ar','hp',250)],
+  ['horizontstrahl sternenspeer','Lichtjahr','Light Year',when(hit(6),beam)],
+  ['hakenwurf pendelaxt','Herzlich willkommen','A Warm Welcome',when(cast(3),pull)],
+  ['feuerspur funkenschuhe','Heiße Sohlen','Hot Soles',when(time(3),fire('#ff9a5c'))],
+  ['heilkreis klangkristall','Kurort','Health Resort',when(cast(5),heal(4))],
+  ['geschuetz uhrwerkherz','Automatik','Automatic',when(time(4),sparks(5))],
+  ['schockwelle klangschale','Gong','Gong',when(cast(5),burst(2.4,150))],
+  ['tarnkappe messerfaecher','Meuchelmord','Assassination',when(flash,rage(24,3))],
+  ['klingenwirbel kreisklingen','Mähdrescher','Combine Harvester',vs('close',18)],
+  ['enterhaken siebenmeiler','Seiltänzer','Tightrope Walker',cool(15)],
+  ['verwandlungsstab tauschmuenze','Taschenspieler','Sleight of Hand',when(cast(7),stun(1.5))],
+  // --- Prismatic -----------------------------------------------------------------------------------------
+  ['turmhoch turmschild','Turmbau','Tower Building',gain({hp:150,ar:15})],
+  ['winzling riesenfaeller','David und Goliath','David and Goliath',vs('big',18)],
+  ['krone-ohne-kratzer weisse-weste','Tadellos','Immaculate',during('clean',20)],
+  ['krone-ohne-kratzer sammlerkrone','Doppelte Krönung','Double Coronation',dmg(12)],
+  ['allesfresser jagdguertel','Vielfraß','Glutton',grow(kill(12),'hp',6,600)],
+  ['vier-seelen seelenglas','Fünfte Seele','The Fifth Soul',when(kill(5),stars(2))],
+  ['sichelschnitt koenigsdorn','Erntezeit','Harvest Time',when(hit(6),burst(2.2,100))],
+  ['gewitterkrone blitzableiter','Faradayscher Käfig','Faraday Cage',when(hurt,chain(6),guard(5))],
+  ['zeitzuender uhrwerkherz','Countdown','Countdown',when(time(9),burst(4,160))],
+  ['kaefernest wurzelwerk','Unter der Rinde','Beneath the Bark',when(kill(5),bugs(1))],
+  ['kreisklingen kreissaege','Umlaufbahn','Orbit',when(time(4),leaves(6))],
+  ['sternenspeer sonnenklinge','Tag und Nacht','Day and Night',gain({ad:20,cr:8})],
+  ['zockerhand gluecksrad','Rien ne va plus','Rien ne va plus',when(kill(15),coins(90))],
+  ['wundertuete chaoswuerfel','Überraschung','Surprise',dmg(10)],
+  ['phasenklinge siebenmeiler','Phasensprung','Phase Leap',when(flash,ready,dash(.8))],
+  ['glaskanone porzellanhaut','Elefant im Laden','Bull in a China Shop',during('clean',22)],
+  ['drachenherz meteor','Drachenfeuer','Dragonfire',when(skill(8),burn(4))],
+  ['zeitmaschine sonnenuhr','Zeitreisende','Time Travellers',gain({ha:25})],
+  ['blutkelch blutmond','Festmahl','Feast',when(kill(4),heal(4))],
+  ['goldene-hand stammkarte','Geldadel','Old Money',rich(15)],
+  ['kernreaktor kernmagnet','Kernfusion','Nuclear Fusion',when(kill(25),core())],
+  ['weltenkette kettenblitz','Kettenreaktion','Chain Reaction',when(skill(5),chain(5))],
+  ['eiszeit reifzepter','Gletscher','Glacier',vs('slowed',16)],
+  ['phoenixfeder zweites-leben','Neun Leben','Nine Lives',when(low,heal(25),rage(25,5))],
+  ['alchemistenkoffer giftflasche','Hausapotheke','Medicine Cabinet',when(clear,heal(10)),dmg(6)],
+  ['dauerfeuer kampfschuhe','Im Vorbeigehen','In Passing',during('run',16)],
+  ['federleicht windschuhe','Fliegengewicht','Flyweight',gain({ms:12})],
+  ['nachthimmel mondscherbe','Vollmond','Full Moon',when(cast(4),stars(2))],
+  ['waage gegengewicht','Im Gleichgewicht','In Balance',part('ad','ap',25)],
+  ['schattenkrone stille-sekunde','Schattenreich','Realm of Shades',when(kill(8),veil)],
+
+  // --- Three of a kind ------------------------------------------------------------------------------------
+  ['sonnenklinge mondscherbe sternenspeer','Himmelskörper','Celestial Bodies',when(hit(8),stars(4)),dmg(10)],
+  ['feuerzeug glutklinge drachenherz','Flammenmeer','Sea of Flames',vs('burning',25),when(kill(3),burn(4))],
+  ['eisfaust reifzepter hagelkorn','Ewiges Eis','Eternal Ice',vs('slowed',22),when(kill(4),chill(55),burst(2,110))],
+  ['donnerfeder kettenblitz blitzableiter','Dreifachblitz','Triple Lightning',when(hit(6),chain(8)),when(time(6),chain(8))],
+  ['blutegel blutharnisch blutmond','Blutgericht','Blood Court',gain({ls:5,hp:200}),during('hurt',22)],
+  ['rueckspultaste zeitlupe sonnenuhr','Herr der Uhren','Master of Clocks',gain({ha:30}),when(cast(6),slow)],
+  ['stoppuhr winteruhr uhrwerkherz','Uhrenladen','Clock Shop',when(time(5),soon(1),sparks(6))],
+  ['kompass schatzkarte enterhaken','Schatzinsel','Treasure Island',when(clear,core(2)),rich(10)],
+  ['igelpanzer stachelkette schmerzspeicher','Dornröschen','Sleeping Beauty',when(hurt,leaves(12),stun(1)),gain({ar:20})],
+  ['faecherlinse wurfholz spiegelprisma','Spiegelkabinett','Hall of Mirrors',when(cast(3),echo),gain({ap:30})],
+  ['riesenherz waldherz drachenherz','Drei Herzen','Three Hearts',gain({hp:350}),when(time(8),heal(6))],
+  ['nachtlaterne doppelkerze saugkerze','Lichterfest','Festival of Lights',when(kill(3),burn(3),sparks(4)),gain({ap:30})],
+  ['wuerfelbecher gluecksklee zockerhand','Glückssträhne','Lucky Streak',gain({cr:15}),when(crit,coins(4))],
+  ['sparschwein stammkarte tauschmuenze','Bankgeheimnis','Banking Secrecy',when(clear,coins(120)),rich(10)],
+  ['rammbock wuchtring gegengewicht','Unaufhaltsam','Unstoppable',when(hit(4),burst(2.4,120),stun(.6)),gain({ar:20})],
+  ['nebelschleier tarnkappe doppelgaenger','Nie dagewesen','Never There',when(time(7),veil),during('clean',20)],
+  ['kaefernest nachtfalter schneckenhaus','Krabbelgruppe','Creepy Crawlies',when(time(4),bugs(2)),gain({hp:120})],
+  ['bohrbolzen splitterpfeil dreifachsehne','Der volle Köcher','The Full Quiver',when(hit(4),beam,sparks(5))],
+  ['notizbuch tintenfass runenstein','Das letzte Kapitel','The Last Chapter',grow(kill(8),'ap',1,150),dmg(8)],
+  ['klangkristall klangschale startglocke','Orchester','Orchestra',when(cast(3),guard(6),sparks(4)),gain({ha:15})],
+  ['federkissen porzellanhaut glaskanone','Zerbrechlich','Fragile',during('clean',30)],
+  ['seelenglas seelenpumpe vier-seelen','Seelenwanderung','Migration of Souls',when(kill(4),heal(3),sparks(6))],
+  ['windschuhe donnerfeder federleicht','Zugvogel','Bird of Passage',during('run',26),gain({ms:8})],
+  ['schwarzes-loch meteor nachthimmel','Ende der Welt','End of the World',when(skill(7),stars(4)),when(cast(4),pull)]
+]
+
+export const combos = list.map(([need,de,en,...effects]) => {
+  const on = {}
+  // Two effects of one combo keep their own counters.
+  effects.forEach((e, i) => { for (const k in e.on) { const before = on[k]
+    const own = {stat:a => a[1],more:a => a[1],turn:a => a[1],hit:a => a[2],skill:a => a[2],kill:a => a[2],mul:a => a[2],hurt:a => a[2]}[k] ?? (a => a[1]), slot = {hit:2,skill:2,kill:2,mul:2,hurt:2}[k] ?? 1
+    const f = (...a) => { const b = own(a), all = [...a]; if (b && i) all[slot] = b['x'+i] ??= {}; return e.on[k](...all) }
+    on[k] = !before ? f : k==='mul' ? (...a) => before(...a)*f(...a) : k==='hurt' ? (g, n, ...a) => f(g,before(g,n,...a),...a) : (...a) => { before(...a); f(...a) }
+  } })
+  return {id:need.replaceAll(' ','+'),need:need.split(' '),de,en,text:{de:effects.map(e => e.de).join(' '),en:effects.map(e => e.en).join(' ')},on}
+})
+export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
+export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes(id)))
+export const fitting = id => combos.filter(c => c.need.includes(id))

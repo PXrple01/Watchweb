@@ -5,7 +5,7 @@ import { marks } from './foes.js'
 import { rise } from './game.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
 
-const white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
+const face = '#141330', white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
 const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
 
 // Every drawing becomes a small picture once per size. After that it only has to be copied.
@@ -43,7 +43,7 @@ function picture(id, size, tone = '') {
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
 export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
-  const {hero} = g
+  const {hero} = g, self = 'hero:'+g.kit.id
   c.clearRect(0,0,g.width,g.height)
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -83,6 +83,8 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
   for (const p of g.pets) {
     const a = Math.min(1,p.left/.4)
     if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
+    if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
+    if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
     if (p.kind==='hole') { disc(p.x,p.y,p.r,shade('#7a4fd0',.2*a)); for (let i = 1; i<4; i++) arc(p.x,p.y,p.r*((i/3+p.left*.8)%1),shade('#d6b8ff',.5*a),2); disc(p.x,p.y,24*a,'#07060f'); arc(p.x,p.y,24*a,'#d6b8ff',2) }
     if (p.kind==='trap') { arc(p.x,p.y,13,'#ffdc94',3); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU,12), k = ahead(p,i/6*TAU,5); line(q.x,q.y,k.x,k.y,'#ffdc94',2) } }
     if (p.kind==='wall') { line(p.x,p.y,p.tx,p.ty,shade('#bfe9ff',.25*a),16); line(p.x,p.y,p.tx,p.ty,shade('#eafcff',.95*a),4) }
@@ -92,6 +94,20 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     disc(m.x,m.y,m.r,dark)
     arc(m.x,m.y,m.r,shade(m.c,a),2.5)
     disc(m.x,m.y,4,shade(m.c,a))
+  }
+
+  for (const p of g.gems) { // cores that lie around
+    const a = Math.min(1,p.left/.6), y = p.y-3+(calm ? 0 : Math.sin(p.left*2.4)*2)
+    oval(p.x,p.y+11,8,3,'#07081599')
+    shape([[p.x,y-11],[p.x+8,y],[p.x,y+11],[p.x-8,y]],shade('#c6a9ff',a))
+    shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
+    if (p.left<3) arc(p.x,p.y,16,shade('#c6a9ff',.7),2,p.left/3)
+  }
+  if (g.rule?.at) { const p = g.rule.at; disc(p.x,p.y,p.r,shade('#8ff5b0',.12)); arc(p.x,p.y,p.r,'#8ff5b0',2.5,clamp((g.rule.left ?? 7)/7,0,1)) }
+  if (g.zone) { // outside of this circle you lose life
+    const z = g.zone
+    c.beginPath(); c.rect(0,0,g.width,g.height); c.arc(z.x,z.y,z.r,0,TAU,true); c.fillStyle = '#ff4d6426'; c.fill()
+    arc(z.x,z.y,z.r,'#ff8f9c',2.5)
   }
 
   // Where a gaze does not reach: the shadow of the rocks
@@ -213,11 +229,21 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     for (let i = 0; i<o.level-1; i++) disc(o.x-w/2+3+i*7,by-6,2.4,'#ffdc94')
   }
 
+  // A combo is a thread of light: its items glow around you, joined by a line
+  function glow() {
+    if (!g.pairs?.length) return
+    const n = Math.min(3,g.pairs.length), r = hero.r*2.5, turn = calm ? 0 : g.time*.5
+    c.beginPath(); c.ellipse(hero.x,hero.y+hero.r*.95,r,r*.42,0,0,TAU); c.fillStyle = shade('#ffdc94',.06+.03*n); c.fill()
+    c.beginPath(); c.ellipse(hero.x,hero.y+hero.r*.95,r,r*.42,0,0,TAU); c.strokeStyle = shade('#ffdc94',.34); c.lineWidth = 1.5; c.stroke()
+    const dots = Array.from({length:n*2},(_, i) => [hero.x+Math.cos(turn+i/n*Math.PI)*r,hero.y+hero.r*.95+Math.sin(turn+i/n*Math.PI)*r*.42])
+    for (const [x,y] of dots) disc(x,y,2.4,'#ffe9b8')
+  }
   function me() {
+    glow()
     const size = hero.r*4.1, gone = hero.gone>0
     oval(hero.x,hero.y+hero.r*1.1,hero.r*1.25,hero.r*.42,'#07081599')
     for (const [b] of g.on) if (b.id==='kreisklingen' && b.r) for (let i = 0; i<3; i++) { const a = b.a+i*TAU/3, q = ahead(hero,a,b.r); arc(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
-    image('hero',hero.x,hero.y-hero.r*.9,size,Math.cos(hero.look ?? 0)<0,gone ? goldTone : hero.stun>0 ? iceTone : '')
+    image(self,hero.x,hero.y-hero.r*.9,size,Math.cos(hero.look ?? 0)<0,gone ? goldTone : hero.stun>0 ? iceTone : '')
     if (gone) arc(hero.x,hero.y-hero.r*.5,hero.r*2.3,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
     if (hero.guard>0) arc(hero.x,hero.y-hero.r*.6,hero.r*2.35,'#d9ecff',2.5)
     else if (hero.safe>.04 && !calm) arc(hero.x,hero.y-hero.r*.6,hero.r*2.2,shade('#ff8f9c',.8),2)
@@ -227,8 +253,23 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     if (hero.slowLeft>0) { c.fillStyle = '#9deeff'; c.fillRect(hero.x-w/2,y+8,w*clamp(hero.slowLeft/1.6,0,1),2) }
   }
   const all = [...g.rocks.map(k => [k.y,() => rock(k)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y,me]]
-  for (const p of g.pets) if (p.kind==='double') all.push([p.y,() => { oval(p.x,p.y+12,13,5,'#07081599'); image('hero',p.x,p.y-10,45,false,'',.6); arc(p.x,p.y-6,26,'#eafffb88',1.5) }])
+  for (const p of g.pets) if (p.kind==='double') all.push([p.y,() => { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,false,'',.6); arc(p.x,p.y-6,26,'#eafffb88',1.5) }])
   for (const [,show] of all.sort((a, b) => a[0]-b[0])) show()
+  for (const p of g.pets) {
+    if (p.kind==='stop') { c.fillStyle = shade('#8f7fe0',.13); c.fillRect(0,0,g.width,g.height) }
+    if (p.kind==='fort') { arc(hero.x,hero.y-hero.r*.6,hero.r*3,'#ffd68a',3); arc(hero.x,hero.y-hero.r*.6,hero.r*3.4,shade('#ffd68a',.35),6) }
+    if (p.kind==='fury') arc(hero.x,hero.y-hero.r*.6,hero.r*2.9,shade(mint,.8),2.5,p.left/4)
+    if (p.kind==='gun') { oval(p.x,p.y+10,13,5,'#07081599'); for (const s of [-1,0,1]) line(p.x,p.y,p.x+s*9,p.y+10,'#a08cd8',3); const q = ahead(p,p.a ?? 0,16); line(p.x,p.y-3,q.x,q.y-3,'#ffdc94',6); disc(p.x,p.y-3,7,'#efe4ff') }
+    if (p.kind==='storm') for (let i = 0; i<5; i++) { const b = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,b+r,p.r*r-8); arc(q.x,q.y,13,shade('#eef2ff',.9),3.5,.4,b+r+.6) } }
+    if (p.kind==='mirror') { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,Math.cos(p.a ?? 0)<0,'',.55) }
+    if (p.kind==='queen') {
+      oval(p.x,p.y+20,26,9,'#07081599')
+      for (const s of [-1,1]) for (let i = 0; i<3; i++) { const b = p.a+s*(1+i*.55), q = ahead(p,b,16), k = ahead(p,b+s*.25,31); line(q.x,q.y,k.x,k.y,'#6a45b8',4) }
+      const back = ahead(p,p.a,-9), head = ahead(p,p.a,17)
+      disc(back.x,back.y,19,'#7d55d0'); disc(back.x-4,back.y-5,11,'#a582ec'); disc(head.x,head.y,10,'#d9c6ff')
+      for (const s of [-1,1]) { const e = ahead(head,p.a+s*.6,6); disc(e.x,e.y,2.4,face); const f = ahead(head,p.a+s*.35,20); line(head.x,head.y,f.x,f.y,'#ffdc94',2.5) }
+    }
+  }
   for (const p of g.pets) if (p.kind==='bug') { disc(p.x,p.y,5.5,'#b78bff'); disc(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,3,'#efe4ff') }
 
   // --- In the air -----------------------------------------------------------------------------------
@@ -273,6 +314,14 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     else if (f.kind==='star') { line(f.x-34,f.y-130,f.x-34*t,f.y-130*t,shade(white,t),3); disc(f.x,f.y,f.r*(1-t),shade(f.c,.35*t)); arc(f.x,f.y,f.r*(1-t),shade(f.c,t),2.5) }
     else if (f.kind==='burst') { disc(f.x,f.y,f.r*(1.02-.3*t),shade(f.c,.2*t)); arc(f.x,f.y,f.r*(1.02-.3*t),shade(f.c,.8*t),2.5) }
     else arc(f.x,f.y,f.r*(f.kind==='mark' ? t : 1-t),shade(f.c,t),3)
+  }
+  // At night you only see what is close to you. Warnings shine a little through the dark.
+  if (g.twist?.dark || g.way?.dark) {
+    const far = Math.min(g.width,g.height)*.5, k = c.createRadialGradient(hero.x,hero.y,far*.45,hero.x,hero.y,far)
+    k.addColorStop(0,'#090a1700')
+    k.addColorStop(1,'#090a17e8')
+    c.fillStyle = k
+    c.fillRect(0,0,g.width,g.height)
   }
   if (aim) {
     line(hero.x,hero.y,aim.x,aim.y,'#ffffff55',1.5)

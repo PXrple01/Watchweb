@@ -238,10 +238,10 @@ healer:{from:16,de:'Heiler',en:'Healer',c:'#ff9fce',units:1.5,range:330,shy:260,
   }},
 
 splitter:{from:17,de:'Spalter',en:'Splitter',c:'#8fd66a',units:1.4,range:210,v:80,
-  think(g, o, dt, L) { if (o.small && L>2 && o.age>6) { o.small = false; o.r = 17; o.units = 1.4; o.max *= 2.6; o.hp = o.max; g.spark(o.x,o.y,o.c,50,.4) } },
+  think(g, o, dt, L) { if (o.small && L>2 && o.age>6) { o.small = false; o.grown = true; o.r = 17; o.units = 1.4; o.max *= 2.6; o.hp = o.max; g.spark(o.x,o.y,o.c,50,.4) } },
   act(g, o) { hop(g,o,o.small ? 40 : 56,.9,o.small ? .6 : .95); return [.9,1.3] },
   die(g, o, L) {
-    if (!o.small) for (let i = 0, n = L>1 ? 3 : 2; i<n; i++) g.call('splitter',{x:o.x+Math.cos(i/n*TAU)*22,y:o.y+Math.sin(i/n*TAU)*22,level:L,life:.32,born:.25,extra:{small:true,r:11,units:.25}})
+    if (!o.small && !o.grown) for (let i = 0, n = L>1 ? 3 : 2; i<n; i++) g.call('splitter',{x:o.x+Math.cos(i/n*TAU)*22,y:o.y+Math.sin(i/n*TAU)*22,level:L,life:.32,born:.25,extra:{small:true,r:11,units:.25}})
   }},
 
 boomer:{from:18,de:'Bumerangwerfer',en:'Boomeranger',c:'#e79a5b',units:1.2,range:390,shy:140,

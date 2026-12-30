@@ -7,6 +7,16 @@ import { byId, items, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
+import { combos, comboOf } from './phase-shift/combos.js'
+import { heroes } from './phase-shift/heroes.js'
+import { about, clues } from './phase-shift/lore.js'
+import { choices, drawMap, lanes, rows } from './phase-shift/map.js'
+import { openFile } from './phase-shift/profile.js'
+import * as rooms from './phase-shift/rooms.js'
+import { twists } from './phase-shift/twists.js'
+import { lockOf, task, unlocks } from './phase-shift/unlocks.js'
+import { wayOf, ways } from './phase-shift/ways.js'
+import { symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
@@ -231,6 +241,141 @@ test('ranks rise with the points', () => {
 test('the test player gets through the first waves on its own', () => {
   const ends = [3,11,27].map(seed => run({seed,skill:1,to:15}).g)
   for (const g of ends) { healthy(g,'run'); assert.ok(g.wave>=5 && g.score>1500,`ended in wave ${g.wave} with ${g.score} points`) }
+})
+
+const digits = s => (s.replace(/(\d),(\d)/g,'$1.$2').match(/\d+(\.\d+)?/g) ?? []).sort().join()
+const memory = () => { const box = new Map(); return {getItem:k => box.get(k) ?? null,setItem:(k, v) => box.set(k,v),removeItem:k => box.delete(k)} }
+
+test('every item has a combo and a hint that does not say its name', () => {
+  assert.ok(combos.length>=200 && combos.filter(c => c.need.length===3).length>=20)
+  assert.equal(new Set(combos.map(c => c.id)).size,combos.length)
+  for (const c of combos) {
+    assert.ok(c.de && c.en && c.text.de && c.text.en,c.id)
+    assert.equal(digits(c.text.de),digits(c.text.en),c.id)
+    for (const id of c.need) assert.ok(byId[id],c.id+' needs an unknown item')
+  }
+  for (const i of items.filter(i => i.k!=='saft')) {
+    assert.ok(combos.some(c => c.need.includes(i.id)),i.id+' has no combo')
+    assert.ok(clues[i.id]?.de && clues[i.id].en,i.id+' has no hint')
+    for (const l of ['de','en']) assert.ok(!clues[i.id][l].toLowerCase().includes(i[l].toLowerCase()),i.id+' gives its name away')
+  }
+  for (const k of [...enemies,...bosses]) assert.ok(about[k.id]?.de && about[k.id].en,k.id+' is not in the file')
+})
+
+test('all combos work in a fight', () => {
+  for (const c of combos) {
+    const g = field(24,c.id.length)
+    for (const id of c.need) shop.put(g,id)
+    g.refresh()
+    assert.ok(g.pairs.some(p => p.id===c.id),c.id+' does not start')
+    for (const id of ['jumper','fan','brawler']) g.call(id)
+    play(g,8,(g, t) => {
+      if (t%3<.02) g.hero.hp = g.hero.max*.5
+      if (g.foes.length<3) g.call('jumper')
+      if (t%.5<.02) for (const key of ['q','w','e','r']) g.cast(key,g.foes[0] ?? {x:500,y:200})
+      if (t%2<.02) g.cast('d',{x:300+t*20,y:200})
+    })
+    healthy(g,c.id)
+  }
+})
+
+test('all six figures can use their Q and their ult', () => {
+  assert.equal(heroes.length,6)
+  for (const h of heroes) {
+    const g = newGame(960,570,dice(8),{hero:h.id})
+    assert.match(figure('hero:'+h.id),/^<svg .+<\/svg>$/s)
+    for (const id of ['jumper','fan','shield']) g.call(id,{x:g.hero.x+120,y:g.hero.y,born:0})
+    play(g,1)
+    g.hero.hp = g.hero.max
+    g.cast('f',g.foes[0] ?? {x:500,y:200})
+    assert.ok(g.hero.cd.f>0,h.id+' has no ult')
+    play(g,12,(g, t) => { g.hero.hp = g.hero.max; if (t%.5<.02) g.cast('q',g.foes[0] ?? {x:500,y:200}) })
+    healthy(g,h.id)
+    const locked = newGame(960,570,dice(8),{hero:h.id,ult:false})
+    locked.cast('f',{x:500,y:200})
+    assert.ok(!(locked.hero.cd.f>0),h.id+' uses a locked ult')
+  }
+})
+
+test('every map can be walked to its end on every way', () => {
+  for (let i = 1; i<60; i++) {
+    const g = newGame(960,570,dice(i),{map:true}), {nodes} = g.board, reached = new Set(nodes.filter(n => n.row===1))
+    assert.ok(choices(g).length>1)
+    for (let row = 1; row<=rows; row++) assert.ok(nodes.some(n => n.row===row),'row '+row+' is empty')
+    for (const n of [...nodes].sort((a, b) => a.row-b.row)) {
+      assert.ok(reached.has(n),'a room without a way to it')
+      assert.ok(n.lane>=0 && n.lane<lanes && (n.boss || wayOf[n.kind]))
+      assert.equal(!!n.boss,n.row%5===0)
+      if (n.row<rows) assert.ok(n.to.length,'a dead end')
+      for (const at of n.to) { assert.equal(nodes[at].row,n.row+1); reached.add(nodes[at]) }
+    }
+  }
+})
+
+test('rooms, events and special waves are complete in both languages', () => {
+  assert.ok(ways.length>=40 && twists.length>=30 && rooms.events.length>=15)
+  for (const w of [...ways,...twists]) {
+    assert.ok(w.de && w.en,w.id)
+    if (w.text) assert.equal(digits(w.text.de),digits(w.text.en),w.id)
+  }
+  for (const w of ways) assert.match(symbol(w.icon ?? w.id),/^<svg/)
+})
+
+test('goals are reachable and what is locked stays out of the shop', () => {
+  assert.ok(unlocks.length>=60)
+  for (const u of unlocks) { assert.ok(u.n>0 && task(u,'de') && task(u,'en'),u.id); if (u.type==='item') assert.ok(byId[u.what],u.id) }
+  for (const h of heroes) assert.equal(lockOf['ult:'+h.id].key,'sum')
+  const locked = new Set(unlocks.map(u => u.id)), g = newGame(960,570,dice(3),{locked})
+  g.wave = 60
+  for (let i = 0; i<60; i++) {
+    g.state = 'shop'
+    shop.openShop(g)
+    for (const c of g.shop.cards) assert.ok(!locked.has('item:'+c.id),c.id+' is still locked')
+    shop.openPrize(g)
+    for (const id of g.prize) assert.ok(!locked.has('item:'+id),id+' is still locked')
+  }
+})
+
+test('the file adds up all points and keeps the run', () => {
+  const box = memory(), file = openFile(() => box)
+  const g = newGame(960,570,dice(6),{map:true,locked:file.locked()})
+  g.go(choices(g)[0])
+  g.score = 31000
+  const news = file.take(g)
+  assert.ok(news.some(u => u.id==='ult:hunter') && news.some(u => u.id==='hero:time'))
+  assert.equal(file.take(g).length,0,'news come once')
+  assert.equal(file.value('sum'),31000)
+  const again = openFile(() => box)
+  assert.equal(again.value('sum'),31000)
+  assert.ok(again.open('ult:hunter') && again.file.run)
+  // A stored run goes on where it was, with everything you carry
+  shop.put(g,'donnerfeder')
+  g.refresh()
+  g.wave = 5
+  g.state = 'shop'
+  shop.openShop(g)
+  file.take(g)
+  const run = openFile(() => box).file.run, back = newGame(960,570,dice(9),{map:true,load:run})
+  assert.deepEqual([back.state,back.wave,back.score,back.bag.map(b => b.id),back.board.nodes.length],['shop',5,31000,['donnerfeder'],g.board.nodes.length])
+  const other = openFile(() => box)
+  other.take(back)
+  assert.equal(other.value('sum'),31000,'points of a loaded run count once')
+  g.state = 'dead'
+  file.take(g)
+  assert.ok(!openFile(() => box).file.run,'a finished run is gone')
+  assert.ok(openFile(() => { throw new Error('blocked') }).open('hero:hunter'))
+})
+
+test('cores make an item stronger, at most five times', () => {
+  const g = field(10,2)
+  shop.put(g,'donnerfeder')
+  g.refresh()
+  g.state = 'shop'
+  g.cores = 1000
+  shop.openShop(g)
+  let last = g.v.ad
+  for (let i = 1; i<=shop.top; i++) { assert.ok(shop.upgrade(g,0)); assert.equal(g.bag[0].up,i); assert.ok(g.v.ad>last); last = g.v.ad }
+  assert.ok(!shop.upgrade(g,0) && g.cores<1000)
 })
 
 test('the best score stays, also without a working memory', () => {

@@ -1,9 +1,13 @@
 // A test player for Phase Shift. It plays whole runs without a page and shows how hard the game is.
-//   node checks/phase.mjs [runs] [skill 0 to 1] [style] [first wave]
+//   node checks/phase.mjs [runs] [skill 0 to 1] [style] [first wave] [figure]
 // It only sees what you see: warnings, shots and enemies, and it needs a moment to react.
 import { finale, newGame, tune } from '../phase-shift/game.js'
 import { byId } from '../phase-shift/items.js'
 import * as shop from '../phase-shift/shop.js'
+import { choices } from '../phase-shift/map.js'
+import { leaveRoom, options, pick } from '../phase-shift/rooms.js'
+import { heroes } from '../phase-shift/heroes.js'
+import { wayOf } from '../phase-shift/ways.js'
 import { ahead, angle, dist, near } from '../phase-shift/math.js'
 
 export const dice = seed => () => (seed = seed*16807%2147483647)/2147483647
@@ -25,10 +29,11 @@ export function shopper(g, style) {
     const id = [...g.prize].sort((a, b) => worth(b)-worth(a))[0]
     const weak = g.bag.map((b, n) => [byId[b.id].k==='prisma' ? 99 : worth(b.id),n]).sort((a, b) => a[0]-b[0])[0]
     if (!shop.take(g,id,g.bag.length>=shop.slots ? weak[1] : -1)) throw new Error('Could not take '+id)
-  } else shop.openShop(g)
+  }
+  if (!g.shop) shop.openShop(g)
   for (let n = 0; n<14; n++) {
     const cards = g.shop.cards.map((c, at) => ({...c,at})).filter(c => !c.sold)
-    const best = cards.map(c => ({...c,why:shop.block(g,c.id),w:worth(c.id)/Math.sqrt(shop.cost(g,c.id).price)})).sort((a, b) => b.w-a.w)
+    const best = cards.map(c => ({...c,why:shop.block(g,c.id,c.free),w:c.free ? 99 : worth(c.id)/Math.sqrt(shop.cost(g,c.id).price)})).sort((a, b) => b.w-a.w)
     const now = best.find(c => !c.why && (byId[c.id].k!=='teil' || g.wave<35))
     if (now) { shop.buy(g,now.at); continue }
     // Full bag: change the weakest item if a clearly better one is there
@@ -39,14 +44,32 @@ export function shopper(g, style) {
     if (g.wave>=15 && ['kraftsaft','lebenssaft'].some(id => !shop.drunk(g,id) && g.purse>1300 && shop.drink(g,id))) continue
     if (g.bag.length<shop.slots && g.shop.rolls<3 && g.purse>2600+shop.rollPrice(g)) { shop.roll(g); continue }
     if (g.bag.length>=shop.slots-1 && g.purse>shop.shardPrice(g)+300) {
-      shop.drink(g,'wertesplitter')
+      if (!shop.drink(g,'wertesplitter')) break
       const list = g.shop.shard.map((s, at) => [like[s.k]*s.n/({ad:12,ap:20,as:8,cr:5,hp:130,ar:12,ha:7,rg:3,ms:2})[s.k],at]).sort((a, b) => b[0]-a[0])
       shop.choose(g,list[0][1])
       continue
     }
     break
   }
+  if (g.shop.shard) shop.choose(g,0)
+  // Cores go into the best item first
+  for (let n = 0; n<20; n++) {
+    const at = g.bag.map((b, at) => at).filter(at => shop.canUpgrade(g,at)).sort((a, b) => worth(g.bag[b].id)-(g.bag[b].up || 0)*2-worth(g.bag[a].id)+(g.bag[a].up || 0)*2)[0]
+    if (at===undefined || !shop.upgrade(g,at)) break
+  }
   shop.leave(g)
+}
+// Chooses the way and what to do in the rooms, like someone who looks at the map for a moment
+export function walker(g, random = g.random) {
+  if (g.state==='map') {
+    const tired = g.hero.hp<g.hero.max*.55
+    const like = i => { const n = g.board.nodes[i], w = wayOf[n.kind]; return random()*2+(n.kind==='rest' ? tired ? 6 : 1 : w?.room ? 2 : 0)-(w ? ((w.m.hit ?? 1)-1)*(tired ? 9 : 4)+((w.m.life ?? 1)-1)*2 : 0)+(w?.m.core ?? 1)*.3+(w?.m.pts ?? 1) }
+    g.go(choices(g).map(i => [like(i),i]).sort((a, b) => b[0]-a[0])[0][1])
+    return
+  }
+  const open = options(g).map((o, i) => [o,i]).filter(([o]) => !o.off)
+  if (open.length) pick(g,(g.hero.hp<g.hero.max*.6 && open.find(([o]) => o.en.includes('heal') || o.en.startsWith('Rest')) || open[Math.floor(random()*open.length)])[1])
+  leaveRoom(g)
 }
 
 // skill 1 is a very good player, 0 a beginner. Like a person it reacts late, keeps only the most
@@ -144,6 +167,7 @@ export function player(g, skill = .7, random = g.random) {
       const guard = ['stille-sekunde','prallschild','rueckspultaste','doppelgaenger','windmauer'].includes(i.id)
       if (guard ? best.bad>7 || h.hp<h.max*.4 && hold.bad>3 : close>=Math.min(2,foes.length)) g.cast(b.key,target)
     }
+    if (target && g.ult && h.cd.f<=0 && (target.boss || foes.filter(o => dist(o,h)<320).length>3)) g.cast('f',target)
     if (target && h.cd.q<=0 && dist(h,target)<700) {
       const t = dist(h,target)/1030, a = angle(h,target)+(random()-.5)*aim*2
       g.cast('q',ahead(h,a,300))
@@ -156,11 +180,11 @@ export function player(g, skill = .7, random = g.random) {
   }
 }
 
-export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0, watch} = {}) {
-  const random = dice(seed), g = newGame(960,570,random), step = player(g,skill,dice(seed+77)), log = []
+export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0, hero = 'hunter', map = true, ult = true, known, watch} = {}) {
+  const random = dice(seed), g = newGame(960,570,random,{hero,map,ult,known}), step = player(g,skill,dice(seed+77)), log = []
   g.calm = true
   let start = 0
-  while (first && g.wave<first) { g.foes = []; g.queue = []; g.wave = first-1; g.next() }
+  while (first && !map && g.wave<first) { g.foes = []; g.queue = []; g.wave = first-1; g.next() }
   for (let i = 0; i<60*60*150; i++) {
     if (g.state==='fight') {
       const {wave} = g
@@ -174,17 +198,17 @@ export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0
     if (g.state==='dead' || g.state==='won' || g.wave>=to) break
     log.push([g.wave,g.time-start])
     start = g.time
-    shopper(g,style)
+    if (g.state==='map' || g.state==='room') walker(g,dice(seed+g.wave)); else shopper(g,style)
   }
   return {g,log}
 }
 
 if (globalThis.process?.argv[1]?.endsWith('phase.mjs')) {
-  const [runs = 8,skill = .7,style = '',first = 0] = process.argv.slice(2), ends = []
+  const [runs = 8,skill = .7,style = '',first = 0,who = ''] = process.argv.slice(2), ends = []
   for (let i = 0; i<+runs; i++) {
-    const s = style || Object.keys(styles)[i%4], t = Date.now(), {g} = run({seed:i*7919+13,skill:+skill,style:s,first:+first})
+    const s = style || Object.keys(styles)[i%4], t = Date.now(), {g} = run({seed:i*7919+13,skill:+skill,style:s,first:+first,map:!+first,hero:who || heroes[i%6].id})
     ends.push(g.wave)
-    console.log(`${s.padEnd(5)} wave ${String(g.wave).padStart(3)} ${g.state.padEnd(5)} ${String(g.score).padStart(7)} points, ${(g.time/60).toFixed(1)} min | life ${g.hero.max}, armour ${Math.round(g.v.ar)}, attack ${Math.round(g.v.ad)} x${g.v.rate.toFixed(1)}, crit ${Math.round(g.v.cr)}%, power ${Math.round(g.v.ap)}, damage x${g.v.dmg.toFixed(1)}, shards ${g.shards} | ${g.bag.map(b => b.id).join(' ')} (${Date.now()-t} ms)`)
+    console.log(`${g.kit.id.padEnd(7)} ${s.padEnd(5)} wave ${String(g.wave).padStart(3)} ${g.state.padEnd(5)} ${String(g.score).padStart(7)} points, ${(g.time/60).toFixed(1)} min | life ${g.hero.max}, armour ${Math.round(g.v.ar)}, attack ${Math.round(g.v.ad)} x${g.v.rate.toFixed(1)}, crit ${Math.round(g.v.cr)}%, power ${Math.round(g.v.ap)}, damage x${g.v.dmg.toFixed(1)}, shards ${g.shards}, cores ${g.tally.cores}, up ${g.bag.map(b => b.up || 0).join('')}, combos ${g.tally.combos || 0} | ${g.bag.map(b => b.id).join(' ')} (${Date.now()-t} ms)`)
   }
   ends.sort((a, b) => a-b)
   console.log('waves reached:',ends.join(' '),'| middle',ends[ends.length>>1])

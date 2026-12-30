@@ -55,7 +55,7 @@ export const twists = [
   }}}),
   row('mines',12,'Minenfeld','Minefield','Überall liegen Minen, auch für Gegner.','Mines everywhere, for enemies too.',{on:{wave:g => { for (let i = 0; i<13; i++) { const p = anywhere(g); if (dist(p,g.hero)>110) g.mine({...p,left:60,foes:true}) } }}}),
   row('fog',15,'Giftnebel','Poison Fog','Giftige Schwaden ziehen auf.','Poisonous clouds are rising.',{m:{units:.9,pts:1.2},on:{tick:(g, b, dt) => { if (busy(g) && every(b,dt,.85)) g.pool({...anywhere(g),r:48,hit:.2,left:6.5,c:'#b7e34d'}) }}}),
-  row('again',16,'Wiederkehrer','Revenants','Jeder Gegner steht noch einmal auf.','Every enemy gets up once more.',{m:{units:.72},on:{kill:(g, o) => { if (!o.helper && !o.back) g.plans.push({left:.7,waits:true,run:() => g.call(o.id,{x:o.x,y:o.y,level:o.level,helper:true,life:.45,extra:{back:true}})}) }}}),
+  row('again',16,'Wiederkehrer','Revenants','Jeder Gegner steht noch einmal auf.','Every enemy gets up once more.',{m:{units:.72},on:{kill:(g, o) => { if (!o.helper && !o.back && !o.small) g.plans.push({left:.7,waits:true,run:() => g.call(o.id,{x:o.x,y:o.y,level:o.level,helper:true,life:.45,extra:{back:true}})}) }}}),
   row('bombs',9,'Bombenstimmung','Going Off','Gegner explodieren und reißen andere mit.','Enemies explode and take others with them.',{on:{kill:(g, o) => fall(g,o,72,.8,.9,'#ff8a4c','burst')}}),
   row('bounty',8,'Kopfgeld','Bounty','Ein Gegner trägt Kerne bei sich.','One enemy carries cores.',{on:bounty}),
   row('spring',6,'Heilquelle','Healing Spring','Im hellen Kreis heilst du.','You heal in the bright circle.',{m:{units:1.2},on:{tick:(g, b, dt) => {
@@ -71,7 +71,7 @@ export const twists = [
     g.hero.x = p.x; g.hero.y = p.y
   }}}),
   row('ripe',11,'Reifezeit','Ripening','Gegner werden mit der Zeit stärker. Beeil dich.','Enemies grow stronger over time. Be quick.',{m:{life:.85},on:{tick:(g, b, dt) => { if (busy(g) && every(b,dt,1)) for (const o of g.foes) if (!o.boss && o.age<30) { const k = o.hp/o.max; o.max *= 1.045; o.hp = o.max*k; o.r = Math.min(o.r*1.008,40) } },mul:(g, o) => 1/(1+Math.min(1,o.age*.012))}}),
-  row('friend',26,'Alter Bekannter','Old Acquaintance','Ein früherer Boss kommt noch einmal, etwas müder.','An earlier boss comes back, a little more tired.',{list:g => [{id:g.pick(g.order1.slice(0,Math.floor(g.wave/5)).filter(id => id!=='sun')) ?? 'nova',elite:'',units:9,life:.42,free:true}],m:{pts:.6}}),
+  row('friend',26,'Alter Bekannter','Old Acquaintance','Ein früherer Boss kommt noch einmal, etwas müder.','An earlier boss comes back, a little more tired.',{list:g => [{id:g.pick(g.beaten.filter(id => id!=='sun')) ?? 'nova',elite:'',units:9,life:.42,free:true}],m:{pts:.6}}),
   row('bare',5,'Kahlschlag','Bare Ground','Kein Felsen weit und breit.','Not a rock in sight.',{bare:true,m:{pts:1.2}}),
   row('stones',5,'Steingarten','Rock Garden','Felsen über Felsen.','Rocks upon rocks.',{stones:true}),
   row('bounce',10,'Querschläger','Ricochet','Geschosse prallen vom Rand ab.','Shots bounce off the edge.',{bounce:true,m:{pts:1.25}}),
@@ -86,11 +86,13 @@ export const twists = [
 ]
 export const twistOf = Object.fromEntries(twists.map(t => [t.id,t]))
 
-// From wave 4 on about every third wave is special, never two in a row.
+// The room of the map can already say which wave is special. In other rooms it is rare, never two in a row.
 export function pickTwist(g, chance) {
   if (g.wave<4 || g.wave%5===0 || g.lastTwist && chance<1 || g.random()>chance) return null
-  const open = twists.filter(t => t.from<=g.wave && !g.told.includes(t.id))
-  const t = g.pick(open)
+  return newTwist(g,g.wave)
+}
+export function newTwist(g, wave) {
+  const t = g.pick(twists.filter(t => t.from<=wave && !g.told.includes(t.id)))
   if (!t) return null
   g.told = [...g.told,t.id].slice(-12) // the last twelve do not come again
   return t
