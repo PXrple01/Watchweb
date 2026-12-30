@@ -1,0 +1,184 @@
+// The shop after every fifth wave and the choice after every 20th, without their looks.
+// A place in the bag is {id, key, ...counters of the item}.
+import { byId, items } from './items.js'
+import { shuffle } from './math.js'
+
+export const slots = 7
+export const has = (g, id) => g.bag.some(b => b.id===id)
+const copy = x => JSON.parse(JSON.stringify(x))
+const keyOf = (g, i) => i.key==='r' ? 'r' : i.key && (g.bag.some(b => b.key==='w') ? 'e' : 'w')
+
+// What it costs now. Parts you own lower the price and make room.
+export function cost(g, id) {
+  const i = byId[id], use = []
+  let price = i.p
+  for (const part of i.b) {
+    const at = g.bag.findIndex((b, n) => b.id===part && !use.includes(n))
+    if (at>=0) { use.push(at); price -= byId[part].p }
+  }
+  if (g.shop?.sale===id) price = Math.round(price*.075)*10
+  return {price,use}
+}
+// Why it can not be bought, or nothing
+export function block(g, id) {
+  const i = byId[id], {price,use} = cost(g,id), rest = g.bag.filter((_, n) => !use.includes(n))
+  if (i.boot && rest.some(b => byId[b.id].boot)) return 'boot'
+  if (i.key==='r' && rest.some(b => b.key==='r')) return 'r'
+  if (i.key==='we' && rest.filter(b => b.key==='w' || b.key==='e').length>1) return 'we'
+  if (rest.length>=slots) return 'full'
+  if (price>g.purse) return 'poor'
+}
+export const rollPrice = g => (200+200*g.shop.rolls)*(has(g,'stammkarte') ? .5 : 1)
+export const sellPrice = b => Math.round(byId[b.id].p*(byId[b.id].k==='prisma' ? .5 : .7)/10)*10
+export const shardPrice = g => 750+250*g.shards
+
+// Six cards: always something for attacks, for defence and for magic, and something that fits your parts
+function deal(g) {
+  const cards = [], n = g.wave/5, {random} = g
+  const open = i => i.k!=='saft' && i.k!=='prisma' && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','r','we'].includes(block(g,i.id))
+  const add = test => { const list = items.filter(i => open(i) && test(i)); if (list.length) cards.push(g.pick(list).id) }
+  if (g.bag.some(b => byId[b.id].k==='teil')) add(i => i.b.some(p => has(g,p)))
+  add(i => i.k==='angriff')
+  add(i => i.k==='tank')
+  add(i => i.k==='magie' || i.k==='koennen')
+  for (let i = 0; cards.length<6 && i<40; i++) {
+    const x = random(), parts = n<2 ? .45 : n<6 ? .2 : .06
+    const k = x<parts ? 'teil' : ['extra','koennen','angriff','tank','magie'][Math.floor((x-parts)/(1-parts)*5)]
+    add(i => i.k===k)
+  }
+  g.shop.cards = shuffle(cards,random).map(id => ({id}))
+  g.shop.sale = has(g,'stammkarte') ? g.pick(cards) : ''
+}
+export function openShop(g) {
+  g.juice = {}
+  g.shop = {rolls:0,cards:[],sale:'',past:[],swapped:false,shard:null}
+  for (const b of g.bag) { byId[b.id].on.shop?.(g,b); b.rolled = false }
+  deal(g)
+  g.refresh()
+}
+
+const save = g => { g.shop.past.push(copy({purse:g.purse,bag:g.bag,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
+function put(g, id, use = []) {
+  g.bag = g.bag.filter((_, n) => !use.includes(n))
+  const i = byId[id], b = {id}
+  if (i.key) b.key = keyOf(g,i)
+  g.bag.push(b)
+  i.on.get?.(g,b)
+  if (b.key) g.hero.cd[b.key] = 0
+  g.refresh()
+  return b
+}
+export function buy(g, at) {
+  const card = g.shop.cards[at]
+  if (!card || card.sold || block(g,card.id)) return false
+  save(g)
+  const {price,use} = cost(g,card.id)
+  g.purse -= price
+  put(g,card.id,use)
+  card.sold = true
+  return true
+}
+export function sell(g, at) {
+  if (!g.bag[at]) return false
+  save(g)
+  g.purse += sellPrice(g.bag[at])
+  g.bag.splice(at,1)
+  g.refresh()
+  return true
+}
+export function undo(g) {
+  const old = g.shop.past.pop()
+  if (!old) return false
+  const {cards,sale,swapped,...rest} = old
+  Object.assign(g,rest)
+  Object.assign(g.shop,{cards,sale,swapped,shard:null})
+  g.refresh()
+  return true
+}
+export function roll(g) {
+  const price = rollPrice(g)
+  if (price>g.purse) return false
+  g.purse -= price
+  g.shop.rolls++
+  g.shop.past = [] // new cards can not be taken back
+  deal(g)
+  return true
+}
+// Potion and juices. The shard first shows three bonuses to choose from.
+export function drink(g, id) {
+  const i = byId[id], price = id==='wertesplitter' ? shardPrice(g) : i.p
+  if (price>g.purse || drunk(g,id)) return false
+  if (id==='wertesplitter') { g.shop.shard ??= offer(g); return true }
+  save(g)
+  g.purse -= price
+  i.on.drink(g)
+  if (id==='heiltrank') g.shop.past = []
+  g.refresh()
+  return true
+}
+export const drunk = (g, id) => !!g.juice[{heiltrank:'heal',kraftsaft:'power',lebenssaft:'life',temposaft:'tempo'}[id]]
+const small = {ad:12,ap:20,as:8,cr:5,hp:130,ar:12,ha:7,rg:3,ms:2}
+function offer(g) {
+  const size = shardPrice(g)/400*.25
+  return shuffle(Object.keys(small),g.random).slice(0,3).map(k => ({k,n:Math.max(1,Math.round(small[k]*size))}))
+}
+export function choose(g, at) {
+  const bonus = g.shop.shard?.[at]
+  if (!bonus) return false
+  save(g)
+  g.purse -= shardPrice(g)
+  g.shards++
+  g.extra[bonus.k] = (g.extra[bonus.k] || 0)+bonus.n
+  g.shop.shard = null
+  g.shop.past = []
+  g.refresh()
+  return true
+}
+// Trade coin: another item of about the same price, once per shop
+export function swap(g, at) {
+  const b = g.bag[at], i = b && byId[b.id]
+  if (!i || i.k==='prisma' || g.shop.swapped || !has(g,'tauschmuenze') || i.id==='tauschmuenze') return false
+  const list = items.filter(x => x.k!=='saft' && x.k!=='prisma' && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || x.key===i.key))
+  if (!list.length) return false
+  g.shop.swapped = true
+  g.shop.past = []
+  g.bag.splice(at,1)
+  const next = put(g,g.pick(list).id)
+  g.bag.splice(at,0,g.bag.pop())
+  g.refresh()
+  return next.id
+}
+// Grab bag: new values once per shop
+export function again(g, at) {
+  const b = g.bag[at], on = b && byId[b.id].on
+  if (!on?.again || b.rolled) return false
+  b.rolled = true
+  g.shop.past = []
+  on.again(g,b)
+  g.refresh()
+  return true
+}
+export function leave(g) {
+  g.shop = null
+  g.next()
+}
+
+// --- One of three prismatic items ---------------------------------------------------------------------
+
+export function openPrize(g) {
+  g.prize = shuffle(items.filter(i => i.k==='prisma' && !has(g,i.id)),g.random).slice(0,3).map(i => i.id)
+}
+// With a full bag one item has to go. You get its price for it.
+export function take(g, id, away = -1) {
+  if (!g.prize?.includes(id) || g.bag.length>=slots && !g.bag[away]) return false
+  if (g.bag[away]) g.purse += sellPrice(g.bag[away])
+  put(g,id,away>=0 ? [away] : [])
+  skip(g)
+  return true
+}
+// Go on to the shop, also without any of them
+export function skip(g) {
+  g.prize = null
+  g.state = 'shop'
+  openShop(g)
+}
