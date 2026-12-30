@@ -40,9 +40,3 @@ const signs = {
   ask:'M7 8.5C7 4.5 9.5 2.5 12.3 2.5 15.5 2.5 18 4.5 18 7.6c0 3-2 4.2-3.2 5.2-.8.7-1 1.2-1 2.7h-3.6c0-2.7.5-3.8 2-5.1 1.2-1 2-1.5 2-2.7 0-1-.7-1.7-1.9-1.7-1.3 0-2 .9-2 2.5zM10.2 17.7h3.6v3.8h-3.6z'
 }
 export const symbol = name => sign(signs[name] ?? signs.ask)
-
-// A thread of light between the items of every combo you carry
-export function threads(g) {
-  const at = id => g.bag.findIndex(b => b.id===id), pairs = g.pairs.flatMap(c => { const p = c.need.map(at).sort((a, b) => a-b); return p.slice(1).map((q, i) => [p[i],q]) })
-  return pairs.length ? `<svg class="phase-thread" viewBox="0 0 700 30" preserveAspectRatio="none" aria-hidden="true">${pairs.map(([a,b], i) => { const x = a*100+50+i%3*8, y = b*100+50-i%3*8, z = 14+i%3*7; return `<path d="M${x} 0C${x} ${z} ${y} ${z} ${y} 0"/>` }).join('')}</svg>` : ''
-}
