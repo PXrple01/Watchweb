@@ -7,7 +7,8 @@ import { byId, items, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
-import { combos, comboOf } from './phase-shift/combos.js'
+import { bolts } from './phase-shift/bolts.js'
+import { combos, comboOf, force } from './phase-shift/combos.js'
 import { heroes } from './phase-shift/heroes.js'
 import { about, clues } from './phase-shift/lore.js'
 import { choices, drawMap, lanes, rows } from './phase-shift/map.js'
@@ -279,6 +280,25 @@ test('all combos work in a fight', () => {
   }
 })
 
+test('lightning shows which items belong together and how strong the combo is', () => {
+  for (const c of combos) assert.ok(c.k>0 && [1,2,3,4].includes(force(c)),c.id)
+  for (const f of [1,2,3,4]) assert.ok(combos.filter(c => force(c)===f).length>=20,'almost no combo is as strong as '+f)
+  // Three items are worth more than two of them
+  for (const c of combos.filter(c => c.need.length===3)) for (const d of combos) if (d!==c && d.need.every(id => c.need.includes(id))) assert.ok(force(c)>=force(d),c.id)
+  const g = field(24), tints = id => [...new Set(bolts(g,id).match(/<g stroke="[^"]+/g))]
+  for (const id of ['funkenstein','taktkugel','sonnenklinge','blutmond','rotglas']) shop.put(g,id)
+  assert.deepEqual(tints('funkenstein'),tints('taktkugel'))
+  assert.notDeepEqual(tints('funkenstein'),tints('blutmond'))
+  assert.equal(bolts(g,'rotglas'),'')
+  assert.ok(bolts(g,'blutmond').length>bolts(g,'taktkugel').length*1.5)
+  // A colour stays, also when another combo goes
+  const before = tints('blutmond')
+  g.bag.shift()
+  g.refresh()
+  assert.deepEqual(tints('blutmond'),before)
+  assert.equal(bolts(g,'taktkugel'),'')
+})
+
 test('all six figures can use their Q and their ult', () => {
   assert.equal(heroes.length,6)
   for (const h of heroes) {
@@ -398,6 +418,6 @@ test('the own page and PurpleOS use the same game', () => {
   assert.match(readFileSync('phase-shift/index.html','utf8'),/from '\.\/index\.js'/)
   assert.ok(!existsSync('purpleos/arena.js'))
   // Nothing in the style may reach the desktop around it.
-  const css = readFileSync('phase-shift/style.css','utf8').replace(/\/\*[^]*?\*\//g,'').replace(/@media[^{]+\{/g,'')
+  const css = readFileSync('phase-shift/style.css','utf8').replace(/\/\*[^]*?\*\//g,'').replace(/@keyframes phase-[^]*?\}\}/g,'').replace(/@media[^{]+\{/g,'')
   for (const [,selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const one of selector.split(/,(?![^(]*\))/)) assert.match(one.trim(),/^#phase/,one)
 })

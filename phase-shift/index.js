@@ -1,5 +1,6 @@
 // Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
 // to mouse, keys and fingers. openArena opens it on its own page and on top of PurpleOS.
+import { bolts } from './bolts.js'
 import { openBook } from './book-view.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
@@ -15,7 +16,7 @@ import { slots } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
 import { lockOf, task, title } from './unlocks.js'
-import { picture, speaker, threads } from './view.js'
+import { picture, speaker } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -160,11 +161,9 @@ export function openArena(lang) {
     const now = game.bag.map(b => b.id+(b.key ?? '')).join()+game.ult
     if (now===packed) return
     packed = now
-    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">` : ''; o.className = b ? byId[b.id].k : '' })
+    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">${bolts(game,b.id)}` : ''; o.className = b ? byId[b.id].k : '' })
     keys.f.o.hidden = !game.ult
     keys.f.o.setAttribute('aria-label','F '+t(game.kit.ult.de,game.kit.ult.en))
-    find('.phase-bag .phase-thread')?.remove()
-    find('.phase-bag').insertAdjacentHTML('beforeend',threads(game))
     for (const k of ['w','e','r']) {
       const b = game.bag.find(b => b.key===k), {o} = keys[k]
       o.hidden = !b

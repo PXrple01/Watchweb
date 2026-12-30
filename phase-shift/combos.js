@@ -8,6 +8,9 @@ import { TAU, ahead, angle, dist, near } from './math.js'
 const num = n => String(n).replace('.',',')
 const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
 const power = g => 20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap // what one small hit of a combo does
+// Every part says how strong it is: a moment how often it comes in ten seconds, an effect about how many
+// percent stronger it makes you if it comes once in that time. So the lightning in the bag can show it.
+const worth = (k, e) => Object.assign(e,{k})
 const rested = (g, b, wait) => { if (b.rest>g.time) return false; b.rest = g.time+wait; return true }
 const nth = (b, n) => { b.n = ((b.n || 0)+1)%n; return !b.n }
 const spot = g => g.near(g.hero,520)[0] ?? g.hero
@@ -15,85 +18,87 @@ const spot = g => g.near(g.hero,520)[0] ?? g.hero
 // --- When it happens -----------------------------------------------------------------------------------
 
 // Each one answers with its words and with the hook that calls run(g, b, place, enemy)
-const hit = n => [n===1 ? 'Bei jedem Angriff' : `Bei jedem ${n}. Angriff`,n===1 ? 'With every attack' : `With every ${th(n)} attack`,run => ({hit:(g, o, b, _, at) => { if (n===1 || nth(b,n)) run(g,b,at,o) }})]
-const crit = ['Bei kritischen Treffern','On critical hits',run => ({hit:(g, o, b, _, at, crit) => { if (crit && rested(g,b,.5)) run(g,b,at,o) }})]
-const skill = n => [`Bei jedem ${n}. Treffer deiner Fähigkeiten`,`With every ${th(n)} hit of your abilities`,run => ({skill:(g, o, b) => { if (rested(g,b,.06) && nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})]
-const cast = n => [n===1 ? 'Bei jeder Fähigkeit' : `Bei jeder ${n}. Fähigkeit`,n===1 ? 'With every ability' : `With every ${th(n)} ability`,run => ({cast:(g, b) => { if (n===1 || nth(b,n)) run(g,b,spot(g)) }})]
-const flash = ['Nach jedem Flash','After every Flash',run => ({flash:(g, b) => run(g,b,g.hero)})]
-const kill = n => [n===1 ? 'Bei jedem Kill' : `Bei jedem ${n}. Kill`,n===1 ? 'With every kill' : `With every ${th(n)} kill`,run => ({kill:(g, o, b) => { if (n===1 || nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})]
-const hurt = ['Wirst du getroffen,','When you are hit,',run => ({wounded:(g, b) => { if (rested(g,b,1)) run(g,b,g.hero) }})]
-const time = n => [`Alle ${n} Sekunden`,`Every ${n} seconds`,run => ({tick:(g, b, dt) => { b.t = (b.t ?? n)-dt; if (b.t>0 || g.wait) return; b.t = n; run(g,b,spot(g)) }})]
-const wave = ['Zu Beginn jeder Welle','At the start of every wave',run => ({wave:(g, b) => run(g,b,g.hero)})]
-const clear = ['Nach jeder Welle','After every wave',run => ({clear:(g, b) => run(g,b,g.hero)})]
-const low = ['Fällst du unter 30 % Leben, einmal pro Welle','If you fall below 30% life, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})]
+const hit = n => worth(20/n,[n===1 ? 'Bei jedem Angriff' : `Bei jedem ${n}. Angriff`,n===1 ? 'With every attack' : `With every ${th(n)} attack`,run => ({hit:(g, o, b, _, at) => { if (n===1 || nth(b,n)) run(g,b,at,o) }})])
+const crit = worth(5,['Bei kritischen Treffern','On critical hits',run => ({hit:(g, o, b, _, at, crit) => { if (crit && rested(g,b,.5)) run(g,b,at,o) }})])
+const skill = n => worth(12/n,[`Bei jedem ${n}. Treffer deiner Fähigkeiten`,`With every ${th(n)} hit of your abilities`,run => ({skill:(g, o, b) => { if (rested(g,b,.06) && nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})])
+const cast = n => worth(5/n,[n===1 ? 'Bei jeder Fähigkeit' : `Bei jeder ${n}. Fähigkeit`,n===1 ? 'With every ability' : `With every ${th(n)} ability`,run => ({cast:(g, b) => { if (n===1 || nth(b,n)) run(g,b,spot(g)) }})])
+const flash = worth(.9,['Nach jedem Flash','After every Flash',run => ({flash:(g, b) => run(g,b,g.hero)})])
+const kill = n => worth(8/n,[n===1 ? 'Bei jedem Kill' : `Bei jedem ${n}. Kill`,n===1 ? 'With every kill' : `With every ${th(n)} kill`,run => ({kill:(g, o, b) => { if (n===1 || nth(b,n)) run(g,b,{x:o.x,y:o.y},o) }})])
+const hurt = worth(2,['Wirst du getroffen,','When you are hit,',run => ({wounded:(g, b) => { if (rested(g,b,1)) run(g,b,g.hero) }})])
+const time = n => worth(10/n,[`Alle ${n} Sekunden`,`Every ${n} seconds`,run => ({tick:(g, b, dt) => { b.t = (b.t ?? n)-dt; if (b.t>0 || g.wait) return; b.t = n; run(g,b,spot(g)) }})])
+const wave = worth(.4,['Zu Beginn jeder Welle','At the start of every wave',run => ({wave:(g, b) => run(g,b,g.hero)})])
+const clear = worth(.4,['Nach jeder Welle','After every wave',run => ({clear:(g, b) => run(g,b,g.hero)})])
+const low = worth(.2,['Fällst du unter 30 % Leben, einmal pro Welle','If you fall below 30% life, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})])
 
 // --- What happens ---------------------------------------------------------------------------------------
 
-const burst = (k = 1.6, r = 95) => ['knallt es, und alles daneben wird verletzt','a blast hurts everything nearby',(g, b, p) => { g.blast(p.x,p.y,r,power(g)*k,'item','#ffdc94') }]
-const chain = (n = 4) => [`springt ein Blitz auf bis zu ${n} Gegner`,`lightning jumps to up to ${n} enemies`,(g, b, p) => { g.chain(p,power(g)*1.25,n,240,'item',.92) }]
-const stars = (n = 2) => [`fallen ${n} Sterne auf Gegner`,`${n} stars fall on enemies`,g => { for (const o of g.near(g.hero,560).slice(0,n)) { g.fx.push({kind:'star',x:o.x,y:o.y,r:52,c:'#cf9bff',end:.3,left:.3}); g.blast(o.x,o.y,54,power(g)*1.5,'item','#cf9bff') } }]
-const sparks = (n = 4) => [`fliegen ${n} Funken auf Gegner`,`${n} sparks fly at enemies`,(g, b, p) => { const list = g.near(p,420); for (let i = 0; i<n && list.length; i++) g.bolt(list[i%list.length],{x:p.x,y:p.y,speed:520,r:4,c:'#ffd68a',land:x => g.harm(x,power(g)*.75,'item')}) }]
-const heal = n => [`heilst du ${n} % deines Lebens`,`you heal ${n}% of your life`,g => g.heal(n/100*g.hero.max,n<4)]
-const guard = n => [`bekommst du einen Schild über ${n} % deines Lebens`,`you get a shield worth ${n}% of your life`,g => g.guard(n/100*g.hero.max,5)]
-const stun = n => [`erstarrt der nächste Gegner für ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'}`,`the closest enemy freezes for ${n} ${n===1 ? 'second' : 'seconds'}`,(g, b, p, o) => { const x = o?.hp>0 ? o : g.near(p,360)[0]; if (x) { g.stun(x,n); g.spark(x.x,x.y,'#9deeff',34,.3) } }]
-const chill = n => [`werden alle Gegner in der Nähe ${n} % langsamer`,`all enemies nearby become ${n}% slower`,(g, b, p) => { g.spark(p.x,p.y,'#9deeff',170,.35); for (const o of g.near(p,170)) g.chill(o,n/100,2) }]
-const burn = n => [`brennt alles in der Nähe und verliert ${n} % Leben pro Sekunde`,`everything nearby burns and loses ${n}% life per second`,(g, b, p) => { g.spark(p.x,p.y,'#ff9a5c',130,.3,'burst'); for (const o of g.near(p,130)) g.burn(o,n/100,3) }]
-const bugs = (n = 1) => [n===1 ? 'schlüpft ein Käfer, der für dich kämpft' : `schlüpfen ${n} Käfer, die für dich kämpfen`,n===1 ? 'a beetle hatches and fights for you' : `${n} beetles hatch and fight for you`,(g, b, p) => { for (let i = 0; i<n; i++) g.bug(p.x+i*12-6,p.y,1.6,6) }]
-const ready = ['ist dein Q sofort bereit','your Q is ready at once',g => { g.hero.cd.q = 0 }]
-const soon = n => [`sind deine Fähigkeiten ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'} früher bereit`,`your abilities are ready ${n} ${n===1 ? 'second' : 'seconds'} sooner`,g => { for (const k of ['q','w','e','r','f']) g.hero.cd[k] -= n }]
-const dash = n => [`ist Flash ${num(n)} Sekunden früher bereit`,`Flash is ready ${n} seconds sooner`,g => { g.hero.cd.d -= n }]
-const core = (n = 1) => [n===1 ? 'bekommst du einen Kern' : `bekommst du ${n} Kerne`,n===1 ? 'you get a core' : `you get ${n} cores`,(g, b, p) => g.core(n,p.x,p.y-30,true)]
-const coins = n => [`bekommst du ${n} Punkte und dazu 2 für jede Welle`,`you get ${n} points plus 2 for every wave`,(g, b, p) => g.gain(n+2*g.wave,p.x,p.y-20)]
-const rage = (n, s = 4) => [`machst du ${s} Sekunden lang ${n} % mehr Schaden`,`you deal ${n}% more damage for ${s} seconds`,(g, b) => { b.rage = g.time+s },{mul:(g, o, b) => b.rage>g.time ? 1+n/100 : 1}]
-const haste = (n, s = 4) => [`greifst du ${s} Sekunden lang ${n} % schneller an`,`you attack ${n}% faster for ${s} seconds`,(g, b) => { b.fast = s; g.dirty = true },{stat:(v, b) => { if (b.fast>0) v.as += n },tick:(g, b, dt) => { if (b.fast>0 && (b.fast -= dt)<=0) g.dirty = true }}]
-const slow = ['vergeht die Zeit dort 2 Sekunden lang nur halb so schnell','time passes only half as fast there for 2 seconds',(g, b, p) => { g.pets.push({kind:'slow',...g.point(p.x,p.y),r:105,left:2}) }]
-const echo = ['kommt dein Q gleich noch einmal mit halber Kraft','your Q comes again with half its power',g => g.echoQ(.5,.2)]
-const beam = ['schießt ein Strahl durch alle Gegner in einer Linie','a beam shoots through all enemies in a line',(g, b, p, o) => {
+const burst = (k = 1.6, r = 95) => worth(5*k,['knallt es, und alles daneben wird verletzt','a blast hurts everything nearby',(g, b, p) => { g.blast(p.x,p.y,r,power(g)*k,'item','#ffdc94') }])
+const chain = (n = 4) => worth(.7*n,[`springt ein Blitz auf bis zu ${n} Gegner`,`lightning jumps to up to ${n} enemies`,(g, b, p) => { g.chain(p,power(g)*1.25,n,240,'item',.92) }])
+const stars = (n = 2) => worth(4*n,[`fallen ${n} Sterne auf Gegner`,`${n} stars fall on enemies`,g => { for (const o of g.near(g.hero,560).slice(0,n)) { g.fx.push({kind:'star',x:o.x,y:o.y,r:52,c:'#cf9bff',end:.3,left:.3}); g.blast(o.x,o.y,54,power(g)*1.5,'item','#cf9bff') } }])
+const sparks = (n = 4) => worth(n,[`fliegen ${n} Funken auf Gegner`,`${n} sparks fly at enemies`,(g, b, p) => { const list = g.near(p,420); for (let i = 0; i<n && list.length; i++) g.bolt(list[i%list.length],{x:p.x,y:p.y,speed:520,r:4,c:'#ffd68a',land:x => g.harm(x,power(g)*.75,'item')}) }])
+const heal = n => worth(1.2*n,[`heilst du ${n} % deines Lebens`,`you heal ${n}% of your life`,g => g.heal(n/100*g.hero.max,n<4)])
+const guard = n => worth(.8*n,[`bekommst du einen Schild über ${n} % deines Lebens`,`you get a shield worth ${n}% of your life`,g => g.guard(n/100*g.hero.max,5)])
+const stun = n => worth(5*n,[`erstarrt der nächste Gegner für ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'}`,`the closest enemy freezes for ${n} ${n===1 ? 'second' : 'seconds'}`,(g, b, p, o) => { const x = o?.hp>0 ? o : g.near(p,360)[0]; if (x) { g.stun(x,n); g.spark(x.x,x.y,'#9deeff',34,.3) } }])
+const chill = n => worth(n/10,[`werden alle Gegner in der Nähe ${n} % langsamer`,`all enemies nearby become ${n}% slower`,(g, b, p) => { g.spark(p.x,p.y,'#9deeff',170,.35); for (const o of g.near(p,170)) g.chill(o,n/100,2) }])
+const burn = n => worth(1.5*n,[`brennt alles in der Nähe und verliert ${n} % Leben pro Sekunde`,`everything nearby burns and loses ${n}% life per second`,(g, b, p) => { g.spark(p.x,p.y,'#ff9a5c',130,.3,'burst'); for (const o of g.near(p,130)) g.burn(o,n/100,3) }])
+const bugs = (n = 1) => worth(8*n,[n===1 ? 'schlüpft ein Käfer, der für dich kämpft' : `schlüpfen ${n} Käfer, die für dich kämpfen`,n===1 ? 'a beetle hatches and fights for you' : `${n} beetles hatch and fight for you`,(g, b, p) => { for (let i = 0; i<n; i++) g.bug(p.x+i*12-6,p.y,1.6,6) }])
+const ready = worth(8,['ist dein Q sofort bereit','your Q is ready at once',g => { g.hero.cd.q = 0 }])
+const soon = n => worth(8*n,[`sind deine Fähigkeiten ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'} früher bereit`,`your abilities are ready ${n} ${n===1 ? 'second' : 'seconds'} sooner`,g => { for (const k of ['q','w','e','r','f']) g.hero.cd[k] -= n }])
+const dash = n => worth(4*n,[`ist Flash ${num(n)} Sekunden früher bereit`,`Flash is ready ${n} seconds sooner`,g => { g.hero.cd.d -= n }])
+const core = (n = 1) => worth(40*n,[n===1 ? 'bekommst du einen Kern' : `bekommst du ${n} Kerne`,n===1 ? 'you get a core' : `you get ${n} cores`,(g, b, p) => g.core(n,p.x,p.y-30,true)])
+const coins = n => worth((n+60)/12,[`bekommst du ${n} Punkte und dazu 2 für jede Welle`,`you get ${n} points plus 2 for every wave`,(g, b, p) => g.gain(n+2*g.wave,p.x,p.y-20)])
+const rage = (n, s = 4) => worth(n*s/12,[`machst du ${s} Sekunden lang ${n} % mehr Schaden`,`you deal ${n}% more damage for ${s} seconds`,(g, b) => { b.rage = g.time+s },{mul:(g, o, b) => b.rage>g.time ? 1+n/100 : 1}])
+const haste = (n, s = 4) => worth(n*s/20,[`greifst du ${s} Sekunden lang ${n} % schneller an`,`you attack ${n}% faster for ${s} seconds`,(g, b) => { b.fast = s; g.dirty = true },{stat:(v, b) => { if (b.fast>0) v.as += n },tick:(g, b, dt) => { if (b.fast>0 && (b.fast -= dt)<=0) g.dirty = true }}])
+const slow = worth(7,['vergeht die Zeit dort 2 Sekunden lang nur halb so schnell','time passes only half as fast there for 2 seconds',(g, b, p) => { g.pets.push({kind:'slow',...g.point(p.x,p.y),r:105,left:2}) }])
+const echo = worth(6,['kommt dein Q gleich noch einmal mit halber Kraft','your Q comes again with half its power',g => g.echoQ(.5,.2)])
+const beam = worth(5,['schießt ein Strahl durch alle Gegner in einer Linie','a beam shoots through all enemies in a line',(g, b, p, o) => {
   const x = o?.hp>0 ? o : g.near(g.hero,700)[0]
   if (!x) return
   const q = ahead(g.hero,angle(g.hero,x),620)
   g.fx.push({kind:'streak',x:g.hero.x,y:g.hero.y,tx:q.x,ty:q.y,c:'#eafffb',end:.3,left:.3})
   for (const y of g.foes) if (g.ready(y) && near(g.hero,q,y,16+y.r)) g.harm(y,power(g)*1.7,'item')
-}]
-const fire = c => ['bleibt dort 3 Sekunden lang eine Wolke, die Gegner verletzt','a cloud that hurts enemies stays there for 3 seconds',(g, b, p) => {
+}])
+const fire = c => worth(9,['bleibt dort 3 Sekunden lang eine Wolke, die Gegner verletzt','a cloud that hurts enemies stays there for 3 seconds',(g, b, p) => {
   let wait = 0
   g.pets.push({kind:'mist',c,x:p.x,y:p.y,r:70,left:3,tick:(g, z, dt) => { if ((wait -= dt)>0) return; wait = .5; for (const o of g.near(z,z.r)) g.harm(o,power(g)*.45,'item') }})
-}]
-const pull = ['zieht es alle Gegner in der Nähe zusammen','all enemies nearby are pulled together',(g, b, p) => { const at = {x:p.x,y:p.y}; g.spark(at.x,at.y,'#d6b8ff',180,.35); for (const o of g.near(at,190)) if (!o.boss && !o.still && !o.dash) o.dash = {...ahead(at,angle(at,o),o.r+20),speed:420,left:.4} }]
-const push = ['fliegen alle Gegner in der Nähe von dir weg','all enemies nearby fly away from you',g => { g.spark(g.hero.x,g.hero.y,'#d9ecff',150,.3); for (const o of g.near(g.hero,150)) if (!o.boss && !o.still) o.dash = {...ahead(o,angle(g.hero,o),110),speed:620,left:.25} }]
-const veil = ['kann dich eine Sekunde lang nichts treffen','nothing can hit you for one second',g => { g.hero.safe = Math.max(g.hero.safe,1) }]
-const leaves = n => [`fliegen ${n} Klingen in alle Richtungen`,`${n} blades fly in all directions`,g => { for (let i = 0; i<n; i++) g.shoot(i/n*TAU+.3,{n:power(g)*.9,key:'item',r:6,speed:720,left:.42,c:'#e6ecff'}) }]
+}])
+const pull = worth(4,['zieht es alle Gegner in der Nähe zusammen','all enemies nearby are pulled together',(g, b, p) => { const at = {x:p.x,y:p.y}; g.spark(at.x,at.y,'#d6b8ff',180,.35); for (const o of g.near(at,190)) if (!o.boss && !o.still && !o.dash) o.dash = {...ahead(at,angle(at,o),o.r+20),speed:420,left:.4} }])
+const push = worth(3,['fliegen alle Gegner in der Nähe von dir weg','all enemies nearby fly away from you',g => { g.spark(g.hero.x,g.hero.y,'#d9ecff',150,.3); for (const o of g.near(g.hero,150)) if (!o.boss && !o.still) o.dash = {...ahead(o,angle(g.hero,o),110),speed:620,left:.25} }])
+const veil = worth(10,['kann dich eine Sekunde lang nichts treffen','nothing can hit you for one second',g => { g.hero.safe = Math.max(g.hero.safe,1) }])
+const leaves = n => worth(.9*n,[`fliegen ${n} Klingen in alle Richtungen`,`${n} blades fly in all directions`,g => { for (let i = 0; i<n; i++) g.shoot(i/n*TAU+.3,{n:power(g)*.9,key:'item',r:6,speed:720,left:.42,c:'#e6ecff'}) }])
 
 // Puts a moment and what happens then into one effect
 const when = (w, ...acts) => {
   const all = w[2]((g, b, p, o) => { for (const a of acts) a[2](g,b,p,o) })
   for (const a of acts) for (const k in a[3] ?? {}) { const f = all[k]; all[k] = f ? (...x) => { f(...x); return a[3][k](...x) } : a[3][k] }
-  return {de:w[0]+' '+acts.map(a => a[0]).join(', und dann ')+'.',en:(w[1]+(w[1].endsWith(',') ? ' ' : ', ')+acts.map(a => a[1]).join(', and then ')+'.'),on:all}
+  return {de:w[0]+' '+acts.map(a => a[0]).join(', und dann ')+'.',en:(w[1]+(w[1].endsWith(',') ? ' ' : ', ')+acts.map(a => a[1]).join(', and then ')+'.'),on:all,k:w.k*acts.reduce((n, a) => n+a.k,0)}
 }
 const plain = (de, en, on) => ({de:de+'.',en:en+'.',on})
 
 // --- What is simply true ------------------------------------------------------------------------------------
 
-const dmg = n => plain(`Du machst ${n} % mehr Schaden`,`You deal ${n}% more damage`,{more:v => { v.dmg *= 1+n/100 }})
+const dmg = n => worth(n,plain(`Du machst ${n} % mehr Schaden`,`You deal ${n}% more damage`,{more:v => { v.dmg *= 1+n/100 }}))
 const kinds = {
   burning:['brennende Gegner','burning enemies',(g, o) => o.burnLeft>0],slowed:['verlangsamte Gegner','slowed enemies',(g, o) => o.slowLeft>0],boss:['Bosse','bosses',(g, o) => o.boss],elite:['Elite-Gegner','elite enemies',(g, o) => !!o.elite],
   full:['Gegner mit vollem Leben','enemies with full life',(g, o) => o.hp>=o.max*.999],weak:['Gegner unter 35 % Leben','enemies below 35% life',(g, o) => o.hp<o.max*.35],far:['weit entfernte Gegner','enemies far away',(g, o) => dist(g.hero,o)>230],
   close:['Gegner direkt bei dir','enemies right next to you',(g, o) => dist(g.hero,o)<130+o.r],big:['große Gegner','big enemies',(g, o) => o.r>18],small:['kleine Gegner','small enemies',(g, o) => o.r<15]
 }
-const vs = (k, n) => plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1})
+const vs = (k, n) => worth(n*({boss:.35,full:.35,elite:.5}[k] ?? .6),plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1}))
 const states = {
   guard:['du einen Schild hast','you have a shield',g => g.hero.guard>0],still:['du still stehst','you stand still',g => Math.hypot(g.hero.vx,g.hero.vy)<25],run:['du läufst','you walk',g => Math.hypot(g.hero.vx,g.hero.vy)>60],
   healthy:['du über 80 % Leben hast','you have more than 80% life',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halbem Leben bist','you are below half of your life',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean]
 }
-const during = (k, n) => plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{mul:g => states[k][2](g) ? 1+n/100 : 1})
-const tough = (k, n) => plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x})
+const during = (k, n) => worth(n*(k==='hurt' ? .35 : .65),plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{mul:g => states[k][2](g) ? 1+n/100 : 1}))
+const tough = (k, n) => worth(n*(k==='hurt' ? .4 : .55),plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x}))
 const names = {ad:['Angriffsschaden','attack damage'],as:['% Angriffstempo','% attack speed'],cr:['% Krit-Chance','% crit chance'],ls:['% Lebensraub','% lifesteal'],ap:['Fähigkeitsstärke','ability power'],ha:['Fähigkeitstempo','ability haste'],hp:['Leben','life'],ar:['Rüstung','armour'],rg:['Leben pro Sekunde','life per second'],ms:['% Lauftempo','% walking speed'],cd:['% Schaden bei Krits','% damage on crits']}
-const gain = values => { const e = Object.entries(values); return plain(e.map(([k,n]) => `+${n} ${names[k][0]}`).join(' und '),e.map(([k,n]) => `+${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]}`).join(' and '),{stat:v => { for (const [k,n] of e) v[k] += n }}) }
-const part = (from, to, n) => plain(`${n} % von ${from==='hp' ? 'deinem Leben' : from==='ar' ? 'deiner Rüstung' : from==='ap' ? 'deiner Fähigkeitsstärke' : from==='ms' ? 'deinem zusätzlichen Lauftempo' : 'deinem Angriffsschaden'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra walking speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }})
-const grow = (w, k, n, max) => { const e = w[2]((g, b) => { if ((b.sum || 0)<max) { b.sum = (b.sum || 0)+n; g.dirty = true } }); return {de:`${w[0]} bekommst du +${n} ${names[k][0]} für den ganzen Lauf, bis zu ${max}.`,en:`${w[1].replace(/,$/,'')}, you get +${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]} for the whole run, up to ${max}.`,on:{...e,stat:(v, b) => { v[k] += b.sum || 0 }}} }
-const rich = n => plain(`Kills geben ${n} % mehr Punkte`,`Kills give ${n}% more points`,{stat:v => { v.pts += n/100 }})
-const far = n => plain(`Deine Angriffe reichen ${n} % weiter`,`Your attacks reach ${n}% further`,{stat:v => { v.range *= 1+n/100 }})
-const cool = n => plain(`Flash ist ${n} % früher bereit`,`Flash is ready ${n}% sooner`,{stat:v => { v.flash *= 1-n/100 }})
+// What one point of a value is about worth
+const each = {ad:.5,as:.6,cr:.7,ls:2,ap:.35,ha:.6,hp:.05,ar:.5,rg:2,ms:1.2,cd:.35}
+const gain = values => { const e = Object.entries(values); return worth(e.reduce((sum, [k,n]) => sum+n*each[k],0),plain(e.map(([k,n]) => `+${n} ${names[k][0]}`).join(' und '),e.map(([k,n]) => `+${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]}`).join(' and '),{stat:v => { for (const [k,n] of e) v[k] += n }})) }
+const part = (from, to, n) => worth(11,plain(`${n} % von ${from==='hp' ? 'deinem Leben' : from==='ar' ? 'deiner Rüstung' : from==='ap' ? 'deiner Fähigkeitsstärke' : from==='ms' ? 'deinem zusätzlichen Lauftempo' : 'deinem Angriffsschaden'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra walking speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }}))
+const grow = (w, k, n, max) => { const e = w[2]((g, b) => { if ((b.sum || 0)<max) { b.sum = (b.sum || 0)+n; g.dirty = true } }); return worth(max*each[k]*.35,{de:`${w[0]} bekommst du +${n} ${names[k][0]} für den ganzen Lauf, bis zu ${max}.`,en:`${w[1].replace(/,$/,'')}, you get +${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]} for the whole run, up to ${max}.`,on:{...e,stat:(v, b) => { v[k] += b.sum || 0 }}}) }
+const rich = n => worth(.7*n,plain(`Kills geben ${n} % mehr Punkte`,`Kills give ${n}% more points`,{stat:v => { v.pts += n/100 }}))
+const far = n => worth(.8*n,plain(`Deine Angriffe reichen ${n} % weiter`,`Your attacks reach ${n}% further`,{stat:v => { v.range *= 1+n/100 }}))
+const cool = n => worth(.5*n,plain(`Flash ist ${n} % früher bereit`,`Flash is ready ${n}% sooner`,{stat:v => { v.flash *= 1-n/100 }}))
 
 const list = [
   // --- Parts, for the first shops ---------------------------------------------------------------------
@@ -338,8 +343,10 @@ export const combos = list.map(([need,de,en,...effects]) => {
     const f = (...a) => { const b = own(a), all = [...a]; if (b && i) all[slot] = b['x'+i] ??= {}; return e.on[k](...all) }
     on[k] = !before ? f : k==='mul' ? (...a) => before(...a)*f(...a) : k==='hurt' ? (g, n, ...a) => f(g,before(g,n,...a),...a) : (...a) => { before(...a); f(...a) }
   } })
-  return {id:need.replaceAll(' ','+'),need:need.split(' '),de,en,text:{de:effects.map(e => e.de).join(' '),en:effects.map(e => e.en).join(' ')},on}
+  return {id:need.replaceAll(' ','+'),need:need.split(' '),de,en,text:{de:effects.map(e => e.de).join(' '),en:effects.map(e => e.en).join(' ')},k:effects.reduce((n, e) => n+e.k,0),on}
 })
+// How strong a combo is, from 1 to 4
+export const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
 export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes(id)))
 export const fitting = id => combos.filter(c => c.need.includes(id))

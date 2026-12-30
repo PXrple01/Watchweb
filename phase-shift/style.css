@@ -44,8 +44,8 @@
 #phase .phase-life em{background:#eef6ff;height:45%}
 #phase[data-low] .phase-life u{background:#ff6f80}
 #phase .phase-bag{position:relative;display:flex;gap:6px;margin-left:auto}
-#phase .phase-bag span{width:36px;height:36px;border-radius:6px;background:#1b1a35;box-shadow:inset 0 0 0 1px #34315a;overflow:hidden}
-#phase .phase-bag img{display:block;width:100%;height:100%}
+#phase .phase-bag span{width:36px;height:36px;border-radius:6px;background:#1b1a35;box-shadow:inset 0 0 0 1px #34315a;position:relative}
+#phase .phase-bag img{display:block;width:100%;height:100%;border-radius:6px;clip-path:inset(0 round 6px)}
 #phase .phase-keys{display:flex;gap:8px}
 #phase .phase-keys button{position:relative;width:48px;height:48px;overflow:hidden;background:#162631 center/cover;color:#83ffe5;box-shadow:inset 0 0 0 2px currentColor;touch-action:none}
 #phase .phase-keys [data-skill=d]{background-color:#2c2420;color:var(--gold)}
@@ -254,8 +254,11 @@
 #phase .phase-slots button>small{position:absolute;left:-3px;top:-3px;padding:2px 5px;border-radius:5px;background:var(--bar);color:var(--lilac);font-size:13px;line-height:1.2}
 #phase .phase-give .phase-slots button>small{position:static;background:none;color:var(--gold)}
 #phase .phase-slots{position:relative}
-#phase .phase-thread{position:absolute;left:0;top:100%;width:100%!important;height:16px!important;pointer-events:none}
-#phase .phase-thread path{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+/* Lightning around the items of a combo. Three pictures take turns, one is always to be seen. */
+#phase .phase-bolts{position:absolute;left:-25%;top:-25%;width:150%;aspect-ratio:1;pointer-events:none}
+#phase .phase-bolts svg{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:phase-bolt 3.6s linear infinite}
+@keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
 /* --- Map --- */
 #phase .phase-chart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;max-width:1500px;margin:auto}
