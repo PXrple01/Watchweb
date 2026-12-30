@@ -175,6 +175,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.refresh = () => {
     const v = {...start,...kit.s}
     if (kit.s.size) v.size = kit.s.size
+    g.reach = v.range // how far your figure attacks without any help
     const now = g.bag.map(b => b.id).join()
     if (now!==g.packed) { // two items that fit together
       g.packed = now

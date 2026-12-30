@@ -103,6 +103,12 @@ export function draw(c, g, {aim, scale = 1, calm = false, own = {}} = {}) {
     shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
     if (p.left<3) arc(p.x,p.y,16,shade('#c6a9ff',.7),2,p.left/3)
   }
+  // How far your attacks go, as soon as something makes them longer or shorter. It grows and fades softly.
+  const other = Math.abs(g.v.range-g.reach)>1, past = calm ? 1 : clamp(g.time-(own.at ?? g.time),0,.1)
+  own.at = g.time
+  own.see = clamp((own.see ?? 0)+(other ? 1 : -1)*(calm ? 1 : past*3),0,1)
+  own.reach = calm ? g.v.range : (own.reach ?? g.reach)+(g.v.range-(own.reach ?? g.reach))*Math.min(1,past*8)
+  if (own.see>0) { disc(hero.x,hero.y,own.reach,shade(mint,.025*own.see)); arc(hero.x,hero.y,own.reach,shade(mint,.34*own.see),1.5) }
   if (g.rule?.at) { const p = g.rule.at; disc(p.x,p.y,p.r,shade('#8ff5b0',.12)); arc(p.x,p.y,p.r,'#8ff5b0',2.5,clamp((g.rule.left ?? 7)/7,0,1)) }
   if (g.zone) { // outside of this circle you lose life
     const z = g.zone

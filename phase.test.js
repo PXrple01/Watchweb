@@ -9,6 +9,7 @@ import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { bolts } from './phase-shift/bolts.js'
 import { combos, comboOf, force } from './phase-shift/combos.js'
+import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
 import { about, clues } from './phase-shift/lore.js'
 import { choices, drawMap, lanes, rows } from './phase-shift/map.js'
@@ -297,6 +298,27 @@ test('lightning shows which items belong together and how strong the combo is', 
   g.refresh()
   assert.deepEqual(tints('blutmond'),before)
   assert.equal(bolts(g,'taktkugel'),'')
+})
+
+globalThis.Image ??= class {} // pictures only exist in the browser
+test('the attack range is shown as soon as something changes it', () => {
+  const rings = g => { // every circle that is only a line around you
+    const list = [], c = new Proxy({createLinearGradient:() => ({addColorStop() {}}),createRadialGradient:() => ({addColorStop() {}}),measureText:() => ({width:1}),arc(x, y, r) { if (x===g.hero.x && y===g.hero.y) list.push(Math.round(r)) }},{get:(o, k) => o[k] ?? (() => {}),set:() => true})
+    draw(c,g,{calm:true})
+    return list
+  }
+  for (const {id} of heroes) {
+    const g = newGame(960,570,dice(4),{hero:id})
+    g.warns = []
+    assert.ok(!rings(g).includes(Math.round(g.reach)),id+' shows a range nothing has changed')
+    shop.put(g,'weitblick')
+    g.refresh()
+    assert.ok(g.v.range>g.reach && rings(g).includes(Math.round(g.v.range)),id+' does not show the longer range')
+    g.bag = []
+    g.twist = twists.find(w => w.id==='close')
+    g.refresh()
+    assert.ok(g.v.range<g.reach && rings(g).includes(Math.round(g.v.range)),id+' does not show the shorter range')
+  }
 })
 
 test('all six figures can use their Q and their ult', () => {
