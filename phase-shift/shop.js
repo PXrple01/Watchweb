@@ -7,7 +7,13 @@ import { shuffle } from './math.js'
 export const slots = 7
 export const has = (g, id) => g.bag.some(b => b.id===id)
 const copy = x => JSON.parse(JSON.stringify(x))
-const keyOf = (g, i) => i.key==='r' ? 'r' : i.key && (g.bag.some(b => b.key==='w') ? 'e' : 'w')
+// The keys for active items, in the order they are handed out. R belongs to the ultimate ability.
+export const toolKeys = ['w','e','1','2','3']
+export const freeKey = bag => toolKeys.find(k => !bag.some(b => b.key===k))
+// A run that was stored when a large item still had R
+export function sortKeys(bag) {
+  for (const b of bag) if (b.key && !toolKeys.includes(b.key)) b.key = freeKey(bag)
+}
 
 // What it costs now. Parts you own lower the price and make room.
 export function cost(g, id, free = false) {
@@ -26,8 +32,7 @@ export function cost(g, id, free = false) {
 export function block(g, id, free) {
   const i = byId[id], {price,use} = cost(g,id,free), rest = g.bag.filter((_, n) => !use.includes(n))
   if (i.boot && rest.some(b => byId[b.id].boot)) return 'boot'
-  if (i.key==='r' && rest.some(b => b.key==='r')) return 'r'
-  if (i.key==='we' && rest.filter(b => b.key==='w' || b.key==='e').length>1) return 'we'
+  if (i.key && !freeKey(rest)) return 'keys'
   if (rest.length>=slots) return 'full'
   if (price>g.purse) return 'poor'
 }
@@ -41,7 +46,7 @@ export const shardPrice = g => 750+250*g.shards
 function deal(g) {
   const cards = [], n = g.wave/5, {random} = g
   const size = g.shop.perk?.cards ?? 6
-  const open = i => !g.locked.has('item:'+i.id) && i.k!=='saft' && i.k!=='prisma' && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','r','we'].includes(block(g,i.id))
+  const open = i => !g.locked.has('item:'+i.id) && i.k!=='saft' && i.k!=='prisma' && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','keys'].includes(block(g,i.id))
   const add = test => { const list = items.filter(i => open(i) && test(i)); if (list.length) cards.push(g.pick(list).id) }
   if (g.bag.some(b => byId[b.id].k==='teil')) add(i => i.b.some(p => has(g,p)))
   // Now and then a card belongs to something you carry. The shop does not say so.
@@ -85,7 +90,7 @@ const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag
 export function put(g, id, use = []) {
   g.bag = g.bag.filter((_, n) => !use.includes(n))
   const i = byId[id], b = {id}
-  if (i.key) b.key = keyOf(g,i)
+  if (i.key) b.key = freeKey(g.bag)
   g.bag.push(b)
   i.on.get?.(g,b)
   if (b.key) g.hero.cd[b.key] = 0
@@ -163,7 +168,7 @@ export function choose(g, at) {
 export function swap(g, at) {
   const b = g.bag[at], i = b && byId[b.id]
   if (!i || i.k==='prisma' || g.shop.swapped || !has(g,'tauschmuenze') || i.id==='tauschmuenze') return false
-  const list = items.filter(x => !g.locked.has('item:'+x.id) && x.k!=='saft' && x.k!=='prisma' && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || x.key===i.key))
+  const list = items.filter(x => !g.locked.has('item:'+x.id) && x.k!=='saft' && x.k!=='prisma' && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
   if (!list.length) return false
   g.shop.swapped = true
   g.shop.past = []
