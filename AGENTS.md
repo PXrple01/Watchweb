@@ -37,7 +37,9 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 
 ## Veröffentlichen
 
-- Online ist, was auf `main` und `gh-pages` liegt. Dorthin nur nach einem ausdrücklichen Ja zu genau diesem Stand.
+- Online ist, was auf `main` und `gh-pages` liegt. Am Ende jeder Sitzung kommt die fertige Arbeit auf beide Zweige, ohne noch einmal zu fragen. So hat es die Person festgelegt, der diese Seite gehört.
+- Nur hochladen, wenn alle Tests grün sind. Halbfertiges bleibt auf dem Arbeitszweig, und du sagst, was noch fehlt.
+- `gh-pages` enthält mehr als `main`, zum Beispiel `city/`. Deshalb dort zusammenführen und nichts davon ersetzen oder löschen.
 - Vorher `git fetch` und den neuesten Stand von `main` übernehmen, dort kann inzwischen Neues liegen. Nie mit `--force` überschreiben.
 
 ## Landkarten neu zeichnen
