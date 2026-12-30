@@ -1,14 +1,21 @@
 // Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
 // to mouse, keys and fingers. openArena opens it on its own page and on top of PurpleOS.
+import { openBook } from './book-view.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
 import { finale, newGame, rank, tiers } from './game.js'
+import { heroes, heroOf } from './heroes.js'
 import { byId } from './items.js'
+import { chart, parlour } from './map-view.js'
+import { openFile } from './profile.js'
+import * as rooms from './rooms.js'
 import { clamp } from './math.js'
 import { slots } from './shop.js'
-import { picture, shelves } from './shop-view.js'
+import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
+import { lockOf, task, title } from './unlocks.js'
+import { picture, speaker, threads } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -61,7 +68,7 @@ export function openArena(lang) {
     <div class="phase-foot">
       <div class="phase-life"><span data-hud="life"></span><i><s></s><u></u><em></em></i></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
-      <div class="phase-keys">${['q','d','w','e','r'].map(k => `<button data-skill="${k}" aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
+      <div class="phase-keys">${['q','d','w','e','r','f'].map(k => `<button data-skill="${k}" aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
     </div>
   </div>
   <svg class="phase-pointer" hidden aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
@@ -79,12 +86,16 @@ export function openArena(lang) {
   const bars = {pace:find('.phase-pace u'),boss:find('.phase-boss u'),life:find('.phase-life u'),old:find('.phase-life s'),guard:find('.phase-life em')}
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
 
-  const scores = scoreBook()
+  const scores = scoreBook(), profile = openFile(undefined,scores.read()), talk = speaker(t,number)
+  let hero = profile.open('hero:'+profile.file.hero) && heroOf[profile.file.hero] ? profile.file.hero : 'hunter'
+  let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, bossMax = 0, packed = ''
-  function fresh(width = 960, height = 570) {
-    game = newGame(width,height)
+  function fresh(width = 960, height = 570, load = null) {
+    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),ult:profile.open('ult:'+(load?.kit ?? hero))})
+    phase = ''
+    news = []
     game.calm = still.matches
     own = {old:1,pain:0}
     seen = ending = saved = 0
@@ -146,10 +157,14 @@ export function openArena(lang) {
   const size = (o, share, axis = 'X') => { const s = `scale${axis}(${clamp(share,0,1).toFixed(3)})`; if (o.style.transform!==s) o.style.transform = s }
   const name = id => t(kinds[id].de,kinds[id].en)
   function bag() { // pictures of your items, only after something has changed
-    const now = game.bag.map(b => b.id+(b.key ?? '')).join()
+    const now = game.bag.map(b => b.id+(b.key ?? '')).join()+game.ult
     if (now===packed) return
     packed = now
-    ;[...find('.phase-bag').children].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">` : ''; o.className = b ? byId[b.id].k : '' })
+    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">` : ''; o.className = b ? byId[b.id].k : '' })
+    keys.f.o.hidden = !game.ult
+    keys.f.o.setAttribute('aria-label','F '+t(game.kit.ult.de,game.kit.ult.en))
+    find('.phase-bag .phase-thread')?.remove()
+    find('.phase-bag').insertAdjacentHTML('beforeend',threads(game))
     for (const k of ['w','e','r']) {
       const b = game.bag.find(b => b.key===k), {o} = keys[k]
       o.hidden = !b
@@ -159,7 +174,7 @@ export function openArena(lang) {
   }
   function message() {
     if (game.state==='won') return t('Geschafft','You did it')
-    if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : (game.wave+1)%5===0 ? t('Boss im Anflug','Boss incoming') : t('Welle geschafft','Wave clear')
+    if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
     if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
     return game.time<tipEnd ? tip : ''
   }
@@ -174,8 +189,8 @@ export function openArena(lang) {
       seen = game.wave
       bossMax = 0
       const id = game.bossWave ? game.foes.find(o => o.boss)?.id : game.fresh
-      tip = !id || seen<2 ? '' : game.bossWave ? name(id) : t('Neu: ','New: ')+name(id)
-      tipEnd = game.time+2.6
+      tip = game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 ? '' : game.bossWave ? name(id) : t('Neu: ','New: ')+name(id)
+      tipEnd = game.time+(game.twist ? 3.6 : 2.6)
       put(hud.wave,t('Welle ','Wave ')+seen)
     }
     const bosses = game.foes.filter(o => o.boss), left = bosses.reduce((n, o) => n+Math.max(0,o.hp),0)
@@ -247,7 +262,11 @@ export function openArena(lang) {
   // --- The run ------------------------------------------------------------------------------------------
 
   function keep(now = performance.now()) {
-    if (saved===game.score || mode==='start') return
+    if (mode==='start') return
+    // The file and the run are stored at every new moment: a wave starts, a room or the shop opens.
+    const moment = game.state+game.wave+(game.board?.at ?? '')
+    if (moment!==phase) { phase = moment; news.push(...profile.take(game)) }
+    if (saved===game.score) return
     saved = game.score
     savedAt = now
     scores.save(saved,game.wave)
@@ -268,9 +287,9 @@ export function openArena(lang) {
     own.old = own.old<=share || game.time-game.hero.last<.3 && share>0 ? Math.max(share,own.old) : Math.max(share,own.old-dt*.9)
     own.pain = game.pain ? 1 : Math.max(0,own.pain-dt*2.2)
     game.pain = 0
-    if (now-savedAt>1500) keep(now)
+    if (now-savedAt>1500 || game.state+game.wave+(game.board?.at ?? '')!==phase) keep(now)
     paint()
-    if (game.state==='shop' || game.state==='prize') return market()
+    if (between()) return market()
     if (game.state!=='fight' && (ending += dt)>(game.state==='won' ? 1.8 : .9)) return menu('end')
     frame = requestAnimationFrame(run)
   }
@@ -292,12 +311,21 @@ export function openArena(lang) {
     wrap.inert = true
   }
   const fade = o => { if (!still.matches) o.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'}) }
-  function market() {
+  const between = () => ['shop','prize','map','room'].includes(game.state)
+  // Everything between two waves: the map, a stop, the choice and the shop
+  function market(again) {
     halt('shop')
+    profile.take(game).forEach(u => news.push(u))
+    phase = game.state+game.wave+(game.board?.at ?? '')
     keep()
     store.hidden = store.inert = false
-    shelves(store,game,{t,number,sound,done:() => { store.replaceChildren(); seen = 0; go() }})
-    fade(store)
+    reflow = null
+    const done = () => { if (between()) return market(); store.replaceChildren(); reflow = null; seen = 0; go() }
+    if (game.state==='map') reflow = chart(store,game,{t,number,sound,done})
+    else if (game.state==='room') parlour(store,game,{t,sound,done,talk,rooms})
+    else shelves(store,game,{t,number,sound,done})
+    store.scrollTop = 0
+    if (!again) fade(store)
   }
 
   // --- Start, pause and end -------------------------------------------------------------------------------
@@ -308,7 +336,8 @@ export function openArena(lang) {
     quiet()
     store.inert = true
     veil.hidden = false
-    const first = next==='start', end = next==='end', won = game.state==='won'
+    const first = next==='start', end = next==='end', won = game.state==='won', pausing = next==='pause', waits = first && profile.file.run
+    card.toggleAttribute('data-wide',first)
     const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
       : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner für automatische Angriffe.','Right-click to move. Right-click an enemy to auto-attack.')
     if (end && !game.score) scores.save(0,game.wave)
@@ -318,26 +347,55 @@ export function openArena(lang) {
       <h1>${rank(game.score)}</h1>
       <p>${t('Welle','Wave')} ${game.wave} · ${number(game.score)} ${t('Punkte','points')}<br>${goal ? `${number(goal[0]-game.score)} ${t('bis','to')} ${goal[1]}` : t('Höchster Rang','Top tier')}</p>
       ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}`
-    : `<div class="phase-logo" aria-hidden="true">${figure('jumper')}${figure('hero')}${figure('beam')}</div><small>${first ? 'MOBA TRAINER' : 'PHASE SHIFT'}</small>
-      <h1>${first ? 'PHASE <em>SHIFT</em>' : 'Pause'}</h1>
+    : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
+    : `<div class="phase-logo" aria-hidden="true">${figure('jumper')}${figure('hero:'+game.kit.id)}${figure('beam')}</div><small>PHASE SHIFT</small>
+      <h1>Pause</h1>
       <p>${legend}</p>
-      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash</p>`}
+      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>F</kbd> ${t(game.kit.ult.de,game.kit.ult.en)}` : ''}</p>`}
+    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
     ${record.last===null ? '' : `<div class="phase-scores"><span>${t('Letzter Score','Last score')} <b>${number(record.last)}</b></span><span>${t('Bestwert','Best score')} <b>${number(record.best)}</b></span></div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
       <label><input type="checkbox" data-option="sound" ${soundOn() ? 'checked' : ''}>${t('Töne','Sounds')}</label>
     </div>
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
-    <button class="phase-start" data-act="play">${first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
+    ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${waits.wave+(waits.state==='next' ? 1 : 0)}`,`Continue: wave ${waits.wave+(waits.state==='next' ? 1 : 0)}`)} →</button>` : ''}
+    <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
+    ${pausing ? '' : `<button data-act="book">${t('Akte','File')}</button>`}
+    ${end ? `<button data-act="lobby">${t('Figur wechseln','Change figure')}</button>` : ''}
     <button data-act="fullscreen" hidden></button>
-    <details><summary>${t('Ränge & Regeln','Ranks & rules')}</summary><div>${tiers.map(([n,s]) => `<span>${s} <b>${number(n)}</b></span>`).join('')}</div>
-    <p>${t(`Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deines Lebens. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop. Your rank counts everything you have earned. After every second wave you heal a sixth of your life. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p></details>
+    <details><summary>${t('Ränge & Regeln','Ranks & rules')}</summary>${first ? `<p>${legend}</p>` : ''}<div>${tiers.map(([n,s]) => `<span>${s} <b>${number(n)}</b></span>`).join('')}</div>
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne machen Items besser. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deines Lebens. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores make items better. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your life. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p></details>
     ${desktop ? '<button data-act="back">← PurpleOS</button>' : ''}`
+    if (first) lobby()
     fullscreenLabel()
     veil.scrollTop = 0
     card.querySelector('.phase-start').focus({preventScroll:true})
     if (end) fade(veil)
+  }
+  // Six figures. A locked one says what it wants.
+  let shown = ''
+  function lobby(at = shown || hero) {
+    shown = at
+    const h = heroOf[at], open = profile.open('hero:'+at), ult = lockOf['ult:'+at], ready = profile.open(ult.id), lock = lockOf['hero:'+at]
+    const meter = u => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,profile.value(u.key)/u.n).toFixed(3)})"></u></i>`
+    find('.phase-pick').innerHTML = `<div class="phase-row" role="group" aria-label="${t('Figur','Figure')}">${heroes.map(x => `<button data-hero="${x.id}" aria-pressed="${x.id===at}" ${profile.open('hero:'+x.id) ? '' : 'data-locked'} aria-label="${t(x.de,x.en)}">${figure('hero:'+x.id)}</button>`).join('')}</div>
+      <h2>${t(h.de,h.en)}</h2>
+      ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${task(ult,lang)}: ${number(profile.value('sum'))}${meter(ult)}`}</dd></div></dl>`
+      : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(lock)}`}`
+    const start = find('[data-act=play]')
+    if (start) start.disabled = !open
+    if (open && at!==hero) { hero = profile.file.hero = at; profile.write() }
+  }
+  function book() {
+    const from = mode
+    mode = 'book'
+    veil.hidden = true
+    store.hidden = store.inert = false
+    openBook(store,profile,{t,lang,number,done:() => { store.hidden = true; menu(from); find('[data-act=book]').focus({preventScroll:true}) }})
+    fade(store)
   }
   function fullscreenLabel() {
     const button = find('[data-act=fullscreen]')
@@ -346,13 +404,14 @@ export function openArena(lang) {
     button.textContent = document.fullscreenElement===root ? t('Vollbild verlassen','Exit fullscreen') : t('Vollbild','Fullscreen')
   }
   on(document,'fullscreenchange',fullscreenLabel)
-  function resume() {
+  function resume(load) {
     lockWanted = !!find('[data-option=lock]')?.checked
     denied = false
     wake()
     if (mode==='start' || mode==='end') {
-      fresh(game.width,game.height)
+      fresh(game.width,game.height,load)
       store.hidden = true
+      if (between()) { veil.hidden = true; return market() }
     }
     if (game.state==='fight') return go()
     mode = 'shop' // the pause was opened in the shop
@@ -393,6 +452,11 @@ export function openArena(lang) {
     }
     if (a==='back' && mode!=='play') exit()
     if (a==='play' && mode!=='play') resume()
+    if (a==='continue') { hero = heroOf[profile.file.run.kit] ? profile.file.run.kit : hero; resume(profile.file.run) }
+    if (a==='book') book()
+    if (a==='lobby') menu('start')
+    const who = e.target.closest('button')?.dataset.hero
+    if (who) { lobby(who); find(`[data-hero=${who}]`).focus({preventScroll:true}) }
     if (a==='pause') pause()
   })
   on(root,'change',e => { if (e.target.dataset.option==='sound') setSound(e.target.checked) })
@@ -446,10 +510,10 @@ export function openArena(lang) {
     if (k!=='escape' && !(k in keys)) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if (k==='escape') mode==='pause' ? resume() : mode==='play' || mode==='shop' ? pause() : exit()
+    if (k==='escape') mode==='pause' ? resume() : mode==='book' ? find('[data-do=close]').click() : mode==='play' || mode==='shop' ? pause() : exit()
     else if (mode==='play') game.cast(k,aim)
   },true)
-  on(window,'resize',resize)
+  on(window,'resize',() => { resize(); reflow?.() })
   on(window,'blur',() => { if (mode==='play') pause() })
   on(document,'visibilitychange',() => {
     if (!document.hidden) return
@@ -457,7 +521,7 @@ export function openArena(lang) {
     quiet()
   })
   on(window,'pagehide',() => desktop ? exit() : keep())
-  prepare(['hero',...Object.keys(kinds)]).then(() => { if (mode==='start') paint() })
+  prepare([...heroes.map(h => 'hero:'+h.id),...Object.keys(kinds)]).then(() => { if (mode==='start') paint() })
   resize()
   menu('start')
 }

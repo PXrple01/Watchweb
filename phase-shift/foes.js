@@ -238,10 +238,10 @@ healer:{from:16,de:'Heiler',en:'Healer',c:'#ff9fce',units:1.5,range:330,shy:260,
   }},
 
 splitter:{from:17,de:'Spalter',en:'Splitter',c:'#8fd66a',units:1.4,range:210,v:80,
-  think(g, o, dt, L) { if (o.small && L>2 && o.age>6) { o.small = false; o.r = 17; o.units = 1.4; o.max *= 2.6; o.hp = o.max; g.spark(o.x,o.y,o.c,50,.4) } },
+  think(g, o, dt, L) { if (o.small && L>2 && o.age>6) { o.small = false; o.grown = true; o.r = 17; o.units = 1.4; o.max *= 2.6; o.hp = o.max; g.spark(o.x,o.y,o.c,50,.4) } },
   act(g, o) { hop(g,o,o.small ? 40 : 56,.9,o.small ? .6 : .95); return [.9,1.3] },
   die(g, o, L) {
-    if (!o.small) for (let i = 0, n = L>1 ? 3 : 2; i<n; i++) g.call('splitter',{x:o.x+Math.cos(i/n*TAU)*22,y:o.y+Math.sin(i/n*TAU)*22,level:L,life:.32,born:.25,extra:{small:true,r:11,units:.25}})
+    if (!o.small && !o.grown) for (let i = 0, n = L>1 ? 3 : 2; i<n; i++) g.call('splitter',{x:o.x+Math.cos(i/n*TAU)*22,y:o.y+Math.sin(i/n*TAU)*22,level:L,life:.32,born:.25,extra:{small:true,r:11,units:.25}})
   }},
 
 boomer:{from:18,de:'Bumerangwerfer',en:'Boomeranger',c:'#e79a5b',units:1.2,range:390,shy:140,
@@ -793,7 +793,7 @@ const rgb = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16))
 export const alike = (a, b) => { const x = rgb(a.c), y = rgb(b.c); return Math.hypot(...x.map((n, i) => n-y[i]))<62 }
 
 // The enemies of one wave. A new kind is always there and comes first, newer kinds are more frequent.
-export function roster(wave, units, random = Math.random) {
+export function roster(wave, units, random = Math.random, more = 1) {
   const open = Object.values(kinds).filter(k => k.from && k.from<=wave), fresh = open.find(k => k.from===wave)
   const chosen = fresh ? [fresh] : [], want = Math.min(open.length,2+Math.round(Math.min(5,wave/9)+random()))
   while (chosen.length<want) {
@@ -807,7 +807,7 @@ export function roster(wave, units, random = Math.random) {
   for (let i = 0; sum<units && i<200; i++) {
     const kind = i<chosen.length ? chosen[i] : chosen[Math.floor(random()*chosen.length)], own = kind.units ?? 1
     if (count[kind.id]>=(kind.max ?? 99) || i>=chosen.length && sum+own>units+1) continue
-    const elite = !(kind.count) && wave>5 && random()<Math.min(.34,.02+(wave-5)*.0075) ? Object.keys(marks)[Math.floor(random()*8)] : ''
+    const elite = !(kind.count) && (wave>5 || more>5) && random()<Math.min(.34,.02+(Math.max(0,wave-5))*.0075)*more ? Object.keys(marks)[Math.floor(random()*8)] : ''
     count[kind.id] = (count[kind.id] || 0)+1
     sum += own*(elite ? 1.7 : 1)
     groups.push({id:kind.id,elite,units:own})

@@ -1,8 +1,13 @@
 // The rules of Phase Shift, without picture and sound. index.js shows what happens in here.
 // phase.test.js and checks/phase.mjs play it without a page.
+import { linksOf } from './combos.js'
 import { bossOrder, kinds, levelOf, roster } from './foes.js'
-import { byId } from './items.js'
+import { heroOf } from './heroes.js'
+import { byId, gifts } from './items.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
+import { pickTwist, twistOf } from './twists.js'
+import { wayOf } from './ways.js'
+import { go, onward } from './map.js'
 
 export const finale = 100 // the last wave
 export const rise = 48 // how fast numbers float up, in points a second
@@ -16,8 +21,8 @@ export const rank = score => tiers.filter(([min]) => score>=min).at(-1)[1]
 
 // All numbers that decide how hard it gets, w is the wave
 export const tune = {
-  life: w => 58*(1+.12*(w-1)+.0018*(w-1)**2), // one unit, a small enemy has about one
-  hit: w => 100*(1+.13*(w-1)), // what a normal hit takes from you
+  life: w => 58*(1+.17*(w-1)+.01*(w-1)**2), // one unit, a small enemy has about one
+  hit: w => 100*(1+.17*(w-1)+.002*(w-1)**2), // what a normal hit takes from you
   armor: w => Math.max(0,(w-5)*.9),
   units: w => Math.round(4.5+.32*w),
   crowd: w => 5+6.5*(1-Math.exp(-w/45)), // units on the field at the same time
@@ -30,19 +35,51 @@ export const tune = {
 }
 
 const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms:0,
-  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0}
+  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0,leap:1,run:0}
 
-export function newGame(width = 960, height = 570, random = Math.random) {
+// What an upgraded item does itself gets stronger: its damage, healing and shields. This goes around
+// its functions and marks everything they leave behind, so that it still counts later.
+const busyHooks = ['tick','hit','shot','skill','cast','flash','kill','wounded','low','clear','wave','use','after','healed']
+const stronger = new WeakMap()
+function lifted(g, b, on) {
+  if (!b.up) return on
+  const old = stronger.get(b)
+  if (old?.up===b.up) return old.on
+  const lift = 1+.08*b.up, out = {...on}
+  for (const name of busyHooks) if (on[name]) out[name] = (...all) => {
+    const before = g.lift, was = [g.pets,g.bolts,g.plans].map(l => new Set(l))
+    g.lift = lift
+    const answer = on[name](...all)
+    ;[g.pets,g.bolts,g.plans].forEach((l, i) => { for (const x of l) if (!was[i].has(x)) x.lift ??= lift })
+    g.lift = before
+    return answer
+  }
+  stronger.set(b,{up:b.up,on:out})
+  return out
+}
+
+// hero: who you play · locked: items and ways that are not open yet · known: combos you have already found
+// load: a run that was saved with g.pack · map: choose your way, otherwise one wave follows the other
+export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, ult = true} = {}) {
+  const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
-    slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,w:0,e:0,r:0},trail:[]}
+    slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,w:0,e:0,r:0,f:0},trail:[]}
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,goal:null,
-    bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',
+    bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',lift:1,kit,self:{},links:{},locked,known,counted:0,
+    cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult,gems:[],zone:null,
+    tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
     foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[]}
   g.mark = hero // who the enemies aim at
   g.order1 = bossOrder(random)
 
   // --- Small helpers ----------------------------------------------------------------------------
+
+  // For the file with everything you have found: sums, best values, and what you have met
+  g.count = (name, n = 1) => { g.tally[name] = (g.tally[name] || 0)+n }
+  g.top = (name, n) => { g.peak[name] = Math.max(g.peak[name] || 0,n) }
+  // A factor from the way and the special wave: pts, core, life, hit, units, elite, speed, quick, crowd, boss
+  g.mod = name => (g.way?.m[name] ?? 1)*(g.twist?.m[name] ?? 1)*(name==='boss' && g.perk?.rival ? 1.5 : 1)
 
   g.pick = list => list[Math.floor(random()*list.length)]
   g.chance = p => random()<p
@@ -128,7 +165,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
       if (p.tx!==undefined) { p.tx *= sx; p.ty *= sy; if (p.kind==='line') p.a = Math.atan2(p.ty-p.y,p.tx-p.x) }
       for (const q of [p.from,p.home,p.goal,p.dash,...p.trail ?? []]) if (q?.x!==undefined && q!==p) { q.x *= sx; q.y *= sy }
     }
-    for (const p of [hero,g.goal,...g.foes,...g.shots,...g.bolts,...g.warns,...g.pools,...g.mines,...g.rings,...g.pets,...g.fx,...g.rocks]) if (p) fit(p)
+    for (const p of [hero,g.goal,...g.foes,...g.shots,...g.bolts,...g.warns,...g.pools,...g.mines,...g.rings,...g.pets,...g.fx,...g.rocks,...g.gems,g.zone,g.rule?.at]) if (p) fit(p)
     for (const o of [hero,...g.foes]) o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
   }
 
@@ -136,10 +173,26 @@ export function newGame(width = 960, height = 570, random = Math.random) {
 
   // Items add their plain values first, then they multiply, then some turn one value into another.
   g.refresh = () => {
-    const v = {...start}
-    g.on = g.bag.map(b => [b,byId[b.id].on ?? {},byId[b.id]])
+    const v = {...start,...kit.s}
+    if (kit.s.size) v.size = kit.s.size
+    const now = g.bag.map(b => b.id).join()
+    if (now!==g.packed) { // two items that fit together
+      g.packed = now
+      g.pairs = linksOf(g.bag.map(b => b.id))
+      for (const c of g.pairs) {
+        g.met.combos.add(c.id)
+        if (known.has(c.id)) continue
+        known.add(c.id)
+        g.found.push(c)
+        g.count('combos')
+      }
+    }
+    g.on = [[g.self,kit.on,{s:{}}],...g.bag.map(b => [b,lifted(g,b,byId[b.id].on),byId[b.id]]),...g.pairs.map(c => [g.links[c.id] ??= {},c.on,{s:{}}])]
+    if (g.way) g.on.push([g.road,g.way.on,{s:{}}])
+    if (g.twist) g.on.push([g.rule,g.twist.on,{s:{}}])
     for (const [b,on,i] of g.on) {
-      for (const k in i.s) v[k] += i.s[k]
+      for (const k in i.s) v[k] += i.s[k]*(1+.1*(b.up || 0))
+      if (b.up) for (const k in gifts[i.k]) v[k] += gifts[i.k][k]*b.up
       if (b.s) for (const k in b.s) v[k] += b.s[k]
       on.stat?.(v,b,g)
     }
@@ -165,23 +218,35 @@ export function newGame(width = 960, height = 570, random = Math.random) {
 
   g.heal = (n, quiet) => {
     if (hero.hp<=0 || n<=0) return
-    n *= g.v.healing
+    n *= g.v.healing*g.lift
     const got = Math.min(n,hero.max-hero.hp)
     hero.hp += got
     if (g.v.over && n>got) g.guard(Math.min(n-got,g.v.over*hero.max-hero.guard),8,true)
+    if (got>0) for (const [b,on] of g.on) on.healed?.(g,b,got)
     if (!quiet && got>hero.max*.02) g.word(hero.x,hero.y-hero.r*3-20,'+'+Math.round(got),'#78f6df',16)
   }
   g.guard = (n, time, plain) => {
     if (n<=0) return
-    hero.guard += plain ? n : n*g.v.healing
+    hero.guard += plain ? n : n*g.v.healing*g.lift
     hero.guardLeft = Math.max(hero.guardLeft,time)
   }
   g.gain = (n, x, y) => {
     n = Math.round(n*g.v.pts)
     g.score += n
     g.purse += n
-    if (x!==undefined) g.word(x,y+4,'+'+n,'#ffdc94',n>=300 ? 24 : 16,1)
+    if (x!==undefined && g.state==='fight') g.word(x,y+4,'+'+n,'#ffdc94',n>=300 ? 24 : 16,1)
     return n
+  }
+
+  // Cores pay for upgrades. The way decides how many of them you get.
+  g.core = (n, x, y, plain) => {
+    g.rest = (g.rest || 0)+n*(plain ? 1 : g.way?.m.core ?? 1)
+    const got = Math.floor(g.rest+1e-9)
+    if (got<1) return
+    g.rest -= got
+    g.cores += got
+    g.count('cores',got)
+    if (g.state==='fight') g.word(x,y,'+'+got+' ◆','#d9b8ff',19,1)
   }
 
   // n is a share of what a normal hit takes in this wave.
@@ -206,6 +271,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     if (!dot) {
       hero.safe = .3
       g.clean = false
+      g.unhurt = 0
       g.spark(hero.x,hero.y,'#ff6174',60,.34)
       g.say('hurt')
       g.pain = 1
@@ -246,6 +312,14 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   // kind: aa an attack, q w e r an ability, item everything that items do on their own
   g.harm = (o, n, kind, crit) => {
     if (!ready(o) || n<=0) return 0
+    if (kind!=='aa' && kind!=='q') n *= g.lift
+    const lift = g.lift
+    g.lift = 1
+    n = wound(o,n,kind,crit)
+    g.lift = lift
+    return n
+  }
+  function wound(o, n, kind, crit) {
     if (o.kind.meet) { n = o.kind.meet(g,o,n,kind); if (n<=0) return 0 }
     if (g.time-o.cover<.1) n *= .5
     n *= g.v.dmg
@@ -281,7 +355,10 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   // An ability that landed. Some items add something to it.
   g.spell = (o, n, key) => {
     const done = g.harm(o,n,key)
+    const {lift} = g
+    g.lift = 1
     if (done) for (const [b,on] of g.on) on.skill?.(g,o,b,done,key)
+    g.lift = lift
     return done
   }
   // Lightning that jumps from one to the next
@@ -317,8 +394,18 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     const tempo = g.tempo()
     if (!o.silent) {
       g.kills++
+      g.count('kills')
+      if (o.elite) g.count('elites')
+      if (o.boss) g.count('bosses')
+      if (o.id==='thief') g.count('thieves')
+      g.met.foes.add(o.id==='moon' ? 'sun' : o.id)
+      g.recent = [...(g.recent || []).filter(t => g.time-t<3),g.time]
+      g.top('streak',g.recent.length)
+      if (o.elite && !o.helper) g.core(1,o.x,o.y-20)
+      if (o.boss) { g.beaten = [...new Set([...g.beaten,o.id==='moon' ? 'sun' : o.id])]; if (g.bossWave && g.perk?.rival) { g.core(10,o.x,o.y-50,true); g.perk.rival = false } }
+      if (o.boss) g.core((5+g.wave*.05)*(o.kind.worth ?? 1)*(g.bossWave ? 1 : .5),o.x,o.y-26)
       const worth = o.boss ? tune.bossWorth(g.wave)*(o.kind.worth ?? 1) : tune.worth*o.units*(o.elite ? 2 : 1)*(o.helper ? .2 : 1)
-      g.gain(worth*tempo*(o.worth ?? 1)+(o.loot || 0),o.x,o.y)
+      g.gain((worth*tempo*(o.worth ?? 1)+(o.loot || 0))*g.mod('pts'),o.x,o.y)
       for (const [b,on] of g.on) on.kill?.(g,o,b)
     }
     g.spark(o.x,o.y,o.c,o.r*2.7,.32)
@@ -381,6 +468,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     const full = {r:7,hit:.8,left:5,speed:240,turn:0,c:s.o?.c ?? '#ff6174',time:0,home:{x:s.x,y:s.y},...s}
     full.vx = Math.cos(full.a)*full.speed
     full.vy = Math.sin(full.a)*full.speed
+    if (g.twist?.bounce && !full.back) full.bounce = (full.bounce || 0)+1
     if (g.shots.length<260) g.shots.push(full)
   }
   g.pool = p => { if (g.pools.length>60) g.pools.shift(); g.pools.push({r:40,hit:0,slow:0,left:3,c:'#b7e34d',end:p.left ?? 3,...p}) }
@@ -392,11 +480,12 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     const kind = kinds[id]
     if (x===undefined) ({x,y} = place(kind.r ?? 17,kind.inside))
     const small = 1/(kind.count ?? 1), r = (kind.r ?? 17)*(elite ? 1.22 : 1), units = (kind.units ?? 1)*small
-    const max = g.unit*(kind.boss ? tune.boss(g.wave)*(kind.life ?? 1) : (kind.life ?? kind.units ?? 1)*small)*(elite ? 2.1 : 1)*(elite==='tough' ? 2 : 1)*life
+    const max = g.unit*(kind.boss ? tune.boss(g.wave)*(kind.life ?? 1)*g.mod('boss') : (kind.life ?? kind.units ?? 1)*small)*(elite ? 2.1 : 1)*(elite==='tough' ? 2 : 1)*life
     const p = g.point(x,y,r)
     const o = {id,kind,...p,r,c:kind.c,units,hp:max,max,ar:tune.armor(g.wave)*(kind.armor ?? 1),level:level ?? levelOf(kind,g.wave),
       elite,helper,boss:!!kind.boss,fly:!!kind.fly,still:!!kind.still,cd:.6+random()*.5,busy:0,born,hit:0,slow:0,slowLeft:0,stun:0,burn:0,burnLeft:0,cover:-9,
       shield:elite==='guarded' ? max*.6 : 0,face:Math.PI/2,side:random()<.5 ? -1 : 1,rush:0,beat:random()*3,t:0,step:0,age:0,...extra}
+    for (const [b,on] of g.on) on.born?.(g,o,b)
     if (!o.fly) settle(o,o.r)
     g.foes.push(o)
     if (born) g.spark(o.x,o.y,o.c,o.boss ? 110 : 44,.54)
@@ -433,6 +522,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     hero.sure = false
     g.bolt(o,{crit,c:crit ? '#ffdc94' : '#f8f6ff',r:crit ? 6 : 4})
     g.say('shoot')
+    if (crit) g.count('crits')
     for (const [b,on] of g.on) on.shot?.(g,o,b)
   }
   // The bolt has arrived.
@@ -452,10 +542,31 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     const b = {q:true,x:hero.x,y:hero.y,a,speed:1030,r:10,c:'#5af4e1',left:.82,part:1,met:new Set(),...more}
     g.bolts.push({...b,vx:Math.cos(a)*b.speed,vy:Math.sin(a)*b.speed})
   }
+  // Q belongs to the figure. Two items change it for everyone: three at once, and a second strike.
+  function useQ(a, pos) {
+    for (const k of g.v.fan ? [0,-.2,.2] : [0]) kit.q(g,{a:a+k,part:k ? .5 : 1,pos})
+    if (g.v.back && !kit.shoots) g.plans.push({left:.45,run:() => kit.q(g,{a,part:.8,pos})})
+  }
+  g.echoQ = (part, wait) => g.plans.push({left:wait,run:() => { const a = hero.look ?? 0; kit.q(g,{a,part,pos:ahead(hero,a,200)}) }})
+  // A little helper that runs to the closest enemy. k: how hard it bites
+  g.bug = (x, y, k = 1, life = 4) => {
+    if (g.pets.filter(p => p.kind==='bug').length>9) return
+    let wait = .3
+    g.pets.push({kind:'bug',x,y,a:0,left:life,tick:(g, p, dt) => {
+      const to = g.near(p,900)[0]
+      wait -= dt
+      if (!to) return
+      p.a = angle(p,to)
+      const d = dist(p,to), s = Math.min(Math.max(0,d-to.r-4),240*dt)
+      p.x += Math.cos(p.a)*s
+      p.y += Math.sin(p.a)*s
+      if (d<to.r+12 && wait<=0) { wait = .4; g.harm(to,(12+.22*g.v.ad+.28*g.v.ap)*k,'item') }
+    }})
+  }
   const tool = key => g.on.find(([b]) => b.key===key)
   g.tool = tool
   // How long until a key can be used again in full
-  g.pause = key => key==='q' ? 1.65*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key)?.[2].cd ?? 0)*g.v.cool
+  g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='f' ? kit.ult.cd*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key)?.[2].cd ?? 0)*g.v.cool*(1-.05*(tool(key)?.[0].up || 0))
   g.cast = (key, pos) => {
     if (g.state!=='fight' || hero.hp<=0 || hero.cd[key]>0 || hero.stun>0 || hero.gone>0) return false
     const a = Math.hypot(pos.x-hero.x,pos.y-hero.y)>1 ? angle(hero,pos) : hero.look ?? 0
@@ -463,7 +574,8 @@ export function newGame(width = 960, height = 570, random = Math.random) {
       if (g.pets.some(p => p.kind==='titan')) return false
       g.spark(hero.x,hero.y,'#ffe897',48)
       const from = {x:hero.x,y:hero.y}
-      Object.assign(hero,g.free(hero.x+Math.cos(a)*Math.min(192,dist(pos,hero)),hero.y+Math.sin(a)*Math.min(192,dist(pos,hero)),hero.r))
+      const way = Math.min(192*g.v.leap,dist(pos,hero))
+      Object.assign(hero,g.free(hero.x+Math.cos(a)*way,hero.y+Math.sin(a)*way,hero.r),{from})
       g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',end:.25,left:.25})
       hero.safe = Math.max(hero.safe,.16)
       hero.pull = null
@@ -472,8 +584,13 @@ export function newGame(width = 960, height = 570, random = Math.random) {
       g.say('flash')
       for (const [b,on] of g.on) on.flash?.(g,b)
     } else if (key==='q') {
-      for (const k of g.v.fan ? [-.2,0,.2] : [0]) g.shoot(a+k,{part:k ? .5 : 1,back:g.v.back})
+      useQ(a,pos)
       g.say('q')
+    } else if (key==='f') {
+      if (!g.ult || kit.ult.use(g,pos,a)===false) return false
+      g.say(kit.ult.sound)
+      g.spark(hero.x,hero.y,'#ffffff',150,.45)
+      g.count('ults')
     } else {
       const own = tool(key)
       if (!own) return false
@@ -483,6 +600,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     hero.look = a
     hero.cd[key] = g.pause(key)
     g.casts++
+    g.count(key==='d' ? 'flashes' : 'casts')
     if (key!=='d') for (const [b,on] of g.on) on.cast?.(g,b,key)
     return true
   }
@@ -495,56 +613,69 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   g.units = () => g.foes.reduce((n, o) => n+(o.hp>0 && !o.helper ? o.boss ? 9 : Math.max(.3,o.units) : 0),0)
 
   function rocks() {
-    const count = clamp(Math.round(g.width*g.height/140000),2,5)
+    const count = g.twist?.bare ? 0 : clamp(Math.round(g.width*g.height/140000),2,5)*(g.twist?.stones ? 2 : 1)
     g.rocks = []
+    g.odd = !!(g.twist?.bare || g.twist?.stones)
     for (let i = 0; i<60 && g.rocks.length<count; i++) {
       const r = 26+random()*13, k = {x:70+random()*(g.width-140),y:70+random()*(g.height-140),r,turn:random()}
-      if (Math.hypot(k.x-g.width/2,k.y-g.height/2)<118 || g.rocks.some(o => dist(o,k)<o.r+r+84)) continue
+      if (Math.hypot(k.x-g.width/2,k.y-g.height/2)<118 || g.rocks.some(o => dist(o,k)<o.r+r+(g.twist?.stones ? 58 : 84))) continue
       g.rocks.push(k)
     }
     settle(hero,hero.r)
   }
   g.next = () => {
+    g.start = g.pack(true)
     g.wave++
     g.state = 'fight'
     g.wait = 0
     g.clock = 0
     g.clean = true
-    g.quick = tune.quick(g.wave)
-    g.power = tune.hit(g.wave)
-    g.unit = tune.life(g.wave)
     g.bossWave = g.wave%5===0
+    const node = g.board?.nodes[g.board.at]
+    for (const b of g.bag) g.met.items.add(b.id)
+    g.lastTwist = g.twist?.id ?? ''
+    g.twist = node?.twist ? twistOf[node.twist] : pickTwist(g,g.board ? .1 : .3)
+    g.rule = {}
+    g.zone = null
+    g.gems = []
+    if (g.twist) g.met.twists.add(g.twist.id)
+    g.quick = tune.quick(g.wave)*g.mod('quick')
+    g.power = tune.hit(g.wave)*g.mod('hit')
+    g.unit = tune.life(g.wave)*g.mod('life')
     g.queue = []
     g.fallen = []
-    if (g.wave%5===1) rocks()
+    if (g.wave%5===1 || g.odd || g.twist?.bare || g.twist?.stones || !g.rocks.length) rocks()
     g.fresh = ''
+    g.refresh()
+    for (const [b,on] of g.on) on.wave?.(g,b)
     if (g.bossWave) {
-      const id = g.wave===finale ? 'shadow' : g.order1[(g.wave/5-1)%g.order1.length]
+      const id = node?.boss ?? (g.wave===finale ? 'shadow' : g.order1[(g.wave/5-1)%g.order1.length])
       g.call(id,{x:g.width/2,y:g.height*(hero.y>g.height/2 ? .22 : .78),level:g.wave>50 ? 2 : 1,born:1.1})
       g.par = 24+.2*g.wave
       g.say('boss')
     } else {
-      const wave = roster(g.wave,tune.units(g.wave),random)
-      g.queue = wave.groups
-      g.fresh = wave.fresh
-      g.par = tune.par(tune.units(g.wave))
+      const units = Math.max(3,tune.units(g.wave)*g.mod('units')), wave = roster(g.wave,units,random,g.mod('elite'))
+      g.queue = g.twist?.list?.(g,wave.groups) ?? wave.groups
+      g.fresh = g.queue.some(q => q.id===wave.fresh) ? wave.fresh : ''
+      g.par = tune.par(units)
       reinforce()
       g.say('wave')
     }
-    for (const [b,on] of g.on) on.wave?.(g,b)
     g.refresh()
   }
+  g.onward = () => map ? onward(g) : g.next()
+  g.go = i => go(g,i)
   // More enemies follow as soon as there is room for them.
   function reinforce() {
-    const room = tune.crowd(g.wave)*clamp(g.width*g.height/547200,.65,1.1)
-    const crowded = q => g.foes.filter(o => o.id===q.id && !o.helper).length>=(kinds[q.id].most ?? 4)*(kinds[q.id].count ?? 1)
+    const room = tune.crowd(g.wave)*g.mod('crowd')*clamp(g.width*g.height/547200,.65,1.1)
+    const crowded = q => !q.free && g.foes.filter(o => o.id===q.id && !o.helper).length>=(kinds[q.id].most ?? 4)*(kinds[q.id].count ?? 1)
     while (g.queue.length) {
       const free = g.units()<.01, at = free ? 0 : g.queue.findIndex(q => !crowded(q))
       if (at<0 || !free && g.units()+g.queue[at].units>room) break
-      const [{id,elite}] = g.queue.splice(at,1), kind = kinds[id], p = place((kind.r ?? 17)+(kind.count>2 ? 20 : 0),kind.inside), team = []
+      const [{id,elite,life = 1,big}] = g.queue.splice(at,1), kind = kinds[id], p = place((kind.r ?? 17)+(kind.count>2 ? 20 : 0),kind.inside), team = []
       for (let i = 0; i<(kind.count ?? 1); i++) {
         const a = i/(kind.count ?? 1)*TAU, spread = kind.count ? kind.spread ?? 30 : 0
-        team.push(g.call(id,{x:p.x+Math.cos(a)*spread,y:p.y+Math.sin(a)*spread,elite,born:.5+random()*.25}))
+        team.push(g.call(id,{x:p.x+Math.cos(a)*spread,y:p.y+Math.sin(a)*spread,elite,life,born:.5+random()*.25,extra:big && {r:(kind.r ?? 17)*big,units:life}}))
       }
       if (kind.count===2) { team[0].mate = team[1]; team[1].mate = team[0] }
       if (elite==='double') g.call(id,{elite,helper:true})
@@ -553,6 +684,13 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   function cleared() {
     g.score += 50
     g.purse += 50
+    if (g.clean) { g.count('clean'); g.unhurt = (g.unhurt || 0)+1; g.top('unhurt',g.unhurt) }
+    if (hero.hp<hero.max*.15) g.count('brink')
+    if (g.twist) g.count('twists')
+    if (!g.bossWave) g.core(1,hero.x,hero.y-hero.r*3-20)
+    g.way?.end?.(g)
+    g.top('wave',g.wave)
+    g.zone = null
     g.shots = []; g.warns = []; g.pools = []; g.mines = []; g.rings = []; g.plans = []; g.focus = null
     g.wait = 1.48
     if (g.wave%2===0) g.heal(hero.max/6)
@@ -563,16 +701,20 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   function finish() {
     g.wait = 0
     g.pets = g.pets.filter(p => p.stays)
-    if (!g.bossWave) return g.next()
     g.goal = null
-    g.state = g.wave===finale ? 'won' : g.wave%20===0 ? 'prize' : 'shop'
+    g.gems = []
+    if (!g.bossWave) return g.onward()
+    g.top('purse',g.purse)
+    g.state = g.wave===finale ? 'won' : g.wave%20===0 || g.perk?.prize ? 'prize' : 'shop'
+    if (g.perk) g.perk.prize = false
+    if (g.state==='won') { g.count('wins'); g.count('wins:'+kit.id) }
     g.refresh()
   }
 
   // --- Time -----------------------------------------------------------------------------------------
 
   // Slow motion fields slow down enemies, their shots and their warnings.
-  const pace = p => g.pets.some(z => z.kind==='slow' && dist(z,p)<z.r) ? .5 : 1
+  const pace = p => { let k = 1; for (const z of g.pets) { if (z.kind==='stop') return .03; if (z.kind==='slow' && dist(z,p)<z.r) k = .5 } return k }
 
   function moveHero(dt) {
     const {x,y} = hero, slow = hero.slowLeft>0 ? hero.slow*g.v.grip : 0
@@ -596,6 +738,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
         walk(hero,g.goal,speed*dt)
         if (dist(hero,g.goal)<2 || dist(hero,{x,y})<speed*dt*.12) g.goal = null
       } else if (!o) o = g.near(hero,g.v.range)[0] // standing still: take the closest one
+      if (!o && g.v.run) o = g.near(hero,g.v.range)[0]
       if (o && hero.cd.aa<=0) attack(o)
     }
     settle(hero,hero.r)
@@ -620,7 +763,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     dt *= pace(o)
     if (o.stun>0) { o.stun -= dt; return }
     if (o.gone>0) o.gone -= dt
-    const p = g.mark, speed = (kind.v ?? 67)*(1+Math.min(.45,g.wave*.006))*(1-(o.slowLeft>0 ? o.slow : 0))*(o.elite==='quick' ? 1.4 : 1)*(o.rush>0 ? 1.35 : 1)
+    const p = g.mark, speed = (kind.v ?? 67)*(1+Math.min(.45,g.wave*.006))*(1-(o.slowLeft>0 ? o.slow : 0))*(o.elite==='quick' ? 1.4 : 1)*(o.rush>0 ? 1.35 : 1)*g.mod('speed')
     o.speed = speed
     if (o.dash) { // fast way to a point, for example after a charge
       const d = o.dash
@@ -659,6 +802,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
   function moveBolts(dt) {
     for (const b of g.bolts) {
       const from = {x:b.x,y:b.y}
+      g.lift = b.lift ?? 1
       if (b.q) {
         b.left -= dt
         if (b.home) { // on its way back to you
@@ -674,6 +818,7 @@ export function newGame(width = 960, height = 570, random = Math.random) {
         for (const o of g.foes) if (ready(o) && !b.met.has(o) && (near(from,b,o,b.r+o.r) || o.parts?.some(q => near(from,b,q,b.r+o.r*.8)))) {
           b.met.add(o)
           g.spell(o,(b.n ?? g.qDamage())*b.part,b.key ?? 'q')
+          b.touch?.(o,b)
           if (b.single) { b.left = 0; break }
           if (!b.loud) { b.loud = true; g.say('hit') }
         }
@@ -686,6 +831,8 @@ export function newGame(width = 960, height = 570, random = Math.random) {
         b.y += Math.sin(a)*s
       }
     }
+    g.lift = 1
+    for (const b of g.bolts) if (b.left<=0) b.over?.(b)
     g.bolts = g.bolts.filter(b => b.left>0)
   }
 
@@ -738,11 +885,12 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     for (const m of g.mines) {
       m.left -= dt
       m.arm -= dt
-      if (m.arm<0 && !m.lit && dist(m,hero)<m.r+hero.r+8) m.lit = true
+      if (m.arm<0 && !m.lit && dist(m,hero)<m.r+hero.r+8 || m.arm<0 && m.foes && g.foes.some(o => ready(o) && !o.fly && dist(o,m)<m.r+o.r)) m.lit = true
       if (m.lit && !m.gone) {
         m.gone = true
         m.left = 0
         g.warn({x:m.x,y:m.y,tx:m.x,ty:m.y,r:m.blast,end:.42,hit:m.hit,c:m.c,done:() => {
+          if (m.foes) for (const o of g.near(m,m.blast)) g.harm(o,g.unit*.5,'item')
           if (m.chain) for (const x of g.mines) if (dist(x,m)<150) x.lit = true
         }})
       }
@@ -759,6 +907,10 @@ export function newGame(width = 960, height = 570, random = Math.random) {
       if (r.back && !r.home && r.r>=r.to) { r.home = true; r.done = false }
     }
     g.rings = g.rings.filter(r => r.home ? r.r>8 : r.r<r.to)
+  }
+  function collect(dt) {
+    for (const p of g.gems) if ((p.left -= dt)>0 && dist(p,hero)<hero.r+22) { p.left = 0; g.core(1,p.x,p.y-14,true); g.say('buy') }
+    g.gems = g.gems.filter(p => p.left>0)
   }
   g.slowHero = (k, time) => { hero.slow = Math.max(hero.slowLeft>0 ? hero.slow : 0,k); hero.slowLeft = Math.max(hero.slowLeft,time) }
 
@@ -805,15 +957,16 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     moveHero(dt)
     for (const [b,on] of g.on) { on.tick?.(g,b,dt); if (g.state!=='fight') return }
     g.mark = g.pets.find(p => p.kind==='double') ?? hero
-    for (const p of g.pets) { p.left -= dt; p.tick?.(g,p,dt); if (p.left<=0) p.end?.(g,p) }
+    for (const p of g.pets) { p.left -= dt; g.lift = p.lift ?? 1; p.tick?.(g,p,dt); if (p.left<=0) p.end?.(g,p); g.lift = 1 }
     if (g.pets.some(p => p.left<=0)) { g.pets = g.pets.filter(p => p.left>0); g.dirty = true }
     for (const o of [...g.foes]) if (o.hp>0) { moveFoe(o,dt); if (g.state!=='fight') return }
     spread(dt)
     moveBolts(dt)
     moveShots(dt)
     moveGround(dt)
+    if (g.gems.length) collect(dt)
     moveWarns(dt)
-    for (const p of g.plans) if ((p.left -= dt*(p.o ? pace(p.o) : 1))<=0 && (!p.o || p.o.hp>0)) p.run()
+    for (const p of g.plans) if ((p.left -= dt*(p.o ? pace(p.o) : 1))<=0 && (!p.o || p.o.hp>0)) { g.lift = p.lift ?? 1; p.run(); g.lift = 1 }
     g.plans = g.plans.filter(p => p.left>0)
     g.foes = g.foes.filter(o => o.hp>0)
     g.fx = g.fx.filter(f => (f.left -= dt)>0)
@@ -824,6 +977,23 @@ export function newGame(width = 960, height = 570, random = Math.random) {
     else if (!g.foes.length && !g.plans.some(p => p.waits)) cleared()
   }
 
-  g.next()
+  // --- Saving ---------------------------------------------------------------------------------------
+
+  // Everything a run needs to go on later. In a fight that is how things were when the wave started.
+  g.pack = fight => {
+    const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
+    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted']) plain[k] = g[k]
+    if (g.shop) plain.shop = {...g.shop,past:[]}
+    return JSON.parse(JSON.stringify(plain))
+  }
+  if (load) {
+    const {kit:_,hp,way,twist,state,...rest} = JSON.parse(JSON.stringify(load))
+    Object.assign(g,rest,{way:wayOf[way] ?? null})
+    g.lastTwist = twist ?? ''
+    for (const b of g.bag) if (b.key) hero.cd[b.key] = 0
+    g.refresh()
+    hero.hp = Math.max(1,hp*hero.max)
+    if (state==='next') { g.twist = twistOf[twist] ?? null; g.next() } else g.state = state
+  } else { g.refresh(); hero.hp = hero.max; g.onward() }
   return g
 }

@@ -438,7 +438,7 @@ Der Helfer setzt dahinter fort. `npm test` prüft, ob die Bände lückenlos sind
 | `song.js` | Die Tonspur auf der Seite: der Knopf mit der Note und die Namen der Lieder |
 | `soundtrack/` | Die Tonspur selbst: `score.js` macht aus Haken und Bewertungen Noten, `styles.js` und `band.js` spielen sie, `scene.js` zeichnet das Band, `player.js` hält die Zeit. `rules.js`, `voice.js` und `game.js` sind das Mitspielen. `year.js` setzt das Lied des Jahres zusammen. Dazu die Instrumente |
 | `purpleos/` | Raum 01: das Zimmer mit dem Computer, sein Desktop PurpleOS und die Programme darauf |
-| `phase-shift/` | Das Spiel Phase Shift, einmal für die eigene Seite und für PurpleOS. `game.js` kennt die Regeln, `foes.js` die Gegner und Bosse, `items.js` und `shop.js` die Items und den Shop. `index.js`, `draw.js`, `figures.js`, `shop-view.js` und `sounds.js` machen daraus Bild, Bedienung und Ton. In `items/` liegen die Bilder der Items |
+| `phase-shift/` | Das Spiel Phase Shift, einmal für die eigene Seite und für PurpleOS. `game.js` kennt die Regeln, `foes.js` die Gegner und Bosse, `heroes.js` die sechs Figuren, `items.js`, `combos.js` und `shop.js` die Items, ihre Kombos und den Shop. `map.js` zeichnet die Wege, `ways.js`, `rooms.js` und `twists.js` kennen die Räume und die besonderen Wellen. `unlocks.js` sagt, was man wofür freischaltet, `profile.js` speichert Akte und Lauf im Browser, `lore.js` hat die Hinweise der Akte. `index.js`, `draw.js`, `figures.js`, `view.js`, `map-view.js`, `book-view.js`, `shop-view.js` und `sounds.js` machen daraus Bild, Bedienung und Ton. In `items/` liegen die Bilder der Items |
 | `robot/`, `.github/workflows/` | Der Helfer auf GitHub: `chapters.js` sieht nach neuen Kapiteln, `volumes.js` nach Bänden und Covern |
 | `sw.js` | Kopie der Seite auf dem Gerät |
 | `vhs/` | Aussehen der Kassetten und die fertigen Hüllenbilder |
@@ -461,7 +461,7 @@ node checks/sleeves.cjs
 node checks/sleeves.cjs Kassetto.html
 ```
 
-`node checks/phase.mjs 8 0.7` lässt einen Test-Spieler acht Runden Phase Shift spielen und zeigt, wie weit er kommt. Die zweite Zahl ist sein Können von 0 bis 1. Damit lässt sich prüfen, ob das Spiel nach einer Änderung noch fair ist. Alle Zahlen zur Schwierigkeit stehen oben in `phase-shift/game.js` unter `tune`.
+`node checks/phase.mjs 8 0.7` lässt einen Test-Spieler acht Runden Phase Shift spielen und zeigt, wie weit er kommt. Die zweite Zahl ist sein Können von 0 bis 1. Dahinter passen noch Stil, erste Welle und Figur, zum Beispiel `mix 1 weaver`. Damit lässt sich prüfen, ob das Spiel nach einer Änderung noch fair ist. Alle Zahlen zur Schwierigkeit stehen oben in `phase-shift/game.js` unter `tune`.
 
 `node checks/map.cjs onepiece` macht Bilder einer Landkarte am Anfang, in der Mitte und am Ende. Mit einer Zahl dahinter, zum Beispiel `322`, zeigt es den Stand nach so vielen Folgen auf Handy, iPad und Computer. Die Bilder liegen in `dist/karten/`.
 

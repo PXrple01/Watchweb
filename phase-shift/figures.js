@@ -82,11 +82,38 @@ function archer(dim, lit, eye, scarf, bow) {
     p('M15 18c4-5 14-5 18 0 0 6-4 9-9 9s-9-3-9-9z','#141330')+eyes(16.5,18,eye,.95)+l('M39 24c6 5 6 15 0 20',bow,2.8)+l('M39 24v20','#ffffff',.9)
 }
 
+// The six figures you can play. Pale cloth and eyes that glow, so you never lose yourself in a crowd.
+const face = '#141330'
+const cast = {
+  hunter:() => archer('#b9d3e6','#f1fbff','#5af4e1','#35c9b9','#ffd68a'),
+  // Plate from head to foot and a shield as tall as the owner
+  bulwark:() => p('M9 47c-1-12 2-20 15-21 13 1 16 9 15 21z','#8d95bf')+p('M24 26c-13 1-16 9-15 21h15z','#dfe5fb')+
+    p('M12 26c1-5 6-7 12-7s11 2 12 7l-5 4H17z','#ffd68a')+p('M14 13C14-3 34-3 34 13v6c0 5-5 8-10 8s-10-3-10-8z','#98a1cd')+p('M24 1c-6 0-10 4-10 12v6c0 5 5 8 10 8z','#eef2ff')+p('M21.5-3h5L25.5 11h-3z','#ffd68a')+
+    p('M15 13h18v4l-7 2v5h-4v-5l-7-2z',face)+eyes(16.5,12.8,'#5af4e1',.85)+p('M26 25l10-4 11 4v9c0 7-5 11-11 14-6-3-10-7-10-14z','#7d86b6')+p('M26 25l10-4v27c-6-3-10-7-10-14z','#c9d1f1')+p('M36 27l4 7-4 7-4-7z','#ffd68a'),
+  // A wide robe and three signs that circle around the hand
+  weaver:() => p('M7 47c2-14 7-21 17-21s15 7 17 21z','#a98bdc')+p('M24 26c-10 0-15 7-17 21h17z','#e9dcff')+p('M20 28h8l2 19H18z','#6d4fb0')+
+    p('M10 21C10 8 15 3 22 2c5-4 12-3 14-1-4 1-5 2-5 4 5 3 7 9 7 16-1 7-7 10-14 10s-13-3-14-10z','#b196e2')+p('M24 31c-7 0-13-3-14-10C10 8 15 3 22 2z','#f3eaff')+
+    p('M15 19c4-6 14-6 18 0 0 6-4 9-9 9s-9-3-9-9z',face)+eyes(16.5,19,'#ffb8f2',.95)+o(42,29,4.5,'#cf9bff')+o(42,29,2.2,'#ffffff')+p('M38 16l3-4 3 4-3 4z','#ffb8f2')+p('M46 40l2.5-3.5L51 40l-2.5 3.5z','#ffb8f2')+p('M36 42l2.5-3.5L41 42l-2.5 3.5z','#cf9bff'),
+  // Slim, with a long ribbon of hair and a curved blade on each side
+  dancer:() => p('M32 8c8-1 14 3 16 11-4-4-8-4-13-2z','#ff8fa6')+p('M35 14c7 1 11 6 11 13-3-5-7-7-12-7z','#e0677f')+
+    p('M15 47l4-20h10l4 20-9-6z','#c9d9e8')+p('M15 47l4-20h5v14z','#ffffff')+p('M16 33h16l1 5-9 3-9-3z','#ff8fa6')+
+    both(l('M15 30L8 34','#e9f3fb',3.5)+p('M9 32C0 32-4 39-2 48c2-6 6-9 12-11z','#d9f7ff'))+
+    p('M13 17C13 7 18 2 24 2s11 5 11 15c0 7-5 11-11 11s-11-4-11-11z','#c97186')+p('M24 2c-6 0-11 5-11 15 0 7 5 11 11 11z','#ffb3c1')+p('M15 16c5-4 13-4 18 0l-1 7c-3 3-13 3-16 0z',face)+eyes(16.5,16.5,'#5af4e1',.95),
+  // A hood like a shell, feelers, and a beetle that sits on the shoulder
+  swarm:() => both(l('M19 6C17 0 13-3 8-2','#d8f29a',2.2)+o(8,-2,2.2,'#f1ffd0'))+p('M8 47c0-14 5-20 16-20s16 6 16 20z','#6fa06a')+p('M24 27C13 27 8 33 8 47h16z','#cfeeb4')+l('M24 30v17M13 38c7 3 15 3 22 0','#4a7350',1.8)+
+    p('M10 21C9 9 15 3 24 3s15 6 14 18c-1 7-7 10-14 10s-13-3-14-10z','#7fb277')+p('M24 3C15 3 9 9 10 21c1 7 7 10 14 10z','#e4f9c8')+p('M15 19c4-5 14-5 18 0 0 6-4 9-9 9s-9-3-9-9z',face)+eyes(16.5,18.8,'#f1ff8a',.95)+
+    p('M35 27c0-4 3-6 6-6s6 2 6 6-3 7-6 7-6-3-6-7z','#8a63d8')+p('M41 21v13c-3 0-6-3-6-7s3-6 6-6z','#c9a9ff')+o(41,20,2.6,'#efe4ff'),
+  // A dial like a halo behind the head, hands of light, half of the face is a mask
+  time:() => o(24,17,20,'#4b4170')+`<circle cx="24" cy="17" r="18.5" fill="none" stroke="#ffd98a" stroke-width="2.4"/>`+Array.from({length:12},(_, i) => turn(i*30,24,17,p('M23.2 0h1.6v3.6h-1.6z','#ffe9b8'))).join('')+
+    p('M10 47c0-13 4-19 14-19s14 6 14 19z','#8f7fc9')+p('M24 28c-10 0-14 6-14 19h14z','#e4dbff')+p('M12 30l12 6 12-6-3 11-9 4-9-4z','#ffd98a')+
+    p('M14 19C14 10 18 6 24 6s10 4 10 13c0 7-4 11-10 11s-10-4-10-11z',face)+p('M24 6c-6 0-10 4-10 13 0 7 4 11 10 11z','#f6f0ff')+p('M16.5 18l6 2.5v2l-5.5-1.5z','#5b3fae')+p('M31.5 18l-6 2.5v2l5.5-1.5z','#ffe08a')
+}
+
 export function figure(id, box = '-4 -4 56 56') {
   const c = kinds[id]?.c ?? '#5af4e1', calm = mix(c,'#8288ad',.12)
   const tones = {c:calm,dim:mix(calm,night,.42),deep:mix(calm,night,.8),glow:mix(c,'#ffffff',.72)}
   const half = (name, a, b) => `<linearGradient id="${name}"><stop offset=".5" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/></linearGradient>`
-  const inside = `<defs>${half('a',mix(calm,night,.1),mix(calm,night,.32))}${half('b','#8d88b4','#69648f')}</defs>${id==='hero' ? archer('#b9d3e6','#f1fbff','#5af4e1','#35c9b9','#ffd68a') : shapes[id](tones)}`
+  const inside = `<defs>${half('a',mix(calm,night,.1),mix(calm,night,.32))}${half('b','#8d88b4','#69648f')}</defs>${id.startsWith('hero') ? (cast[id.slice(5)] ?? cast.hunter)() : shapes[id](tones)}`
   // Several of them can be on one page, so the names of their colours must differ.
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${inside.replace(/(id="|url\(#)([ab])/g,`$1${id}-$2`)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${inside.replace(/(id="|url\(#)([ab])/g,`$1${id.replace(':','-')}-$2`)}</svg>`
 }
