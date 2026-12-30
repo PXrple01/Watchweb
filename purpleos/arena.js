@@ -1,7 +1,5 @@
-// Fixed world coordinates. Rendering, input and frame rate are independent.
-const W = 960,
-  H = 570,
-  white = '#ffffff',
+// Responsive world coordinates. Rendering, input and frame rate are independent.
+const white = '#ffffff',
   mint = '#5af4e1'
 const ink = {
   ash: '#cad5ef',
@@ -28,7 +26,6 @@ export const tiers = [
 export const rank = (score) => tiers.filter(([min]) => score >= min).at(-1)[1]
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
-const point = (x, y, r = 12) => ({ x: clamp(x, r, W - r), y: clamp(y, r, H - r) })
 const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x)
 function move(a, b, s) {
   const f = Math.min(1, s / Math.max(0.001, dist(a, b)))
@@ -47,10 +44,13 @@ const formations = [
   ['mine', 'beam', 'fan', 'dash', 'ash']
 ]
 const patterns = { nova: ['jump', 'fan', 'beam', 'fan'], crown: ['mine', 'dash', 'beam', 'fan'] }
-export function arena() {
-  const hero = { x: 480, y: 285, hp: 6, shield: 0, q: 0, d: 0, aa: 0 }
+export function arena(width = 960, height = 570) {
+  const point = (x, y, r = 12) => ({ x: clamp(x, r, g.width - r), y: clamp(y, r, g.height - r) })
+  const hero = { x: width / 2, y: height / 2, hp: 6, shield: 0, q: 0, d: 0, aa: 0 }
   const g = {
     hero,
+    width,
+    height,
     foes: [],
     missiles: [],
     fx: [],
@@ -62,6 +62,28 @@ export function arena() {
     focus: null,
     goal: null
   }
+  // Keep the run and its telegraphs in place when the window changes shape.
+  g.resize = (w, h) => {
+    const sx = w / g.width,
+      sy = h / g.height
+    g.width = w
+    g.height = h
+    function fit(p, r = 0) {
+      const x = p.x * sx,
+        y = p.y * sy
+      Object.assign(p, r ? point(x, y, r) : { x, y })
+    }
+    fit(hero, 12)
+    if (g.goal) fit(g.goal, 12)
+    for (const o of g.foes) fit(o, o.r)
+    for (const p of [...g.missiles, ...g.fx, ...g.warnings]) {
+      fit(p)
+      if (p.target) {
+        fit(p.target, p.skill === 'beam' ? 0 : p.source.r)
+        if (p.skill === 'fan') p.a = angle(p, p.target)
+      }
+    }
+  }
   function spark(x, y, color, r = 34, end = 0.28, kind = 'ring') {
     g.fx.push({ x, y, color, r, end, left: end, kind })
   }
@@ -71,11 +93,14 @@ export function arena() {
     const level = Math.floor((g.wave - 1) / 4)
     const roster = boss ? [g.wave % 8 ? 'nova' : 'crown'] : [...formations[(g.wave - 1) % 4]]
     if (!boss) for (let i = 0; i < Math.min(3, level); i++) roster.push(Object.keys(ink)[(i + g.wave) % 6])
+    const cx = g.width / 2,
+      cy = g.height / 2
     roster.forEach((type, i) => {
       const a = (i / roster.length) * Math.PI * 2 + 0.42 * g.wave
-      let b = point(480 + 405 * Math.cos(a), 285 + 220 * Math.sin(a), 40)
-      if (dist(hero, b) < 190) b = point(480 - 320 * Math.cos(a + 0.48), 285 - 204 * Math.sin(a + 0.48), 40)
-      const max = boss ? 2 : ['mine', 'dash'].includes(type) ? 2 : 1
+      let b = point(cx + (cx - 75) * Math.cos(a), cy + (cy - 65) * Math.sin(a), 40)
+      if (dist(hero, b) < 190)
+        b = point(cx - ((cx * 2) / 3) * Math.cos(a + 0.48), cy - (cy - 81) * Math.sin(a + 0.48), 40)
+      const max = boss ? 3 + level : ['mine', 'dash'].includes(type) ? 2 : 1
       g.foes.push({ ...b, type, r: boss ? 34 : 17, max, hp: max, cd: 0.64 + 0.43 * i, sequence: 0, hit: 0, boss })
       spark(b.x, b.y, ink[type], 57, 0.54)
     })
@@ -248,7 +273,9 @@ export function arena() {
             }
       }
     }
-    g.missiles = g.missiles.filter((b) => b.left > 0 && b.x > -12 && b.x < W + 12 && b.y > -12 && b.y < H + 12)
+    g.missiles = g.missiles.filter(
+      (b) => b.left > 0 && b.x > -12 && b.x < g.width + 12 && b.y > -12 && b.y < g.height + 12
+    )
     g.foes = g.foes.filter((o) => o.hp > 0)
     g.warnings = g.warnings.filter((w) => {
       if (w.source.hp <= 0) return false
@@ -264,7 +291,10 @@ export function arena() {
         g.wait = 1.48
         g.missiles = []
         g.focus = null
-        hero.hp = Math.min(6, hero.hp + (g.wave % 4 === 0 ? 2 : 1))
+        if (g.wave % 2 === 0 && hero.hp < 6) {
+          hero.hp++
+          spark(hero.x, hero.y - 18, mint, 0, 0.92, '+1 HP')
+        }
       } else if ((g.wait -= dt) <= 0) {
         g.wait = 0
         spawn()
@@ -279,7 +309,7 @@ function render(ctx, g, aim) {
   const c = ctx,
     p = g.hero,
     TAU = Math.PI * 2
-  c.clearRect(0, 0, W, H)
+  c.clearRect(0, 0, g.width, g.height)
   function box(x, y, r, fill, border, weight = 2) {
     if (fill) {
       c.fillStyle = fill
@@ -375,9 +405,9 @@ function render(ctx, g, aim) {
     c.fillRect(x - r, by, r * 2, 4)
     c.fillStyle = col
     c.fillRect(x - r, by, (r * 2 * o.hp) / o.max, 4)
-    if (o.max === 2) {
+    if (o.max > 1 && o.max <= 12) {
       c.fillStyle = '#101226'
-      c.fillRect(x - 1.5, by, 3, 4)
+      for (let i = 1; i < o.max; i++) c.fillRect(x - r + (2 * r * i) / o.max - 1, by, 2, 4)
     }
   }
   for (const b of g.missiles) {
@@ -404,15 +434,12 @@ export function openArena(lang) {
   const touch = matchMedia('(pointer:coarse)').matches
   root.innerHTML = `
  <div class="phase-wrap">
-   <div class="phase-head"><button data-act="back" aria-label="PurpleOS">←</button><b>PHASE <em>SHIFT</em></b><span data-hud="wave"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button></div>
+   <div class="phase-head"><b>PHASE <em>SHIFT</em></b><span data-hud="wave"></span><span data-hud="boss" hidden></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button></div>
    <div class="phase-field"><canvas aria-label="Phase Shift"></canvas><div class="phase-note"></div></div>
    <div class="phase-foot"><div class="phase-hp" aria-label="HP">${'<i></i>'.repeat(6)}</div><span class="phase-rank"></span><button data-skill="q">Q <span></span></button><button data-skill="d">D <span></span></button></div>
  </div>
  <div class="phase-cover"><div class="phase-card"></div></div>`
   if (desktop) desktop.inert = true
-  else {
-    root.querySelector('[data-act=back]').hidden = true
-  }
   document.body.append(root)
   const find = (s) => root.querySelector(s)
   const canvas = find('canvas'),
@@ -423,6 +450,7 @@ export function openArena(lang) {
   const hp = [...root.querySelectorAll('.phase-hp i')],
     score = find('[data-hud=score]'),
     wave = find('[data-hud=wave]'),
+    bossHp = find('[data-hud=boss]'),
     grade = find('.phase-rank')
   const skills = { q: find('[data-skill=q] span'), d: find('[data-skill=d] span') }
   let game = arena(),
@@ -443,6 +471,9 @@ export function openArena(lang) {
     }
     put(score, String(game.score).padStart(5, '0'))
     put(wave, (game.wave % 4 ? t('Welle ', 'Wave ') : 'Boss ') + game.wave)
+    const boss = game.foes[0]?.boss ? game.foes[0] : null
+    if (bossHp.hidden === !!boss) bossHp.hidden = !boss
+    if (boss) put(bossHp, boss.hp + ' / ' + boss.max + ' HP')
     put(grade, rank(game.score))
     hp.forEach((v, i) => {
       if (v.classList.contains('spent') !== i >= p.hp) v.classList.toggle('spent', i >= p.hp)
@@ -459,10 +490,18 @@ export function openArena(lang) {
     )
   }
   function resize() {
-    const scale = clamp((canvas.clientWidth * devicePixelRatio) / W, 1, 2)
-    canvas.width = Math.round(W * scale)
-    canvas.height = Math.round(H * scale)
-    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    // Equal physical scale on both axes keeps blocks square and circles round.
+    const scale = Math.min(Math.sqrt((w * h) / (960 * 570)), Math.min(w, h) / 460)
+    const density = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8300000 / (w * h)))
+    aim = { x: (aim.x * w) / scale / game.width, y: (aim.y * h) / scale / game.height }
+    game.resize(w / scale, h / scale)
+    canvas.width = Math.round(w * density)
+    canvas.height = Math.round(h * density)
+    ctx.setTransform(canvas.width / game.width, 0, 0, canvas.height / game.height, 0, 0)
+    canvas.parentElement.style.setProperty('--cell', scale * 30 + 'px')
     paint()
   }
   function run(now) {
@@ -508,17 +547,27 @@ export function openArena(lang) {
    <div class="phase-keys"><b>Q</b> Skillshot <b>D</b> Flash</div>`
    }
    <button class="phase-start" data-act="play">${first ? t('Runde starten', 'Play') : end ? t('Neue Runde', 'Play again') : t('Weiter', 'Resume')} →</button>
+   <button data-act="fullscreen" hidden></button>
    <details><summary>${t('Ränge & Regeln', 'Ranks & rules')}</summary><div>${tiers.map(([n, s]) => '<span>' + s + ' <b>' + n + '</b></span>').join('')}</div>
-   <p>${t('100 pro Gegner, 750 pro Boss, 50 pro Welle. Ein Balken pro Treffer. Gold, Grün und Bosse brauchen zwei Treffer. Jede vierte Welle kommt ein Boss. Nur eine Einschätzung in Phase Shift.', '100 per enemy, 750 per boss, 50 per wave. One bar per hit. Gold, green and bosses need two hits. Boss every fourth wave. Ranks apply only to Phase Shift.')}</p></details>
+   <p>${t('100 pro Gegner, 750 pro Boss, 50 pro Welle. Ein Balken pro Treffer. Gold und Grün brauchen zwei Treffer. Nach jeder zweiten Welle erhältst du ein Leben zurück (max. 6). Alle vier Wellen kommt ein Boss. Der erste hat drei Leben, jeder weitere eins mehr. Nur eine Einschätzung in Phase Shift.', '100 per enemy, 750 per boss, 50 per wave. One bar per hit. Gold and green take two hits. Recover one life every two waves (max. 6). Bosses appear every fourth wave, starting at three lives and gaining one each time. Ranks apply only to Phase Shift.')}</p></details>
    <button data-act="back">← PurpleOS</button>`
     if (!desktop) find('.phase-card [data-act=back]').hidden = true
+    fullscreenLabel()
     veil.scrollTop = 0
     find('.phase-start').focus({ preventScroll: true })
   }
+  function fullscreenLabel() {
+    const button = find('[data-act=fullscreen]')
+    if (!button || !document.fullscreenEnabled || !root.requestFullscreen) return
+    button.hidden = false
+    button.textContent =
+      document.fullscreenElement === root ? t('Vollbild verlassen', 'Exit fullscreen') : t('Vollbild', 'Fullscreen')
+  }
+  on(document, 'fullscreenchange', fullscreenLabel)
   function resume() {
     if (mode === 'end' || mode === 'start') {
-      game = arena()
-      aim = { x: 650, y: 285 }
+      game = arena(game.width, game.height)
+      aim = { x: game.width / 2 + 170, y: game.height / 2 }
     }
     mode = 'play'
     veil.hidden = true
@@ -530,7 +579,7 @@ export function openArena(lang) {
   }
   function exit() {
     if (!desktop) {
-      game = arena()
+      game = arena(game.width, game.height)
       paint()
       return menu('start')
     }
@@ -545,11 +594,20 @@ export function openArena(lang) {
   }
   function pos(e) {
     const b = canvas.getBoundingClientRect()
-    return point(((e.clientX - b.left) * W) / b.width, ((e.clientY - b.top) * H) / b.height, 0)
+    return {
+      x: clamp((e.clientX - b.left) / b.width, 0, 1) * game.width,
+      y: clamp((e.clientY - b.top) / b.height, 0, 1) * game.height
+    }
   }
   on(root, 'click', (e) => {
     const a = e.target.closest('button')?.dataset.act
-    if (a === 'back') exit()
+    if (a === 'fullscreen') {
+      const change = document.fullscreenElement === root ? document.exitFullscreen() : root.requestFullscreen()
+      change.catch(() => {
+        find('[data-act=fullscreen]').hidden = true
+      })
+    }
+    if (a === 'back' && mode !== 'play') exit()
     if (a === 'play' && mode !== 'play') resume()
     if (a === 'pause') pause()
   })
@@ -557,10 +615,10 @@ export function openArena(lang) {
   on(root, 'pointerdown', (e) => {
     if (mode !== 'play') return
     const skill = e.target.closest('button')?.dataset.skill
-    if (skill) {
+    if (skill && e.button === 0) {
       hold = { skill, id: e.pointerId, x: e.clientX, y: e.clientY }
       root.setPointerCapture(e.pointerId)
-    } else if (e.target === canvas) {
+    } else if (e.button === 2 || !e.target.closest('button')) {
       aim = pos(e)
       if (e.button === 2 || e.pointerType !== 'mouse') {
         e.preventDefault()
@@ -580,11 +638,17 @@ export function openArena(lang) {
         y = e.clientY - hold.y,
         h = Math.hypot(x, y)
       if (h > 6) aim = { x: game.hero.x + (200 * x) / h, y: game.hero.y + (200 * y) / h }
-    } else if (e.target === canvas || hold?.move) aim = pos(e)
+    } else aim = pos(e)
   })
   on(root, 'pointerup', (e) => {
     if (!hold || e.pointerId !== hold.id) return
     if (hold.skill && mode === 'play') game.cast(hold.skill, aim)
+    if (
+      hold.move &&
+      mode === 'play' &&
+      (e.clientX < 0 || e.clientY < 0 || e.clientX >= innerWidth || e.clientY >= innerHeight)
+    )
+      game.order(pos(e))
     hold = null
   })
   on(root, 'pointercancel', () => (hold = null))
