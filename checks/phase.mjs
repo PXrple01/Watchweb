@@ -175,7 +175,7 @@ export function player(g, skill = .7, random = g.random) {
     const canHit = target && dist(h,target)<=g.v.range+target.r
     if (canHit && h.cd.aa<=.04 && hold.bad<=best.bad+1.5) { g.focus = target; g.goal = null; return }
     if (best.i<0) { if (canHit) { g.focus = target; g.goal = null } else { g.focus = null; g.goal = null } return }
-    g.focus = null
+    g.focus = g.v.run && canHit ? target : null
     g.goal = g.point(h.x+Math.cos(best.a)*60,h.y+Math.sin(best.a)*60,h.r)
   }
 }

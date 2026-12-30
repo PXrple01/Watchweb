@@ -10,8 +10,8 @@ const words = list => new Set(Array.isArray(list) ? list.filter(x => typeof x===
 
 export function openFile(storage = () => window.localStorage, before = null) {
   const name = 'phase-shift.file.v1'
-  let old = null
-  try { old = JSON.parse(storage().getItem(name)) } catch { /* nothing stored, or damaged */ }
+  const read = () => { try { return JSON.parse(storage().getItem(name)) } catch { return null } } // nothing stored, or damaged
+  const old = read()
   // Points from before there was a file are not lost.
   const file = {sum:good(old?.sum) ? old.sum : before?.best || 0,hero:typeof old?.hero==='string' ? old.hero : 'hunter',tally:numbers(old?.tally),
     peak:old ? numbers(old.peak) : {best:before?.best || 0,wave:before?.wave || 0},run:old?.run && typeof old.run==='object' ? old.run : null}
@@ -25,12 +25,40 @@ export function openFile(storage = () => window.localStorage, before = null) {
     for (const u of news) opened.add(u.id)
     return news
   }
-  look()
+  // The game can be open twice, for example in two tabs. What the other one has stored since the last time is
+  // added to what is here, so that nobody undoes the progress of the other. last: what was stored then
+  let last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(old?.run ?? null)}
+  function sync() {
+    const now = read(), more = (a, b) => Math.max(0,(good(a) ? a : 0)-(b || 0))
+    if (!now || typeof now!=='object') return false
+    const before = JSON.stringify([file.sum,file.tally,file.peak,opened.size,...sets.map(k => file[k].size)])
+    file.sum += more(now.sum,last.sum)
+    for (const [k,n] of Object.entries(numbers(now.tally))) if (more(n,last.tally[k])) file.tally[k] = (file.tally[k] || 0)+more(n,last.tally[k])
+    for (const [k,n] of Object.entries(numbers(now.peak))) file.peak[k] = Math.max(file.peak[k] || 0,n)
+    for (const k of sets) for (const id of words(now[k])) file[k].add(id)
+    for (const id of words(now.opened)) opened.add(id)
+    // The other run counts if nothing has happened here since.
+    const text = JSON.stringify(now.run ?? null), other = file.run===last.run && text!==last.text
+    if (other) file.run = now.run && typeof now.run==='object' ? now.run : null
+    // An old version in another tab may have written less than there was. That does not count twice later.
+    last = {sum:Math.max(last.sum,good(now.sum) ? now.sum : 0),tally:{...last.tally},run:file.run,text}
+    for (const [k,n] of Object.entries(numbers(now.tally))) last.tally[k] = Math.max(last.tally[k] || 0,n)
+    return other || before!==JSON.stringify([file.sum,file.tally,file.peak,opened.size,...sets.map(k => file[k].size)])
+  }
+  // Answers if it worked. Without space for the run, at least the progress is stored.
   function write() {
+    sync()
     const row = {sum:file.sum,hero:file.hero,tally:file.tally,peak:file.peak,run:file.run,opened:[...opened]}
     for (const k of sets) row[k] = [...file[k]]
-    try { storage().setItem(name,JSON.stringify(row)) } catch { /* it stays in memory */ }
+    file.kept = false
+    for (const run of [file.run,null]) {
+      try { storage().setItem(name,JSON.stringify({...row,run})); file.kept = true } catch { continue /* it stays in memory */ }
+      last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(run)}
+      break
+    }
+    return file.kept
   }
+  look()
   const locked = () => new Set(unlocks.filter(u => !opened.has(u.id)).map(u => u.id))
 
   // Takes over everything that happened in the run since the last time. Answers with what is new.
@@ -59,5 +87,5 @@ export function openFile(storage = () => window.localStorage, before = null) {
     const u = lockOf['ult:'+g.kit.id]
     return !g.ult && ((file.tally[u.key] || 0)+(g.tally[u.key] || 0)>=u.n || file.sum+Math.max(0,g.score-g.counted)>=u.sum)
   }
-  return {file,value,earned,locked,take,write,open:id => opened.has(id) || !unlocks.some(u => u.id===id),drop:() => { file.run = null; write() }}
+  return {file,value,earned,locked,take,write,sync,open:id => opened.has(id) || !unlocks.some(u => u.id===id),drop:() => { file.run = null; write() }}
 }

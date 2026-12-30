@@ -21,7 +21,7 @@ export function speaker(t, number) {
   return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
 }
 
-// Signs of the rooms, 24 x 24
+// Signs of the rooms and of the menu, 24 x 24
 const sign = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`
 const signs = {
   sword:'M20 2l2 2-1 5-9 9-3-3 9-9zM5 13l6 6-2 1-2-2-3 4-2-2 4-3-2-2z',
@@ -40,6 +40,11 @@ const signs = {
   dice:'M5 2.5h14a2.5 2.5 0 012.5 2.5v14a2.5 2.5 0 01-2.5 2.5H5A2.5 2.5 0 012.5 19V5A2.5 2.5 0 015 2.5zM8 6a2 2 0 100 4 2 2 0 000-4zm8 8a2 2 0 100 4 2 2 0 000-4z',
   clock:'M12 2a10 10 0 110 20 10 10 0 010-20zm-1.3 4v7l5 3 1.3-2-3.7-2.3V6z',
   fire:'M12 1.5c1 5 7 6.5 7 13a7 7 0 01-14 0c0-3 1.5-5 3-6 0 2 .8 3 2 3.5C9.5 8 10 4 12 1.5z',
+  book:'M4 2.5h13.5A2.5 2.5 0 0120 5v16.5H6.5A2.5 2.5 0 014 19zm3 3v3h10v-3zm-.2 12.3v1.2H17.5v-1.2z',
+  person:'M12 2a4.7 4.7 0 110 9.4A4.7 4.7 0 0112 2zM3 21.5c0-5.2 3.7-8.5 9-8.5s9 3.3 9 8.5z',
+  screen:'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z',
+  cup:'M6 2.5h12V5h3.5c0 4.5-1.8 7-4.7 7.5-.8 1.6-1.9 2.6-3.3 3v3H17v3H7v-3h3.5v-3c-1.4-.4-2.5-1.4-3.3-3C4.3 12 2.5 9.5 2.5 5H6zM4.8 7c.2 1.4.7 2.4 1.5 3-.2-.9-.3-1.9-.3-3zM18 7c0 1.1-.1 2.1-.3 3 .8-.6 1.3-1.6 1.5-3z',
+  back:'M11 3.5v5h10v7H11v5L2.5 12z',
   ask:'M7 8.5C7 4.5 9.5 2.5 12.3 2.5 15.5 2.5 18 4.5 18 7.6c0 3-2 4.2-3.2 5.2-.8.7-1 1.2-1 2.7h-3.6c0-2.7.5-3.8 2-5.1 1.2-1 2-1.5 2-2.7 0-1-.7-1.7-1.9-1.7-1.3 0-2 .9-2 2.5zM10.2 17.7h3.6v3.8h-3.6z'
 }
 export const symbol = name => sign(signs[name] ?? signs.ask)

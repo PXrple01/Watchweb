@@ -718,7 +718,7 @@ stone:{boss:true,de:'Steinriese',en:'Stone Giant',c:'#d8b48a',r:38,range:300,v:4
     return [1.7,.6]
   }},
 
-sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
+sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Sonne','Sun'],c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
   start(g, o, L) { o.mate = g.call('moon',{x:g.width-o.x,y:g.height*(o.y>g.height/2 ? .3 : .7),level:L,born:1.1}); o.mate.mate = o },
   think(g, o) { if (o.mate.hp<=0) o.rush = 1 },
   act(g, o, L) {
@@ -726,7 +726,7 @@ sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',c:'#ffc75e',r:31,range:340,
     for (let i = 0; i<1+L; i++) drop(g,o,i ? ahead(soon(g,.3),i*2.2,100) : soon(g,.3),54,.95+i*.15,.9,{lob:true,done:w => g.pool({x:w.tx,y:w.ty,r:50,hit:.26,left:4,c:o.c})})
     return [1.2,1]
   }},
-moon:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',c:'#b9c4ff',r:29,range:300,v:84,life:.55,worth:.5,
+moon:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Mond','Moon'],c:'#b9c4ff',r:29,range:300,v:84,life:.55,worth:.5,
   think(g, o) { if (o.mate.hp<=0) o.rush = 1 },
   act(g, o, L) {
     if (o.step++%2) { for (const s of [-1,1]) spray(g,o,{n:1,a:angle(o,g.mark)+s*.45,wait:.62,speed:380,r:13,hit:.8,back:.85,left:3.4,curve:-s,pass:true,stays:true,look:'boomerang'}); return [.7,1.5] }

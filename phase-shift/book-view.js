@@ -64,7 +64,7 @@ export function openBook(root, profile, {t, lang, number, done}) {
     },
     open:() => `<div class="phase-list"><h3>${t('Punkte insgesamt','Points in total')} <small>${number(file.sum)}</small></h3>
       ${[['hero','Figuren','Figures'],['ult','Ults','Ultimates'],['item','Items','Items'],['way','Räume','Rooms']].map(([type,de,en]) => { const all = unlocks.filter(u => u.type===type)
-        return `<h3>${t(de,en)} <small>${all.filter(u => profile.open(u.id)).length} / ${all.length}</small></h3><ul>${all.map(u => { const yes = profile.open(u.id), now = Math.min(u.n,profile.value(u.key)); return `<li ${yes ? 'data-on' : ''}><h4>${type==='item' ? yes ? image(u.what) : unknown : ''}${title(u,lang)}</h4><p>${talk.say(task(u,lang))}${yes ? ' ✓' : ` · ${number(now)}${u.sum ? `<br>${other(u,lang)}` : ''}`}</p>${yes ? '' : bar(now,u.n)}</li>` }).join('')}</ul>` }).join('')}</div>`
+        return `<h3>${t(de,en)} <small>${all.filter(u => profile.open(u.id)).length} / ${all.length}</small></h3><ul>${all.map(u => { const yes = profile.open(u.id), now = Math.min(u.n,profile.value(u.key)); return `<li ${yes ? 'data-on' : ''}><h4>${type==='item' ? yes ? image(u.what) : unknown : ''}${title(u,lang)}</h4><p>${talk.say(task(u,lang))}${yes ? ' ✓' : ` · ${number(now)}${u.sum ? `<br>${other(u,lang,file.sum)}` : ''}`}</p>${yes ? '' : bar(...u.sum && file.sum/u.sum>now/u.n ? [file.sum,u.sum] : [now,u.n])}</li>` }).join('')}</ul>` }).join('')}</div>`
   }
   function show(focus) {
     const old = root.querySelector('.phase-list'), kept = focus==='page' ? 0 : root.scrollTop, deep = focus==='page' ? 0 : old?.scrollTop || 0
