@@ -3,7 +3,7 @@
 //
 // One row: the items, German name, English name, then one or more effects. An effect knows what it
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
-import { TAU, ahead, angle, dist, near } from './math.js'
+import { TAU, ahead, angle, cooldown, dist, near } from './math.js'
 
 const num = n => String(n).replace('.',',')
 const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
@@ -28,7 +28,7 @@ const hurt = worth(2,['Wirst du getroffen,','When you are hit,',run => ({wounded
 const time = n => worth(10/n,[`Alle ${n} Sekunden`,`Every ${n} seconds`,run => ({tick:(g, b, dt) => { b.t = (b.t ?? n)-dt; if (b.t>0 || g.wait) return; b.t = n; run(g,b,spot(g)) }})])
 const wave = worth(.4,['Zu Beginn jeder Welle','At the start of every wave',run => ({wave:(g, b) => run(g,b,g.hero)})])
 const clear = worth(.4,['Nach jeder Welle','After every wave',run => ({clear:(g, b) => run(g,b,g.hero)})])
-const low = worth(.2,['Fällst du unter 30 % Leben, einmal pro Welle','If you fall below 30% life, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})])
+const low = worth(.2,['Fällst du unter 30 % Health, einmal pro Welle','If you fall below 30% Health, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})])
 
 // --- What happens ---------------------------------------------------------------------------------------
 
@@ -36,11 +36,11 @@ const burst = (k = 1.6, r = 95) => worth(5*k,['knallt es, und alles daneben wird
 const chain = (n = 4) => worth(.7*n,[`springt ein Blitz auf bis zu ${n} Gegner`,`lightning jumps to up to ${n} enemies`,(g, b, p) => { g.chain(p,power(g)*1.25,n,240,'item',.92) }])
 const stars = (n = 2) => worth(4*n,[`fallen ${n} Sterne auf Gegner`,`${n} stars fall on enemies`,g => { for (const o of g.near(g.hero,560).slice(0,n)) { g.fx.push({kind:'star',x:o.x,y:o.y,r:52,c:'#cf9bff',end:.3,left:.3}); g.blast(o.x,o.y,54,power(g)*1.5,'item','#cf9bff') } }])
 const sparks = (n = 4) => worth(n,[`fliegen ${n} Funken auf Gegner`,`${n} sparks fly at enemies`,(g, b, p) => { const list = g.near(p,420); for (let i = 0; i<n && list.length; i++) g.bolt(list[i%list.length],{x:p.x,y:p.y,speed:520,r:4,c:'#ffd68a',land:x => g.harm(x,power(g)*.75,'item')}) }])
-const heal = n => worth(1.2*n,[`heilst du ${n} % deines Lebens`,`you heal ${n}% of your life`,g => g.heal(n/100*g.hero.max,n<4)])
-const guard = n => worth(.8*n,[`bekommst du einen Schild über ${n} % deines Lebens`,`you get a shield worth ${n}% of your life`,g => g.guard(n/100*g.hero.max,5)])
+const heal = n => worth(1.2*n,[`heilst du ${n} % deiner Health`,`you heal ${n}% of your Health`,g => g.heal(n/100*g.hero.max,n<4)])
+const guard = n => worth(.8*n,[`bekommst du einen Schild über ${n} % deiner Health`,`you get a shield worth ${n}% of your Health`,g => g.guard(n/100*g.hero.max,5)])
 const stun = n => worth(5*n,[`erstarrt der nächste Gegner für ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'}`,`the closest enemy freezes for ${n} ${n===1 ? 'second' : 'seconds'}`,(g, b, p, o) => { const x = o?.hp>0 ? o : g.near(p,360)[0]; if (x) { g.stun(x,n); g.spark(x.x,x.y,'#9deeff',34,.3) } }])
 const chill = n => worth(n/10,[`werden alle Gegner in der Nähe ${n} % langsamer`,`all enemies nearby become ${n}% slower`,(g, b, p) => { g.spark(p.x,p.y,'#9deeff',170,.35); for (const o of g.near(p,170)) g.chill(o,n/100,2) }])
-const burn = n => worth(1.5*n,[`brennt alles in der Nähe und verliert ${n} % Leben pro Sekunde`,`everything nearby burns and loses ${n}% life per second`,(g, b, p) => { g.spark(p.x,p.y,'#ff9a5c',130,.3,'burst'); for (const o of g.near(p,130)) g.burn(o,n/100,3) }])
+const burn = n => worth(1.5*n,[`brennt alles in der Nähe und verliert ${n} % Health pro Sekunde`,`everything nearby burns and loses ${n}% Health per second`,(g, b, p) => { g.spark(p.x,p.y,'#ff9a5c',130,.3,'burst'); for (const o of g.near(p,130)) g.burn(o,n/100,3) }])
 const bugs = (n = 1) => worth(8*n,[n===1 ? 'schlüpft ein Käfer, der für dich kämpft' : `schlüpfen ${n} Käfer, die für dich kämpfen`,n===1 ? 'a beetle hatches and fights for you' : `${n} beetles hatch and fight for you`,(g, b, p) => { for (let i = 0; i<n; i++) g.bug(p.x+i*12-6,p.y,1.6,6) }])
 const ready = worth(8,['ist dein Q sofort bereit','your Q is ready at once',g => { g.hero.cd.q = 0 }])
 const soon = n => worth(8*n,[`sind deine Fähigkeiten ${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'} früher bereit`,`your abilities are ready ${n} ${n===1 ? 'second' : 'seconds'} sooner`,g => { for (const k of ['q','w','e','r','f']) g.hero.cd[k] -= n }])
@@ -80,24 +80,25 @@ const plain = (de, en, on) => ({de:de+'.',en:en+'.',on})
 const dmg = n => worth(n,plain(`Du machst ${n} % mehr Schaden`,`You deal ${n}% more damage`,{more:v => { v.dmg *= 1+n/100 }}))
 const kinds = {
   burning:['brennende Gegner','burning enemies',(g, o) => o.burnLeft>0],slowed:['verlangsamte Gegner','slowed enemies',(g, o) => o.slowLeft>0],boss:['Bosse','bosses',(g, o) => o.boss],elite:['Elite-Gegner','elite enemies',(g, o) => !!o.elite],
-  full:['Gegner mit vollem Leben','enemies with full life',(g, o) => o.hp>=o.max*.999],weak:['Gegner unter 35 % Leben','enemies below 35% life',(g, o) => o.hp<o.max*.35],far:['weit entfernte Gegner','enemies far away',(g, o) => dist(g.hero,o)>230],
+  full:['Gegner mit voller Health','enemies with full Health',(g, o) => o.hp>=o.max*.999],weak:['Gegner unter 35 % Health','enemies below 35% Health',(g, o) => o.hp<o.max*.35],far:['weit entfernte Gegner','enemies far away',(g, o) => dist(g.hero,o)>230],
   close:['Gegner direkt bei dir','enemies right next to you',(g, o) => dist(g.hero,o)<130+o.r],big:['große Gegner','big enemies',(g, o) => o.r>18],small:['kleine Gegner','small enemies',(g, o) => o.r<15]
 }
 const vs = (k, n) => worth(n*({boss:.35,full:.35,elite:.5}[k] ?? .6),plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1}))
 const states = {
   guard:['du einen Schild hast','you have a shield',g => g.hero.guard>0],still:['du still stehst','you stand still',g => Math.hypot(g.hero.vx,g.hero.vy)<25],run:['du läufst','you walk',g => Math.hypot(g.hero.vx,g.hero.vy)>60],
-  healthy:['du über 80 % Leben hast','you have more than 80% life',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halbem Leben bist','you are below half of your life',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean]
+  healthy:['du über 80 % Health hast','you have more than 80% Health',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halber Health bist','you are below half of your Health',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean]
 }
 const during = (k, n) => worth(n*(k==='hurt' ? .35 : .65),plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{mul:g => states[k][2](g) ? 1+n/100 : 1}))
 const tough = (k, n) => worth(n*(k==='hurt' ? .4 : .55),plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x}))
-const names = {ad:['Angriffsschaden','attack damage'],as:['% Angriffstempo','% attack speed'],cr:['% Krit-Chance','% crit chance'],ls:['% Lebensraub','% lifesteal'],ap:['Fähigkeitsstärke','ability power'],ha:['Fähigkeitstempo','ability haste'],hp:['Leben','life'],ar:['Rüstung','armour'],rg:['Leben pro Sekunde','life per second'],ms:['% Lauftempo','% walking speed'],cd:['% Schaden bei Krits','% damage on crits']}
+const names = {ad:['Attack Damage','Attack Damage'],as:['% Attack Speed','% Attack Speed'],cr:['% Crit Chance','% Crit Chance'],ls:['% Life Steal','% Life Steal'],ap:['Ability Power','Ability Power'],ha:['% Cooldown Reduction','% Cooldown Reduction'],hp:['Health','Health'],ar:['Armor','Armor'],rg:['Health Regen','Health Regen'],ms:['% Move Speed','% Move Speed'],cd:['% Crit Damage','% Crit Damage']}
 // What one point of a value is about worth
 const each = {ad:.5,as:.6,cr:.7,ls:2,ap:.35,ha:.6,hp:.05,ar:.5,rg:2,ms:1.2,cd:.35}
-const gain = values => { const e = Object.entries(values); return worth(e.reduce((sum, [k,n]) => sum+n*each[k],0),plain(e.map(([k,n]) => `+${n} ${names[k][0]}`).join(' und '),e.map(([k,n]) => `+${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]}`).join(' and '),{stat:v => { for (const [k,n] of e) v[k] += n }})) }
-const part = (from, to, n) => worth(11,plain(`${n} % von ${from==='hp' ? 'deinem Leben' : from==='ar' ? 'deiner Rüstung' : from==='ap' ? 'deiner Fähigkeitsstärke' : from==='ms' ? 'deinem zusätzlichen Lauftempo' : 'deinem Angriffsschaden'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra walking speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }}))
+const shown = (k, n) => k==='ha' ? cooldown(n) : n
+const gain = values => { const e = Object.entries(values); return worth(e.reduce((sum, [k,n]) => sum+n*each[k],0),plain(e.map(([k,n]) => `+${shown(k,n)} ${names[k][0]}`).join(' und '),e.map(([k,n]) => `+${shown(k,n)}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]}`).join(' and '),{stat:v => { for (const [k,n] of e) v[k] += n }})) }
+const part = (from, to, n) => worth(11,plain(`${n} % von ${from==='hp' ? 'deiner Health' : from==='ar' ? 'deiner Armor' : from==='ap' ? 'deiner Ability Power' : from==='ms' ? 'deinem zusätzlichen Move Speed' : 'deinem Attack Damage'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra Move Speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }}))
 const grow = (w, k, n, max) => { const e = w[2]((g, b) => { if ((b.sum || 0)<max) { b.sum = (b.sum || 0)+n; g.dirty = true } }); return worth(max*each[k]*.35,{de:`${w[0]} bekommst du +${n} ${names[k][0]} für den ganzen Lauf, bis zu ${max}.`,en:`${w[1].replace(/,$/,'')}, you get +${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]} for the whole run, up to ${max}.`,on:{...e,stat:(v, b) => { v[k] += b.sum || 0 }}}) }
 const rich = n => worth(.7*n,plain(`Kills geben ${n} % mehr Punkte`,`Kills give ${n}% more points`,{stat:v => { v.pts += n/100 }}))
-const far = n => worth(.8*n,plain(`Deine Angriffe reichen ${n} % weiter`,`Your attacks reach ${n}% further`,{stat:v => { v.range *= 1+n/100 }}))
+const far = n => worth(.8*n,plain(`Du hast ${n} % mehr Attack Range`,`You have ${n}% more Attack Range`,{stat:v => { v.range *= 1+n/100 }}))
 const cool = n => worth(.5*n,plain(`Flash ist ${n} % früher bereit`,`Flash is ready ${n}% sooner`,{stat:v => { v.flash *= 1-n/100 }}))
 
 const list = [

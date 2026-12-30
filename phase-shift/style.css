@@ -117,6 +117,7 @@
 #phase .phase-goods .sold{background:none;box-shadow:inset 0 0 0 1px #3f3b6b;color:var(--soft)}
 #phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}
+#phase .phase-values span{display:inline-block}
 #phase .phase-goods article>p{grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}
 #phase .phase-store em,#phase .phase-prize em{display:block;color:var(--gold);font-weight:700}
 #phase .phase-goods footer{grid-column:1/-1;display:flex;align-items:center;gap:7px;min-height:44px;font-size:14px;color:var(--soft)}

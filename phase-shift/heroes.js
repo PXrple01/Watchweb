@@ -13,7 +13,7 @@ const pale = '#5af4e1'
 export const heroes = [
   {id:'hunter',de:'Phasenjäger',en:'Phase Hunter',s:{},cd:1.65,shoots:true,
     qde:'Ein Strahl fliegt durch alle Gegner.',qen:'A beam flies through all enemies.',
-    pde:'Ausgewogen, mit großer Reichweite.',pen:'Balanced, with a long range.',
+    pde:'Ausgewogen, mit großer Attack Range.',pen:'Balanced, with a long Attack Range.',
     q:(g, {a,part}) => g.shoot(a,{part,back:g.v.back}),on:{},
     ult:{de:'Phasensturm',en:'Phase Storm',cd:45,sound:'ult',
       tde:'Vier Sekunden lang schießt du ohne Pause Strahlen auf die nächsten Gegner.',ten:'For four seconds you fire beams at the closest enemies without a break.',
@@ -30,7 +30,7 @@ export const heroes = [
 
   {id:'bulwark',de:'Bollwerk',en:'Bulwark',s:{hp:730,ar:12,ad:56,range:125,ms:-3},cd:2.8,
     qde:'Ein Stampfer trifft alles um dich und gibt dir einen Schild.',qen:'A stomp hits everything around you and gives you a shield.',
-    pde:'Je weniger Leben du hast, desto weniger Schaden nimmst du.',pen:'The less life you have, the less damage you take.',
+    pde:'Je weniger Health du hast, desto weniger Schaden nimmst du.',pen:'The less Health you have, the less damage you take.',
     q:(g, {part}) => { g.blast(g.hero.x,g.hero.y,150+g.hero.r,(g.qDamage()+.05*g.hero.max)*part,'q',pale); g.guard(.05*g.hero.max*part,3); g.say('thump') },
     on:{hurt:(g, n) => n*(.8+.2*g.hero.hp/g.hero.max)*(g.pets.some(p => p.kind==='fort') ? .5 : 1)},
     ult:{de:'Bergsturz',en:'Landslide',cd:55,sound:'ult',

@@ -18,3 +18,6 @@ export function shuffle(list, random = Math.random) {
   }
   return all
 }
+
+// Cooldown points add up like ability haste in League. This is how much time they save, in percent.
+export const cooldown = n => Math.round(100*n/(100+n))
