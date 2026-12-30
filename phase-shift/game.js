@@ -1,0 +1,829 @@
+// The rules of Phase Shift, without picture and sound. index.js shows what happens in here.
+// phase.test.js and checks/phase.mjs play it without a page.
+import { bossOrder, kinds, levelOf, roster } from './foes.js'
+import { byId } from './items.js'
+import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
+
+export const finale = 100 // the last wave
+export const rise = 48 // how fast numbers float up, in points a second
+export const actOf = wave => Math.ceil(wave/5)
+
+export const tiers = [
+  [0,'Iron'],[2500,'Bronze'],[6500,'Silver'],[13000,'Gold'],[22000,'Platinum'],
+  [35000,'Emerald'],[55000,'Diamond'],[80000,'Master'],[110000,'Grandmaster'],[145000,'Challenger']
+]
+export const rank = score => tiers.filter(([min]) => score>=min).at(-1)[1]
+
+// All numbers that decide how hard it gets, w is the wave
+export const tune = {
+  life: w => 58*(1+.12*(w-1)+.0018*(w-1)**2), // one unit, a small enemy has about one
+  hit: w => 100*(1+.13*(w-1)), // what a normal hit takes from you
+  armor: w => Math.max(0,(w-5)*.9),
+  units: w => Math.round(4.5+.32*w),
+  crowd: w => 5+6.5*(1-Math.exp(-w/45)), // units on the field at the same time
+  quick: w => Math.max(.84,1-.0017*w), // warnings get shorter
+  boss: w => w===finale ? 90 : 22+.6*w,
+  par: units => 5+.75*units, // seconds until the pace bar is empty
+  worth: 40, // points for one unit at normal pace
+  bossWorth: w => 450+10*w,
+  rage: late => 1+Math.max(0,late)*.012 // after twice that time every further second makes hits harder
+}
+
+const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms:0,
+  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0}
+
+export function newGame(width = 960, height = 570, random = Math.random) {
+  const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
+    slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,w:0,e:0,r:0},trail:[]}
+  const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,
+    score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,goal:null,
+    bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',
+    foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[]}
+  g.mark = hero // who the enemies aim at
+  g.order1 = bossOrder(random)
+
+  // --- Small helpers ----------------------------------------------------------------------------
+
+  g.pick = list => list[Math.floor(random()*list.length)]
+  g.chance = p => random()<p
+  g.point = (x, y, r = 12) => ({x:clamp(x,r,g.width-r),y:clamp(y,r,g.height-r)})
+  g.say = name => { if (g.sounds.length<12) g.sounds.push(name) }
+  g.spark = (x, y, c, r = 34, end = .28, kind = 'ring') => g.fx.push({x,y,c,r,end,left:end,kind})
+  g.word = (x, y, text, c = '#fff', size = 17, end = .8) => write({x,y,c,text,size,end,left:end,kind:'word',first:true})
+  // Every number looks for a free place and all of them rise at the same speed. So none ever covers
+  // another one. Without a free place a small number stays away, a big one takes the place.
+  function write(f) {
+    const up = w => g.calm ? 0 : (w.end-w.left)*rise, wide = w => (w.text.length+(w.n ? 1 : 0))*w.size*.31+2
+    const words = g.fx.filter(w => w.kind==='word')
+    const hits = (x, y) => words.filter(w => Math.abs(w.x-x)<wide(w)+wide(f) && Math.abs(w.y-up(w)-y)<(w.size+f.size)*.46)
+    f.x = clamp(f.x,wide(f),g.width-wide(f))
+    f.y = Math.max(f.y,14+(g.calm ? 0 : f.end*rise))
+    const there = hits(f.x,f.y), step = wide(f)+Math.max(0,...there.map(wide))+2
+    for (const [side,row] of [[0,0],[1,0],[-1,0],[0,1],[1,1],[-1,1]]) {
+      const x = f.x+side*step, y = f.y+row*f.size
+      if (x<wide(f) || x>g.width-wide(f) || hits(x,y).length) continue
+      g.fx.push(Object.assign(f,{x,y}))
+      return f
+    }
+    if (!f.first) return
+    g.fx = g.fx.filter(w => !there.includes(w))
+    g.fx.push(f)
+    return f
+  }
+  g.groupOf = id => byId[id].k
+  g.near = (p, r, not) => g.foes.filter(o => o!==not && ready(o) && dist(p,o)<r+o.r).sort((a, b) => dist(p,a)-dist(p,b))
+  const ready = o => o.hp>0 && !(o.gone>0) && !(o.born>0)
+  g.ready = ready
+  // Calls something later. It never happens if the one who wanted it is gone by then.
+  g.after = (o, wait, run) => g.plans.push({o,left:wait*g.quick,run})
+
+  // Rocks: everyone on foot walks around them, enemy shots end there.
+  g.inRock = (x, y, r = 0) => g.rocks.find(k => Math.hypot(k.x-x,k.y-y)<k.r+r)
+  g.free = (x, y, r = 12) => { const p = g.point(x,y,r); settle(p,r); return p }
+  function settle(p, r) {
+    for (const k of g.rocks) {
+      const d = Math.hypot(p.x-k.x,p.y-k.y), need = k.r+r
+      if (d>=need) continue
+      const a = d ? angle(k,p) : 0
+      p.x = k.x+Math.cos(a)*need
+      p.y = k.y+Math.sin(a)*need
+    }
+    Object.assign(p,g.point(p.x,p.y,r))
+  }
+  function walk(o, to, step) {
+    const d = dist(o,to)
+    let a = angle(o,to)
+    if (!o.fly) for (const k of g.rocks) {
+      const kd = dist(o,k), need = k.r+o.r+3
+      if (kd>need+60 || d<kd-k.r) continue
+      const ka = angle(o,k), off = wrap(a-ka), half = Math.asin(Math.min(1,need/Math.max(kd,need)))
+      if (Math.abs(off)<half) a = ka+(off<0 ? -half : half)
+    }
+    const s = Math.min(step,d)
+    o.x += Math.cos(a)*s
+    o.y += Math.sin(a)*s
+    if (!o.fly) settle(o,o.r)
+  }
+  g.walk = walk
+  // How far a line gets: up to a rock, or its full length
+  g.ray = (x, y, a, length, pass) => {
+    let d = length, rock = null
+    if (!pass) for (const k of g.rocks) {
+      const along = (k.x-x)*Math.cos(a)+(k.y-y)*Math.sin(a), off = Math.abs((k.x-x)*Math.sin(a)-(k.y-y)*Math.cos(a))
+      if (along<0 || off>=k.r) continue
+      const hit = along-Math.sqrt(k.r*k.r-off*off)
+      if (hit>0 && hit<d) { d = hit; rock = k }
+    }
+    return {x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,d,rock}
+  }
+
+  // Keep the run and its warnings in place when the window changes shape.
+  g.resize = (w, h) => {
+    const sx = w/g.width, sy = h/g.height
+    if (sx===1 && sy===1) return
+    g.width = w
+    g.height = h
+    const fit = p => {
+      p.x *= sx; p.y *= sy
+      if (p.tx!==undefined) { p.tx *= sx; p.ty *= sy; if (p.kind==='line') p.a = Math.atan2(p.ty-p.y,p.tx-p.x) }
+      for (const q of [p.from,p.home,p.goal,p.dash,...p.trail ?? []]) if (q?.x!==undefined && q!==p) { q.x *= sx; q.y *= sy }
+    }
+    for (const p of [hero,g.goal,...g.foes,...g.shots,...g.bolts,...g.warns,...g.pools,...g.mines,...g.rings,...g.pets,...g.fx,...g.rocks]) if (p) fit(p)
+    for (const o of [hero,...g.foes]) o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
+  }
+
+  // --- Values of the hero -------------------------------------------------------------------------
+
+  // Items add their plain values first, then they multiply, then some turn one value into another.
+  g.refresh = () => {
+    const v = {...start}
+    g.on = g.bag.map(b => [b,byId[b.id].on ?? {},byId[b.id]])
+    for (const [b,on,i] of g.on) {
+      for (const k in i.s) v[k] += i.s[k]
+      if (b.s) for (const k in b.s) v[k] += b.s[k]
+      on.stat?.(v,b,g)
+    }
+    for (const k in g.extra) v[k] += g.extra[k]
+    if (g.juice.tempo) { v.ha += 20; v.ms += 8 }
+    if (g.juice.power) v.dmg *= 1.15
+    for (const [b,on] of g.on) on.more?.(v,b,g)
+    if (g.juice.life) v.hp *= 1.25
+    for (const p of g.pets) if (p.kind==='titan') { v.hp *= 2; v.size *= 1.6 }
+    for (const [b,on] of g.on) on.turn?.(v,b,g)
+    v.cr = Math.min(100,v.cr)
+    v.hp = Math.max(1,Math.round(v.hp))
+    v.rate = Math.min(7,2.4*(1+v.as/100))
+    v.cool = 100/(100+v.ha)
+    if (v.hp!==hero.max) { // the bar keeps its share
+      hero.hp = hero.hp>0 ? Math.max(1,hero.hp/hero.max*v.hp) : 0
+      hero.max = v.hp
+    }
+    hero.r = 11*v.size
+    g.v = v
+    g.dirty = false
+  }
+
+  g.heal = (n, quiet) => {
+    if (hero.hp<=0 || n<=0) return
+    n *= g.v.healing
+    const got = Math.min(n,hero.max-hero.hp)
+    hero.hp += got
+    if (g.v.over && n>got) g.guard(Math.min(n-got,g.v.over*hero.max-hero.guard),8,true)
+    if (!quiet && got>hero.max*.02) g.word(hero.x,hero.y-hero.r*3-20,'+'+Math.round(got),'#78f6df',16)
+  }
+  g.guard = (n, time, plain) => {
+    if (n<=0) return
+    hero.guard += plain ? n : n*g.v.healing
+    hero.guardLeft = Math.max(hero.guardLeft,time)
+  }
+  g.gain = (n, x, y) => {
+    n = Math.round(n*g.v.pts)
+    g.score += n
+    g.purse += n
+    if (x!==undefined) g.word(x,y+4,'+'+n,'#ffdc94',n>=300 ? 24 : 16,1)
+    return n
+  }
+
+  // n is a share of what a normal hit takes in this wave.
+  g.hurt = (n, o, {shot = false, dot = false} = {}) => {
+    if (hero.hp<=0 || hero.gone>0 || !dot && hero.safe>0) return false
+    let left = n*g.power*tune.rage(g.clock-2*g.par)*(o?.elite ? 1.2 : 1)
+    if (o) g.killer = o.id
+    g.last = left // what the hit was worth before any protection
+    if (!dot) for (const [b,on] of g.on) if (on.hurt && left>0) left = on.hurt(g,left,b,o,shot)
+    if (left<=0) {
+      hero.safe = .3
+      g.word(hero.x,hero.y-hero.r*3-20,'0','#bfe9ff',18)
+      g.say('block')
+      return false
+    }
+    left *= 100/(100+g.v.ar)
+    const held = Math.min(hero.guard,left)
+    hero.guard -= held
+    left -= held
+    hero.hp -= left
+    hero.last = g.time
+    if (!dot) {
+      hero.safe = .3
+      g.clean = false
+      g.spark(hero.x,hero.y,'#ff6174',60,.34)
+      g.say('hurt')
+      g.pain = 1
+      if (o?.elite==='blood') o.hp = Math.min(o.max,o.hp+o.max*.18)
+      if (left>=1) g.word(hero.x,hero.y-hero.r*3-20,'−'+Math.round(left),'#ff8f9c',19)
+      for (const [b,on] of g.on) on.wounded?.(g,b,o)
+    }
+    check()
+    return true
+  }
+  // Life can also run out later, from fire or poison.
+  function check() {
+    if (hero.hp>0) {
+      if (hero.hp<hero.max*.3) for (const [b,on] of g.on) on.low?.(g,b)
+      return
+    }
+    for (const [b,on] of g.on) if (on.save?.(g,b)) return
+    hero.hp = 0
+    g.state = 'dead'
+    g.say('dead')
+  }
+  g.check = check
+
+  // --- Damage to enemies --------------------------------------------------------------------------
+
+  g.chill = (o, k, time) => { o.slow = Math.max(o.slowLeft>0 ? o.slow : 0,k); o.slowLeft = Math.max(o.slowLeft,time*(o.boss ? .5 : 1)) }
+  // Stopped enemies also lose the attack they were preparing. Bosses only become slow.
+  g.stun = (o, time) => {
+    if (o.boss) return g.chill(o,.35,time)
+    o.stun = Math.max(o.stun,time)
+    o.busy = o.air = o.laser = 0
+    o.dash = o.beams = null
+    g.warns = g.warns.filter(w => w.o!==o)
+    g.plans = g.plans.filter(p => p.o!==o)
+  }
+  g.burn = (o, share, time) => { o.burn = Math.max(o.burnLeft>0 ? o.burn : 0,share*(o.boss ? .25 : 1)); o.burnLeft = Math.max(o.burnLeft,time) }
+
+  // kind: aa an attack, q w e r an ability, item everything that items do on their own
+  g.harm = (o, n, kind, crit) => {
+    if (!ready(o) || n<=0) return 0
+    if (o.kind.meet) { n = o.kind.meet(g,o,n,kind); if (n<=0) return 0 }
+    if (g.time-o.cover<.1) n *= .5
+    n *= g.v.dmg
+    for (const [b,on] of g.on) if (on.mul) n *= on.mul(g,o,b,kind)
+    n *= 100/(100+o.ar*(1-g.v.pen)*(1-.06*(o.rust || 0)))
+    const full = n
+    if (o.shield>0) {
+      const held = Math.min(o.shield,n)
+      o.shield -= held
+      n -= held
+    }
+    o.hp -= n
+    o.hit = .09
+    number(o,full,crit)
+    if (kind==='aa' && g.v.ls) { // at most 6 % of your life in one second
+      const n = Math.min(full*g.v.ls/100,g.leech)
+      g.leech -= n
+      g.heal(n,true)
+    }
+    if (o.elite==='thorns' && kind!=='item' && !(o.prick>g.time)) { o.prick = g.time+.5; g.hurt(.07,null,{dot:true}) }
+    if (o.hp>0) for (const [b,on] of g.on) on.after?.(g,o,b,kind,full)
+    if (o.hp<=0) die(o)
+    return full
+  }
+  // Many small hits at once become one number.
+  function number(o, n, crit) {
+    const f = o.word, size = crit ? 27 : 17, end = crit ? .85 : .6
+    if (f && f.left>f.end-.12 && !crit) { f.n += n; f.text = String(Math.round(f.n)); return }
+    if (g.fx.length>150 && !crit) return
+    const top = o.y-(o.air || 0)-(o.fly ? 16 : 0)-o.r*1.7-(o.boss ? 0 : 16) // above its life bar
+    o.word = write({kind:'word',x:o.x,y:top-size/2,n,text:String(Math.round(n)),c:crit ? '#ffdc94' : '#fff',size,crit,first:crit,end,left:end}) ?? o.word
+  }
+  // An ability that landed. Some items add something to it.
+  g.spell = (o, n, key) => {
+    const done = g.harm(o,n,key)
+    if (done) for (const [b,on] of g.on) on.skill?.(g,o,b,done,key)
+    return done
+  }
+  // Lightning that jumps from one to the next
+  g.chain = (from, n, count, reach, kind, less = 1, first = null) => {
+    let at = from, total = 0
+    const met = new Set()
+    for (let i = 0; i<count; i++) {
+      const o = i===0 && first ? first : g.near(at,reach).find(x => !met.has(x))
+      if (!o) break
+      met.add(o)
+      g.fx.push({kind:'bolt',x:at.x,y:at.y,tx:o.x,ty:o.y,c:'#bfe9ff',end:.22,left:.22,seed:random()})
+      total += kind==='item' ? g.harm(o,n,kind) : g.spell(o,n,kind)
+      n *= less
+      at = {x:o.x,y:o.y}
+    }
+    if (met.size) g.say('zap')
+    return total
+  }
+  // Everyone in a circle
+  g.blast = (x, y, r, n, kind, c = '#fff') => {
+    g.spark(x,y,c,r,.3,'burst')
+    let total = 0
+    for (const o of g.near({x,y},r)) total += kind==='item' ? g.harm(o,n,kind) : g.spell(o,n,kind)
+    return total
+  }
+
+  function die(o) {
+    if (o.dead) return
+    o.dead = true
+    o.hp = 0
+    if (g.focus===o) g.focus = null
+    g.warns = g.warns.filter(w => w.o!==o)
+    const tempo = g.tempo()
+    if (!o.silent) {
+      g.kills++
+      const worth = o.boss ? tune.bossWorth(g.wave)*(o.kind.worth ?? 1) : tune.worth*o.units*(o.elite ? 2 : 1)*(o.helper ? .2 : 1)
+      g.gain(worth*tempo*(o.worth ?? 1)+(o.loot || 0),o.x,o.y)
+      for (const [b,on] of g.on) on.kill?.(g,o,b)
+    }
+    g.spark(o.x,o.y,o.c,o.r*2.7,.32)
+    g.fx.push({kind:'bits',x:o.x,y:o.y,c:o.c,r:o.r,n:o.boss ? 34 : o.units>=1 ? 12 : 6,end:.55,left:.55,seed:random()})
+    g.say(o.boss ? 'bossdown' : o.units>=.6 ? 'kill' : 'pop')
+    if (!g.calm && (o.boss || o.elite || o.units>=2) && g.time-(g.stopped || -9)>.5) { g.stop = o.boss ? .14 : .045; g.stopped = g.time }
+    if (o.elite==='bomb') g.warn({x:o.x,y:o.y,tx:o.x,ty:o.y,r:92,end:.75,hit:1.1,c:'#ff8a4c'})
+    o.kind.die?.(g,o,o.level)
+    if (!o.boss && !o.helper) { g.fallen.push(o); if (g.fallen.length>6) g.fallen.shift() }
+    if (o.boss && !g.foes.some(x => x.boss && x.hp>0)) { // the helpers leave with the boss
+      for (const x of g.foes) if (x!==o && x.hp>0) { x.hp = 0; x.dead = true; g.spark(x.x,x.y,x.c,30,.3) }
+      g.shots = []; g.pools = []; g.mines = []; g.rings = []; g.plans = []
+      g.warns = []
+    }
+  }
+  // Leaves the field without being defeated: no points for that.
+  g.vanish = o => { o.hp = 0; o.dead = true; if (g.focus===o) g.focus = null; g.warns = g.warns.filter(w => w.o!==o) }
+
+  // --- What enemies can do ------------------------------------------------------------------------
+
+  // A warning on the ground. When its time is up it hits you if you are still in it.
+  // kind: circle at tx/ty, line from x/y to tx/ty, cone from x/y. A fan only shows where shots will
+  // go, and a gaze hits everywhere except behind a rock. One without o stays when its enemy is gone.
+  g.warn = w => {
+    const o = w.o, end = (w.end ?? .8)*g.quick*(o?.elite==='quick' ? .85 : 1)
+    const full = {kind:'circle',x:o?.x,y:o?.y,a:0,r:40,hit:1,c:o?.c ?? '#ff6174',length:1400,...w,end,left:end,time:0}
+    if (full.kind==='line') trace(full)
+    if (full.leap) full.from = {x:o.x,y:o.y}
+    g.warns.push(full)
+    return full
+  }
+  function trace(w) {
+    const p = g.ray(w.x,w.y,w.a,w.length,w.pass)
+    w.more = null
+    let a
+    if (w.edge && !p.rock) { // thrown back by the edge of the field
+      const x = Math.cos(w.a), y = Math.sin(w.a)
+      const dx = (x>0 ? g.width-w.x : -w.x)/(x || 1e-9), dy = (y>0 ? g.height-w.y : -w.y)/(y || 1e-9), d = Math.min(dx,dy)
+      if (d<w.length) { Object.assign(p,{x:w.x+x*d,y:w.y+y*d,d}); a = dx<dy ? Math.PI-w.a : -w.a }
+    } else if (w.bounce && p.rock) a = angle(p.rock,p)*2+Math.PI-w.a
+    w.tx = p.x; w.ty = p.y
+    if (a===undefined) return
+    const q = g.ray(p.x+Math.cos(a)*3,p.y+Math.sin(a)*3,a,w.edge ? w.length-p.d+120 : 700)
+    w.more = {x:p.x,y:p.y,tx:q.x,ty:q.y}
+  }
+  g.trace = trace
+  g.touches = (w, p, r) => {
+    if (w.kind==='fan') return false
+    if (w.kind==='gaze') return !g.rocks.some(k => near(w,p,k,k.r*.95))
+    if (w.kind==='line') return near(w,{x:w.tx,y:w.ty},p,w.r+r) || !!w.more && near(w.more,{x:w.more.tx,y:w.more.ty},p,w.r+r)
+    if (w.kind==='cone') return dist(w,p)<w.r+r && Math.abs(wrap(angle(w,p)-w.a))<w.wide+r/Math.max(20,dist(w,p))
+    return Math.hypot(p.x-w.tx,p.y-w.ty)<w.r+r
+  }
+  // The body forgives a little, otherwise warnings feel unfair.
+  const body = () => hero.r*.82
+  g.body = body
+
+  // on is called when a shot hits you, over when it ends without that
+  g.fire = s => {
+    const full = {r:7,hit:.8,left:5,speed:240,turn:0,c:s.o?.c ?? '#ff6174',time:0,home:{x:s.x,y:s.y},...s}
+    full.vx = Math.cos(full.a)*full.speed
+    full.vy = Math.sin(full.a)*full.speed
+    if (g.shots.length<260) g.shots.push(full)
+  }
+  g.pool = p => { if (g.pools.length>60) g.pools.shift(); g.pools.push({r:40,hit:0,slow:0,left:3,c:'#b7e34d',end:p.left ?? 3,...p}) }
+  g.mine = m => { if (g.mines.length<24) g.mines.push({r:12,blast:62,arm:.7,left:9,hit:1,c:'#45d15c',...m}) }
+  g.ring = r => g.rings.push({r:12,w:10,to:240,speed:200,hit:.8,c:r.o?.c ?? '#ffd68a',done:false,...r})
+
+  // Puts someone on the field. level, elite and place are chosen if they are missing.
+  g.call = (id, {x, y, level, elite = '', helper = false, life = 1, born = .5, extra} = {}) => {
+    const kind = kinds[id]
+    if (x===undefined) ({x,y} = place(kind.r ?? 17,kind.inside))
+    const small = 1/(kind.count ?? 1), r = (kind.r ?? 17)*(elite ? 1.22 : 1), units = (kind.units ?? 1)*small
+    const max = g.unit*(kind.boss ? tune.boss(g.wave)*(kind.life ?? 1) : (kind.life ?? kind.units ?? 1)*small)*(elite ? 2.1 : 1)*(elite==='tough' ? 2 : 1)*life
+    const p = g.point(x,y,r)
+    const o = {id,kind,...p,r,c:kind.c,units,hp:max,max,ar:tune.armor(g.wave)*(kind.armor ?? 1),level:level ?? levelOf(kind,g.wave),
+      elite,helper,boss:!!kind.boss,fly:!!kind.fly,still:!!kind.still,cd:.6+random()*.5,busy:0,born,hit:0,slow:0,slowLeft:0,stun:0,burn:0,burnLeft:0,cover:-9,
+      shield:elite==='guarded' ? max*.6 : 0,face:Math.PI/2,side:random()<.5 ? -1 : 1,rush:0,beat:random()*3,t:0,step:0,age:0,...extra}
+    if (!o.fly) settle(o,o.r)
+    g.foes.push(o)
+    if (born) g.spark(o.x,o.y,o.c,o.boss ? 110 : 44,.54)
+    kind.start?.(g,o,o.level)
+    return o
+  }
+  function place(r, inside) {
+    for (let i = 0; i<14; i++) {
+      if (inside) { // for those that never move
+        const p = g.free(g.width*(.18+random()*.64),g.height*(.2+random()*.6),r+8)
+        if (dist(p,hero)>170 && g.foes.every(o => !o.still || dist(o,p)>150)) return p
+        continue
+      }
+      const a = random()*TAU, p = g.free(g.width/2+Math.cos(a)*(g.width/2-34),g.height/2+Math.sin(a)*(g.height/2-34),r+8)
+      if (dist(p,hero)>200) return p
+    }
+    return g.free(hero.x<g.width/2 ? g.width-50 : 50,hero.y<g.height/2 ? g.height-50 : 50,r+8)
+  }
+
+  // --- What you can do ----------------------------------------------------------------------------
+
+  g.select = (pos, pad = 8) => g.foes.filter(o => ready(o) && Math.hypot(pos.x-o.x,pos.y-o.y)<=o.r*1.35+pad).sort((a, b) => dist(pos,a)-dist(pos,b))[0]
+  g.order = (target, pad) => {
+    g.focus = g.select(target,pad) ?? null
+    g.goal = g.focus ? null : g.free(target.x,target.y,hero.r)
+    if (g.goal) g.spark(g.goal.x,g.goal.y,'#5af4e1',15,.34,'mark')
+  }
+  // A shot that always finds its target. part: how much of an attack it does
+  g.bolt = (o, more) => g.bolts.push({x:hero.x,y:hero.y,o,speed:825,r:4,c:'#f8f6ff',part:1,first:true,...more})
+  function attack(o) {
+    hero.cd.aa = 1/g.v.rate
+    hero.look = angle(hero,o)
+    const crit = hero.sure || g.chance(g.v.cr/100)
+    hero.sure = false
+    g.bolt(o,{crit,c:crit ? '#ffdc94' : '#f8f6ff',r:crit ? 6 : 4})
+    g.say('shoot')
+    for (const [b,on] of g.on) on.shot?.(g,o,b)
+  }
+  // The bolt has arrived.
+  function strike(b) {
+    const {o} = b
+    let n = g.v.ad*b.part
+    if (b.first) for (const [s,on] of g.on) if (on.strong) n *= on.strong(g,o,s)
+    if (b.crit) n *= g.v.cd/100
+    const at = {x:o.x,y:o.y}, done = g.harm(o,n,'aa',b.crit)
+    if (!b.first) return
+    g.say(b.crit ? 'crit' : 'hit')
+    if (done || o.dead) for (const [s,on] of g.on) on.hit?.(g,o,s,n,at,b.crit)
+  }
+  g.qDamage = () => 45+1.5*g.wave+.4*g.v.ad+1.1*g.v.ap
+  // Flies straight ahead and through everyone, or only to the first one with single.
+  g.shoot = (a, more) => {
+    const b = {q:true,x:hero.x,y:hero.y,a,speed:1030,r:10,c:'#5af4e1',left:.82,part:1,met:new Set(),...more}
+    g.bolts.push({...b,vx:Math.cos(a)*b.speed,vy:Math.sin(a)*b.speed})
+  }
+  const tool = key => g.on.find(([b]) => b.key===key)
+  g.tool = tool
+  // How long until a key can be used again in full
+  g.pause = key => key==='q' ? 1.65*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key)?.[2].cd ?? 0)*g.v.cool
+  g.cast = (key, pos) => {
+    if (g.state!=='fight' || hero.hp<=0 || hero.cd[key]>0 || hero.stun>0 || hero.gone>0) return false
+    const a = Math.hypot(pos.x-hero.x,pos.y-hero.y)>1 ? angle(hero,pos) : hero.look ?? 0
+    if (key==='d') {
+      if (g.pets.some(p => p.kind==='titan')) return false
+      g.spark(hero.x,hero.y,'#ffe897',48)
+      const from = {x:hero.x,y:hero.y}
+      Object.assign(hero,g.free(hero.x+Math.cos(a)*Math.min(192,dist(pos,hero)),hero.y+Math.sin(a)*Math.min(192,dist(pos,hero)),hero.r))
+      g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',end:.25,left:.25})
+      hero.safe = Math.max(hero.safe,.16)
+      hero.pull = null
+      g.goal = null
+      g.spark(hero.x,hero.y,'#ffe897',64)
+      g.say('flash')
+      for (const [b,on] of g.on) on.flash?.(g,b)
+    } else if (key==='q') {
+      for (const k of g.v.fan ? [-.2,0,.2] : [0]) g.shoot(a+k,{part:k ? .5 : 1,back:g.v.back})
+      g.say('q')
+    } else {
+      const own = tool(key)
+      if (!own) return false
+      if (own[1].use(g,own[0],pos,a)===false) return false
+      g.say(own[2].sound || 'skill')
+    }
+    hero.look = a
+    hero.cd[key] = g.pause(key)
+    g.casts++
+    if (key!=='d') for (const [b,on] of g.on) on.cast?.(g,b,key)
+    return true
+  }
+
+  // --- Waves --------------------------------------------------------------------------------------
+
+  // 1 at the start of a wave, 0 when the bar is empty
+  g.pace = () => clamp(1-g.clock/(g.par*g.v.tempo),0,1)
+  g.tempo = () => 1+g.pace()
+  g.units = () => g.foes.reduce((n, o) => n+(o.hp>0 && !o.helper ? o.boss ? 9 : Math.max(.3,o.units) : 0),0)
+
+  function rocks() {
+    const count = clamp(Math.round(g.width*g.height/140000),2,5)
+    g.rocks = []
+    for (let i = 0; i<60 && g.rocks.length<count; i++) {
+      const r = 26+random()*13, k = {x:70+random()*(g.width-140),y:70+random()*(g.height-140),r,turn:random()}
+      if (Math.hypot(k.x-g.width/2,k.y-g.height/2)<118 || g.rocks.some(o => dist(o,k)<o.r+r+84)) continue
+      g.rocks.push(k)
+    }
+    settle(hero,hero.r)
+  }
+  g.next = () => {
+    g.wave++
+    g.state = 'fight'
+    g.wait = 0
+    g.clock = 0
+    g.clean = true
+    g.quick = tune.quick(g.wave)
+    g.power = tune.hit(g.wave)
+    g.unit = tune.life(g.wave)
+    g.bossWave = g.wave%5===0
+    g.queue = []
+    g.fallen = []
+    if (g.wave%5===1) rocks()
+    g.fresh = ''
+    if (g.bossWave) {
+      const id = g.wave===finale ? 'shadow' : g.order1[(g.wave/5-1)%g.order1.length]
+      g.call(id,{x:g.width/2,y:g.height*(hero.y>g.height/2 ? .22 : .78),level:g.wave>50 ? 2 : 1,born:1.1})
+      g.par = 24+.2*g.wave
+      g.say('boss')
+    } else {
+      const wave = roster(g.wave,tune.units(g.wave),random)
+      g.queue = wave.groups
+      g.fresh = wave.fresh
+      g.par = tune.par(tune.units(g.wave))
+      reinforce()
+      g.say('wave')
+    }
+    for (const [b,on] of g.on) on.wave?.(g,b)
+    g.refresh()
+  }
+  // More enemies follow as soon as there is room for them.
+  function reinforce() {
+    const room = tune.crowd(g.wave)*clamp(g.width*g.height/547200,.65,1.1)
+    const crowded = q => g.foes.filter(o => o.id===q.id && !o.helper).length>=(kinds[q.id].most ?? 4)*(kinds[q.id].count ?? 1)
+    while (g.queue.length) {
+      const free = g.units()<.01, at = free ? 0 : g.queue.findIndex(q => !crowded(q))
+      if (at<0 || !free && g.units()+g.queue[at].units>room) break
+      const [{id,elite}] = g.queue.splice(at,1), kind = kinds[id], p = place((kind.r ?? 17)+(kind.count>2 ? 20 : 0),kind.inside), team = []
+      for (let i = 0; i<(kind.count ?? 1); i++) {
+        const a = i/(kind.count ?? 1)*TAU, spread = kind.count ? kind.spread ?? 30 : 0
+        team.push(g.call(id,{x:p.x+Math.cos(a)*spread,y:p.y+Math.sin(a)*spread,elite,born:.5+random()*.25}))
+      }
+      if (kind.count===2) { team[0].mate = team[1]; team[1].mate = team[0] }
+      if (elite==='double') g.call(id,{elite,helper:true})
+    }
+  }
+  function cleared() {
+    g.score += 50
+    g.purse += 50
+    g.shots = []; g.warns = []; g.pools = []; g.mines = []; g.rings = []; g.plans = []; g.focus = null
+    g.wait = 1.48
+    if (g.wave%2===0) g.heal(hero.max/6)
+    for (const [b,on] of g.on) on.clear?.(g,b)
+    g.say('clear')
+  }
+  // After a boss: after every 20th wave one of three prismatic items, then the shop
+  function finish() {
+    g.wait = 0
+    g.pets = g.pets.filter(p => p.stays)
+    if (!g.bossWave) return g.next()
+    g.goal = null
+    g.state = g.wave===finale ? 'won' : g.wave%20===0 ? 'prize' : 'shop'
+    g.refresh()
+  }
+
+  // --- Time -----------------------------------------------------------------------------------------
+
+  // Slow motion fields slow down enemies, their shots and their warnings.
+  const pace = p => g.pets.some(z => z.kind==='slow' && dist(z,p)<z.r) ? .5 : 1
+
+  function moveHero(dt) {
+    const {x,y} = hero, slow = hero.slowLeft>0 ? hero.slow*g.v.grip : 0
+    const speed = 155*(1+g.v.ms/100)*(1-slow)
+    if (hero.pull) {
+      const p = hero.pull, d = dist(hero,p.o ?? p)
+      p.left -= dt
+      if (p.left<=0 || d<(p.stop ?? 50)) hero.pull = null
+      else { const a = angle(hero,p.o ?? p), s = Math.min(d,p.speed*dt); hero.x += Math.cos(a)*s; hero.y += Math.sin(a)*s }
+    } else if (hero.dash) {
+      const d = hero.dash
+      d.left -= dt
+      hero.x += Math.cos(d.a)*d.speed*dt
+      hero.y += Math.sin(d.a)*d.speed*dt
+      if (d.left<=0) hero.dash = null
+    } else if (!(hero.stun>0) && !(hero.gone>0)) {
+      if (g.focus && !ready(g.focus)) g.focus = null
+      let o = g.focus
+      if (o && dist(o,hero)>g.v.range+o.r) { walk(hero,o,speed*dt); o = null }
+      else if (!o && g.goal) {
+        walk(hero,g.goal,speed*dt)
+        if (dist(hero,g.goal)<2 || dist(hero,{x,y})<speed*dt*.12) g.goal = null
+      } else if (!o) o = g.near(hero,g.v.range)[0] // standing still: take the closest one
+      if (o && hero.cd.aa<=0) attack(o)
+    }
+    settle(hero,hero.r)
+    const gone = dist(hero,{x,y})
+    hero.vx += ((hero.x-x)/dt-hero.vx)*Math.min(1,dt*9)
+    hero.vy += ((hero.y-y)/dt-hero.vy)*Math.min(1,dt*9)
+    if (gone && gone<60) { hero.steps = (hero.steps || 0)+gone; for (const [b,on] of g.on) on.walk?.(g,b,gone) }
+  }
+
+  function moveFoe(o, dt) {
+    const kind = o.kind, L = o.level
+    o.hit = Math.max(0,o.hit-dt)
+    o.age += dt
+    if (o.born>0) { o.born -= dt; return }
+    if (o.burnLeft>0) {
+      o.burnLeft -= dt
+      o.singe = (o.singe || 0)+dt
+      if (o.singe>=.5) { o.singe -= .5; g.harm(o,o.max*o.burn*.5,'item'); if (o.hp<=0) return }
+    }
+    o.slowLeft = Math.max(0,o.slowLeft-dt)
+    o.rush = Math.max(0,o.rush-dt)
+    dt *= pace(o)
+    if (o.stun>0) { o.stun -= dt; return }
+    if (o.gone>0) o.gone -= dt
+    const p = g.mark, speed = (kind.v ?? 67)*(1+Math.min(.45,g.wave*.006))*(1-(o.slowLeft>0 ? o.slow : 0))*(o.elite==='quick' ? 1.4 : 1)*(o.rush>0 ? 1.35 : 1)
+    o.speed = speed
+    if (o.dash) { // fast way to a point, for example after a charge
+      const d = o.dash
+      walk(o,d,d.speed*dt)
+      if (dist(o,d)<3 || (d.left -= dt)<=0) o.dash = null
+    }
+    if (o.elite==='charged' && (o.volt = (o.volt ?? 3)-dt)<=0) { o.volt = 4; for (let i = 0; i<6; i++) g.fire({o,x:o.x,y:o.y,a:i/6*TAU+o.age,speed:190,r:6,hit:.5,c:'#fff06b',left:3}) }
+    if (kind.think?.(g,o,dt,L,speed)===true || o.hp<=0) return
+    o.cd -= dt*(o.rush>0 ? 1.35 : 1)
+    if (o.busy>0) { o.busy -= dt; return }
+    if (kind.act) {
+      const d = dist(o,p), range = kind.range ?? 330
+      if (d>range) walk(o,p,speed*dt)
+      else if (kind.shy && d<kind.shy) { const a = angle(p,o); walk(o,g.point(o.x+Math.cos(a)*60,o.y+Math.sin(a)*60,o.r),speed*.8*dt) }
+      else if (o.cd>0 && range>120) { const a = angle(p,o)+o.side*.5; walk(o,ahead(p,a,d),speed*.4*dt) } // walks around you while it waits
+      if (d<=range && o.cd<=0) {
+        const [busy,rest] = kind.act(g,o,L)
+        o.busy = busy*g.quick
+        o.cd = o.busy+rest*Math.max(.55,1-g.wave*.005)*(o.elite==='quick' ? .75 : 1)*(.9+random()*.2)
+      }
+    }
+  }
+  function spread(dt) {
+    const list = g.foes
+    for (let i = 0; i<list.length; i++) for (let j = i+1; j<list.length; j++) {
+      const a = list[i], b = list[j]
+      if (a.still || b.still || a.gone>0 || b.gone>0 || a.boss || b.boss) continue
+      const x = b.x-a.x, y = b.y-a.y, d = Math.hypot(x,y), need = a.r+b.r+6
+      if (d>=need || !d) continue
+      const s = Math.min(need-d,65*dt)/d/2
+      a.x -= x*s; a.y -= y*s; b.x += x*s; b.y += y*s
+    }
+    for (const o of list) o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
+  }
+
+  function moveBolts(dt) {
+    for (const b of g.bolts) {
+      const from = {x:b.x,y:b.y}
+      if (b.q) {
+        b.left -= dt
+        if (b.home) { // on its way back to you
+          const a = angle(b,hero)
+          b.vx = Math.cos(a)*b.speed; b.vy = Math.sin(a)*b.speed; b.a = a
+          if (dist(b,hero)<24) b.left = 0
+        }
+        b.x += b.vx*dt
+        b.y += b.vy*dt
+        const out = b.x<0 || b.y<0 || b.x>g.width || b.y>g.height
+        if (b.back && !b.home && (b.left<.42 || out)) { b.home = true; b.left = 1.4; b.met = new Set() }
+        else if (out && !b.home) b.left = 0
+        for (const o of g.foes) if (ready(o) && !b.met.has(o) && (near(from,b,o,b.r+o.r) || o.parts?.some(q => near(from,b,q,b.r+o.r*.8)))) {
+          b.met.add(o)
+          g.spell(o,(b.n ?? g.qDamage())*b.part,b.key ?? 'q')
+          if (b.single) { b.left = 0; break }
+          if (!b.loud) { b.loud = true; g.say('hit') }
+        }
+      } else {
+        if (!ready(b.o)) { b.left = 0; continue }
+        b.left = 1
+        const a = angle(b,b.o), s = b.speed*dt
+        if (dist(b,b.o)<=s+b.o.r) { b.left = 0; b.land ? b.land(b.o) : strike(b); continue }
+        b.x += Math.cos(a)*s
+        b.y += Math.sin(a)*s
+      }
+    }
+    g.bolts = g.bolts.filter(b => b.left>0)
+  }
+
+  function moveShots(dt) {
+    const wall = g.pets.filter(p => p.kind==='wall')
+    for (const b of g.shots) {
+      const t = dt*pace(b), from = {x:b.x,y:b.y}
+      b.left -= t
+      b.time += t
+      if (b.turn) { // follows you
+        const a = Math.atan2(b.vy,b.vx), want = wrap(angle(b,g.mark)-a), n = a+clamp(want,-b.turn*t,b.turn*t)
+        b.vx = Math.cos(n)*b.speed; b.vy = Math.sin(n)*b.speed
+      }
+      if (b.curve && !(b.time>b.back)) { const a = Math.atan2(b.vy,b.vx)+b.curve*t; b.vx = Math.cos(a)*b.speed; b.vy = Math.sin(a)*b.speed }
+      if (b.back && b.time>b.back) { // a boomerang returns to where it came from
+        const home = b.o?.hp>0 ? b.o : b.home, a = angle(b,home)
+        const s = Math.min(b.speed,b.speed*(b.time-b.back)*2.4)
+        b.vx += (Math.cos(a)*s-b.vx)*Math.min(1,t*5); b.vy += (Math.sin(a)*s-b.vy)*Math.min(1,t*5)
+        if (b.time>b.back+.4 && dist(b,home)<20) b.left = 0
+      }
+      b.x += b.vx*t
+      b.y += b.vy*t
+      const out = b.x<b.r*.5 || b.y<b.r*.5 || b.x>g.width-b.r*.5 || b.y>g.height-b.r*.5
+      if (out && b.bounce>0) {
+        b.bounce--
+        if (b.x<b.r || b.x>g.width-b.r) b.vx *= -1
+        if (b.y<b.r || b.y>g.height-b.r) b.vy *= -1
+        Object.assign(b,g.point(b.x,b.y,b.r))
+      } else if (out && !b.back) b.left = 0
+      if (!b.pass && g.inRock(b.x,b.y,b.r*.4)) { b.left = 0; g.spark(b.x,b.y,b.c,14,.2) }
+      if (wall.length && b.left>0 && wall.some(p => near(p,{x:p.tx,y:p.ty},b,b.r+7))) { b.left = 0; g.spark(b.x,b.y,'#d9fffb',16,.2) }
+      if (b.left>0 && near(from,b,hero,b.r+body()) && g.hurt(b.hit,b.o,{shot:true})) {
+        b.on?.(g,b)
+        if (!b.stays) b.left = 0
+      } else if (b.left<=0) b.over?.(g,b)
+    }
+    g.shots = g.shots.filter(b => b.left>0)
+  }
+
+  function moveGround(dt) {
+    let worst = 0 // several puddles on top of each other do not hurt more
+    for (const p of g.pools) {
+      p.left -= dt*pace(p)
+      if (hero.gone>0 || p.end-p.left<.2 || dist(p,hero)>p.r+hero.r*.3) continue
+      if (p.slow) g.slowHero(p.slow,.25)
+      worst = Math.max(worst,p.hit)
+    }
+    g.pools = g.pools.filter(p => p.left>0)
+    if (worst && !hero.floor) { hero.floor = .5; g.hurt(worst,null,{dot:true}) }
+    for (const m of g.mines) {
+      m.left -= dt
+      m.arm -= dt
+      if (m.arm<0 && !m.lit && dist(m,hero)<m.r+hero.r+8) m.lit = true
+      if (m.lit && !m.gone) {
+        m.gone = true
+        m.left = 0
+        g.warn({x:m.x,y:m.y,tx:m.x,ty:m.y,r:m.blast,end:.42,hit:m.hit,c:m.c,done:() => {
+          if (m.chain) for (const x of g.mines) if (dist(x,m)<150) x.lit = true
+        }})
+      }
+    }
+    g.mines = g.mines.filter(m => m.left>0)
+    for (const r of g.rings) {
+      const old = r.r
+      r.r += r.speed*dt*pace(r)*(r.home ? -1 : 1)
+      const d = dist(r,hero), far = Math.abs(d-r.r)
+      if (!r.done && (far<r.w+body()*.6 || (old<d)!==(r.r<d))) {
+        const gap = r.gap!==undefined && Math.abs(wrap(angle(r,hero)-r.gap))<r.wide/2
+        if (!gap && g.hurt(r.hit,r.o)) r.done = true
+      }
+      if (r.back && !r.home && r.r>=r.to) { r.home = true; r.done = false }
+    }
+    g.rings = g.rings.filter(r => r.home ? r.r>8 : r.r<r.to)
+  }
+  g.slowHero = (k, time) => { hero.slow = Math.max(hero.slowLeft>0 ? hero.slow : 0,k); hero.slowLeft = Math.max(hero.slowLeft,time) }
+
+  function moveWarns(dt) {
+    const done = []
+    for (const w of g.warns) {
+      const o = w.o
+      if (o && o.hp<=0) { w.left = -1; w.off = true; continue }
+      const t = dt*(o ? pace(o) : 1)*(g.v.cold && dist(o ?? {x:w.tx,y:w.ty},hero)<270 ? .8 : 1)
+      w.left -= t
+      w.time += t
+      if (w.track) w.track(w,t)
+      if (w.leap) {
+        const k = clamp((1-w.left/w.end-.14)/.86,0,1), s = k*k*(3-2*k)
+        o.x = w.from.x+(w.tx-w.from.x)*s
+        o.y = w.from.y+(w.ty-w.from.y)*s
+        o.air = Math.sin(clamp(w.left/w.end,0,1)*Math.PI)*46
+      }
+      if (w.left<=0) done.push(w)
+    }
+    g.warns = g.warns.filter(w => w.left>0)
+    for (const w of done) {
+      if (w.off) continue
+      if (w.leap) { w.o.air = 0; if (!w.o.fly) settle(w.o,w.o.r) }
+      if (w.kind!=='fan') g.fx.push({...w,kind:'strike',shape:w.kind,end:.23,left:.23})
+      if (w.hit && g.touches(w,hero,body()) && g.hurt(w.hit,w.o)) w.then?.(w)
+      w.done?.(w)
+      if (g.state!=='fight') return
+    }
+  }
+
+  g.tick = dt => {
+    if (g.state!=='fight') return
+    if (g.stop>0) { g.stop -= dt; return }
+    g.time += dt
+    if (!g.wait) g.clock += dt
+    for (const k in hero.cd) hero.cd[k] = Math.max(0,hero.cd[k]-dt)
+    for (const k of ['safe','gone','stun','slowLeft','guardLeft','frost','floor']) hero[k] = Math.max(0,hero[k]-dt)
+    if (!hero.guardLeft) hero.guard = 0
+    if (g.v.rg) g.heal(g.v.rg*dt,true)
+    g.leech = Math.min(.06*hero.max,(g.leech || 0)+.06*hero.max*dt)
+    // The last three seconds, for the rewind button
+    if (!hero.trail.length || g.time-hero.trail.at(-1).t>.1) { hero.trail.push({t:g.time,x:hero.x,y:hero.y,hp:hero.hp}); if (hero.trail.length>31) hero.trail.shift() }
+    moveHero(dt)
+    for (const [b,on] of g.on) { on.tick?.(g,b,dt); if (g.state!=='fight') return }
+    g.mark = g.pets.find(p => p.kind==='double') ?? hero
+    for (const p of g.pets) { p.left -= dt; p.tick?.(g,p,dt); if (p.left<=0) p.end?.(g,p) }
+    if (g.pets.some(p => p.left<=0)) { g.pets = g.pets.filter(p => p.left>0); g.dirty = true }
+    for (const o of [...g.foes]) if (o.hp>0) { moveFoe(o,dt); if (g.state!=='fight') return }
+    spread(dt)
+    moveBolts(dt)
+    moveShots(dt)
+    moveGround(dt)
+    moveWarns(dt)
+    for (const p of g.plans) if ((p.left -= dt*(p.o ? pace(p.o) : 1))<=0 && (!p.o || p.o.hp>0)) p.run()
+    g.plans = g.plans.filter(p => p.left>0)
+    g.foes = g.foes.filter(o => o.hp>0)
+    g.fx = g.fx.filter(f => (f.left -= dt)>0)
+    if (g.dirty) g.refresh()
+    if (g.state!=='fight') return
+    if (g.wait) { if ((g.wait -= dt)<=0) finish() }
+    else if (g.queue.length) reinforce()
+    else if (!g.foes.length && !g.plans.some(p => p.waits)) cleared()
+  }
+
+  g.next()
+  return g
+}

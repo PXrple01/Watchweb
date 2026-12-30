@@ -1,0 +1,440 @@
+// Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
+// to mouse, keys and fingers. openArena opens it on its own page and on top of PurpleOS.
+import { draw, prepare } from './draw.js'
+import { figure } from './figures.js'
+import { kinds } from './foes.js'
+import { finale, newGame, rank, tiers } from './game.js'
+import { byId } from './items.js'
+import { clamp } from './math.js'
+import { slots } from './shop.js'
+import { picture, shelves } from './shop-view.js'
+import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
+
+// Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
+// is a shop, so the numbers of the first version stay untouched under their old name.
+export function scoreBook(storage = () => window.localStorage) {
+  const name = 'phase-shift.scores.v2', valid = n => Number.isSafeInteger(n) && n>=0
+  let row = {last:null,best:0,wave:0}
+  function read() {
+    try {
+      const old = JSON.parse(storage().getItem(name))
+      if (valid(old?.last) && valid(old.best)) row = {last:old.last,best:Math.max(row.best,old.best,old.last),wave:Math.max(row.wave,valid(old.wave) ? old.wave : 0)}
+    } catch {
+      // Private browsing or a damaged record must not stop a run.
+    }
+    return {...row}
+  }
+  function save(points, wave = 0) {
+    if (!valid(points)) return
+    read()
+    row = {last:points,best:Math.max(row.best,points),wave:Math.max(row.wave,wave)}
+    try {
+      storage().setItem(name,JSON.stringify(row))
+    } catch {
+      // They stay in memory when the browser does not want to write.
+    }
+  }
+  return {read,save}
+}
+
+const step = 1/120
+
+export function openArena(lang) {
+  if (document.querySelector('#phase')) return // already open, for example after two quick clicks
+  const t = (de, en) => lang==='en' ? en : de
+  const number = n => Math.round(n).toLocaleString(t('de-DE','en-GB'))
+  const desktop = document.querySelector('#desktop'), touch = matchMedia('(pointer:coarse)').matches
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
+  const root = document.createElement('section')
+  root.id = 'phase'
+  root.tabIndex = -1
+  const skills = {q:'Skillshot',d:'Flash'}
+  root.innerHTML = `
+  <div class="phase-wrap">
+    <div class="phase-head">
+      <b>PHASE <em>SHIFT</em></b><span data-hud="wave"></span>
+      <span class="phase-pace"><small>Tempo</small><i><u></u></i><small data-hud="pace"></small></span>
+      <span class="phase-rank"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button>
+      <i class="phase-boss" hidden><u></u></i>
+    </div>
+    <div class="phase-field"><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p></div>
+    <div class="phase-foot">
+      <div class="phase-life"><span data-hud="life"></span><i><s></s><u></u><em></em></i></div>
+      <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
+      <div class="phase-keys">${['q','d','w','e','r'].map(k => `<button data-skill="${k}" aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
+    </div>
+  </div>
+  <svg class="phase-pointer" hidden aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+    <path d="M2 2 21 15 13 16 8 22Z" fill="#eafffb" stroke="#13122b" stroke-width="2" stroke-linejoin="round"/>
+    <path d="m6 8 9 6-5 .5-1.6 3Z" fill="#26bca8"/>
+  </svg>
+  <div class="phase-shop" role="dialog" aria-modal="true" aria-labelledby="phase-title" hidden></div>
+  <div class="phase-cover"><div class="phase-card"></div></div>`
+  if (desktop) desktop.inert = true
+  document.body.append(root)
+  const find = s => root.querySelector(s)
+  const canvas = find('canvas'), ctx = canvas.getContext('2d')
+  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note')
+  const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
+  const bars = {pace:find('.phase-pace u'),boss:find('.phase-boss u'),life:find('.phase-life u'),old:find('.phase-life s'),guard:find('.phase-life em')}
+  const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
+
+  const scores = scoreBook()
+  let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
+  let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
+  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, bossMax = 0, packed = ''
+  function fresh(width = 960, height = 570) {
+    game = newGame(width,height)
+    game.calm = still.matches
+    own = {old:1,pain:0}
+    seen = ending = saved = 0
+    packed = ''
+    aim = {x:width/2+170,y:height/2}
+  }
+  fresh()
+  const events = new AbortController()
+  const on = (obj, name, fn, capture = false) => obj.addEventListener(name,fn,{capture,signal:events.signal})
+
+  // --- Mouse that stays in the game -------------------------------------------------------------------
+
+  // Use CSS pixels for the way of the mouse. The bars stay clickable at the edges, and an order
+  // given there still reaches the edge of the field.
+  const cursor = find('.phase-pointer'), canLock = !touch && !!root.requestPointerLock
+  const locked = () => document.pointerLockElement===root
+  let lockWanted = canLock, hadLock = false, denied = false, localX, localY, field, viewHeight, pending = false
+  function moveCursor(x, y) {
+    localX = clamp(x,0,field.width-1)
+    localY = clamp(y,0,viewHeight-1)
+    aim = pos({clientX:localX,clientY:localY},field)
+    pending = true
+  }
+  function releaseMouse() {
+    cursor.setAttribute('hidden','')
+    hadLock = false
+    if (locked()) document.exitPointerLock()
+  }
+  function lockError() {
+    if (mode!=='play' || locked()) return
+    denied = true
+    pause()
+  }
+  function captureMouse() {
+    if (!lockWanted) return
+    field = canvas.getBoundingClientRect()
+    viewHeight = root.clientHeight
+    moveCursor(aim.x/game.width*field.width,field.top+aim.y/game.height*field.height)
+    try {
+      root.requestPointerLock()?.catch(lockError) // older browsers answer with nothing
+    } catch {
+      lockError()
+    }
+  }
+  on(document,'pointerlockerror',lockError)
+  on(document,'pointerlockchange',() => {
+    if (locked()) {
+      if (mode!=='play') return releaseMouse()
+      hadLock = true
+      denied = false
+      cursor.removeAttribute('hidden')
+    } else if (hadLock) pause()
+  })
+  on(document,'mousemove',e => { if (mode==='play' && locked()) moveCursor(localX+e.movementX,localY+e.movementY) })
+
+  // --- What you see -------------------------------------------------------------------------------------
+
+  const put = (o, text) => { if (o.textContent!==text) o.textContent = text }
+  const size = (o, share, axis = 'X') => { const s = `scale${axis}(${clamp(share,0,1).toFixed(3)})`; if (o.style.transform!==s) o.style.transform = s }
+  const name = id => t(kinds[id].de,kinds[id].en)
+  function bag() { // pictures of your items, only after something has changed
+    const now = game.bag.map(b => b.id+(b.key ?? '')).join()
+    if (now===packed) return
+    packed = now
+    ;[...find('.phase-bag').children].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">` : ''; o.className = b ? byId[b.id].k : '' })
+    for (const k of ['w','e','r']) {
+      const b = game.bag.find(b => b.key===k), {o} = keys[k]
+      o.hidden = !b
+      o.style.backgroundImage = b ? `url("${picture(b.id)}")` : ''
+      o.setAttribute('aria-label',k.toUpperCase()+(b ? ' '+t(byId[b.id].de,byId[b.id].en) : ''))
+    }
+  }
+  function message() {
+    if (game.state==='won') return t('Geschafft','You did it')
+    if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : (game.wave+1)%5===0 ? t('Boss im Anflug','Boss incoming') : t('Welle geschafft','Wave clear')
+    if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
+    return game.time<tipEnd ? tip : ''
+  }
+  function paint() {
+    const {hero} = game
+    draw(ctx,game,{aim:aiming?.to,scale:scale*canvas.width/canvas.clientWidth || 1,calm:game.calm,own})
+    if (pending && locked()) {
+      cursor.style.transform = `translate3d(${localX-2}px,${localY-2}px,0)`
+      pending = false
+    }
+    if (game.wave!==seen) {
+      seen = game.wave
+      bossMax = 0
+      const id = game.bossWave ? game.foes.find(o => o.boss)?.id : game.fresh
+      tip = !id || seen<2 ? '' : game.bossWave ? name(id) : t('Neu: ','New: ')+name(id)
+      tipEnd = game.time+2.6
+      put(hud.wave,t('Welle ','Wave ')+seen)
+    }
+    const bosses = game.foes.filter(o => o.boss), left = bosses.reduce((n, o) => n+Math.max(0,o.hp),0)
+    bossMax = Math.max(bossMax,bosses.reduce((n, o) => n+o.max,0))
+    if (find('.phase-boss').hidden===!!left) find('.phase-boss').hidden = !left
+    if (left) size(bars.boss,left/bossMax)
+    put(hud.score,number(game.score))
+    put(find('.phase-rank'),rank(game.score))
+    size(bars.pace,game.pace())
+    put(hud.pace,'×'+game.tempo().toLocaleString(t('de-DE','en-GB'),{minimumFractionDigits:1,maximumFractionDigits:1}))
+    put(hud.life,`${number(hero.hp>0 ? Math.max(1,hero.hp) : 0)} / ${number(hero.max)}`)
+    size(bars.life,hero.hp/hero.max)
+    size(bars.old,own.old)
+    size(bars.guard,hero.guard/hero.max)
+    root.toggleAttribute('data-low',hero.hp<hero.max*.3)
+    for (const k in keys) {
+      const cd = hero.cd[k], {o,rest,text} = keys[k]
+      if (o.hidden) continue
+      size(rest,cd>0 ? cd/Math.max(cd,game.pause(k)) : 0,'Y')
+      put(text,cd>0 ? cd>9.95 ? String(Math.ceil(cd)) : Math.max(.1,cd).toFixed(1).replace('.',t(',','.')) : '')
+    }
+    const text = message()
+    if (text) put(note,text)
+    note.toggleAttribute('data-on',!!text)
+    bag()
+  }
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    if (!w || !h) return
+    // The same scale in both directions keeps circles round.
+    scale = Math.min(Math.sqrt(w*h/(960*570)),Math.min(w,h)/460)
+    const density = Math.min(devicePixelRatio || 1,2,Math.sqrt(8300000/(w*h)))
+    aim = {x:aim.x*w/scale/game.width,y:aim.y*h/scale/game.height}
+    game.resize(w/scale,h/scale)
+    canvas.width = Math.round(w*density)
+    canvas.height = Math.round(h*density)
+    if (locked()) {
+      field = canvas.getBoundingClientRect()
+      viewHeight = root.clientHeight
+      moveCursor(localX,localY)
+    }
+    ctx.setTransform(canvas.width/game.width,0,0,canvas.height/game.height,0,0)
+    canvas.parentElement.style.setProperty('--cell',scale*30+'px')
+    paint()
+  }
+
+  // --- The run ------------------------------------------------------------------------------------------
+
+  function keep(now = performance.now()) {
+    if (saved===game.score || mode==='start') return
+    saved = game.score
+    savedAt = now
+    scores.save(saved,game.wave)
+  }
+  function run(now) {
+    const dt = clamp((now-last)/1000,0,.2)
+    last = now
+    acc += dt
+    if (walk && now-walk.at>82) {
+      game.order(aim)
+      walk = game.focus ? null : {...walk,at:now}
+    }
+    while (acc>=step) { game.tick(step); acc -= step }
+    for (const s of game.sounds.splice(0)) sound(s)
+    // The white part of the life bar follows a little later.
+    const share = game.hero.hp/game.hero.max
+    own.old = own.old<=share || game.time-game.hero.last<.3 && share>0 ? Math.max(share,own.old) : Math.max(share,own.old-dt*.9)
+    own.pain = game.pain ? 1 : Math.max(0,own.pain-dt*2.2)
+    game.pain = 0
+    if (now-savedAt>1500) keep(now)
+    paint()
+    if (game.state==='shop' || game.state==='prize') return market()
+    if (game.state!=='fight' && (ending += dt)>(game.state==='won' ? 1.8 : .9)) return menu('end')
+    frame = requestAnimationFrame(run)
+  }
+  function go() {
+    mode = 'play'
+    veil.hidden = store.hidden = true
+    wrap.inert = false
+    root.focus({preventScroll:true})
+    last = performance.now()
+    acc = 0
+    captureMouse()
+    if (mode==='play') frame = requestAnimationFrame(run)
+  }
+  function halt(next) {
+    mode = next
+    releaseMouse()
+    walk = aiming = null
+    cancelAnimationFrame(frame)
+    wrap.inert = true
+  }
+  const fade = o => { if (!still.matches) o.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'}) }
+  function market() {
+    halt('shop')
+    keep()
+    store.hidden = store.inert = false
+    shelves(store,game,{t,number,sound,done:() => { store.replaceChildren(); seen = 0; go() }})
+    fade(store)
+  }
+
+  // --- Start, pause and end -------------------------------------------------------------------------------
+
+  function menu(next) {
+    halt(next)
+    if (next!=='start') keep()
+    quiet()
+    store.inert = true
+    veil.hidden = false
+    const first = next==='start', end = next==='end', won = game.state==='won'
+    const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
+      : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner für automatische Angriffe.','Right-click to move. Right-click an enemy to auto-attack.')
+    if (end && !game.score) scores.save(0,game.wave)
+    const record = scores.read(), goal = tiers.find(([n]) => n>game.score)
+    card.innerHTML = `
+    ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : t('DEIN ARENA-RANG','YOUR ARENA RANK')}</small>
+      <h1>${rank(game.score)}</h1>
+      <p>${t('Welle','Wave')} ${game.wave} · ${number(game.score)} ${t('Punkte','points')}<br>${goal ? `${number(goal[0]-game.score)} ${t('bis','to')} ${goal[1]}` : t('Höchster Rang','Top tier')}</p>
+      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}`
+    : `<div class="phase-logo" aria-hidden="true">${figure('jumper')}${figure('hero')}${figure('beam')}</div><small>${first ? 'MOBA TRAINER' : 'PHASE SHIFT'}</small>
+      <h1>${first ? 'PHASE <em>SHIFT</em>' : 'Pause'}</h1>
+      <p>${legend}</p>
+      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash</p>`}
+    ${record.last===null ? '' : `<div class="phase-scores"><span>${t('Letzter Score','Last score')} <b>${number(record.last)}</b></span><span>${t('Bestwert','Best score')} <b>${number(record.best)}</b></span></div>`}
+    <div class="phase-options">
+      ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
+      <label><input type="checkbox" data-option="sound" ${soundOn() ? 'checked' : ''}>${t('Töne','Sounds')}</label>
+    </div>
+    ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
+    <button class="phase-start" data-act="play">${first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
+    <button data-act="fullscreen" hidden></button>
+    <details><summary>${t('Ränge & Regeln','Ranks & rules')}</summary><div>${tiers.map(([n,s]) => `<span>${s} <b>${number(n)}</b></span>`).join('')}</div>
+    <p>${t(`Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deines Lebens. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop. Your rank counts everything you have earned. After every second wave you heal a sixth of your life. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p></details>
+    ${desktop ? '<button data-act="back">← PurpleOS</button>' : ''}`
+    fullscreenLabel()
+    veil.scrollTop = 0
+    card.querySelector('.phase-start').focus({preventScroll:true})
+    if (end) fade(veil)
+  }
+  function fullscreenLabel() {
+    const button = find('[data-act=fullscreen]')
+    if (!button || !document.fullscreenEnabled || !root.requestFullscreen) return
+    button.hidden = false
+    button.textContent = document.fullscreenElement===root ? t('Vollbild verlassen','Exit fullscreen') : t('Vollbild','Fullscreen')
+  }
+  on(document,'fullscreenchange',fullscreenLabel)
+  function resume() {
+    lockWanted = !!find('[data-option=lock]')?.checked
+    denied = false
+    wake()
+    if (mode==='start' || mode==='end') {
+      fresh(game.width,game.height)
+      store.hidden = true
+    }
+    if (game.state==='fight') return go()
+    mode = 'shop' // the pause was opened in the shop
+    veil.hidden = true
+    store.inert = false
+    store.querySelector('h2')?.focus({preventScroll:true})
+  }
+  function exit() {
+    keep()
+    releaseMouse()
+    quiet()
+    if (!desktop) {
+      fresh(game.width,game.height)
+      store.hidden = true
+      paint()
+      return menu('start')
+    }
+    events.abort()
+    cancelAnimationFrame(frame)
+    root.remove()
+    desktop.inert = false
+    desktop.querySelector('[data-cmd=arena]')?.focus()
+  }
+  function pause() {
+    if (mode==='play' || mode==='shop') menu('pause')
+  }
+
+  // --- Mouse, keys and fingers ------------------------------------------------------------------------------
+
+  function pos(e, b = canvas.getBoundingClientRect()) {
+    return {x:clamp((e.clientX-b.left)/b.width,0,1)*game.width,y:clamp((e.clientY-b.top)/b.height,0,1)*game.height}
+  }
+  on(root,'click',e => {
+    const a = e.target.closest('button')?.dataset.act
+    if (a==='fullscreen') {
+      const change = document.fullscreenElement===root ? document.exitFullscreen() : root.requestFullscreen()
+      change.catch(() => { find('[data-act=fullscreen]').hidden = true })
+    }
+    if (a==='back' && mode!=='play') exit()
+    if (a==='play' && mode!=='play') resume()
+    if (a==='pause') pause()
+  })
+  on(root,'change',e => { if (e.target.dataset.option==='sound') setSound(e.target.checked) })
+  on(root,'contextmenu',e => e.preventDefault())
+  on(root,'pointerdown',e => {
+    if (mode!=='play') return
+    const button = (locked() ? document.elementFromPoint(localX,localY) : e.target)?.closest('button'), key = button?.dataset.skill
+    if (locked() && e.button===0 && button) {
+      if (button.dataset.act==='pause') pause()
+      else if (key) game.cast(key,target(key))
+      return
+    }
+    if (key && e.button===0) {
+      aiming = {key,id:e.pointerId,x:e.clientX,y:e.clientY,to:null}
+      root.setPointerCapture(e.pointerId)
+    } else if (e.button===2 || !button) {
+      if (!locked()) aim = pos(e)
+      if (e.button!==2 && e.pointerType==='mouse') return
+      e.preventDefault()
+      game.order(aim,e.pointerType==='mouse' ? 8 : 18)
+      if (game.focus) return
+      walk = {id:e.pointerId,at:performance.now()}
+      if (!locked()) root.setPointerCapture(e.pointerId)
+    }
+  })
+  // A key that is only tapped goes to the closest enemy. Flash goes where you are looking.
+  const target = key => key!=='d' && game.near(game.hero,900)[0] || aim
+  on(root,'pointermove',e => {
+    if (mode!=='play' || locked()) return
+    if (aiming?.id===e.pointerId) {
+      const x = e.clientX-aiming.x, y = e.clientY-aiming.y, d = Math.hypot(x,y)
+      if (d>6) aiming.to = {x:game.hero.x+200*x/d,y:game.hero.y+200*y/d}
+    } else if (e.pointerType==='mouse' || walk?.id===e.pointerId) aim = pos(e)
+  })
+  on(root,'pointerup',e => {
+    if (aiming?.id===e.pointerId) {
+      if (mode==='play') game.cast(aiming.key,aiming.to ?? target(aiming.key))
+      aiming = null
+    }
+    if (walk?.id!==e.pointerId) return
+    if (!locked() && mode==='play' && (e.clientX<0 || e.clientY<0 || e.clientX>=innerWidth || e.clientY>=innerHeight)) game.order(pos(e))
+    walk = null
+  })
+  on(root,'pointercancel',e => {
+    if (aiming?.id===e.pointerId) aiming = null
+    if (walk?.id===e.pointerId) walk = null
+  })
+  on(window,'keydown',e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+    const k = e.key.toLowerCase()
+    if (k!=='escape' && !(k in keys)) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    if (k==='escape') mode==='pause' ? resume() : mode==='play' || mode==='shop' ? pause() : exit()
+    else if (mode==='play') game.cast(k,aim)
+  },true)
+  on(window,'resize',resize)
+  on(window,'blur',() => { if (mode==='play') pause() })
+  on(document,'visibilitychange',() => {
+    if (!document.hidden) return
+    if (mode==='play') pause()
+    quiet()
+  })
+  on(window,'pagehide',() => desktop ? exit() : keep())
+  prepare(['hero',...Object.keys(kinds)]).then(() => { if (mode==='start') paint() })
+  resize()
+  menu('start')
+}
