@@ -12,11 +12,11 @@ import { combos, comboOf, force } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
 import { about, clues } from './phase-shift/lore.js'
-import { choices, drawMap, lanes, rows } from './phase-shift/map.js'
+import { choices, drawMap, lanes, rows, sight } from './phase-shift/map.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
-import { lockOf, task, unlocks } from './phase-shift/unlocks.js'
+import { lockOf, other, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
@@ -390,7 +390,7 @@ test('rooms, events and special waves are complete in both languages', () => {
 test('goals are reachable and what is locked stays out of the shop', () => {
   assert.ok(unlocks.length>=60)
   for (const u of unlocks) { assert.ok(u.n>0 && task(u,'de') && task(u,'en'),u.id); if (u.type==='item') assert.ok(byId[u.what],u.id) }
-  for (const h of heroes) assert.equal(lockOf['ult:'+h.id].key,'sum')
+  for (const h of heroes) { const u = lockOf['ult:'+h.id]; assert.ok(u.key==='trial:'+h.id && u.sum>=30000 && other(u,'de') && other(u,'en')) }
   const locked = new Set(unlocks.map(u => u.id)), g = newGame(960,570,dice(3),{locked})
   g.wave = 60
   for (let i = 0; i<60; i++) {
@@ -399,6 +399,42 @@ test('goals are reachable and what is locked stays out of the shop', () => {
     for (const c of g.shop.cards) assert.ok(!locked.has('item:'+c.id),c.id+' is still locked')
     shop.openPrize(g)
     for (const id of g.prize) assert.ok(!locked.has('item:'+id),id+' is still locked')
+  }
+})
+
+test('a trial opens the ult of its own figure in the middle of a run', () => {
+  const count = (hero, act) => {
+    const g = newGame(960,570,dice(5),{hero,ult:false})
+    g.queue = []; g.foes = []; g.rocks = []
+    for (const [x,hp] of [[60,1],[95,1],[130,1]]) Object.assign(g.call('jumper',{x:g.hero.x+x,y:g.hero.y,born:0}),{hp,ar:0,cd:99})
+    act(g)
+    return g.tally['trial:'+hero] || 0
+  }
+  const q = g => { g.cast('q',{x:g.hero.x+200,y:g.hero.y}); for (let i = 0; i<60; i++) g.tick(1/120) }
+  assert.equal(count('hunter',q),1,'three hits with one Q count once')
+  assert.equal(count('dancer',q),1)
+  assert.equal(count('weaver',q),0,'only the fourth Q counts')
+  assert.ok(count('weaver',g => { g.self.n = 4; q(g) })>=2)
+  assert.ok(count('time',g => { for (const o of g.foes) g.chill(o,.3,2); q(g) })===3)
+  assert.ok(count('swarm',g => { g.v.ad = 60; q(g); for (let i = 0; i<200; i++) g.tick(1/120) })>=1)
+  assert.equal(count('bulwark',g => { g.hero.hp = g.hero.max*.4; g.tick(1/120); for (const o of g.foes) g.harm(o,99,'q'); for (let i = 0; i<20; i++) g.tick(1/120) }),1)
+
+  const file = openFile(() => memory()), g = newGame(960,570,dice(6),{ult:false})
+  g.tally['trial:time'] = 999
+  assert.ok(!file.earned(g),'another figure does not help')
+  g.tally['trial:hunter'] = lockOf['ult:hunter'].n
+  assert.ok(file.earned(g))
+  assert.ok(file.take(g).some(u => u.id==='ult:hunter') && g.ult && !file.earned(g))
+  assert.ok(!file.open('ult:bulwark'))
+})
+
+test('the map only shows the way to the next bosses', () => {
+  const g = newGame(960,570,dice(4),{map:true}), {board} = g
+  assert.deepEqual(sight(board),{row:0,from:0,to:5})
+  for (const [i,n] of board.nodes.entries()) {
+    const {row,from,to} = sight({...board,at:i})
+    assert.ok(row===n.row && from<=row && row<to && to%5===0 && to-from===5)
+    if (n.row<rows) assert.ok(n.to.every(k => board.nodes[k].row<=to))
   }
 })
 

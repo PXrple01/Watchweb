@@ -1,7 +1,7 @@
 // What stays after a run: everything you have found and done, what is open, and a run that waits for
 // you. It lives in this browser only. If the browser does not want to store it, the game goes on without.
 import { combos } from './combos.js'
-import { unlocks } from './unlocks.js'
+import { lockOf, unlocks } from './unlocks.js'
 
 const sets = ['items','combos','foes','twists','ways','events']
 const good = n => Number.isFinite(n) && n>=0
@@ -21,7 +21,7 @@ export function openFile(storage = () => window.localStorage, before = null) {
   const value = key => key==='sum' ? file.sum : key==='comboCount' ? combos.filter(c => file.combos.has(c.id)).length : key==='itemCount' ? file.items.size : key==='foeCount' ? file.foes.size : Math.max(file.peak[key] || 0,file.tally[key] || 0)
   // What was open once stays open, even if a rule changes.
   function look() {
-    const news = unlocks.filter(u => !opened.has(u.id) && value(u.key)>=u.n)
+    const news = unlocks.filter(u => !opened.has(u.id) && (value(u.key)>=u.n || file.sum>=u.sum))
     for (const u of news) opened.add(u.id)
     return news
   }
@@ -54,5 +54,10 @@ export function openFile(storage = () => window.localStorage, before = null) {
     write()
     return news
   }
-  return {file,value,locked,take,write,open:id => opened.has(id) || !unlocks.some(u => u.id===id),drop:() => { file.run = null; write() }}
+  // Has this run just earned the ultimate ability of its figure?
+  function earned(g) {
+    const u = lockOf['ult:'+g.kit.id]
+    return !g.ult && ((file.tally[u.key] || 0)+(g.tally[u.key] || 0)>=u.n || file.sum+Math.max(0,g.score-g.counted)>=u.sum)
+  }
+  return {file,value,earned,locked,take,write,open:id => opened.has(id) || !unlocks.some(u => u.id===id),drop:() => { file.run = null; write() }}
 }
