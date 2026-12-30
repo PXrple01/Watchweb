@@ -22,6 +22,7 @@ const souls = {fire:['Feuer','fire'],wind:['Wind','wind'],rock:['Fels','rock'],w
 // root: the empty element for it · leave: called when the next wave is about to start
 export function shelves(root, g, {t, number, sound, done}) {
   let picked = -1, note = '', wanted = ''
+  const tall = [] // a sold card keeps its height, so nothing below it moves
   const name = id => t(byId[id].de,byId[id].en)
   const percent = t('\u00a0%','%')
   const say = text => text.replaceAll(' %','\u00a0%').replaceAll('-mal','\u2011mal')
@@ -48,7 +49,7 @@ export function shelves(root, g, {t, number, sound, done}) {
 
   const why = {boot:t('Du trägst schon Schuhe','You already wear boots'),r:t('R ist belegt','R is taken'),we:t('W und E sind belegt','W and E are taken'),full:t('Kein Platz frei','No free place')}
   function card(c, at) {
-    if (c.sold) return `<article class="sold"><p>${t('Gekauft','Bought')}</p></article>`
+    if (c.sold) return `<article class="sold" style="min-height:${tall[at] ?? 0}px"><p>${t('Gekauft','Bought')}</p></article>`
     const i = byId[c.id], {price,use} = cost(g,c.id), no = block(g,c.id), own = use.map(n => g.bag[n].id)
     const parts = i.b.map(id => { const n = own.indexOf(id); if (n>=0) own.splice(n,1); return `<img src="${picture(id)}" width="224" height="224" decoding="sync" alt="${name(id)}${n>=0 ? t(', hast du schon',', you own it') : ''}" title="${name(id)}" ${n>=0 ? 'data-on' : ''}>` }).join('')
     const text = about(i) || (i.k==='teil' ? t('Teil für größere Items.','Part of bigger items.') : '')
@@ -79,12 +80,12 @@ export function shelves(root, g, {t, number, sound, done}) {
   }
   function shop() {
     return `<div class="phase-store">
-      <header><h2 id="phase-title" tabindex="-1">${t('Shop nach Welle','Shop after wave')} ${g.wave}</h2><strong>${points(g.purse)}</strong><p role="status">${note}</p>
+      <header><h2 id="phase-title" tabindex="-1">${t('Shop nach Welle','Shop after wave')} ${g.wave}</h2><strong>${points(g.purse)}</strong>
         ${button('undo',undefined,t('Zurücknehmen','Undo'),{off:!g.shop.past.length})}${button('roll',undefined,`${t('Neu würfeln','Reroll')} <b>${number(rollPrice(g))}</b>`,{off:rollPrice(g)>g.purse})}</header>
       <div class="phase-goods">${g.shop.cards.map(card).join('')}</div>
       <div class="phase-own">
         <div class="phase-slots">${Array.from({length:slots},(_, at) => { const b = g.bag[at]; return b ? button('pick',at,`${image(b.id)}${b.key ? `<kbd>${b.key.toUpperCase()}</kbd>` : ''}`,{more:`class="${byId[b.id].k}" aria-label="${name(b.id)}" aria-pressed="${at===picked}"`}) : '<span></span>' }).join('')}</div>
-        ${g.bag.length ? `<p>${t('Tippe auf ein Item, um es zu verkaufen.','Tap an item to sell it.')}</p>` : ''}
+        <p role="status" ${note ? 'data-on' : ''}>${note || (g.bag.length ? t('Tippe auf ein Item, um es zu verkaufen.','Tap an item to sell it.') : '')}</p>
       </div>
       <div class="phase-side">
         ${detail()}
@@ -129,6 +130,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     }
     if (what==='buy') {
       const {id} = g.shop.cards[at]
+      tall[at] = b.closest('article').offsetHeight
       if (!buy(g,at)) return
       const used = [...new Set(before.filter(x => byId[id].b.includes(x) && !g.bag.some(y => y.id===x)))]
       note = t(`${name(id)} gekauft.`,`${name(id)} bought.`)
