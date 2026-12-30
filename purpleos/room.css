@@ -1,16 +1,23 @@
 @font-face { font-family:Manrope;src:url(manrope.woff2);font-weight:200 800;font-display:swap }
-:root { color-scheme:dark;--base:#09080c;--peach:#d6a5ff;--ivory:#fff2d6 }
+:root { color-scheme:dark;--base:#7631b6;--peach:#d6a5ff;--ivory:#fff2d6 }
 * { box-sizing:border-box;-webkit-tap-highlight-color:transparent }
 html,body { height:100% }
 body { margin:0;font:700 16px Manrope,sans-serif;background:var(--base);color:var(--ivory);user-select:none;-webkit-user-select:none;overflow:hidden }
 main { position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;isolation:isolate }
+/* Let the letterbox darken once the camera passes the walls. */
+main::before { content:"";position:fixed;inset:0;background:#110b28;opacity:0;pointer-events:none;z-index:-1 }
+[data-moving] main::before { transition:opacity .42s .48s;opacity:1 }
 #set {
   --side:min(96vw,calc(100dvh - 14px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
   height:var(--side);aspect-ratio:10/7;position:relative;
 }
 #screen { position:absolute;inset:0;transform-origin:center;isolation:isolate;overflow:hidden;background:var(--base) }
 #screen img,#screen video,#screen canvas,#objects,.lights { position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none }
+/* The image, canvas and film share the same logical grid. */
+#screen :is(img,video,canvas) { image-rendering:pixelated }
 #screen video { background:var(--base) }
+#screen :is(.pixel-star,.purr,.heart,.move-mark),#back svg { shape-rendering:crispEdges }
+#back svg { width:24px;height:24px;stroke:none;fill:currentColor }
 #screen canvas { opacity:0 }
 [data-live] #screen canvas { opacity:1 }
 [data-film] #screen img,[data-live] #screen img,[data-phase=confirm] #still,[data-phase=leaving] #still { visibility:hidden }
@@ -96,29 +103,29 @@ svg { flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-
 .ambient > *, .night i,.speed i { position:absolute;display:block }
 .ambient { pointer-events:none;transition:opacity .15s }
 [data-key] .ambient { display:none }
-/* Lens-projected centres of the fans. Glow stays inside the grille. */
-.diode { left:54.63%;top:46.19%;width:1.19%;height:1.88%;transform:translate(-50%,-50%) skewY(29deg);
-  border-radius:50%;box-shadow:inset 0 0 3px #ffd0f8,inset 0 0 6px #cb78f785;animation:lightcycle 4s ease-in-out infinite alternate }
-.diode.second { left:54.59%;top:48.57%;animation-delay:-2.7s }
-.keystream { left:55.82%;top:42.86%;width:2.55%;height:.18%;background:linear-gradient(90deg,#ffb4cb,#ffe2c4,#c4a0fa);
-  transform:translate(-50%,-50%) skewY(23deg);animation:lightcycle 3s ease-in-out infinite alternate }
+/* Register the LEDs to pixels (344,190)–(374,226). The stool covers
+   the lower fan except for its upper-right edge. */
+.ambient .rig { left:53.75%;top:42.410714%;width:4.6875%;height:8.035714%;stroke:none;shape-rendering:crispEdges }
+.rig .diode { fill:#bd78ff;animation:lightcycle 4s steps(6,end) infinite alternate }
+.rig .diode.second { animation-delay:-2.7s }
+.rig .keystream { fill:#ffb4cb;animation:lightcycle 3s steps(6,end) infinite alternate }
 /* Small details live on the page even when the laptop uses native playback. */
-.ambient .ink-star { width:1.52%;height:auto;fill:#fff0c8;stroke:#291232;stroke-width:.7;animation:glint 6s ease-in-out infinite both }
-.ambient .ink-star.shelf { top:30.3%;left:29.4%;animation-delay:-3.2s }
-.ambient .ink-star.screen { top:34.7%;left:48.4%;animation-delay:-1.5s }
-.ambient .ink-star.board-edge { top:56.2%;left:37.7%;animation-delay:-4.7s }
-.ambient .ink-star.headlight { top:70.82%;left:50.65% }
+.ambient .pixel-star { width:1.52%;height:auto;fill:#fff0c8;stroke:#291232;stroke-width:1.7;animation:glint 6s steps(6,end) infinite both }
+.ambient .pixel-star.shelf { top:30.3%;left:29.4%;animation-delay:-3.2s }
+.ambient .pixel-star.screen { top:34.7%;left:48.4%;animation-delay:-1.5s }
+.ambient .pixel-star.board-edge { top:56.2%;left:37.7%;animation-delay:-4.7s }
+.ambient .pixel-star.headlight { top:70.82%;left:50.65% }
 .ambient .street { border-radius:50%;width:2.75%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#fff5c3 4%,#ffb37c6b 32%,transparent);animation:street 4.1s ease-in-out infinite alternate }
 .ambient .street.west { left:49.80%;top:63.32% }
 .ambient .street.east { left:55.69%;top:67.35%;animation-delay:-2.9s }
 .ambient .purr { left:65.95%;top:42.8%;height:auto;width:2.65%;stroke:#311737;stroke-width:1.1;fill:#ffefb5;transform:rotate(-18deg) scale(.5);opacity:0;transition:opacity .15s,transform .28s }
 #screen:has(.pet:is(:hover,:focus-visible)) .purr { transform:none;opacity:1 }
-@keyframes glint { 0%,55%,74%,100% { opacity:0;transform:rotate(-12deg) scale(.42) } 63% { opacity:1;transform:rotate(9deg) scale(1.14) } }
+@keyframes glint { 0%,55%,74%,100% { opacity:0;transform:scale(.42) } 63% { opacity:1;transform:scale(1.14) } }
 @keyframes street { from {opacity:.33} to {opacity:.91} }
 #screen .move-mark { position:absolute;pointer-events:none;left:48.3%;top:45.86%;width:3.4%;height:2.55%;display:none;
-  fill:#ffa9654d;stroke:#70304f;stroke-width:2.2;stroke-linecap:round }
-[data-key=chess][data-phase=confirm]:not([data-live]) #screen .move-mark { display:block;animation:focus-ink 1.7s ease-in-out infinite alternate }
-@keyframes focus-ink { from {opacity:.72} to {opacity:1} }
+  fill:#ff974b8c;stroke:#441858;stroke-width:1.6;stroke-linejoin:miter }
+[data-key=chess][data-phase=confirm]:not([data-live]) #screen .move-mark { display:block;animation:focus-pixel 1.7s ease-in-out infinite alternate }
+@keyframes focus-pixel { from {opacity:.72} to {opacity:1} }
 .heart { left:62.6%;top:41.5%;width:2.5%;aspect-ratio:1;filter:drop-shadow(0 0 4px #ff5cbf) }
 /* A few small pools of light, all registered to the wide shot. */
 #objects :is(.reading,.lantern,.drapes,.clock,.handheld) { min-width:24px;min-height:24px;border-radius:20% }
@@ -129,15 +136,15 @@ svg { flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-
 .handheld { inset:46% 37.9% 47.5% 58.2% }
 .amber,.lilac,.moonlight,.stars { opacity:0;transition:opacity .55s ease }
 .amber,.lilac { border-radius:50%;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen }
-.amber { left:24.4%;top:37.6%;width:32%;background:radial-gradient(closest-side,#fff3add9,#ff651b80 27%,#f33b2d26 64%,transparent) }
-.lilac { left:77.7%;top:36%;width:30%;background:radial-gradient(closest-side,#fff8ebc7,#faa1ee8f 22%,#c843ec44 49%,transparent) }
+.amber { left:24.4%;top:37.6%;width:29%;background:radial-gradient(closest-side,#fff3add9 7%,#ff651b80 9% 22%,#f33b2d43 23% 38%,#ff40501c 39% 61%,transparent 62%) }
+.lilac { left:77.7%;top:36%;width:29%;background:radial-gradient(closest-side,#fff8ebc7 12%,#faa1ee8f 13% 25%,#c843ec44 26% 48%,#dd4da01a 49% 62%,transparent 63%) }
 .moonlight { inset:0;background:radial-gradient(ellipse 29% 31% at 51% 44%,#4a4bfa35,#12074470 65%,#0a032896 84%,transparent 100%);mix-blend-mode:multiply }
 .stars { width:13.6%;left:62%;top:30%;transform:skewY(17deg);filter:drop-shadow(0 0 4px #fff89b) }
 [data-clock] .moonlight,[data-drapes] .stars,[data-reading] .amber,[data-lantern] .lilac { opacity:1 }
 [data-drapes] .stars circle { animation:twinkle 1.65s ease-in-out infinite alternate }
 [data-drapes] .stars circle:nth-child(odd) { animation-delay:-1.35s }
 @keyframes twinkle { to { opacity:.28 } }
-.bonus { left:59.2%;top:42%;font:900 clamp(11px,1.5vw,25px) monospace;color:#beff96;text-shadow:1px 2px #12230f,0 0 8px #82ff40;animation:score 1.05s both }
+.bonus { left:59.2%;top:42%;font:900 clamp(11px,1.5vw,25px) monospace;color:#beff96;text-shadow:2px 2px #170c2a,0 0 8px #82ff40;animation:score 1.05s both }
 @keyframes score { from { opacity:0;transform:translateY(90%) } 22%,65% { opacity:1 } to { opacity:0;transform:translateY(-85%) } }
 [data-arcade] .lights i { animation:lightcycle 1s ease-in-out infinite alternate }
 [data-arcade] .lights i:nth-child(odd) { animation-delay:-.8s }

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#09080c">
+  <meta name="theme-color" content="#7631b6">
   <title>ROOM 01</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="room.css?sketch=1">
+  <link rel="stylesheet" href="room.css?pixel=1">
   <link rel="stylesheet" href="purple.css">
   <link rel="stylesheet" href="../phase-shift/style.css">
 </head>
@@ -14,15 +14,19 @@
   <main>
     <div id="set">
       <div id="screen">
-        <img id="still" src="room.webp?sketch=1" alt="" draggable="false">
+        <img id="still" src="room.webp?pixel=1" alt="" draggable="false">
         <img id="detail" alt="" draggable="false" hidden>
         <canvas aria-hidden="true"></canvas>
         <video playsinline muted preload="none" hidden></video>
         <div class="lights" aria-hidden="true"></div>
         <div class="ambient" aria-hidden="true">
-          <i class="keystream"></i><i class="diode"></i><i class="diode second"></i>
+          <svg class="rig" viewBox="0 0 30 36" preserveAspectRatio="none">
+            <path class="keystream" d="M5 0h3v1h2v1h3v1h2v1h3v1h2v1h2v1h-2V6h-2V5h-3V4h-2V3h-3V2H8V1H5Z"/>
+            <path class="diode" d="M3 12h3v1H3v1H2v4h1v1h1v1h2v1h2v-1h1v-5H8v-1H6v-1h2v1h1v1h1v5H9v1H8v1H6v-1H4v-1H3v-1H2v-1H1v-5h2Z"/>
+            <path class="diode second" d="M6 23h2v1h1v1h1v3H9v-3H8v-1H6Z"/>
+          </svg>
           <i class="street west"></i><i class="street east"></i>
-          <svg class="purr" viewBox="0 0 30 27"><path d="M1 17 4 2 9 3 5 18Z M9 19 20 4 24 9 12 21Z M14 23 27 17 29 22 15 26Z"/></svg>
+          <svg class="purr" viewBox="0 0 30 27"><path d="M2 3h4v11H2zM11 13V9h3V6h3V3h4v5h-3v3h-3v4h-4zM18 18h4v-3h7v4h-4v3h-7z"/></svg>
           <i class="amber"></i><i class="lilac"></i><i class="moonlight"></i>
           <svg class="stars" viewBox="0 0 170 103" style="height:auto">
             <path d="M12 38 41 22 73 58 99 40 122 73 157 52" stroke="#ffe0a680" stroke-width="1"/>
@@ -35,7 +39,7 @@
           <div class="night" hidden></div>
           <svg class="heart" hidden viewBox="0 0 16 16" style="height:auto"><path fill="#ff7aba" stroke="#fff1df" stroke-width="1" d="M1 4h2V2h3v2h4V2h3v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z"/></svg>
         </div>
-        <svg class="move-mark" viewBox="0 0 48 22" aria-hidden="true"><path d="M34 4C24 0 3 4 3 12s39 10 42-1C47 4 30 2 20 2"/><path d="M21 11q3-4 6 0t-6 0" fill="#522437"/></svg>
+        <svg class="move-mark" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 4h4V2h4V1h6v1h4v2h4v4h-4v2h-4v1H9v-1H5V8H1Z"/><path d="M9 5h6v2H9Z" fill="#441858" stroke="none"/></svg>
         <div class="speed" aria-hidden="true"><i></i></div>
         <div id="objects">
           <button data-go="kassetto" class="crt" aria-label="Kassetto"></button>
@@ -56,10 +60,10 @@
         </div>
       </div>
     </div>
-    <button id="back" class="circle" aria-label="Room 01" hidden><svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg></button>
+    <button id="back" class="circle" aria-label="Room 01" hidden><svg viewBox="0 0 24 24"><path d="M10 4v3H7v3H4v4h3v3h3v3h3v-4h-3v-2h11v-4H10V8h3V4Z"/></svg></button>
   </main>
   <section id="desktop" hidden aria-label="PurpleOS"></section>
-  <script src="entry.js?sketch=1" data-room="hub"></script>
-  <script type="module" src="lobby.js?sketch=1"></script>
+  <script src="entry.js?pixel=1" data-room="hub"></script>
+  <script type="module" src="lobby.js?pixel=1"></script>
 </body>
 </html>
