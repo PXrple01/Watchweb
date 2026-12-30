@@ -2,6 +2,7 @@
 import { bolts } from './bolts.js'
 import { figure } from './figures.js'
 import { byId, gifts, items } from './items.js'
+import { scaling } from './scales.js'
 import { block, buy, canUpgrade, choose, cost, drink, drunk, has, leave, again, openPrize, openShop, roll, rollPrice, sell, sellPrice, shardPrice, skip, slots, swap, take, top, undo, upgrade, upgradePrice } from './shop.js'
 import { image, names, picture, sheet, speaker } from './view.js'
 
@@ -85,6 +86,7 @@ export function shelves(root, g, {t, number, sound, done}) {
         ${g.shop.shard ? `<div class="phase-shard"><p>${t('Wähle einen Bonus für den ganzen Lauf:','Choose a bonus for the whole run:')}</p>${g.shop.shard.map((s, at) => button('choose',at,plus({[s.k]:s.n}))).join('')}</div>`
           : `<div class="phase-juices">${items.filter(i => i.k==='saft').map(juice).join('')}</div>`}
       </div>
+      <section class="phase-grow" aria-label="${t('Womit deine Fähigkeiten stärker werden','What makes your abilities stronger')}">${scaling(g,t,number)}</section>
       <footer class="phase-next">${button('next',undefined,`${t('Weiter','Continue')} →`,{more:'class="phase-start"'})}</footer>
     </div>`
   }

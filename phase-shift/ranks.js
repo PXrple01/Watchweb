@@ -38,6 +38,7 @@ const looks = {
   Grandmaster:{metal:'#c23b50',gem:'#ff8d86',n:8,more:c => wings(4,c,55,.84,.4)+crown(5,c,27,25)},
   Challenger:{metal:'#e0b04a',gem:'#7fe9ff',n:8,more:c => wings(5,'#4f93ea',62,1.02,.42)+wings(4,c,47,.8,.42)+crown(5,c,27,26)}
 }
+export const tint = name => looks[name].gem
 export function emblem(name) {
   const {metal,gem,n,more} = looks[name], turn = n===8 ? TAU/16 : 0, tall = 1.1
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${more?.(metal) ?? ''}${flat(ring(n,29,turn,52,tall),'#0f0e22')}${frame(ring(n,27,turn,52,tall),ring(n,20,turn,52,tall),metal)}${stone(ring(n,18.5,turn,52,tall),ring(n,10,turn,52,tall),gem)}</svg>`

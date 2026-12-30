@@ -5,6 +5,7 @@ import { bossOrder, kinds, levelOf, roster } from './foes.js'
 import { heroOf } from './heroes.js'
 import { byId, gifts } from './items.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
+import { grown } from './scales.js'
 import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
 import { go, onward } from './map.js'
@@ -560,7 +561,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.say(b.crit ? 'crit' : 'hit')
     if (done || o.dead) for (const [s,on] of g.on) on.hit?.(g,o,s,n,at,b.crit)
   }
-  g.qDamage = () => 45+1.5*g.wave+.4*g.v.ad+1.1*g.v.ap
+  // A number of Q or of the ultimate ability, for example g.by('q','dmg'). How it grows is in heroes.js.
+  g.by = (key, what) => grown(kit.scales[key][what],g.v,g.wave)
+  g.qDamage = () => g.by('q','dmg')
   // Flies straight ahead and through everyone, or only to the first one with single.
   g.shoot = (a, more) => {
     const b = {q:true,x:hero.x,y:hero.y,a,speed:1030,r:10,c:'#5af4e1',left:.82,part:1,met:new Set(),...more}
@@ -574,9 +577,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (g.v.back && !kit.shoots) g.plans.push({left:.45,run:() => kit.q(g,{a,part:.8,pos,round:once})})
   }
   g.echoQ = (part, wait) => g.plans.push({left:wait,run:() => { const a = hero.look ?? 0; kit.q(g,{a,part,pos:ahead(hero,a,200),round:round()}) }})
-  // A little helper that runs to the closest enemy. k: how hard it bites
-  g.bug = (x, y, k = 1, life = 4) => {
-    if (g.pets.filter(p => p.kind==='bug').length>9) return
+  // A little helper that runs to the closest enemy. k: how hard it bites · mine: it belongs to the Swarm Caller
+  g.bug = (x, y, k = 1, life = 4, mine = false) => {
+    if (g.pets.filter(p => p.kind==='bug').length>(mine ? 15 : 9)) return
     let wait = .3
     g.pets.push({kind:'bug',x,y,a:0,left:life,tick:(g, p, dt) => {
       const to = g.near(p,900)[0]
@@ -586,7 +589,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       const d = dist(p,to), s = Math.min(Math.max(0,d-to.r-4),240*dt)
       p.x += Math.cos(p.a)*s
       p.y += Math.sin(p.a)*s
-      if (d<to.r+12 && wait<=0) { wait = .4; g.harm(to,(12+.22*g.v.ad+.28*g.v.ap)*k,'item'); if (kit.id==='swarm' && to.dead && !to.silent) g.trial() }
+      if (d<to.r+12 && wait<=0) { wait = mine ? 1/g.by('q','rate') : .4; g.harm(to,(mine ? g.by('q','dmg') : 12+.22*g.v.ad+.28*g.v.ap)*k,'item'); if (kit.id==='swarm' && to.dead && !to.silent) g.trial() }
     }})
   }
   const tool = key => g.on.find(([b]) => b.key===key)
