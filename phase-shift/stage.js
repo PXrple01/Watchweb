@@ -1,5 +1,5 @@
-// The menu before and after a run: a large figure on the left, the rank on the right. index.js puts both
-// next to the card in the middle.
+// The menus around a run: a large figure on the left, the rank on the right. index.js puts both next to
+// the card in the middle. At a pause time stands still: the ring with the items and the tape run out.
 import { figure } from './figures.js'
 import { rank, tiers } from './game.js'
 import { heroOf, heroes } from './heroes.js'
@@ -51,4 +51,37 @@ export function crest(score, {t, number, more = ''}) {
   return `<div class="phase-crest"><svg viewBox="0 0 100 100" aria-hidden="true">${arc('#35305f',all)}${part>.004 ? arc(tint(name),all*part) : ''}</svg>${emblem(name)}${next ? `<span aria-hidden="true">${emblem(next[1])}</span>` : ''}</div>
     <h2>${name}</h2><strong>${number(score)}</strong>
     <p>${next ? t(`noch ${number(next[0]-score)} bis ${next[1]}`,`${number(next[0]-score)} to ${next[1]}`) : t('Höchster Rang','Top tier')}</p>${more}`
+}
+
+// --- Pause ------------------------------------------------------------------------------------------------
+
+// The run is a tape: the left reel gets smaller, the right one larger. part: how much has been played
+export function tape(part, title, below) {
+  const reel = (x, much) => {
+    const r = Math.sqrt(15**2+(33**2-15**2)*much) // the same tape, only on another reel
+    return {r,svg:`<circle cx="${x}" cy="42" r="${r.toFixed(1)}" fill="#37316b"/><circle cx="${x}" cy="42" r="${(r*.5+7.5).toFixed(1)}" fill="none" stroke="#4d4690"/>
+      <g class="phase-hub" style="transform-origin:${x}px 42px"><circle cx="${x}" cy="42" r="12" fill="#c9afff"/>${[0,60,120].map(a => `<path d="M${x-1.6} 32h3.2v20h-3.2z" fill="#1a1738" transform="rotate(${a} ${x} 42)"/>`).join('')}<circle cx="${x}" cy="42" r="5.5" fill="#1a1738"/></g>`}
+  }
+  const left = reel(52,1-part), right = reel(248,part)
+  return `<svg class="phase-tape" viewBox="0 0 300 84" role="img" aria-label="${title} ${below}"><rect x="1" y="1" width="298" height="82" rx="15" fill="#0f1025" stroke="#4a4478" stroke-width="1.5"/>
+    <path d="M52 ${(42+left.r).toFixed(1)}L248 ${(42+right.r).toFixed(1)}" stroke="#6a60b8" stroke-width="1.6"/>${left.svg}${right.svg}
+    <text x="150" y="38" text-anchor="middle" fill="#fff" font-size="19" font-weight="800">${title}</text><text x="150" y="55" text-anchor="middle" fill="#d0cce8" font-size="12.5" font-weight="600">${below}</text></svg>`
+}
+
+// The items lie around the figure like the hours on a dial, every slot has its place. names: what they are called
+export function ring(box, list, names, places) {
+  const all = Math.max(places,list.length), gap = 240/(all-1), at = i => -120+i*gap
+  const spot = (a, r) => [50+r*Math.sin(a*Math.PI/180),50-r*Math.cos(a*Math.PI/180)]
+  const marks = Array.from({length:(all-1)*4+1},(_, i) => { const a = -120+i*gap/4, [x,y] = spot(a,42), [u,v] = spot(a,i%4 ? 40.7 : 39.8); return `M${x.toFixed(2)} ${y.toFixed(2)}L${u.toFixed(2)} ${v.toFixed(2)}` }).join('')
+  const [x,y] = spot(-120,42), [u,v] = spot(120,42)
+  box.toggleAttribute('data-ring',true)
+  box.insertAdjacentHTML('beforeend',`<div class="phase-ring" style="color:${heroOf[box.dataset.figure].c}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M${x.toFixed(2)} ${y.toFixed(2)}A42 42 0 1 1 ${u.toFixed(2)} ${v.toFixed(2)}${marks}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width=".45"/></svg>
+    ${Array.from({length:all},(_, i) => { const [x,y] = spot(at(i),42), o = list[i], place = `style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"`; return o ? `<button data-item="${i}" class="${o.k}" aria-label="${names[i]}" ${place}><img src="${o.src}" alt="" draggable="false"></button>` : `<i ${place}></i>` }).join('')}</div>`)
+}
+
+// Time stops: whatever turns runs out slowly, all at the same moment
+export function runOut(root) {
+  const turn = (o, from) => o.animate([{transform:`rotate(${from}deg)`},{transform:'none'}],{duration:1900,easing:'cubic-bezier(.12,.62,.16,1)'})
+  for (const o of root.querySelectorAll('.phase-ring')) { turn(o,-80); for (const x of o.querySelectorAll('button>img')) turn(x,80) }
+  for (const o of root.querySelectorAll('.phase-hub')) turn(o,660)
 }

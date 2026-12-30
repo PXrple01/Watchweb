@@ -1,10 +1,10 @@
 // How the shop and the choice of one out of three look. What can happen in there is in shop.js.
 import { bolts } from './bolts.js'
 import { figure } from './figures.js'
-import { byId, gifts, items } from './items.js'
+import { byId, items } from './items.js'
 import { scaling } from './scales.js'
 import { block, buy, canUpgrade, choose, cost, drink, drunk, has, leave, again, openPrize, openShop, roll, rollPrice, sell, sellPrice, shardPrice, skip, slots, swap, take, top, undo, upgrade, upgradePrice } from './shop.js'
-import { image, names, picture, sheet, speaker } from './view.js'
+import { image, names, picture, sheet, speaker, worth } from './view.js'
 
 // What an item has collected in this run
 const collected = {
@@ -59,12 +59,6 @@ export function shelves(root, g, {t, number, sound, done}) {
     return `<aside class="phase-goods"><article class="${i.k}">${image(b.id)}<div><h3>${name(b.id)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${pieces(worth(i,b.up || 0))}</p></div>
       <p>${about(i)}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}</p>
       <div class="phase-acts">${canUpgrade(g,picked) ? button('upgrade',picked,`${t('Verbessern','Upgrade')} <b>${upgradePrice(g,b)} ◆</b>`,{off:upgradePrice(g,b)>g.cores,more:`aria-label="${t('Verbessern für','Upgrade for')} ${upgradePrice(g,b)} ${t('Kerne','cores')}"`}) : b.up===top ? `<small>${t('Höchste Stufe','Highest step')}</small>` : ''}${b.id==='wundertuete' && !b.rolled ? button('again',picked,t('Werte neu würfeln','Reroll its values')) : ''}${free ? button('swap',picked,t('Gegen ein anderes tauschen','Swap for another one')) : ''}${button('sell',picked,`${t('Verkaufen für','Sell for')} ${number(sellPrice(b,g))}`)}</div></article></aside>`
-  }
-  // Values of an item with its upgrades
-  function worth(i, up) {
-    const out = Object.fromEntries(Object.entries(i.s).map(([k,n]) => [k,n*(1+.1*up)]))
-    if (up) for (const [k,n] of Object.entries(gifts[i.k] ?? {})) out[k] = (out[k] || 0)+n*up*(k==='dmg' ? 100 : 1)
-    return out
   }
   // Tells about combos that have just come together
   function news() {
