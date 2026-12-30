@@ -363,7 +363,7 @@ const files = {
   'icons/icon.svg':'b7af5ef813',
   'icons/maskable-512.png':'0fdb4f6e39',
   'idle.js':'9a58148b5f',
-  'index.html':'cef4e911ff',
+  'index.html':'68b220b000',
   'lost.js':'a93fbff185',
   'lost/aisle.js':'8d1ca9100a',
   'lost/caveat.woff2':'7a0f755940',

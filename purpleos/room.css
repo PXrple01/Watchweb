@@ -1,0 +1,139 @@
+@font-face { font-family:Manrope;src:url(manrope.woff2);font-weight:200 800;font-display:swap }
+:root { color-scheme:dark;--base:#09080c;--peach:#d6a5ff;--ivory:#fff2d6 }
+* { box-sizing:border-box;-webkit-tap-highlight-color:transparent }
+html,body { height:100% }
+body { margin:0;font:700 16px Manrope,sans-serif;background:var(--base);color:var(--ivory);user-select:none;-webkit-user-select:none;overflow:hidden }
+main { position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;isolation:isolate }
+#set {
+  --side:min(96vw,calc(100dvh - 14px - env(safe-area-inset-bottom) - env(safe-area-inset-top)));
+  height:var(--side);aspect-ratio:10/7;position:relative;
+}
+#screen { position:absolute;inset:0;transform-origin:center;isolation:isolate;overflow:hidden;background:var(--base) }
+#screen img,#screen video,#screen canvas,#objects,.lights { position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none }
+#screen video { background:var(--base) }
+#screen canvas { opacity:0 }
+[data-live] #screen canvas { opacity:1 }
+[data-film] #screen img,[data-live] #screen img,[data-phase=confirm] #still,[data-phase=leaving] #still { visibility:hidden }
+.lights { mix-blend-mode:screen;transition:opacity .32s }
+.lights i { position:absolute;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,var(--glow),transparent);opacity:.48 }
+/* Let the video compositor present the frame without re-blending the room. */
+[data-key] .lights,[data-film] .speed { display:none }
+[data-phase=approach] #back { -webkit-backdrop-filter:none;backdrop-filter:none }
+button {
+  background:none;color:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation;
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
+  font:inherit;letter-spacing:-.03em;border-radius:100px;
+}
+svg { flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round }
+:focus-visible { outline:2px solid #ffbc70;outline-offset:3px }
+#objects button { position:absolute;pointer-events:auto;min-width:40px;border-radius:18px }
+#objects button::before {
+  content:"";position:absolute;inset:-12%;border-radius:46%;pointer-events:none;
+  background:radial-gradient(closest-side,var(--light,#ffa97b52),transparent);
+  opacity:0;transform:scale(.75);transition:opacity .28s,transform .33s ease-out;
+}
+#objects .crt { --light:#c997ff88 }
+#objects .board { --light:#ffcd7c66 }
+#objects .car::before { inset:12% -25% -10% 18%;--light:#ffb26588 }
+#objects button.lit::before { opacity:1;transform:scale(1) }
+#objects button::after {
+  content:attr(aria-label);pointer-events:none;font-size:13px;letter-spacing:-.02em;
+  position:absolute;bottom:100%;left:50%;padding:7px 12px;color:#22151a;
+  box-shadow:0 6px 24px #08070a77;background:var(--ivory);border-radius:8px;
+  transform:translate(-50%,6px);opacity:0;transition:opacity .18s,transform .24s;
+}
+#objects button:focus-visible::after { opacity:1;transform:translate(-50%,0) }
+.crt { inset:34% 49% 53% 40% }
+.tapes { inset:42% 71% 38% 20% }
+.board { inset:49.6% 57.6% 38% 28.5% }
+.car { inset:65.7% 45.4% 24.7% 45.7% }
+
+.circle { position:fixed;width:46px;height:46px;top:max(18px,env(safe-area-inset-top));z-index:2 }
+#back { left:max(19px,env(safe-area-inset-left)) }
+/* Touch the object itself. No visible controls over the shot. */
+#actions { position:absolute;inset:0;pointer-events:none }
+.subject { position:absolute;pointer-events:auto;touch-action:none }
+[data-key=chess] .subject { inset:39% 39% 4%;border-radius:44% }
+[data-key=drive] .subject { inset:33% 29% 27%;border-radius:31% }
+[data-key=kassetto] .subject { inset:50% 32% 17%;border-radius:8% }
+.circle {
+  isolation:isolate;overflow:hidden;border:1px solid #fff5;
+  color:#fff;background:linear-gradient(154deg,#ffffff36,transparent 52%,#e0c3ff17),#161124aa;
+  -webkit-backdrop-filter:blur(13px) saturate(175%);backdrop-filter:blur(13px) saturate(175%);
+  box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #ffefff59,inset 2px 0 3px #fff2,
+    inset -2px 0 3px #fff2,0 2px 4px #0e06162e,0 8px 26px #0f081944;
+}
+.circle::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(166deg,#ffffff4a 1%,#fff0 35%,#fff0 71%,#fffbfd1c 97%);
+  box-shadow:inset 0 0 0 1px #ffffff18,inset 0 0 5px #fff3,inset 0 -3px 8px #f6e1ff20;
+}
+.circle { transition:transform .25s ease-out }
+.circle:hover { transform:scale(1.06) }
+.circle:active { transform:scale(.92) }
+@media (prefers-reduced-transparency:reduce) {
+  .circle { background:#231e32;backdrop-filter:none;-webkit-backdrop-filter:none }
+}
+[data-key] #objects { display:none }
+[data-moving] #screen,[data-phase=confirm] #screen { transform:scale(var(--zoom)) }
+[data-phase=approach] #screen { will-change:transform;transition:transform 1.22s cubic-bezier(.39,.01,.28,1) }
+[data-phase=approach]:not([data-moving]) #screen { transform:scale(1.038);transition:transform .55s ease-out }
+[data-phase=approach] #screen:before { content:"";position:absolute;inset:0;z-index:1;cursor:pointer }
+[data-phase=leaving][data-rise] #screen { transform:scale(1);transition:transform 1.24s cubic-bezier(.4,0,.2,1) }
+[hidden]{display:none!important}
+@media (max-width:600px){
+  #objects button { min-height:40px }
+  #objects button::after { font-size:11px;padding:5px 8px }
+}
+/* Each touch area is registered to the prop in the original 10:7 shot. */
+#objects .computer { position:absolute;pointer-events:auto;inset:33% 38.3% 54% 53.1%;border-radius:8px;cursor:pointer;touch-action:manipulation }
+/* The tower under the desk shares the monitor's link and focus stop. */
+#objects .computer::before { pointer-events:auto;content:"";position:absolute;inset:91% auto auto 7%;width:37%;height:47%;transform:none }
+#objects .pet { inset:44% 31.7% 44% 61.2% }
+#objects .platter { inset:40% 62% 51% 27.8% }
+#objects button:not([data-go]):hover::before { opacity:.48;transform:scale(1) }
+.ambient,.night,.speed { position:absolute;inset:0;pointer-events:none;overflow:hidden }
+.ambient > *, .night i,.speed i { position:absolute;display:block }
+.ambient { pointer-events:none;transition:opacity .15s }
+[data-key] .ambient { display:none }
+.diode { left:54.76%;top:46.8%;width:1.55%;height:2.27%;transform:skewY(22deg);border-radius:50%;box-shadow:inset 0 0 3px #8df8ff,0 0 11px #1cefff;animation:lightcycle 4s ease-in-out infinite alternate }
+.diode.second { top:49.35%;animation-delay:-2.7s }
+.keystream { left:54.6%;top:41.8%;width:3.64%;height:.65%;background:linear-gradient(90deg,#ff84e7,#21dbff,#a348ff);transform:skewY(18deg);animation:lightcycle 3s ease-in-out infinite alternate }
+.heart { left:63.2%;top:41.5%;width:2.5%;aspect-ratio:1;filter:drop-shadow(0 0 4px #ff5cbf) }
+/* A few small pools of light, all registered to the wide shot. */
+#objects :is(.reading,.lantern,.drapes,.clock,.handheld) { min-width:24px;min-height:24px;border-radius:20% }
+.reading { inset:35.5% 72% 58% 21.3% }
+.lantern { inset:31% 19% 59% 74.4% }
+.drapes { inset:28% 25.8% 57% 62% }
+.clock { inset:28% 73% 64.5% 21.2% }
+.handheld { inset:46% 37.9% 47.5% 58.2% }
+.amber,.lilac,.moonlight,.stars { opacity:0;transition:opacity .55s ease }
+.amber,.lilac { border-radius:50%;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen }
+.amber { left:24.4%;top:37.6%;width:32%;background:radial-gradient(closest-side,#fff3add9,#ff651b80 27%,#f33b2d26 64%,transparent) }
+.lilac { left:77.7%;top:36%;width:30%;background:radial-gradient(closest-side,#fff8ebc7,#faa1ee8f 22%,#c843ec44 49%,transparent) }
+.moonlight { inset:0;background:radial-gradient(ellipse 29% 31% at 51% 44%,#4a4bfa35,#12074470 65%,#0a032896 84%,transparent 100%);mix-blend-mode:multiply }
+.stars { width:13.6%;left:62%;top:30%;transform:skewY(17deg);filter:drop-shadow(0 0 4px #fff89b) }
+[data-clock] .moonlight,[data-drapes] .stars,[data-reading] .amber,[data-lantern] .lilac { opacity:1 }
+[data-drapes] .stars circle { animation:twinkle 1.65s ease-in-out infinite alternate }
+[data-drapes] .stars circle:nth-child(odd) { animation-delay:-1.35s }
+@keyframes twinkle { to { opacity:.28 } }
+.bonus { left:59.2%;top:42%;font:900 clamp(11px,1.5vw,25px) monospace;color:#beff96;text-shadow:1px 2px #12230f,0 0 8px #82ff40;animation:score 1.05s both }
+@keyframes score { from { opacity:0;transform:translateY(90%) } 22%,65% { opacity:1 } to { opacity:0;transform:translateY(-85%) } }
+[data-arcade] .lights i { animation:lightcycle 1s ease-in-out infinite alternate }
+[data-arcade] .lights i:nth-child(odd) { animation-delay:-.8s }
+.night { background:radial-gradient(ellipse 32% 26% at 48% 51%,#03c8fe42,transparent),radial-gradient(ellipse 18% 23% at 34% 45%,#fc238543,transparent);mix-blend-mode:screen }
+.night i { width:.44%;aspect-ratio:1;background:hsl(var(--h) 95% 77%);box-shadow:0 0 7px hsl(var(--h) 97% 62%);animation:sparkle 3s ease-in-out infinite var(--delay) }
+.night::after { content:"";position:absolute;left:30.3%;top:42.6%;width:4.1%;height:2.7%;border-radius:50%;background:conic-gradient(transparent,#f9acfa,transparent 27%,transparent 62%,#8fe9ff,transparent 90%);animation:record 1.6s linear infinite }
+@keyframes lightcycle { from {opacity:.25} to {opacity:1} }
+@keyframes sparkle { 0%,100% {transform:translateY(0) scale(.1);opacity:0} 50% {transform:translateY(-290%) scale(1.35);opacity:1} 95% {transform:translateY(-615%) scale(.3);opacity:0} }
+@keyframes record { to {transform:rotateX(58deg) rotate(360deg)} from {transform:rotateX(58deg) rotate(0)} }
+.speed { opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#22043240 78%,#090316bb) }
+.speed i { top:3%;left:0;width:62%;height:72%;background:
+  radial-gradient(ellipse 49% 1.1% at 47% 50%,#e0e5ffbd,#f09fff63 23%,transparent 95%),
+  radial-gradient(ellipse 24% 14% at 47% 50%,#ffbdfb73,transparent),
+  radial-gradient(ellipse 8% 12% at 71% 71%,#a685fa77,transparent),
+  radial-gradient(ellipse 4% 5% at 76% 75%,#b4d7f870,transparent) }
+@media (prefers-reduced-motion:reduce) {
+  .circle:hover,.circle:active { transform:none }
+  *,*::before,*::after { transition:none!important;animation:none!important }
+}

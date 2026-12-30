@@ -2,6 +2,14 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <script data-room-arrival>
+    if (new URLSearchParams(location.search).get('from') === 'room01') {
+      const arrival = document.createElement('script')
+      arrival.dataset.room = "kassetto"
+      arrival.src = '/Watchweb/purpleos/entry.js'
+      document.head.append(arrival)
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Kassetto · Meine Watchlist</title>
   <meta name="theme-color" content="#f6f3eb">

@@ -260,7 +260,7 @@ export function arena() {
       const a = (i / roster.length) * Math.PI * 2 + 0.42 * g.wave
       let b = point(480 + 405 * Math.cos(a), 285 + 220 * Math.sin(a), 40)
       if (dist(hero, b) < 190) b = point(480 - 320 * Math.cos(a + 0.48), 285 - 204 * Math.sin(a + 0.48), 40)
-      const max = boss ? 23 + level * 5 : (type === 'ash' ? 3 : 4) + Math.min(3, level)
+      const max = boss ? 2 : ['mine', 'dash'].includes(type) ? 2 : 1
       g.foes.push({ ...b, type, r: boss ? 34 : 17, max, hp: max, cd: 0.64 + 0.43 * i, sequence: 0, hit: 0, boss })
       spark(b.x, b.y, ink[type], 57, 0.54)
     })
@@ -372,13 +372,13 @@ export function arena() {
     g.elapsed += dt
     for (const k of ['aa', 'd', 'q', 'shield']) hero[k] = Math.max(0, hero[k] - dt)
     if (g.focus) {
-      if (dist(g.focus, hero) > 275 + g.focus.r) move(hero, g.focus, 252 * dt)
+      if (dist(g.focus, hero) > 275 + g.focus.r) move(hero, g.focus, 155 * dt)
       else if (!hero.aa) {
         hero.aa = 0.42
         shoot(hero, angle(hero, g.focus), 825, '#f8f6ff', 4, 'aa')
       }
     } else if (g.goal) {
-      move(hero, g.goal, 252 * dt)
+      move(hero, g.goal, 155 * dt)
       if (dist(hero, g.goal) < 1) g.goal = null
     }
     for (const o of g.foes) {
@@ -396,7 +396,7 @@ export function arena() {
         continue
       }
       const range = { ash: 32, jump: 260, beam: 975, fan: 500, dash: 385, mine: 480 }[o.type] || 330
-      if (dist(o, hero) > range) move(o, hero, dt * ((o.type === 'ash' ? 109 : 67) + Math.min(72, g.wave * 5)))
+      if (dist(o, hero) > range) move(o, hero, dt * ((o.type === 'ash' ? 109 : 67) + Math.min(32, g.wave * 5)))
       else if (o.cd <= 0) windup(o)
       for (const other of g.foes) {
         const d = dist(o, other)
@@ -429,7 +429,7 @@ export function arena() {
           for (const o of g.foes)
             if (!b.passed.has(o) && lineHit(prev, b, o, b.r + o.r)) {
               b.passed.add(o)
-              wound(o, 3)
+              wound(o, 1)
             }
       }
     }
@@ -560,6 +560,10 @@ function render(ctx, g, aim) {
     c.fillRect(x - r, by, r * 2, 4)
     c.fillStyle = col
     c.fillRect(x - r, by, (r * 2 * o.hp) / o.max, 4)
+    if (o.max === 2) {
+      c.fillStyle = '#101226'
+      c.fillRect(x - 1.5, by, 3, 4)
+    }
   }
   for (const b of g.missiles) {
     if (b.kind === 'q') segment(b.x, b.y, { x: b.x - 0.05 * b.vx, y: b.y - 0.05 * b.vy }, mint + '98', 10)
@@ -690,7 +694,7 @@ export function openArena(lang) {
    }
    <button class="phase-start" data-act="play">${first ? t('Runde starten', 'Play') : end ? t('Neue Runde', 'Play again') : t('Weiter', 'Resume')} →</button>
    <details><summary>${t('Ränge & Regeln', 'Ranks & rules')}</summary><div>${tiers.map(([n, s]) => '<span>' + s + ' <b>' + n + '</b></span>').join('')}</div>
-   <p>${t('100 pro Gegner, 750 pro Boss, 50 pro Welle. Weiche den markierten Flächen aus. Jede vierte Welle kommt ein Boss. Nur eine Einschätzung in Phase Shift.', '100 per enemy, 750 per boss, 50 per wave. Dodge marked areas. Boss every fourth wave. Ranks apply only to Phase Shift.')}</p></details>
+   <p>${t('100 pro Gegner, 750 pro Boss, 50 pro Welle. Ein Balken pro Treffer. Gold, Grün und Bosse brauchen zwei Treffer. Jede vierte Welle kommt ein Boss. Nur eine Einschätzung in Phase Shift.', '100 per enemy, 750 per boss, 50 per wave. One bar per hit. Gold, green and bosses need two hits. Boss every fourth wave. Ranks apply only to Phase Shift.')}</p></details>
    <button data-act="back">← PurpleOS</button>`
     if (!desktop) find('.phase-card [data-act=back]').hidden = true
     veil.scrollTop = 0
