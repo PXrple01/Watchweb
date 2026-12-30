@@ -1,7 +1,7 @@
 // The map you choose your way on. What is on it comes from map.js.
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
-import { choices, lanes, rows } from './map.js'
+import { choices, lanes, rows, sight } from './map.js'
 import { image, symbol } from './view.js'
 import { twistOf } from './twists.js'
 import { wayOf } from './ways.js'
@@ -23,56 +23,136 @@ export function changes(m, t) {
 }
 const tone = {rest:'warm',chest:'gold',trader:'gold',smith:'lilac',ask:'soft',wild:'mint',hunt:'red'}
 
+const glide = 'cubic-bezier(.6,0,.2,1)'
 export function chart(root, g, {t, number, sound, done}) {
-  let picked = -1
-  const {board} = g, open = choices(g)
+  let picked = -1, flight = null, close = null, mute = null // the camera on its way, the room the hint is about
+  const {board} = g, open = choices(g), view = sight(board), still = matchMedia('(prefers-reduced-motion:reduce)').matches
+  const ahead = new Set(open) // every room you can still reach before the next shop
+  for (const i of ahead) if (board.nodes[i].row<view.to) for (const k of board.nodes[i].to) ahead.add(k)
   const of = n => n.boss ? {icon:'skull',name:t('Boss: ','Boss: ')+t(kinds[n.boss].de,kinds[n.boss].en)} : {icon:wayOf[n.kind].icon,name:t(wayOf[n.kind].de,wayOf[n.kind].en)}
+  function facts(n) {
+    const w = wayOf[n.kind], twist = twistOf[n.twist]
+    return {twist,list:[...w ? changes(w.m,t) : [],...twist ? changes(twist.m,t) : []],text:twist ? t(twist.text.de,twist.text.en) : w ? t(w.text.de,w.text.en) : t('Danach kommt der Shop.','The shop comes next.')}
+  }
   function detail() {
     const n = board.nodes[picked]
-    if (!n) return `<p>${t('Tippe auf einen leuchtenden Raum.','Tap a glowing room.')}</p>`
-    const w = wayOf[n.kind], twist = twistOf[n.twist], list = [...w ? changes(w.m,t) : [],...twist ? changes(twist.m,t) : []]
-    const text = twist ? `<b>${t(twist.de,twist.en)}.</b> ${t(twist.text.de,twist.text.en)}` : w ? t(w.text.de,w.text.en) : t('Danach kommt der Shop.','The shop comes next.')
-    return `<div><h3>${of(n).name}</h3>${text ? `<p>${text}</p>` : ''}${list.length ? `<p class="phase-values">${list.join(', ')}</p>` : ''}</div>
+    if (!n) return `<p>${t('Wähle einen leuchtenden Raum.','Choose a glowing room.')}</p>`
+    const {twist,list,text} = facts(n)
+    return `<div><h3>${of(n).name}</h3>${text ? `<p>${twist ? `<b>${t(twist.de,twist.en)}.</b> ` : ''}${text}</p>` : ''}${list.length ? `<p class="phase-values">${list.join(', ')}</p>` : ''}</div>
       ${open.includes(picked) ? `<button data-do="enter" class="phase-start">${t('Betreten','Enter')} →</button>` : ''}`
   }
-  function show(focus) {
-    const wide = root.clientWidth>root.clientHeight*1.1 && root.clientWidth>620
-    const at = n => { const along = (n.row-.5)/rows*100, across = (n.lane+.5)/lanes*100; return wide ? [along,across] : [across,100-along] }
-    const path = board.nodes.flatMap((n, i) => n.to.map(k => { const [x,y] = at(n), [u,v] = at(board.nodes[k]), step = board.been.indexOf(i); return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" ${step>=0 && board.been[step+1]===k ? 'data-been' : i===board.at || board.at<0 ? 'data-next' : ''}/>` })).join('')
-    const old = root.querySelector('.phase-road'), kept = old && [old.scrollLeft,old.scrollTop]
-    root.innerHTML = `<div class="phase-chart" ${wide ? 'data-wide' : ''}>
-      <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
-      <div class="phase-road"><div class="phase-plan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>
-        ${board.nodes.map((n, i) => { const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : n.row<=(board.nodes[board.at]?.row ?? 0) ? 'past' : 'far'
-          return `<button data-do="room" data-at="${i}" data-state="${state}" class="${n.boss ? 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}%;top:${y}%" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(n.boss) : symbol(icon)}</button>` }).join('')}
-      </div></div>
-      <footer>${detail()}</footer></div>`
-    const road = root.querySelector('.phase-road')
-    if (kept) { road.scrollLeft = kept[0]; road.scrollTop = kept[1] }
-    else {
-      const o = root.querySelector('[data-state=open]')
-      road.scrollLeft = o.offsetLeft-road.clientWidth*.3
-      road.scrollTop = o.offsetTop-road.clientHeight*.7
+  root.innerHTML = `<div class="phase-chart">
+    <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
+    <div class="phase-road"><div class="phase-plan"></div><div class="phase-hint" aria-hidden="true"></div></div>
+    <footer>${detail()}</footer></div>`
+  const find = s => root.querySelector(s), road = find('.phase-road'), plan = find('.phase-plan'), hint = find('.phase-hint'), foot = find('footer')
+
+  // --- The rooms. Their places are in pixels, so that the camera can move over them. ---
+  let wide, across, along, cam, roof // roof: room for the hint above the highest path
+  const at = n => wide ? [n.row*along,(n.lane+.5)*across] : [(n.lane+.5)*across,-n.row*along]
+  const seen = n => n.row<=view.to && (n.row>=view.row || board.been.includes(board.nodes.indexOf(n)))
+  // The camera shows these rooms as large as they fit. most: how far it may come closer
+  function frame(list, most) {
+    const w = road.clientWidth, h = road.clientHeight, spots = list.map(at), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
+    const [l,r,o,u] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], s = Math.min(most,(w-108)/Math.max(1,r-l),(h-roof-84)/Math.max(1,u-o))
+    return {x:w/2-s*(l+r)/2,y:(h+roof)/2-s*(o+u)/2,s}
+  }
+  const here = board.nodes[board.at]
+  const rest = () => frame([...ahead].map(i => board.nodes[i]).concat(here ?? []),1.6)
+  const css = c => `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${c.s.toFixed(3)})`
+  function build() {
+    const w = road.clientWidth, h = road.clientHeight
+    wide = w>h*1.1 && w>620
+    roof = h>420 && matchMedia('(hover:hover)').matches ? 74 : 0
+    across = Math.min(wide ? (h-roof-84)/(lanes-1) : (w-84)/(lanes-1),124)
+    along = Math.min(wide ? (w-120)/5 : (h-roof-96)/5,210)
+    const shown = board.nodes.map((n, i) => [n,i]).filter(([n]) => seen(n))
+    const lines = shown.flatMap(([n,i]) => n.to.filter(k => seen(board.nodes[k])).map(k => {
+      const [x,y] = at(n), [u,v] = at(board.nodes[k]), step = board.been.indexOf(i), been = step>=0 && board.been[step+1]===k
+      return n.row<view.row && !been ? '' : `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" data-row="${n.row+1}" ${been ? 'data-been' : i===board.at ? 'data-next' : ahead.has(i) ? '' : 'data-off'}/>`
+    }))
+    plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines.join('')}</svg>${shown.map(([n,i]) => {
+      const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : ahead.has(i) ? 'far' : 'off'
+      return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(n.boss) : symbol(icon)}</button>`
+    }).join('')}`
+    cam = rest()
+    plan.style.transform = css(cam)
+  }
+  // A new part of the map: the camera starts close to where you are, swings over to the next bosses and
+  // then shows the way there. After a single room it comes over from the room before.
+  function fly() {
+    if (still) return
+    const fresh = view.row===view.from, before = board.nodes[board.been.at(-2)], bosses = board.nodes.filter(n => n.row===view.to)
+    const stops = fresh ? [[frame([here ?? {row:1.3,lane:(lanes-1)/2}],1.75),0],[frame(bosses,1.6),.56],[cam,1]] : [[frame([before ?? here],cam.s),0],[cam,1]]
+    flight = plan.animate(stops.map(([c,offset]) => ({transform:css(c),offset,easing:glide})),{duration:fresh ? 3800 : 1600,fill:'backwards'})
+    root.firstChild.toggleAttribute('data-flight',fresh)
+    if (fresh) for (const o of plan.querySelectorAll('[data-row]')) { // the rooms appear when the camera comes by
+      const row = Number(o.dataset.row)
+      if (row>view.from) o.animate([{opacity:0},{opacity:1}],{duration:520,delay:(here ? 150 : 0)+(row-view.from-1)*250+(o.tagName==='line' ? 260 : 0),easing:'ease-out',fill:'backwards'})
     }
-    ;(focus>=0 ? root.querySelector(`[data-at="${focus}"]`) : root.querySelector('h2')).focus({preventScroll:true})
+    const over = () => { flight = null; root.firstChild?.removeAttribute('data-flight') }
+    flight.finished.then(over,over)
+  }
+  function land() { // straight to the end, for everyone who is in a hurry
+    for (const a of root.firstChild.getAnimations({subtree:true})) if (a.effect.getTiming().iterations===1) a.finish()
+  }
+
+  // --- What is this? A short answer above the room ---
+  function tell(b) {
+    const n = b && !flight && board.nodes[Number(b.dataset.at)]
+    if (!n) mute = null
+    if (close===(n || null) || n && n===mute) return
+    close = n || null
+    hint.toggleAttribute('data-on',!!n)
+    if (!n) return
+    const {list,text,twist} = facts(n), more = text || list.join(', ')
+    hint.innerHTML = `<b>${twist ? t(twist.de,twist.en) : of(n).name}</b>${more ? `<span>${more}</span>` : ''}`
+    const [x,y] = at(n), size = (n.boss ? 30 : 22)*cam.s+13, px = cam.x+x*cam.s, py = cam.y+y*cam.s, half = hint.offsetWidth/2+10
+    const top = py-size-hint.offsetHeight, up = top>4
+    hint.style.transform = `translate(${Math.round(Math.max(half,Math.min(road.clientWidth-half,px))-half+10)}px,${Math.round(up ? top : Math.min(py+size,road.clientHeight-hint.offsetHeight-4))}px)`
+  }
+  const room = e => e.target.closest?.('[data-do=room]')
+  plan.onpointerover = e => { if (e.pointerType!=='touch') tell(room(e)) }
+  plan.onpointerout = e => { if (e.pointerType!=='touch' && !plan.contains(e.relatedTarget)) tell(null) }
+  plan.addEventListener('focusin',e => { if (e.target.matches(':focus-visible')) tell(room(e)) })
+  plan.addEventListener('focusout',() => tell(null))
+  road.onscroll = () => { road.scrollTop = road.scrollLeft = 0 } // only the camera moves
+
+  function choose(i) {
+    picked = i
+    tell(null)
+    mute = board.nodes[i] // the bar below says more now
+    for (const b of plan.querySelectorAll('button')) b.setAttribute('aria-pressed',Number(b.dataset.at)===i)
+    const high = road.clientHeight
+    foot.innerHTML = detail()
+    if (road.clientHeight===high) return
+    const from = css(cam) // the bar below has grown on a small screen: the camera makes room for it
+    cam = rest()
+    plan.style.transform = css(cam)
+    if (!still) plan.animate([{transform:from},{transform:css(cam)}],{duration:420,easing:glide})
   }
   function enter() {
-    root.onclick = null
+    root.onclick = root.onpointerdown = null
     sound('skill')
     g.go(picked)
     done()
   }
+  let hurry = false
+  root.onpointerdown = () => { hurry = root.firstChild.hasAttribute('data-flight'); if (hurry) land() }
   root.onclick = e => {
+    if (hurry) { hurry = false; return } // this tap only ended the long flight
     const b = e.target.closest('button')
     if (!b) return
+    if (flight) land() // with the keyboard
     if (b.dataset.do==='enter') return enter()
     const i = Number(b.dataset.at)
     if (i===picked && open.includes(i)) return enter() // a second tap goes there
-    picked = i
-    show(i)
+    choose(i)
   }
-  show()
-  return () => { if (root.querySelector('.phase-chart')) show(picked) } // after the window has changed
+  build()
+  find('h2').focus({preventScroll:true})
+  fly()
+  return () => { if (!plan.isConnected) return; if (flight) land(); tell(null); build() } // after the window has changed
 }
 
 // --- A stop -----------------------------------------------------------------------------------------------

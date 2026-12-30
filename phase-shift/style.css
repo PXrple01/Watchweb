@@ -63,6 +63,7 @@
 #phase canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 #phase .phase-note{position:absolute;top:14px;width:100%;pointer-events:none;text-align:center;font-weight:800;font-size:clamp(18px,1.9vw,25px);letter-spacing:-.02em;text-shadow:0 2px 10px #0b0c1c;opacity:0;transition:opacity .25s}
 #phase .phase-note[data-on]{opacity:1}
+#phase .phase-note[data-gift]{color:var(--gold)}
 #phase .phase-pointer{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;will-change:transform}
 
 /* --- Start, pause and end --- */
@@ -242,6 +243,9 @@
 #phase .phase-meter u{display:block;height:100%;background:var(--lilac);transform-origin:0 50%}
 #phase .phase-list>.phase-meter{margin-bottom:14px}
 #phase .phase-pick>.phase-meter{max-width:300px;margin:12px auto}
+#phase .phase-pick dd small,#phase .phase-trial small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--soft)}
+#phase .phase-trial{max-width:380px;margin:16px auto 0;font-size:14px;font-weight:600;line-height:1.45;color:#e8e6f6}
+#phase .phase-trial b{display:block;color:var(--gold)}
 #phase .phase-start:disabled{background:#2b2850;color:#bfbcd8}
 #phase .phase-start[data-second]{background:#3b3570;color:#f6f7ff;margin-top:4px}
 #phase .phase-start[data-second]:hover{background:#4a4389}
@@ -273,15 +277,21 @@
 #phase .phase-chart>header h2{margin-right:auto;color:#fff}
 #phase .phase-chart>header b{color:var(--mint)}
 #phase .phase-chart>header .phase-cores b{color:var(--lilac);font-size:15px}
-#phase .phase-road{overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;display:grid}
-#phase .phase-plan{position:relative;margin:auto;width:min(100%,460px);height:1500px}
-#phase .phase-chart[data-wide] .phase-plan{width:max(100%,1240px);height:max(100%,300px);max-height:560px}
-#phase .phase-plan>svg{position:absolute;inset:0;width:100%;height:100%}
-#phase .phase-plan line{stroke:#4f4a7c;stroke-width:2;vector-effect:non-scaling-stroke}
+#phase .phase-road{position:relative;overflow:hidden;touch-action:manipulation}
+/* The camera moves this one. The edges are soft, so that nothing is cut off hard. */
+#phase .phase-plan{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#phase .phase-plan>svg{position:absolute;left:0;top:0;overflow:visible}
+#phase .phase-road:after{content:"";position:absolute;z-index:1;inset:-2px;pointer-events:none;box-shadow:inset 0 0 22px 8px var(--ground)}
+#phase .phase-hint{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,80%);padding:9px 14px;border-radius:11px;background:#0f1025;box-shadow:0 0 0 1px #4a4478,0 10px 26px #0b0c1c;text-align:center;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6;pointer-events:none;opacity:0;transition:opacity .18s}
+#phase .phase-hint b{display:block;color:#fff;font-size:15px}
+#phase .phase-hint span{display:block}
+#phase .phase-hint[data-on]{opacity:1}
+#phase .phase-plan line{stroke:#4f4a7c;stroke-width:2}
 #phase .phase-plan line[data-next]{stroke:#a59be0}
 #phase .phase-plan line[data-been]{stroke:var(--mint);stroke-width:3}
 #phase .phase-plan button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#2a2756;color:#d5d1ee;box-shadow:0 0 0 5px var(--ground)}
 #phase .phase-plan button svg{width:22px;height:22px;fill:currentColor}
+#phase .phase-plan button:after{content:"";position:absolute;inset:-5px}
 #phase .phase-plan .boss{width:60px;height:60px;margin:-30px;background:#3a2348}
 #phase .phase-plan .boss svg{width:46px;height:46px}
 #phase .phase-plan .stop{border-radius:13px;background:#1d3a4a}
@@ -290,7 +300,10 @@
 #phase .phase-plan .lilac{color:var(--lilac)}
 #phase .phase-plan .mint{color:var(--mint)}
 #phase .phase-plan .red{color:#ff9daa}
-#phase .phase-plan [data-state=past]{opacity:.35}
+#phase .phase-plan [data-state=off]{background:#1e1c3d;color:#757099}
+#phase .phase-plan [data-state=off].boss svg{opacity:.35}
+#phase .phase-plan line[data-off]{stroke:#2e2b52}
+#phase .phase-plan [data-state=open]:hover{background:#5d53b4}
 #phase .phase-plan [data-state=been]{background:#1f4a52;color:#d9fff8}
 #phase .phase-plan [data-state=here]{background:var(--mint);color:#0c1a2c}
 #phase .phase-plan [data-state=open]{background:#4a4192;box-shadow:0 0 0 5px var(--ground),0 0 0 7px #fff}
@@ -366,6 +379,13 @@
   #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
   #phase .phase-chart>footer .phase-start{width:100%}
   #phase .phase-pick{min-height:330px}
+}
+@media (max-height:510px){
+  #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ground)}
+  #phase .phase-plan .boss{width:50px;height:50px;margin:-25px}
+  #phase .phase-plan .boss svg{width:38px;height:38px}
+  #phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px var(--ground),0 0 0 5px #fff}
+  #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ground),0 0 0 6px var(--mint)}
 }
 @media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{min-height:74px;padding-block:8px}#phase .phase-chart>header{padding-block:8px 4px}}
 

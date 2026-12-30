@@ -15,7 +15,7 @@ import { clamp } from './math.js'
 import { slots } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
-import { lockOf, task, title } from './unlocks.js'
+import { lockOf, other, task, title } from './unlocks.js'
 import { picture, sheet, speaker } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
@@ -92,11 +92,12 @@ export function openArena(lang) {
   let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
-  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, bossMax = 0, packed = ''
+  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, bossMax = 0, packed = ''
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),ult:profile.open('ult:'+(load?.kit ?? hero))})
     phase = ''
     news = []
+    gift = null
     game.calm = still.matches
     own = {old:1,pain:0}
     seen = ending = saved = 0
@@ -171,7 +172,18 @@ export function openArena(lang) {
       o.setAttribute('aria-label',k.toUpperCase()+(b ? ' '+t(byId[b.id].de,byId[b.id].en) : ''))
     }
   }
+  // The trial of your figure is done: its ultimate ability is there at once.
+  function earn() {
+    const {hero,kit} = game
+    news.push(...profile.take(game))
+    gift = {text:`${t(kit.ult.de,kit.ult.en)}${touch ? t(' ist frei',' is yours') : t(': Taste F',': key F')}`,end:game.time+4.5}
+    game.spark(hero.x,hero.y,'#ffdc94',190,1.1)
+    sound('prize')
+    bag()
+    if (!game.calm) keys.f.o.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})
+  }
   function message() {
+    if (gift && gift.end>game.time) return gift.text
     if (game.state==='won') return t('Geschafft','You did it')
     if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
     if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
@@ -214,6 +226,7 @@ export function openArena(lang) {
     const text = message()
     if (text) put(note,text)
     note.toggleAttribute('data-on',!!text)
+    note.toggleAttribute('data-gift',!!gift && gift.end>game.time)
     bag()
   }
   function resize() {
@@ -280,6 +293,7 @@ export function openArena(lang) {
       walk = game.focus ? null : {...walk,at:now}
     }
     while (acc>=step) { game.tick(step); acc -= step }
+    if (profile.earned(game)) earn()
     for (const s of game.sounds.splice(0)) sound(s)
     // The white part of the life bar follows a little later.
     const share = game.hero.hp/game.hero.max
@@ -353,6 +367,7 @@ export function openArena(lang) {
       <p>${legend}</p>
       <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>F</kbd> ${t(game.kit.ult.de,game.kit.ult.en)}` : ''}</p>`}
     ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
+    ${first || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     ${record.last===null ? '' : `<div class="phase-scores"><span>${t('Letzter Score','Last score')} <b>${number(record.last)}</b></span><span>${t('Bestwert','Best score')} <b>${number(record.best)}</b></span></div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
@@ -374,16 +389,17 @@ export function openArena(lang) {
     card.querySelector('.phase-start').focus({preventScroll:true})
     if (end) fade(veil)
   }
+  const meter = (u, now = profile.value(u.key)) => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,now/u.n).toFixed(3)})"></u></i>`
+  const trial = (u, now = Math.min(u.n,profile.value(u.key)+(mode==='start' ? 0 : game.tally[u.key] || 0))) => `${talk.say(task(u,lang))}: ${number(now)}\u00a0/\u00a0${number(u.n)}<small>${other(u,lang)}</small>${meter(u,now)}`
   // Six figures. A locked one says what it wants.
   let shown = ''
   function lobby(at = shown || hero) {
     shown = at
     const h = heroOf[at], open = profile.open('hero:'+at), ult = lockOf['ult:'+at], ready = profile.open(ult.id), lock = lockOf['hero:'+at]
-    const meter = u => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,profile.value(u.key)/u.n).toFixed(3)})"></u></i>`
     find('.phase-pick').innerHTML = `<div class="phase-row" role="group" aria-label="${t('Figur','Figure')}">${heroes.map(x => `<button data-hero="${x.id}" aria-pressed="${x.id===at}" ${profile.open('hero:'+x.id) ? '' : 'data-locked'} aria-label="${t(x.de,x.en)}">${figure('hero:'+x.id)}</button>`).join('')}</div>
       <h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
-        <div><dt><kbd>F</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${task(ult,lang)}: ${number(profile.value('sum'))}${meter(ult)}`}</dd></div></dl>`
+        <div><dt><kbd>F</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${trial(ult)}`}</dd></div></dl>`
       : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(lock)}`}`
     const start = find('[data-act=play]')
     if (start) start.disabled = !open

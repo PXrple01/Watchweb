@@ -2,19 +2,22 @@
 // other values to start with. What opens a figure and its ultimate is in unlocks.js.
 //
 // s: values that differ from the normal start · cd: seconds until Q is ready again
-// q(g, {a, part, pos}): a is the direction, part how much of the damage it does
+// q(g, {a, part, pos, round}): a is the direction, part how much of the damage it does. round keeps who
+//   this one Q has met and defeated, also when it strikes several times
 // shoots: its Q can fly back to you. Every other Q strikes a second time instead.
 // on: works like the effect of an item, b is g.self and keeps the counters
 // ult: its name, what it does, seconds until it is ready again
 import { ahead, angle, dist, near } from './math.js'
 
 const pale = '#5af4e1'
+// The trial of a figure opens its ultimate ability. Something counts once when a Q has reached n enemies.
+const reach = (g, set, o, n) => { if (!o.silent && !set.has(o)) { set.add(o); if (set.size===n) g.trial() } }
 
 export const heroes = [
   {id:'hunter',de:'Phasenjäger',en:'Phase Hunter',s:{},cd:1.65,shoots:true,
     qde:'Ein Strahl fliegt durch alle Gegner.',qen:'A beam flies through all enemies.',
     pde:'Ausgewogen, mit großer Attack Range.',pen:'Balanced, with a long Attack Range.',
-    q:(g, {a,part}) => g.shoot(a,{part,back:g.v.back}),on:{},
+    q:(g, {a,part,round}) => g.shoot(a,{part,back:g.v.back,touch:o => reach(g,round.met,o,3)}),on:{},
     ult:{de:'Phasensturm',en:'Phase Storm',cd:45,sound:'ult',
       tde:'Vier Sekunden lang schießt du ohne Pause Strahlen auf die nächsten Gegner.',ten:'For four seconds you fire beams at the closest enemies without a break.',
       use:g => {
@@ -32,7 +35,8 @@ export const heroes = [
     qde:'Ein Stampfer trifft alles um dich und gibt dir einen Schild.',qen:'A stomp hits everything around you and gives you a shield.',
     pde:'Je weniger Health du hast, desto weniger Schaden nimmst du.',pen:'The less Health you have, the less damage you take.',
     q:(g, {part}) => { g.blast(g.hero.x,g.hero.y,150+g.hero.r,(g.qDamage()+.05*g.hero.max)*part,'q',pale); g.guard(.05*g.hero.max*part,3); g.say('thump') },
-    on:{hurt:(g, n) => n*(.8+.2*g.hero.hp/g.hero.max)*(g.pets.some(p => p.kind==='fort') ? .5 : 1)},
+    on:{hurt:(g, n) => n*(.8+.2*g.hero.hp/g.hero.max)*(g.pets.some(p => p.kind==='fort') ? .5 : 1),
+      wave:(g, b) => { b.low = false },tick:(g, b) => { if (g.hero.hp<g.hero.max*.5) b.low = true },clear:(g, b) => { if (b.low) g.trial(); b.low = false }},
     ult:{de:'Bergsturz',en:'Landslide',cd:55,sound:'ult',
       tde:'Drei Beben betäuben alles um dich. Sechs Sekunden lang nimmst du nur halben Schaden.',ten:'Three quakes stun everything around you. For six seconds you take only half the damage.',
       use:g => {
@@ -46,7 +50,11 @@ export const heroes = [
     pde:'Jedes vierte Q ist doppelt so stark.',pen:'Every fourth Q is twice as strong.',
     q:(g, {a,part}) => {
       const strong = g.self.n===4, n = part*(strong ? 2 : 1)
-      g.shoot(a,{part:.35*n,single:true,r:strong ? 15 : 11,c:'#cf9bff',touch:o => { g.blast(o.x,o.y,strong ? 104 : 80,g.qDamage()*.85*n,'q','#cf9bff') }})
+      g.shoot(a,{part:.35*n,single:true,r:strong ? 15 : 11,c:'#cf9bff',touch:o => {
+        const r = strong ? 104 : 80, all = [o,...g.near(o,r)]
+        g.blast(o.x,o.y,r,g.qDamage()*.85*n,'q','#cf9bff')
+        if (strong) for (const x of new Set(all)) if (x.dead && !x.silent) g.trial()
+      }})
     },on:{cast:(g, b, key) => { if (key==='q') b.n = b.n===4 ? 1 : (b.n || 1)+1 }},
     ult:{de:'Großes Siegel',en:'Grand Seal',cd:50,sound:'ult',
       tde:'Ein Siegel auf dem Boden bremst und verletzt alle darin. Nach drei Sekunden bricht es auf.',ten:'A seal on the ground slows and hurts everyone inside. After three seconds it breaks open.',
@@ -63,10 +71,10 @@ export const heroes = [
   {id:'dancer',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:640,ad:70,as:25,ls:3,range:110,ms:8},cd:2.3,
     qde:'Du saust durch Gegner hindurch und bist dabei unverwundbar.',qen:'You dash through enemies and cannot be hurt.',
     pde:'Jeder Kill bringt Q eine Sekunde früher zurück.',pen:'Every kill brings Q back one second sooner.',
-    q:(g, {a,part}) => {
+    q:(g, {a,part,round}) => {
       const h = g.hero, to = ahead(h,a,175)
       g.fx.push({kind:'streak',x:h.x,y:h.y,tx:to.x,ty:to.y,c:'#eafffb',end:.24,left:.24})
-      for (const o of g.foes) if (g.ready(o) && near(h,to,o,30+o.r)) g.spell(o,1.25*g.qDamage()*part,'q')
+      for (const o of g.foes) if (g.ready(o) && near(h,to,o,30+o.r)) { g.spell(o,1.25*g.qDamage()*part,'q'); if (o.dead) reach(g,round.dead,o,2) }
       if (part<1) return
       h.dash = {a,speed:875,left:.2}
       h.safe = Math.max(h.safe,.32)
@@ -116,7 +124,8 @@ export const heroes = [
     qde:'Ein Strahl. Wo er endet, vergeht die Zeit nur halb so schnell.',qen:'A beam. Where it ends, time passes half as fast.',
     pde:'Flash ist 30 % früher wieder bereit.',pen:'Flash is ready again 30% sooner.',
     q:(g, {a,part}) => g.shoot(a,{part,c:'#d9b8ff',left:.36,over:b => { if (part===1) g.pets.push({kind:'slow',...g.point(b.x,b.y),r:92,left:2.2}) }}),
-    on:{stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1.5 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','w','e','d']) g.hero.cd[k] -= 2*dt }},
+    on:{kill:(g, o) => { if (o.slowLeft>0 || g.pets.some(p => p.kind==='stop' || p.kind==='slow' && dist(p,o)<p.r)) g.trial() },
+      stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1.5 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','w','e','d']) g.hero.cd[k] -= 2*dt }},
     ult:{de:'Zeitschleife',en:'Time Loop',cd:70,sound:'freeze',
       tde:'Dreieinhalb Sekunden lang steht alles still, nur du nicht. Alles ist sofort bereit, lädt dreimal so schnell und trifft 50 % härter.',ten:'For three and a half seconds everything stands still except you. All is ready at once, recharges three times as fast and hits 50% harder.',
       use:g => { g.pets.push({kind:'stop',loop:true,x:0,y:0,left:3.5}); for (const k of ['aa','q','w','e','d']) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}

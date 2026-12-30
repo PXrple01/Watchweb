@@ -1,6 +1,8 @@
 // What has to be earned first: figures, their ultimate abilities, items and rooms.
 //
-// One row: what opens, which number counts, how high it has to be. The numbers come from profile.js.
+// One row: what opens, which number counts, how high it has to be, and for ultimates how many points in
+// total open it as well. The numbers come from profile.js.
+// trial: the task of a figure, only what you do with this figure counts
 // sum: all points ever, whoever you played · best: most points in one run · wave: furthest wave
 import { heroOf } from './heroes.js'
 import { byId } from './items.js'
@@ -33,14 +35,21 @@ const words = {
   comboCount:n => [`Finde ${n} Kombos`,`Find ${n} combos`],
   itemCount:n => [`Trage ${n} verschiedene Items`,`Carry ${n} different items`],
   foeCount:n => [`Begegne ${n} Arten von Gegnern`,`Meet ${n} kinds of enemies`],
+  'trial:hunter':n => [`Triff ${n}-mal mit einem Q mindestens 3 Gegner`,`Hit at least 3 enemies with one Q ${n} times`],
+  'trial:bulwark':n => [`Fall in ${n} Wellen unter halbe Health und überstehe sie`,`Drop below half Health in ${n} waves and survive them`],
+  'trial:weaver':n => [`Besiege ${n} Gegner mit dem starken vierten Q`,`Defeat ${n} enemies with the strong fourth Q`],
+  'trial:dancer':n => [`Besiege ${n}-mal mit einem Q mindestens 2 Gegner`,`Defeat at least 2 enemies with one Q ${n} times`],
+  'trial:swarm':n => [`Lass deine Käfer ${n} Gegner besiegen`,`Let your beetles defeat ${n} enemies`],
+  'trial:time':n => [`Besiege ${n} verlangsamte Gegner`,`Defeat ${n} slowed enemies`],
   wins:n => n==='1' ? ['Schaffe alle 100 Wellen','Clear all 100 waves'] : [`Schaffe ${n}-mal alle 100 Wellen`,`Clear all 100 waves ${n} times`]
 }
 
 export const unlocks = [
   // Figures: the hunter is always there
   ['hero:bulwark','wave',10],['hero:weaver','casts',300],['hero:dancer','clean',30],['hero:swarm','kills',1500],['hero:time','best',30000],
-  // Ultimates: only the sum of all points counts
-  ['ult:hunter','sum',30000],['ult:bulwark','sum',70000],['ult:weaver','sum',130000],['ult:dancer','sum',220000],['ult:swarm','sum',360000],['ult:time','sum',600000],
+  // Ultimates: every figure has a trial of its own. The sum of all points opens them too.
+  ['ult:hunter','trial:hunter',20,30000],['ult:bulwark','trial:bulwark',5,70000],['ult:weaver','trial:weaver',60,130000],
+  ['ult:dancer','trial:dancer',25,220000],['ult:swarm','trial:swarm',500,360000],['ult:time','trial:time',150,600000],
   // Prismatic items. Seven of them are there from the beginning.
   ['item:winzling','flashes',150],['item:vier-seelen','twists',10],['item:allesfresser','kills',800],['item:glaskanone','crits',400],['item:krone-ohne-kratzer','unhurt',5],
   ['item:sternenspeer','best',12000],['item:zockerhand','purse',4000],['item:wundertuete','itemCount',30],['item:zweites-leben','brink',3],['item:zeitzuender','wave',25],
@@ -55,11 +64,12 @@ export const unlocks = [
   // Rooms of the map
   ['way:vault','bosses',3],['way:prism','wave',30],['way:anvil','upgrades',5],['way:duel','elites',30],['way:rift','ways',60],['way:hatch','kills',400],
   ['way:echo','casts',600],['way:arsenal','crits',150],['way:maw','wave',15],['way:poster','cores',40],['way:pawn','itemCount',20],['way:bridge','clean',8]
-].map(([id,key,n]) => ({id,key,n,type:id.split(':')[0],what:id.slice(id.indexOf(':')+1)}))
+].map(([id,key,n,sum]) => ({id,key,n,sum,type:id.split(':')[0],what:id.slice(id.indexOf(':')+1)}))
 export const lockOf = Object.fromEntries(unlocks.map(u => [u.id,u]))
 
 const plain = (n, lang) => n.toLocaleString(lang==='en' ? 'en-GB' : 'de-DE')
 export const task = (u, lang) => words[u.key](u.n>=1000 ? plain(u.n,lang) : String(u.n))[lang==='en' ? 1 : 0]
+export const other = (u, lang) => u.sum ? lang==='en' ? `or ${plain(u.sum,lang)} points in total` : `oder ${plain(u.sum,lang)} Punkte insgesamt` : ''
 // The name of the thing that opens
 export function title(u, lang) {
   const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf}[u.type][u.what]

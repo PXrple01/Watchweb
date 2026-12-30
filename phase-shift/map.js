@@ -63,6 +63,11 @@ export function drawMap(g, act) {
   g.board = {act,at:-1,been:[],nodes}
 }
 
+// The part of the map you can see: from the bosses you have just passed to the next ones, and not further
+export function sight(board) {
+  const row = board.nodes[board.at]?.row ?? 0, from = Math.floor(row/5)*5
+  return {row,from,to:from+5}
+}
 // The rooms you can go to next
 export function choices(g) {
   const {at,nodes} = g.board

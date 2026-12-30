@@ -77,6 +77,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
 
   // For the file with everything you have found: sums, best values, and what you have met
   g.count = (name, n = 1) => { g.tally[name] = (g.tally[name] || 0)+n }
+  g.trial = () => g.count('trial:'+kit.id) // one step to the ultimate ability of this figure
   g.top = (name, n) => { g.peak[name] = Math.max(g.peak[name] || 0,n) }
   // A factor from the way and the special wave: pts, core, life, hit, units, elite, speed, quick, crowd, boss
   g.mod = name => (g.way?.m[name] ?? 1)*(g.twist?.m[name] ?? 1)*(name==='boss' && g.perk?.rival ? 1.5 : 1)
@@ -546,11 +547,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.bolts.push({...b,vx:Math.cos(a)*b.speed,vy:Math.sin(a)*b.speed})
   }
   // Q belongs to the figure. Two items change it for everyone: three at once, and a second strike.
+  const round = () => ({met:new Set(),dead:new Set()})
   function useQ(a, pos) {
-    for (const k of g.v.fan ? [0,-.2,.2] : [0]) kit.q(g,{a:a+k,part:k ? .5 : 1,pos})
-    if (g.v.back && !kit.shoots) g.plans.push({left:.45,run:() => kit.q(g,{a,part:.8,pos})})
+    const once = round()
+    for (const k of g.v.fan ? [0,-.2,.2] : [0]) kit.q(g,{a:a+k,part:k ? .5 : 1,pos,round:once})
+    if (g.v.back && !kit.shoots) g.plans.push({left:.45,run:() => kit.q(g,{a,part:.8,pos,round:once})})
   }
-  g.echoQ = (part, wait) => g.plans.push({left:wait,run:() => { const a = hero.look ?? 0; kit.q(g,{a,part,pos:ahead(hero,a,200)}) }})
+  g.echoQ = (part, wait) => g.plans.push({left:wait,run:() => { const a = hero.look ?? 0; kit.q(g,{a,part,pos:ahead(hero,a,200),round:round()}) }})
   // A little helper that runs to the closest enemy. k: how hard it bites
   g.bug = (x, y, k = 1, life = 4) => {
     if (g.pets.filter(p => p.kind==='bug').length>9) return
@@ -563,7 +566,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       const d = dist(p,to), s = Math.min(Math.max(0,d-to.r-4),240*dt)
       p.x += Math.cos(p.a)*s
       p.y += Math.sin(p.a)*s
-      if (d<to.r+12 && wait<=0) { wait = .4; g.harm(to,(12+.22*g.v.ad+.28*g.v.ap)*k,'item') }
+      if (d<to.r+12 && wait<=0) { wait = .4; g.harm(to,(12+.22*g.v.ad+.28*g.v.ap)*k,'item'); if (kit.id==='swarm' && to.dead && !to.silent) g.trial() }
     }})
   }
   const tool = key => g.on.find(([b]) => b.key===key)
