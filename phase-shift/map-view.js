@@ -15,7 +15,7 @@ export function changes(m, t) {
   else if (m.core>1) out.push(t('Mehr Kerne','More cores'))
   both('units',['mehr Gegner','more enemies'],['weniger Gegner','fewer enemies'])
   if (m.elite) out.push(m.elite>50 ? t('Nur Elite-Gegner','Only elite enemies') : t('Viele Elite-Gegner','Many elite enemies'))
-  both('life',['mehr Gegnerleben','more enemy life'],['weniger Gegnerleben','less enemy life'])
+  both('life',['mehr Gegner-Health','more enemy Health'],['weniger Gegner-Health','less enemy Health'])
   both('hit',['mehr Gegnerschaden','more enemy damage'],['weniger Gegnerschaden','less enemy damage'])
   both('speed',['schnellere Gegner','faster enemies'],['langsamere Gegner','slower enemies'])
   if (m.quick>1) out.push(t('Angriffe kommen später','Attacks come later'))
@@ -41,7 +41,7 @@ export function chart(root, g, {t, number, sound, done}) {
     const path = board.nodes.flatMap((n, i) => n.to.map(k => { const [x,y] = at(n), [u,v] = at(board.nodes[k]), step = board.been.indexOf(i); return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" ${step>=0 && board.been[step+1]===k ? 'data-been' : i===board.at || board.at<0 ? 'data-next' : ''}/>` })).join('')
     const old = root.querySelector('.phase-road'), kept = old && [old.scrollLeft,old.scrollTop]
     root.innerHTML = `<div class="phase-chart" ${wide ? 'data-wide' : ''}>
-      <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Leben','Life')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
+      <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
       <div class="phase-road"><div class="phase-plan"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>
         ${board.nodes.map((n, i) => { const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : n.row<=(board.nodes[board.at]?.row ?? 0) ? 'past' : 'far'
           return `<button data-do="room" data-at="${i}" data-state="${state}" class="${n.boss ? 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}%;top:${y}%" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(n.boss) : symbol(icon)}</button>` }).join('')}

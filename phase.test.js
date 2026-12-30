@@ -18,7 +18,7 @@ import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
 import { lockOf, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
-import { sheet, symbol } from './phase-shift/view.js'
+import { sheet, speaker, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
@@ -332,8 +332,17 @@ test('the pause shows all values and marks only the changed ones', () => {
     assert.equal(show(g).split('<dt>').length,show(g,'en').split('<dt>').length)
     assert.ok(!/NaN|undefined/.test(show(g)+show(g,'en')))
     shop.put(g,'weitblick')
-    assert.ok(on(g).includes('Reichweite') && !on(g).includes('Rüstung'),id)
+    assert.ok(on(g).includes('Attack Range') && !on(g).includes('Armor'),id)
   }
+})
+
+test('values have their League names in both languages', () => {
+  const old = /Fähigkeitsstärke|Fähigkeitstempo|Angriffsschaden|Angriffstempo|Lebensraub|Lauftempo|Rüstung|Krit-|Reichweite|\bLebens?\b(?!- und)|ability haste|armour|lifesteal|walking speed|your life\b/
+  for (const o of [...items,...combos,...twists,...ways]) assert.ok(!old.test(`${o.text?.de} ${o.text?.en}`),o.id)
+  for (const h of heroes) assert.ok(!old.test([h.pde,h.pen,h.qde,h.qen,h.ult.tde,h.ult.ten].join()),h.id)
+  assert.ok(!old.test(readFileSync('phase-shift/rooms.js','utf8')))
+  const plus = speaker(de => de,String).plus
+  assert.deepEqual([plus({ha:20}),plus({ap:40,ar:20})].map(s => s.replaceAll('\u00a0',' ')),['+17 % Cooldown Reduction','+40 Ability Power, +20 Armor'])
 })
 
 test('all six figures can use their Q and their ult', () => {

@@ -41,7 +41,7 @@ export function openBook(root, profile, {t, lang, number, done}) {
       return `<h3>${t('Noch nicht getragen','Not carried yet')}</h3><p>${lock && !profile.open(lock.id) ? task(lock,lang)+'.' : t('Kauf es einmal, dann steht hier alles.','Buy it once and everything is written here.')}</p>`
     }
     const list = hints(picked)
-    return `<div class="phase-goods"><article class="${i.k}">${image(i.id)}<div><h3>${name(i.id)}</h3><p class="phase-values">${talk.plus(i.s)}</p></div><p>${talk.about(i) || t('Teil für größere Items.','Part of bigger items.')}</p></article></div>${list ? `<ul>${list}</ul>` : ''}`
+    return `<div class="phase-goods"><article class="${i.k}">${image(i.id)}<div><h3>${name(i.id)}</h3><p class="phase-values">${talk.pieces(i.s)}</p></div><p>${talk.about(i) || t('Teil für größere Items.','Part of bigger items.')}</p></article></div>${list ? `<ul>${list}</ul>` : ''}`
   }
   const parts = {
     items:() => `<div class="phase-list">${groups.map(([k,de,en]) => { const all = stock.filter(i => i.k===k); return `<h3>${t(de,en)} <small>${all.filter(i => seen(i.id)).length} / ${all.length}</small></h3>

@@ -31,7 +31,7 @@ const row = (id, from, de, en, tde, ten, more) => ({id,from,de,en,text:{de:tde,e
 
 export const twists = [
   row('one',7,'Einer für alle','One for All','Ein einziger, riesiger Gegner.','A single, gigantic enemy.',{list:(g, list) => [{id:plain(g).id,elite:'',units:1,life:Math.max(5,list.reduce((n, q) => n+q.units,0)*.62),big:2.1}]}),
-  row('crowd',4,'Gewimmel','Teeming','Doppelt so viele Gegner mit halbem Leben.','Twice as many enemies with half the life.',{m:{units:2,life:.5,hit:.75,pts:.6,crowd:1.35}}),
+  row('crowd',4,'Gewimmel','Teeming','Doppelt so viele Gegner mit halber Health.','Twice as many enemies with half the Health.',{m:{units:2,life:.5,hit:.75,pts:.6,crowd:1.35}}),
   row('rush',4,'Eilige Welle','Hurry','Alle Gegner sind viel schneller.','All enemies are much faster.',{m:{speed:1.5,pts:1.25}}),
   row('night',8,'Nacht','Night','Du siehst nur, was in deiner Nähe ist.','You only see what is close to you.',{dark:true,m:{pts:1.3}}),
   row('hail',6,'Hagel','Hail','Brocken fallen vom Himmel, auch auf Gegner.','Chunks fall from the sky, on enemies too.',{on:hail,m:{units:.85}}),
@@ -41,12 +41,12 @@ export const twists = [
   row('gang',13,'Diebesbande','Gang of Thieves','Fünf Diebe mit gut gefüllten Taschen.','Five thieves with full pockets.',{list:(g, list) => [...Array(5).fill({id:'thief',elite:'',units:.5,free:true}),...list.slice(0,Math.ceil(list.length*.6))],on:{born:(g, o) => { if (o.id==='thief') o.loot = 60+g.wave*6 }}}),
   row('gold',5,'Goldrausch','Gold Rush','Doppelte Punkte. Die Tempo-Leiste läuft doppelt so schnell.','Double points. The pace bar runs twice as fast.',{m:{pts:2},on:{stat:v => { v.tempo *= .5 }}}),
   row('stuck',12,'Kein Flash','No Flash','In dieser Welle geht dein Flash nicht.','Your Flash does not work in this wave.',{m:{pts:1.35},on:{tick:g => { g.hero.cd.d = Math.max(g.hero.cd.d,.5) }}}),
-  row('small',6,'Winzig','Tiny','Du bist klein und schnell, hast aber weniger Leben.','You are small and fast, but have less life.',{on:{more:v => { v.size *= .6; v.hp *= .75; v.ms += 25 }}}),
+  row('small',6,'Winzig','Tiny','Du bist klein und schnell, hast aber weniger Health.','You are small and fast, but have less Health.',{on:{more:v => { v.size *= .6; v.hp *= .75; v.ms += 25 }}}),
   row('large',6,'Riesig','Huge','Du bist groß und stark.','You are big and strong.',{m:{units:1.25},on:{more:v => { v.size *= 1.5; v.hp *= 1.4; v.dmg *= 1.25 }}}),
   row('slow',7,'Zeitlupe','Slow Motion','Gegner sind träge, halten aber viel mehr aus.','Enemies are sluggish but far tougher.',{m:{speed:.6,quick:1.35,life:1.45}}),
   row('glass',10,'Glaswelle','Glass Wave','Du triffst doppelt so hart, die Gegner auch fast.','You hit twice as hard, and enemies almost do too.',{m:{hit:1.6},on:{more:v => { v.dmg *= 2 }}}),
   row('magic',9,'Zauberstunde','Witching Hour','Fähigkeiten sind viel schneller bereit, Angriffe schwächer.','Abilities are ready much sooner, attacks are weaker.',{on:{stat:v => { v.ha += 130 },strong:() => .5}}),
-  row('close',10,'Tuchfühlung','Close Quarters','Kurze Reichweite, aber viel mehr Schaden.','Short range, but far more damage.',{on:{turn:v => { v.range = Math.max(90,v.range*.55); v.dmg *= 1.6 }}}),
+  row('close',10,'Tuchfühlung','Close Quarters','Kurze Attack Range, aber viel mehr Schaden.','Short Attack Range, but far more damage.',{on:{turn:v => { v.range = Math.max(90,v.range*.55); v.dmg *= 1.6 }}}),
   row('ring',14,'Engpass','Closing In','Der sichere Kreis wird kleiner.','The safe circle gets smaller.',{m:{units:.8,pts:1.2},on:{wave:g => { g.zone = {x:g.width/2,y:g.height/2,r:Math.hypot(g.width,g.height)/2,to:Math.min(g.width,g.height)*.4} },tick:(g, b, dt) => {
     const z = g.zone
     if (!z || !busy(g)) return
@@ -81,7 +81,7 @@ export const twists = [
     const up = b.up = !b.up, w = up ? {x:g.hero.x,y:0,a:Math.PI/2} : {x:0,y:g.hero.y,a:0}
     g.warn({kind:'line',...w,r:20,end:1.15,hit:.85,c:'#cf86ff',pass:true})
   }}}),
-  row('thirst',17,'Blutdurst','Bloodthirst','Du verlierst ständig Leben. Jeder Kill bringt es zurück.','You keep losing life. Every kill brings it back.',{m:{pts:1.35},on:{tick:(g, b, dt) => { if (busy(g)) g.hero.hp = Math.max(1,g.hero.hp-.018*g.hero.max*dt) },kill:(g, o) => { if (o.units>=.1) g.heal(.055*g.hero.max*Math.min(1,o.units)) }}}),
+  row('thirst',17,'Blutdurst','Bloodthirst','Du verlierst ständig Health. Jeder Kill bringt sie zurück.','You keep losing Health. Every kill brings it back.',{m:{pts:1.35},on:{tick:(g, b, dt) => { if (busy(g)) g.hero.hp = Math.max(1,g.hero.hp-.018*g.hero.max*dt) },kill:(g, o) => { if (o.units>=.1) g.heal(.055*g.hero.max*Math.min(1,o.units)) }}}),
   row('shields',19,'Schildwall','Shield Wall','Jeder Gegner bringt einen Schild mit.','Every enemy brings a shield.',{m:{pts:1.3},on:{born:(g, o) => { o.shield = Math.max(o.shield,o.max*.45) }}})
 ]
 export const twistOf = Object.fromEntries(twists.map(t => [t.id,t]))

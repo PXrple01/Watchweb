@@ -1,21 +1,24 @@
 // Small helpers for all pages of the game: map, rooms, shop and the file.
 import { byId } from './items.js'
+import { cooldown } from './math.js'
 
 export const picture = id => new URL('items/'+id+'.webp',import.meta.url).href
 export const image = (id, name = '') => `<img src="${picture(id)}" width="224" height="224" alt="${name}" decoding="sync" draggable="false">`
 
-// Name of a value and what stands behind its number
+// Name of a value, as in League and the same in both languages, and what stands behind its number
 export const names = {
-  ad:['Angriffsschaden','attack damage'],as:['Angriffstempo','attack speed','%'],cr:['Krit-Chance','crit chance','%'],ls:['Lebensraub','lifesteal','%'],
-  ap:['Fähigkeitsstärke','ability power'],ha:['Fähigkeitstempo','ability haste'],hp:['Leben','life'],ar:['Rüstung','armour'],
-  rg:['Leben pro Sekunde','life per second'],ms:['Lauftempo','walking speed','%'],dmg:['Schaden','damage','%'],all:['alle Werte','all values','%'],pot:['Punkte im Topf','points in the pot']
+  ad:['Attack Damage','Attack Damage'],as:['Attack Speed','Attack Speed','%'],cr:['Crit Chance','Crit Chance','%'],ls:['Life Steal','Life Steal','%'],
+  ap:['Ability Power','Ability Power'],ha:['Cooldown Reduction','Cooldown Reduction','%'],hp:['Health','Health'],ar:['Armor','Armor'],
+  rg:['Health Regen','Health Regen'],ms:['Move Speed','Move Speed','%'],dmg:['Damage','Damage','%'],all:['alle Stats','all stats','%'],pot:['Punkte im Topf','points in the pot']
 }
 export function speaker(t, number) {
   const percent = t('\u00a0%','%')
   const say = text => text.replaceAll(' %','\u00a0%').replaceAll('-mal','\u2011mal')
-  const plus = values => Object.entries(values).filter(([,n]) => n).map(([k,n]) => `+${number(n)}${names[k][2] ? percent : ''} ${t(names[k][0],names[k][1])}`.replaceAll(' ','\u00a0').replaceAll('-','\u2011')).join(', ')
+  const plus = values => Object.entries(values).filter(([,n]) => n).map(([k,n]) => `+${number(k==='ha' ? cooldown(n) : n)}${names[k][2] ? percent : ''}\u00a0${t(names[k][0],names[k][1])}`).join(', ')
+  // the same with every value in a piece of its own, so that a narrow card breaks between them
+  const pieces = values => plus(values).split(', ').map((s, at, all) => `<span>${s}${at<all.length-1 ? ',' : ''}</span>`).join(' ')
   const keyLine = i => i.key ? `<em>${i.key==='r' ? t('Taste R','Key R') : t('Taste W oder E','Key W or E')}, ${t(`alle ${i.cd} Sekunden`,`every ${i.cd} seconds`)}</em>` : ''
-  return {percent,say,plus,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
+  return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
 }
 
 // Signs of the rooms, 24 x 24
@@ -45,11 +48,9 @@ export const symbol = name => sign(signs[name] ?? signs.ask)
 export function sheet(g, t, number, all = false) {
   const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), percent = n => number(n)+t('\u00a0%','%'), more = n => (n>0 ? '+' : n<0 ? '\u2212' : '')+percent(Math.abs(n))
   const seconds = n => one(n)+'\u00a0s', rate = v => Math.min(7,2.4*(1+v.as/100)), cool = v => 100/(100+v.ha), {kit} = g
-  const rows = [[1,'Leben','Life',v => number(v.hp)],[1,'Rüstung','Armour',v => number(v.ar)],[1,'Heilung pro Sek.','Healing per sec.',v => one(v.rg)],
-    [0,'Heilwirkung','Healing effect',v => percent(100*v.healing)],[1,'Angriffsschaden','Attack damage',v => number(v.ad)],[1,'Angriffe pro Sek.','Attacks per sec.',v => one(rate(v))],
-    [0,'Reichweite','Range',v => number(v.range)],[1,'Krit-Chance','Crit chance',v => percent(v.cr)],[0,'Krit-Schaden','Crit damage',v => percent(v.cd)],[1,'Lebensraub','Lifesteal',v => percent(v.ls)],
-    [1,'Fähigkeitsstärke','Ability power',v => number(v.ap)],[1,'Fähigkeitstempo','Ability haste',v => number(v.ha)],[1,'Lauftempo','Move speed',v => percent(100+v.ms)],
-    [0,'Bonusschaden','Bonus damage',v => more(Math.round(100*(v.dmg-1)))],[0,'Durchdringung','Penetration',v => percent(100*v.pen)],[0,'Größe','Size',v => percent(100*v.size)],
-    [0,'Punkte pro Kill','Points per kill',v => more(Math.round(100*(v.pts-1)))],[0,'Q nach','Q after',v => seconds(kit.cd*cool(v))],[0,'Flash nach','Flash after',v => seconds(6*v.flash*(1+cool(v))/2)]]
-  return rows.filter(([short]) => all || short).map(([,de,en,show]) => `<div ${show(g.v)===show(g.plain) ? '' : 'data-on'}><dt>${t(de,en)}</dt><dd>${show(g.v)}</dd></div>`).join('')
+  const rows = [[1,'Health',v => number(v.hp)],[1,'Armor',v => number(v.ar)],[1,'Health Regen',v => one(v.rg)+'/s'],[0,'Heal & Shield Power',v => percent(100*v.healing)],
+    [1,'Attack Damage',v => number(v.ad)],[1,'Attack Speed',v => one(rate(v))+'/s'],[0,'Attack Range',v => number(v.range)],[1,'Crit Chance',v => percent(v.cr)],[0,'Crit Damage',v => percent(v.cd)],[1,'Life Steal',v => percent(v.ls)],
+    [0,'Lethality',v => percent(100*v.pen)],[1,'Ability Power',v => number(v.ap)],[1,'Cooldown Reduction',v => percent(cooldown(v.ha))],[1,'Move Speed',v => percent(100+v.ms)],[0,'Bonus Damage',v => more(Math.round(100*(v.dmg-1)))],
+    [0,'Size',v => percent(100*v.size)],[0,'Bonus Points',v => more(Math.round(100*(v.pts-1)))],[0,'Q Cooldown',v => seconds(kit.cd*cool(v))],[0,'Flash Cooldown',v => seconds(6*v.flash*(1+cool(v))/2)]]
+  return rows.filter(([short]) => all || short).map(([,name,show]) => `<div ${show(g.v)===show(g.plain) ? '' : 'data-on'}><dt>${name}</dt><dd>${show(g.v)}</dd></div>`).join('')
 }
