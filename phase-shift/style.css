@@ -86,7 +86,7 @@
 /* One list for everything below the large button */
 #phase .phase-menu{margin:14px 0 12px;border-radius:13px;background:#0f1025;box-shadow:inset 0 0 0 1px #3d3868;overflow:hidden;text-align:left}
 #phase .phase-menu>:not([hidden])~*{border-top:1px solid #2d2a52}
-#phase .phase-menu :is(button,summary){display:flex;align-items:center;gap:14px;width:100%;min-height:45px;padding:0 16px;border-radius:0;list-style:none;cursor:pointer;color:#ece9fb;font-size:15px;font-weight:700}
+#phase .phase-menu :is(button,summary){display:flex;align-items:center;gap:14px;width:100%;min-height:45px;padding:0 16px;border-radius:0;list-style:none;justify-content:flex-start;cursor:pointer;color:#ece9fb;font-size:15px;font-weight:700}
 #phase .phase-menu summary::-webkit-details-marker{display:none}
 #phase .phase-menu :is(button,summary):hover{background:#242050}
 #phase .phase-menu :is(button,summary):focus-visible{outline-offset:-3px}
@@ -94,15 +94,12 @@
 #phase .phase-menu :is(button,summary):after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border:solid #a49dcb;border-width:2px 2px 0 0;transform:rotate(45deg)}
 #phase .phase-menu [open] summary:after{transform:translateY(-3px) rotate(135deg)}
 #phase .phase-menu :is([data-act=back],[data-act=fullscreen]):after{content:none}
-#phase details div{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 26px;padding:8px 16px 0;font-size:14px}
-#phase details div span{display:flex;align-items:center;gap:8px;min-height:34px}
-#phase details div svg{flex:none;width:30px;height:30px}
-#phase details b{margin-left:auto;color:#7fead7}
+#phase :is(details,.phase-rules)>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px 12px;font-size:14px;font-weight:700;text-align:left}
+#phase :is(details,.phase-rules)>div>span{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:9px}
+#phase :is(details,.phase-rules)>div>[data-on]{background:#2b2759;box-shadow:inset 0 0 0 1px #6b5fae}
+#phase :is(details,.phase-rules)>div svg{flex:none;width:32px;height:32px}
+#phase :is(details,.phase-rules)>div b{display:block;font-size:13px;line-height:1.25;color:#7fead7}
 #phase .phase-card details p{max-width:none;padding:0 16px;font-size:14px;margin:12px 0 14px}
-/* The rank, with its sign behind it */
-#phase .phase-tier{display:grid;justify-items:center}
-#phase .phase-tier svg{width:156px;height:156px;margin:0 0 -55px;-webkit-mask-image:linear-gradient(#000 56%,#0000 86%);mask-image:linear-gradient(#000 56%,#0000 86%)}
-#phase .phase-tier h1{position:relative;text-shadow:0 2px 14px #15122c,0 0 4px #15122c}
 #phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
 #phase .phase-build img{width:44px;height:44px}
 
@@ -263,13 +260,79 @@
 }
 
 /* --- Lobby --- */
-#phase .phase-card[data-wide]{width:min(600px,94vw)}
+/* Before and after a run: figure on the left, menu in the middle, rank on the right */
+#phase .phase-cover[data-stage]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(480px,44vw) minmax(0,1fr);gap:0 clamp(16px,3vw,48px);align-items:center;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#1d1a3c,#0e0f22 78%)}
+#phase [data-stage] .phase-card{width:100%;margin:0;padding:24px clamp(18px,2.6vw,38px) 22px}
+#phase .phase-top{grid-column:1/-1;display:flex;justify-content:space-between;min-height:46px}
+#phase .phase-top [data-act=fullscreen]{margin-left:auto}
+#phase :is(.phase-top,.phase-left,.phase-right)>button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;border-radius:12px;color:#ece9fb;font-size:15px;font-weight:700}
+#phase :is(.phase-top,.phase-left,.phase-right)>button>svg{flex:none;width:20px;height:20px;color:var(--lilac)}
+#phase :is(.phase-left,.phase-right)>button{background:#1d1a3f;box-shadow:inset 0 0 0 1px #4a4478}
+#phase :is(.phase-top,.phase-left,.phase-right)>button:hover{background:#2d2a5a}
+#phase :is(.phase-left,.phase-right){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-width:0}
+#phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06;margin:0 calc((100% - min(100%,56vh,460px))/2) 10px}
+#phase .phase-stand>div{position:absolute;inset:0}
+#phase .phase-stand>div>*{position:absolute}
+#phase .phase-stand i{inset:-8% -14% 4%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.13}
+#phase .phase-portal{left:3%;bottom:0;width:94%;transform-origin:50% 50%}
+#phase .phase-stand>div>div{left:9%;bottom:6%;width:82%;aspect-ratio:1}
+#phase .phase-stand span,#phase .phase-stand div>svg:not(.phase-portal){position:absolute;inset:0;width:100%;height:100%}
+#phase .phase-stand [data-dim]>div{opacity:.42}
+#phase .phase-right{position:relative}
+#phase :is(.phase-peak,.phase-rules){width:100%;text-align:center;transition:opacity .28s,visibility .28s}
+#phase .phase-rules{position:absolute;bottom:64px;left:max(0px,50% - 200px);width:min(100%,400px);max-height:calc(50vh + 110px);overflow:auto;opacity:0;visibility:hidden}
+#phase [data-rules] .phase-rules{opacity:1;visibility:visible}
+#phase [data-rules] .phase-peak{opacity:0;visibility:hidden}
+#phase .phase-crest{position:relative;width:min(100%,38vh,380px);aspect-ratio:1/.9;margin:0 auto 6px}
+#phase .phase-crest svg{position:absolute;inset:0;width:100%;aspect-ratio:1}
+#phase .phase-crest svg+svg{inset:15% 15% auto;width:70%}
+#phase .phase-crest span{position:absolute;right:3%;bottom:-3%;width:21%;aspect-ratio:1}
+#phase .phase-peak h2{font-size:clamp(30px,3.6vw,50px);font-style:italic;letter-spacing:-.05em;line-height:1.15}
+#phase .phase-peak strong{display:block;font-size:clamp(36px,4.6vw,66px);font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--mint)}
+#phase .phase-peak p{font-size:15px;font-weight:600;line-height:1.5;color:var(--soft)}
+#phase .phase-peak b{color:#fff}
+#phase .phase-rules p{font-size:14px;line-height:1.5;font-weight:600;color:#dcdaf0}
+#phase .phase-right>button{margin-top:6px}
+@media (min-width:900px) and (max-width:1249px){
+  #phase .phase-rules{left:auto;right:0;z-index:2;width:400px;padding:14px;border-radius:16px;background:#17152f;box-shadow:0 0 0 1px #4a4478,0 24px 60px #080915}
+}
+@media (max-width:639px),(max-width:899px) and (min-height:511px){
+  #phase .phase-cover[data-stage]{grid-template:auto auto auto/repeat(2,minmax(0,1fr));gap:4px 12px;align-items:end}
+  #phase [data-stage] .phase-card{grid-column:1/-1;grid-row:3;justify-self:center;width:min(100%,520px);margin-top:12px;padding:16px 18px 14px}
+  #phase .phase-stand{width:min(100%,21vh,230px);margin:0 calc((100% - min(100%,21vh,230px))/2)}
+  #phase .phase-top{align-self:start}
+  #phase .phase-top:not(:has(button:not([hidden]))){display:none}
+  #phase .phase-crest{width:min(78%,max(15vh,104px),150px)}
+  #phase :is(.phase-peak,.phase-rules){transition:none}
+  #phase .phase-peak p{font-size:14px}
+  #phase .phase-rules{display:none}
+  #phase [data-rules] .phase-rules{display:block;position:static;width:min(100%,520px);max-height:none}
+  #phase [data-rules] :is(.phase-peak,.phase-left){display:none}
+  #phase [data-rules] .phase-right{grid-column:1/-1}
+  #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
+}
+/* The start button stays in sight while the card scrolls */
+@media (max-width:899px),(max-height:510px){
+  #phase [data-stage] .phase-card{overflow:clip}
+  #phase [data-stage] .phase-start{position:sticky;z-index:1;bottom:-6px;margin-bottom:0;box-shadow:0 0 0 12px #111228,0 20px 0 12px #111228}
+}
+@media (min-width:640px) and (max-height:510px){
+  #phase .phase-cover[data-stage]{align-items:start}
+  #phase [data-stage] .phase-card{padding:14px 18px}
+  #phase :is(.phase-left,.phase-right){position:sticky;top:0}
+  #phase .phase-stand{width:min(100%,44vh);margin:0 calc((100% - min(100%,44vh))/2) 4px}
+  #phase .phase-crest{width:min(100%,36vh)}
+  #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
+  #phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#17152f;box-shadow:0 0 0 1px #4a4478,0 24px 60px #080915}
+}
 #phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1vw,10px);margin:14px 0 12px}
 #phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#1a1839}
 #phase .phase-row button:hover{background:#2d2a5a}
 #phase .phase-row button[aria-pressed=true]{background:#352f66;box-shadow:inset 0 0 0 2px var(--mint)}
 #phase .phase-row svg{width:78%;height:78%}
 #phase .phase-row [data-locked] svg{opacity:.32}
+#phase .phase-row button:hover svg{transform:translateY(-3px)}
+#phase .phase-row svg{transition:transform .2s}
 #phase .phase-pick{min-height:292px}
 #phase .phase-pick h2{font-size:20px}
 #phase .phase-pick dl{gap:9px;text-align:left;margin:12px auto 0;max-width:460px}
@@ -309,8 +372,8 @@
 @media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
 /* --- Map --- */
-#phase .phase-chart{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;max-width:1500px;margin:auto}
-#phase .phase-chart>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding:14px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));font-size:15px;color:var(--soft)}
+#phase .phase-chart{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+#phase .phase-chart>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding:14px max(16px,2vw,env(safe-area-inset-right)) 10px max(16px,2vw,env(safe-area-inset-left));font-size:15px;color:var(--soft)}
 #phase .phase-chart>header h2{margin-right:auto;color:#fff}
 #phase .phase-chart>header b{color:var(--mint)}
 #phase .phase-chart>header .phase-cores b{color:var(--lilac);font-size:15px}
@@ -416,7 +479,7 @@
   #phase .phase-book header button{padding:0 10px}
   #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
   #phase .phase-chart>footer .phase-start{width:100%}
-  #phase .phase-pick{min-height:330px}
+  #phase .phase-pick{min-height:280px}
 }
 @media (max-height:510px){
   #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ground)}

@@ -2,6 +2,7 @@
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
 import { choices, lanes, rows, sight } from './map.js'
+import { clamp } from './math.js'
 import { image, symbol } from './view.js'
 import { twistOf } from './twists.js'
 import { wayOf } from './ways.js'
@@ -55,16 +56,25 @@ export function chart(root, g, {t, number, sound, done}) {
     const [l,r,o,u] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], s = Math.min(most,(w-108)/Math.max(1,r-l),(h-roof-84)/Math.max(1,u-o))
     return {x:w/2-s*(l+r)/2,y:(h+roof)/2-s*(o+u)/2,s}
   }
-  const here = board.nodes[board.at]
-  const rest = () => frame([...ahead].map(i => board.nodes[i]).concat(here ?? []),1.6)
+  const here = board.nodes[board.at], path = [...ahead].map(i => board.nodes[i]).concat(here ?? [])
+  const rest = () => frame(path,1.6)
+  // The camera never looks past the ends of the paths, so no half of the screen stays empty
+  function hold({x, y, s}) {
+    const spots = path.map(at), xs = spots.map(p => p[0]*s), ys = spots.map(p => p[1]*s), edge = Math.max(54,36*s)
+    const stop = (v, list, from, to) => { const least = to-Math.max(...list), most = from-Math.min(...list); return least<most ? clamp(v,least,most) : v }
+    return {x:stop(x,xs,edge,road.clientWidth-edge),y:stop(y,ys,roof+edge,road.clientHeight-low-edge),s}
+  }
   const css = c => `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${c.s.toFixed(3)})`
   function build() {
     low = Math.max(road.clientHeight<430 ? 64 : 92,foot.childElementCount ? foot.offsetHeight+22 : 0)
     const w = road.clientWidth, h = road.clientHeight-low
     wide = w>h*1.1 && w>620
     roof = h>420 && matchMedia('(hover:hover)').matches ? 74 : 0
-    across = Math.min(wide ? (h-roof-84)/(lanes-1) : (w-84)/(lanes-1),124)
-    along = Math.min(wide ? (w-120)/5 : (h-roof-96)/5,210)
+    // The paths fill the whole screen. On a large one the rooms are larger as well.
+    const steps = clamp(view.to-Math.min(...[...ahead].map(i => board.nodes[i].row),here?.row ?? 99),4,5), large = clamp(Math.min(w/1280,h/640),1,1.6)
+    const [long,side] = wide ? [w-108,h-roof-84] : [h-roof-84,w-108]
+    along = long/steps/large
+    across = Math.min(side/(lanes-1)/large,along*(wide ? .75 : 1.7))
     const shown = board.nodes.map((n, i) => [n,i]).filter(([n]) => seen(n))
     const lines = shown.flatMap(([n,i]) => n.to.filter(k => seen(board.nodes[k])).map(k => {
       const [x,y] = at(n), [u,v] = at(board.nodes[k]), step = board.been.indexOf(i), been = step>=0 && board.been[step+1]===k
@@ -82,7 +92,7 @@ export function chart(root, g, {t, number, sound, done}) {
   function fly() {
     if (still) return
     const fresh = view.row===view.from, before = board.nodes[board.been.at(-2)], bosses = board.nodes.filter(n => n.row===view.to)
-    const stops = fresh ? [[frame([here ?? {row:1.3,lane:(lanes-1)/2}],1.75),0],[frame(bosses,1.6),.56],[cam,1]] : [[frame([before ?? here],cam.s),0],[cam,1]]
+    const stops = fresh ? [[hold(frame([here ?? {row:1.3,lane:(lanes-1)/2}],cam.s*1.45)),0],[hold(frame(bosses,cam.s*1.35)),.56],[cam,1]] : [[frame([before ?? here],cam.s),0],[cam,1]]
     flight = plan.animate(stops.map(([c,offset]) => ({transform:css(c),offset,easing:glide})),{duration:fresh ? 3800 : 1600,fill:'backwards'})
     root.firstChild.toggleAttribute('data-flight',fresh)
     if (fresh) for (const o of plan.querySelectorAll('[data-row]')) { // the rooms appear when the camera comes by

@@ -1,6 +1,7 @@
 // The six figures you can play. Each has its own Q, its own strength, its own ultimate ability and
 // other values to start with. What opens a figure and its ultimate is in unlocks.js.
 //
+// c: its colour in the menu
 // s: values that differ from the normal start · cd: seconds until Q is ready again
 // q(g, {a, part, pos, round}): a is the direction, part how much of the damage it does. round keeps who
 //   this one Q has met and defeated, also when it strikes several times
@@ -17,7 +18,7 @@ const pale = '#5af4e1'
 const reach = (g, set, o, n) => { if (!o.silent && !set.has(o)) { set.add(o); if (set.size===n) g.trial() } }
 
 export const heroes = [
-  {id:'hunter',de:'Phasenjäger',en:'Phase Hunter',s:{},cd:1.65,shoots:true,
+  {id:'hunter',c:'#5af4e1',de:'Phasenjäger',en:'Phase Hunter',s:{},cd:1.65,shoots:true,
     qde:'Ein Strahl fliegt durch alle Gegner.',qen:'A beam flies through all enemies.',
     pde:'Ausgewogen, mit großer Attack Range.',pen:'Balanced, with a long Attack Range.',
     scales:{ // arrows for Attack Damage and Attack Speed, one wide beam for Ability Power
@@ -38,7 +39,7 @@ export const heroes = [
         }})
       }}},
 
-  {id:'bulwark',de:'Bollwerk',en:'Bulwark',s:{hp:730,ar:12,ad:56,range:125,ms:-3},cd:2.8,
+  {id:'bulwark',c:'#aebcf5',de:'Bollwerk',en:'Bulwark',s:{hp:730,ar:12,ad:56,range:125,ms:-3},cd:2.8,
     qde:'Ein Stampfer trifft alles um dich und gibt dir einen Schild.',qen:'A stomp hits everything around you and gives you a shield.',
     pde:'Je weniger Health du hast, desto weniger Schaden nimmst du.',pen:'The less Health you have, the less damage you take.',
     scales:{ // Health hits, Armor brings more quakes, Ability Power makes a shield mage
@@ -55,7 +56,7 @@ export const heroes = [
         for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
-  {id:'weaver',de:'Runenweberin',en:'Rune Weaver',s:{hp:540,ad:45,ap:30,range:290},cd:2,
+  {id:'weaver',c:'#cf9bff',de:'Runenweberin',en:'Rune Weaver',s:{hp:540,ad:45,ap:30,range:290},cd:2,
     qde:'Eine Kugel, die beim ersten Gegner platzt.',qen:'An orb that bursts at the first enemy.',
     pde:'Jedes vierte Q ist doppelt so stark.',pen:'Every fourth Q is twice as strong.',
     scales:{ // Ability Power for the bang, Crit Chance for two orbs, Health for a huge seal
@@ -82,7 +83,7 @@ export const heroes = [
         },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,p.r*1.25,g.by('r','dmg'),'r','#e6ccff') }})
       }}},
 
-  {id:'dancer',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:640,ad:70,as:25,ls:3,range:110,ms:8},cd:2.3,
+  {id:'dancer',c:'#ff8fa6',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:640,ad:70,as:25,ls:3,range:110,ms:8},cd:2.3,
     qde:'Du saust durch Gegner hindurch und bist dabei unverwundbar.',qen:'You dash through enemies and cannot be hurt.',
     pde:'Jeder Kill bringt Q eine Sekunde früher zurück.',pen:'Every kill brings Q back one second sooner.',
     scales:{ // the faster you walk the harder the dash, the faster you attack the more cuts
@@ -117,7 +118,7 @@ export const heroes = [
         }})
       }}},
 
-  {id:'swarm',de:'Schwarmrufer',en:'Swarm Caller',s:{ad:48,ap:15,hp:560},cd:3,
+  {id:'swarm',c:'#b4e08c',de:'Schwarmrufer',en:'Swarm Caller',s:{ad:48,ap:15,hp:560},cd:3,
     qde:'Mindestens drei Käfer schlüpfen und kämpfen für dich.',qen:'At least three beetles hatch and fight for you.',
     pde:'Aus jedem vierten Kill schlüpft noch ein Käfer.',pen:'Every fourth kill hatches another beetle.',
     scales:{ // Ability Power for more beetles, Attack Speed for faster ones, Health for a mighty queen
@@ -142,7 +143,7 @@ export const heroes = [
         }})
       }}},
 
-  {id:'time',de:'Zeitwanderer',en:'Time Walker',s:{hp:570,ha:15,ap:10},cd:2.1,
+  {id:'time',c:'#ffd98a',de:'Zeitwanderer',en:'Time Walker',s:{hp:570,ha:15,ap:10},cd:2.1,
     qde:'Ein Strahl. Wo er endet, vergeht die Zeit nur halb so schnell.',qen:'A beam. Where it ends, time passes half as fast.',
     pde:'Flash ist 30 % früher wieder bereit.',pen:'Flash is ready again 30% sooner.',
     scales:{ // Cooldown Reduction for the beam and a long loop, Crit Chance for a hard one, Ability Power for wide bubbles
