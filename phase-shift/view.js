@@ -40,3 +40,16 @@ const signs = {
   ask:'M7 8.5C7 4.5 9.5 2.5 12.3 2.5 15.5 2.5 18 4.5 18 7.6c0 3-2 4.2-3.2 5.2-.8.7-1 1.2-1 2.7h-3.6c0-2.7.5-3.8 2-5.1 1.2-1 2-1.5 2-2.7 0-1-.7-1.7-1.9-1.7-1.3 0-2 .9-2 2.5zM10.2 17.7h3.6v3.8h-3.6z'
 }
 export const symbol = name => sign(signs[name] ?? signs.ask)
+
+// Your values. The ones that differ from what your figure starts with are marked. all: also those the shop has no room for.
+export function sheet(g, t, number, all = false) {
+  const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), percent = n => number(n)+t('\u00a0%','%'), more = n => (n>0 ? '+' : n<0 ? '\u2212' : '')+percent(Math.abs(n))
+  const seconds = n => one(n)+'\u00a0s', rate = v => Math.min(7,2.4*(1+v.as/100)), cool = v => 100/(100+v.ha), {kit} = g
+  const rows = [[1,'Leben','Life',v => number(v.hp)],[1,'Rüstung','Armour',v => number(v.ar)],[1,'Heilung pro Sek.','Healing per sec.',v => one(v.rg)],
+    [0,'Heilwirkung','Healing effect',v => percent(100*v.healing)],[1,'Angriffsschaden','Attack damage',v => number(v.ad)],[1,'Angriffe pro Sek.','Attacks per sec.',v => one(rate(v))],
+    [0,'Reichweite','Range',v => number(v.range)],[1,'Krit-Chance','Crit chance',v => percent(v.cr)],[0,'Krit-Schaden','Crit damage',v => percent(v.cd)],[1,'Lebensraub','Lifesteal',v => percent(v.ls)],
+    [1,'Fähigkeitsstärke','Ability power',v => number(v.ap)],[1,'Fähigkeitstempo','Ability haste',v => number(v.ha)],[1,'Lauftempo','Move speed',v => percent(100+v.ms)],
+    [0,'Bonusschaden','Bonus damage',v => more(Math.round(100*(v.dmg-1)))],[0,'Durchdringung','Penetration',v => percent(100*v.pen)],[0,'Größe','Size',v => percent(100*v.size)],
+    [0,'Punkte pro Kill','Points per kill',v => more(Math.round(100*(v.pts-1)))],[0,'Q nach','Q after',v => seconds(kit.cd*cool(v))],[0,'Flash nach','Flash after',v => seconds(6*v.flash*(1+cool(v))/2)]]
+  return rows.filter(([short]) => all || short).map(([,de,en,show]) => `<div ${show(g.v)===show(g.plain) ? '' : 'data-on'}><dt>${t(de,en)}</dt><dd>${show(g.v)}</dd></div>`).join('')
+}

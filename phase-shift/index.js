@@ -16,7 +16,7 @@ import { slots } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
 import { lockOf, task, title } from './unlocks.js'
-import { picture, speaker } from './view.js'
+import { picture, sheet, speaker } from './view.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -337,6 +337,7 @@ export function openArena(lang) {
     veil.hidden = false
     const first = next==='start', end = next==='end', won = game.state==='won', pausing = next==='pause', waits = first && profile.file.run
     card.toggleAttribute('data-wide',first)
+    card.toggleAttribute('data-stats',pausing)
     const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
       : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner für automatische Angriffe.','Right-click to move. Right-click an enemy to auto-attack.')
     if (end && !game.score) scores.save(0,game.wave)
@@ -360,7 +361,7 @@ export function openArena(lang) {
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
     ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${waits.wave+(waits.state==='next' ? 1 : 0)}`,`Continue: wave ${waits.wave+(waits.state==='next' ? 1 : 0)}`)} →</button>` : ''}
     <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
-    ${pausing ? '' : `<button data-act="book">${t('Akte','File')}</button>`}
+    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : `<button data-act="book">${t('Akte','File')}</button>`}
     ${end ? `<button data-act="lobby">${t('Figur wechseln','Change figure')}</button>` : ''}
     <button data-act="fullscreen" hidden></button>
     <details><summary>${t('Ränge & Regeln','Ranks & rules')}</summary>${first ? `<p>${legend}</p>` : ''}<div>${tiers.map(([n,s]) => `<span>${s} <b>${number(n)}</b></span>`).join('')}</div>
