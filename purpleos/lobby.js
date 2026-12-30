@@ -1,4 +1,4 @@
-import { studio } from './studio.js'
+import { studio } from './studio.js?pixel=1'
 import { createDesktop } from './purple.js'
 import { pose, durations as flights, pcDuration } from './flight.js'
 
@@ -46,7 +46,6 @@ let key,
   stopped = false,
   phase = 'home'
 const ratio = 10 / 7
-let pixelZoom = 1
 const hubScript = document.querySelector('script[data-room="hub"]')
 const revision = hubScript?.src ? new URL(hubScript.src).search : ''
 const asset = (name) => window.roomFiles?.[name] || name
@@ -62,14 +61,13 @@ const medium = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4
 let profile = compact ? 2 : medium ? 1 : 0
 const editions = ['', '-fluid', '-lite']
 const movie = (choice, leg) => choice + leg + editions[profile] + '.mp4' + revision
-let quality = profile ? 0.86 : 1
 // A media capability query is just a hint. Never replace a file already
 // warming under the pointer or switch sources during a shot.
 async function checkDecoder() {
   if (compact || !navigator.mediaCapabilities?.decodingInfo) return
   for (const [level, width, height, bitrate, codec] of [
-    [0, 1680, 1176, 27000000, 'avc1.64002A'],
-    [1, 1200, 840, 15000000, 'avc1.640028']
+    [0, 1280, 896, 22000000, 'avc1.64002A'],
+    [1, 640, 448, 10000000, 'avc1.64001F']
   ]) {
     if (profile !== level) continue
     const info = await navigator.mediaCapabilities.decodingInfo({
@@ -94,10 +92,9 @@ function adapt() {
 }
 
 function size() {
-  const { clientWidth: w, clientHeight: h } = $('#set')
-  // Allocate at the flight size before the first click. Changing the backing
-  // store on take-off used to make the opening frame miss its deadline.
-  pixelZoom = Math.min(1.63, Math.max(1.05, innerHeight / h, innerWidth / w))
+  const { width, height } = $('#set').getBoundingClientRect()
+  // Overscan by one pixel per side to cover fractional layout sizes.
+  const pixelZoom = Math.min(1.63, Math.max(1.05, (innerHeight + 2) / height, (innerWidth + 2) / width))
   screen.style.setProperty('--zoom', key === 'drive' ? Math.min(1.24, pixelZoom) : pixelZoom)
 }
 size()
@@ -117,7 +114,7 @@ for (const [x, y, w, color] of [
 }
 for (const spot of ['shelf', 'screen', 'board-edge', 'headlight']) {
   $('.ambient').insertAdjacentHTML('beforeend',
-    '<svg class="ink-star ' + spot + '" viewBox="0 0 24 30"><path d="M12 1C13 13 14 13 23 15C14 17 13 17 12 29C11 17 10 17 1 15C10 13 11 13 12 1Z"/></svg>')
+    '<svg class="pixel-star ' + spot + '" viewBox="0 0 24 30"><path d="M10 1h4v8h3v4h6v4h-6v4h-3v8h-4v-8H7v-4H1v-4h6V9h3Z"/></svg>')
 }
 // The cabinet and computer stay interactive in the lightweight video edition, too.
 
@@ -252,7 +249,7 @@ function stop(keepFrame = false) {
     video.hidden = true
   }
 }
-function draw(t = 0, u = 0, scale = pixelZoom) {
+function draw(t = 0, u = 0) {
   if (!paint) return
   // Pull the camera along the real route. A completed swipe resumes at this frame.
   if (phase === 'confirm' && !reduced.matches) {
@@ -261,7 +258,7 @@ function draw(t = 0, u = 0, scale = pixelZoom) {
     u = lead
   }
   try {
-    paint(pose(key, t, u, ratio, performance.now() / 1000), scale * quality)
+    paint(pose(key, t, u, ratio, performance.now() / 1000))
   } catch {
     fallback()
     return
@@ -278,10 +275,7 @@ function samplePace(now) {
     if (phase !== 'home' || document.hidden) return
     samples++
     if (next - now > 23) slowFrames++
-    if (slowFrames === 3 && quality > 0.74) {
-      quality = 0.74
-      slowFrames = 0
-    }
+    // The logical pixel grid is fixed. Switch playback before moving.
     if (slowFrames >= 4) {
       // The room's HTML lights and particles keep moving on a slow GPU.
       profile = Math.max(1, profile)

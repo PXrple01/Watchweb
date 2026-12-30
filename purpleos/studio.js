@@ -98,8 +98,6 @@ void main(){
  vec3 albedo=base;
  int s=surface;
  vec2 p=abs(n.z)>.65?P.xy:vec2(abs(n.y)>.65?P.x:P.y,P.z);
- float grain=hash(floor(p*650.));
- float fine=1.-smoothstep(.002,.012,length(fwidth(p)));
  float spec=.055, gloss=24.;
  if(s==1 || s==10){
    vec2 xy=p;
@@ -110,8 +108,8 @@ void main(){
      albedo*=.76+.31*hash(vec2(row,floor(xy.x*.64)));
      albedo*=.53+.47*smoothstep(.002,.025,join);
    }
-   float curl=noise(xy*vec2(2.,11.));
-   albedo*=.82+.2*curl+.15*noise(xy*vec2(8.,165.)+curl*3.);
+   float curl=noise(xy*vec2(2.,9.));
+   albedo*=.94+.08*curl;
    spec=.115;
  }
  if(s==3){spec=.52;gloss=48.;}
@@ -125,15 +123,12 @@ void main(){
    }
    if(s==12) albedo=sheet(vec4(0,0,1200,1024),st);
    spec=.019;
-   albedo*=1.+(grain-.5)*(.095+.14*fine);
  }
  if(s==6){
-   float fibers=noise(p*vec2(103.,142.));
-   albedo*=.79+fibers*.39;
    spec=.22;gloss=36.;
  }
  if(s==7||s==21){
-   albedo*=.87+.28*noise(p*70.);
+   albedo*=.96;
    spec=.084;
  }
  if(s==8){spec=.82;gloss=87.;}
@@ -182,7 +177,7 @@ void main(){
     col=col*vec3(1.06,1.15,1.18)+.046*reflected;
     if(s==3 && base.r>.31 && base.g<.26)col*=.44;
     if(s==19 || s==22)col=albedo*vec3(.99,.928,.91)*(.84+.19*ao);
-    else col+=vec3(.048,.038,.071)*ao*(.76+.24*grain);
+    else col+=vec3(.048,.038,.071)*ao*.88;
     vec2 reel=abs(vec2(abs(cassette.x)-.09,cassette.y-.043));
     if(max(reel.x,reel.y)<.052 && cassette.z>.009){
       float shade=smoothstep(.04,.053,max(reel.x+.001,reel.y));
@@ -221,7 +216,7 @@ void main(){
    float crest=.839-.037*sin(fract(st.x*4.)*3.141593);
    thread+=line(st.y-crest,.0011);
    col=(vec3(.25,.135,.43)+vec3(.17,.11,.29)*rim)*lit;
-   col+=vec3(.22,.15,.37)*(.3+.7*ao)*pow(abs(n.y),3.)+(.042*grain-.021)*fine;
+   col+=vec3(.22,.15,.37)*(.3+.7*ao)*pow(abs(n.y),3.);
    col+=vec3(.81,.59,.38)*thread*(.48+.38*ao);
  }
  if(s==28) col=sheet(vec4(0,1453,229,392),st)*clamp(lit,vec3(.76,.7,.84),vec3(1.,.97,1.08));
@@ -230,7 +225,7 @@ void main(){
    vec2 q=vec2((P.x+2.155+P.y-1.576)*.707107+.069,1.214-P.z)/vec2(1.067,.839)+.5;
    col=sheet(vec4(1208,0,832,664),q);
    col=mix(col,vec3(.44,.8,.99),.06);
-   col*=1.-.112*sin(q.y*409.)*(1.-smoothstep(.002,.01,fwidth(q.y)));
+   col*=1.-.039*sin(q.y*409.)*(1.-smoothstep(.002,.01,fwidth(q.y)));
    col+=.12*vec3(1.)*pow(max(0.,dot(n,h2)),15.)+.38*rim;
    float sweep=exp(-abs(q.y+0.12-power*1.24)*34.);
    col=mix(col,vec3(.032,.035,.054),power)+sweep*vec3(.72,.23,.087);
@@ -242,7 +237,7 @@ void main(){
    vec3 shelf=P-vec3(clamp(P.x,-.986,.11),2.62,2.38);
    col+=vec3(.47,.092,1.)*ao*(.74*exp(-dot(bed,bed)*6.7)+.63*exp(-dot(shelf,shelf)*6.));
    col+=vec3(.53,.19,1.)*.61*exp(-2.11*dot(deck,deck));
-   if(s==10 || s==12) {
+   if(s==10) {
      vec2 under=P.xy-vec2(1.134+drive,-1.313+.058*drive);
      col*=1.-.49*exp(-dot(under*vec2(3.75,6.45),under*vec2(3.75,6.45))*1.55);
    }
@@ -254,8 +249,12 @@ void main(){
      float visible=(1.-smoothstep(.08,.38,distance(eye,vec3(-1.047,-2.114,1.081))))*(1.-smoothstep(0.,.4,stepPawn));
      float mark=.15*step(edge,.072)+.68*line(edge-.071,.001)+.8*(1.-smoothstep(.011,.012,length(sq)));
      col=mix(col,vec3(1.,.856,.46),mark*visible);
-     vec2 d=P.xy-vec2(-1.0864,-1.822)+vec2(.0393,-.2893)*stepPawn;
-     col*=1.-.6*exp(-dot(d,d)*179.);
+     // Free e2 of its baked contact shadow as the e-pawn lifts.
+     vec2 origin=sq+vec2(0.,.292);
+     float vacated=smoothstep(.0,.24,stepPawn)*(1.-smoothstep(.061,.073,max(abs(origin.x),abs(origin.y))));
+     col=mix(col,albedo*vec3(.421,.342,.342)*(.92+1.23*origin.y),vacated);
+     vec2 d=origin-vec2(0.,.292*stepPawn);
+     col*=1.-(.6-.26*sin(3.14159*stepPawn))*exp(-dot(d,d)*179.);
    }
  }
  if(part!=3 && grip.w> -3. && grip.z>.1){
@@ -267,90 +266,129 @@ void main(){
      col*=1.-.59*exp(4.*min(0.,tape.z))*exp(-dot(outside,outside)*89.);
    }
  }
- // Cool shadows, warm highlights, gradual shoulder for bright lamps.
- col=col*(.98+.077*smoothstep(.35,1.,col))+vec3(.013,.005,.033)*(1.-smoothstep(.06,.55,col));
- // Preserve relative lens depth in the fourth channel for the ink pass.
- if(s==10) col=col*.88+vec3(.248,.189,.115)*(.31+.69*ao);
- if(s==1 && P.z < -.02)col+=vec3(.23,.164,.079);
- if(s==1 && P.z>3.35)col+=vec3(.35,.235,.133);
- if(s==6)col+=vec3(.125,.179,.116)*ao;
- if(s==5 && P.z>1.2)col+=vec3(.096,.079,.063);
- if(s==11)col+=vec3(.13,.129,.15)*ao;
- if(s==12)col*=vec3(1.,.945,.94);
- if(P.z>3.54 && s==4 && base.g<.55)col=vec3(.97,.32,.28);
+ // Assign the light and shadow planes before resolving the pixel palette.
+ bool wall=s==5 && (P.y>2.82 || P.x< -3.32);
+ if(wall){
+   float facing=step(.7,abs(n.x));
+   float shadow=.15*(1.-ao)+.045*(1.-facing);
+   col=vec3(.602,.244,.72)-shadow+vec3(.095,.046,.075)*step(1.47,P.z);
+ } else if(s==10) {
+   col=col*vec3(.76,.64,.78)+vec3(.145,.044,.116)*ao;
+ } else if(s==1){
+   col=col*vec3(.91,.67,.95)+vec3(.033,.014,.1)*ao;
+   if(P.z<-.01 || P.z>3.30) col=vec3(.24,.074,.42)*(.56+.42*ao+.43*n.z);
+ } else if(s==11) {
+   col=col*vec3(.81,.77,.94);
+ } else if(s==12){
+   col=col*vec3(.87,.75,.91)+vec3(.054,.01,.063);
+ }
+ // Isolate pools of amber light from the violet bounce on wood and linen.
+ if(s==10 || s==12) {
+   vec2 offsetCar=(P.xy-vec2(.94,-1.47))*vec2(.77,1.14);
+   float pool=1.-smoothstep(.31,1.14,length(offsetCar));
+   col+=vec3(.24,.182,.164)*pool*ao;
+ }
+ if(s==12){
+   float poolFloor=1.-smoothstep(.2,.88,length(P.xy-vec2(.94,-1.47)));
+   float meadow=smoothstep(.03,.094,albedo.g-albedo.r);
+   col=mix(col,vec3(.281,.315,.465)*(.24+.78*ao)+.06*poolFloor,meadow);
+   float asphalt=1.-smoothstep(.035,.06,max(abs(albedo.g-albedo.r),abs(albedo.b-albedo.r)));
+   col=mix(col,vec3(.226,.184,.333)*(.48+.62*ao)+poolFloor*vec3(.175,.133,.145),asphalt);
+   vec2 under=P.xy-vec2(1.134+drive,-1.313+.058*drive);
+   col*=1.-.49*exp(-dot(under*vec2(3.75,6.45),under*vec2(3.75,6.45))*1.55);
+ }
+ if(s==6){
+   float side=clamp(dot(n,vec3(.6,-.62,.65)),0.,1.);
+   col=vec3(.068,.086,.173)+vec3(.159,.376,.311)*(.21+.46*side+albedo.g)*ao;
+ }
+ if(s==7 || s==21){
+   col=vec3(.049,.028,.107)+.42*col+vec3(.125,.059,.213)*smoothstep(.0,.9,n.z);
+ }
+ if(part==5 && s==4) col=vec3(1.,.964,.419);
+ if(s==9 && base.r>.83) col=vec3(.44,.278,.462)+col*.72;
+ if(s==9 && base.r<.25) col+=vec3(.032,.026,.087);
+ if(s==8 && part==2 && base.r>.73) col+=vec3(.356,.037,.021)*ao;
+ if(s==4 && P.z>3.54) {
+   float litSide=step(.5,n.x);
+   float top=step(4.09,P.z);
+   col=base.g<.55 ? vec3(1.,.32+.228*top,.15) : vec3(1.,.744+.22*top,.516+.212*top);
+   col=mix(vec3(.67,.179,.256),col,litSide);
+ }
+ if(s==4 && P.x>2.54 && P.z>2.56) {
+   float heart=1.-smoothstep(.095,.29,abs(P.z-2.861)+.21*rim);
+   col=vec3(1.,.53,.129)+vec3(.0,.4,.36)*heart;
+ }
+ if(wall){
+   vec3 bulb=P-vec3(2.82,2.81,2.78);
+   vec3 cap=P-vec3(-3.33,-2.085,2.34);
+   col+=vec3(.21,.105,-.121)*(1.-smoothstep(.16,.88,min(length(bulb),length(cap))));
+ }
  outPixel=vec4(col,.55-.105*log2(gl_FragCoord.w));
 }`
 
-const paperVertex = `#version 300 es
+const pixelVertex = `#version 300 es
 precision highp float;
 void main(){
  vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(uv*2.-1.,0.,1.);
 }`
 
-// Midnight Sketchbook. Contours use camera depth as well as pigment contrast.
-// Work in paper coordinates so ink and pencil grain never flicker over time.
-const paperFragment = `#version 300 es
+// The pixel grid is the final spatial sample. Resolve coverage BEFORE picking
+// a palette entry so diagonal edges stay solid at every camera distance.
+const pixelFragment = `#version 300 es
 precision highp float;
 uniform highp sampler2D wash;
 out vec4 outPixel;
-float seed(vec2 p){
- vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
- v+=dot(v,v.yzx+33.33);
- return fract((v.x+v.y)*v.z);
+float luma(vec3 x){return dot(x,vec3(.3,.5,.2));}
+vec3 swatch(int code) {
+ return vec3(code>>16,(code>>8)&255,code&255)/255.;
 }
-float luma(vec3 x){return dot(x,vec3(.29,.50,.21));}
-float hatch(vec2 q,float pitch,float weight){
- float x=q.x+sin(q.y*.093+q.x*.061)*.46+sin(q.y*.04)*.35;
- float pressure=seed(floor(vec2(x/pitch+.5,q.y*.023)));
- float d=abs(fract(x/pitch+.5)-.5)*pitch;
- return (1.-smoothstep(.06,1.27,d-weight*.4))*(.35+.65*pressure);
+// Colour ramps share their darks. Above the midtones the hue changes with
+// the reflected light, rather than adding white to every material.
+vec3 ramp(vec3 c, float y) {
+ float hot=c.r-c.b, cool=c.b-c.r;
+ float red=c.r-c.g;
+ int i=int(clamp(floor(11.*pow(y,.78)),0.,10.));
+ const int berry[11]=int[11](0x170c2a,0x2a103f,0x441858,0x622572,0x80358c,0xa049aa,0xb85bcc,0xd975d6,0xed9adb,0xffbadd,0xffe6ef);
+ const int iris[11]=int[11](0x110b28,0x23113e,0x391963,0x4c2586,0x6534ad,0x864ed1,0xa96ae9,0xc389ff,0xdca9ff,0xf5c5fc,0xffedff);
+ const int blue[11]=int[11](0x100b27,0x20183e,0x32265c,0x45377f,0x5a4cac,0x7164d1,0x878dec,0x98b7ff,0xb0dcff,0xd1edff,0xf2ffff);
+ const int rose[11]=int[11](0x180b2a,0x321139,0x501746,0x702258,0x923162,0xb24870,0xd5627b,0xf18687,0xffab97,0xffcbab,0xffeacf);
+ const int gold[11]=int[11](0x200d2d,0x391235,0x5a1b40,0x892449,0xb53346,0xe95241,0xff7c4c,0xffa45a,0xffc867,0xffe598,0xfff8cf);
+ const int pale[11]=int[11](0x140b26,0x291238,0x431949,0x66265e,0x883b74,0xa64c83,0xc5679a,0xe68caa,0xffb498,0xffdcaf,0xfff1cf);
+ const int teal[11]=int[11](0x110b28,0x21143f,0x2d2559,0x3e4073,0x3e5984,0x43788c,0x5494a2,0x73c6bb,0x95ead2,0xc0ffe4,0xeaffef);
+ if(c.g>c.r+.033 && c.g>c.b*.77) return swatch(teal[i]);
+ if(hot>.26 && red>.22) return swatch(gold[min(10,i+1)]);
+ if(hot>.12 && c.g>c.b+.055) return swatch(gold[i]);
+ if(hot>.06 || (red>.17 && hot>-.032)) return swatch(rose[i]);
+
+ if(cool>.12 && c.g>c.r-.045) return swatch(blue[i]);
+ if(cool>.139) return swatch(iris[i]);
+ if(red>.055 || cool>.042) return swatch(berry[i]);
+ return swatch(pale[i]);
 }
-void main(){
- vec2 size=vec2(textureSize(wash,0));
- vec2 uv=gl_FragCoord.xy/size;
- vec4 c=texture(wash,uv);
- if(c.a<.08){outPixel=vec4(.035,.031,.047,1.);return;}
- vec2 p=uv*vec2(1680.,1176.);
- float grit=seed(floor(p));
- float pencil=seed(floor(p*vec2(.445,.517)));
- vec2 delta=(1.03+.25*(pencil-.5))/vec2(1680.,1176.);
- vec4 a=texture(wash,uv+vec2(delta.x,0.)), b=texture(wash,uv-vec2(delta.x,0.));
- vec4 d=texture(wash,uv+vec2(0.,delta.y)), e=texture(wash,uv-vec2(0.,delta.y));
- vec4 dif=max(abs(a-b),abs(d-e));
- float edge=max(smoothstep(.011,.039,dif.a),smoothstep(.122,.36,luma(dif.rgb))*(1.-.75*smoothstep(.55,.79,luma(c.rgb))));
+void main() {
+ ivec2 at=ivec2(gl_FragCoord.xy), hi=textureSize(wash,0)-1;
+ vec4 c=texelFetch(wash,at,0);
+ vec4 a=texelFetch(wash,min(at+ivec2(1,0),hi),0);
+ vec4 b=texelFetch(wash,max(at-ivec2(1,0),ivec2(0)),0);
+ vec4 d=texelFetch(wash,min(at+ivec2(0,1),hi),0);
+ vec4 e=texelFetch(wash,max(at-ivec2(0,1),ivec2(0)),0);
+ float farthest=max(max(a.a,b.a),max(d.a,e.a));
+ float nearest=min(min(a.a,b.a),min(d.a,e.a));
+ vec3 ink=swatch(0x160727);
+ if(c.a<.08){
+   outPixel=vec4(farthest>.42?ink:swatch(0x7631b6),1.);
+   return;
+ }
  float y=luma(c.rgb);
- float light=dot(c.rgb,vec3(.5,.4,.1));
- float tone=clamp(.05+.72*y+.29*light,0.,1.);
- float value=tone+.016*sin(34.*tone);
- vec3 ink=vec3(.136,.071,.213), cream=vec3(1.,.91,.735);
- vec3 violet=vec3(.54,.399,.628);
- vec3 col=mix(ink,violet,smoothstep(.015,.309,value));
- col=mix(col,vec3(.84,.683,.773),smoothstep(.26,.521,value));
- col=mix(col,cream,smoothstep(.48,.84,value));
- vec3 tint=c.rgb-y;
- col+=tint*vec3(.43,.32,.334);
- float coral=smoothstep(.13,.74,c.r-c.g)*smoothstep(.07,.46,c.r-c.b);
- col=mix(col,vec3(.995,.367,.32)*(.64+.46*value),coral*.77);
- col=mix(col,cream,smoothstep(.8,.98,tone)*.77);
- // A fine tooth in the stock, a diagonal nib, then a second pencil in shade.
- vec2 q=mat2(.807,.59,-.59,.807)*p;
- float shade=1.-smoothstep(.18,.67,tone);
- float stroke=hatch(q,6.6,shade)*shade;
- stroke+=hatch(vec2(-q.y,q.x),8.1,shade)*(1.-smoothstep(.13,.42,tone))*.75;
- float tooth=(grit-.5)*.078+(pencil-.5)*.038;
- col+=tooth;
- float lip=smoothstep(.39,.61,light)*(1.-smoothstep(.07,.22,c.b-c.g));
- col=mix(col,cream,.28*lip);
- col=mix(col,ink,clamp(.50*stroke,0.,.54));
- col=mix(col,ink,.91*edge*(.86+.14*grit));
- // Thin cream line on the lit side of a pen stroke.
- float glint=smoothstep(.14,.46,y-.5*luma(b.rgb+e.rgb));
- col=mix(col,cream,.49*glint*(1.-edge));
- // The cream binding of the cutaway meets the dark page.
- float rim=min(min(a.a,b.a),min(d.a,e.a));
- col=mix(col,cream,(1.-smoothstep(.0,.48,rim))*.82);
- if(rim<.08)col*=smoothstep(.07,.82,c.a);
+ vec3 col=ramp(c.rgb,y);
+ float high=max(max(luma(a.rgb),luma(b.rgb)),max(luma(d.rgb),luma(e.rgb)));
+ // A one-sided line on the occluded side keeps thin props legible.
+ float stepZ=c.a-nearest;
+ if((nearest<.09 && y<.26) || (c.a<.56 && farthest>.89 && y<.25)) col=ink;
+ else if(nearest>.045 && stepZ>.018 && y<.65 && (farthest<.905 || stepZ<.12)) col=ink;
+ else if(nearest>.045 && stepZ>.010 && y<.53 && (farthest<.905 || stepZ<.12)) col=swatch(0x290d3e);
+ else if(high-y>.238 && y<.32) col=swatch(0x1d0a31);
  outPixel=vec4(col,1.);
 }`
 
@@ -359,7 +397,8 @@ const dot = (a, b) => a.reduce((n, x, i) => n + x * b[i], 0)
 const unit = (a) => a.map((n) => n / Math.hypot(...a))
 const cross = ([x, y, z], [r, s, t]) => [y * t - z * s, z * r - x * t, x * s - y * r]
 const add = (a, b, t) => a.map((n, i) => n + b[i] * t)
-const here = (path) => new URL(path, import.meta.url)
+const revision = new URL(import.meta.url).search
+const here = (path) => new URL(path + revision, import.meta.url)
 
 export async function studio(canvas) {
   const gl = canvas.getContext('webgl2', {
@@ -382,7 +421,7 @@ export async function studio(canvas) {
     return program
   }
   const program = compile(vertex, fragment)
-  const paper = compile(paperVertex, paperFragment)
+  const pixels = compile(pixelVertex, pixelFragment)
   // Overlap driver compilation with loading the scene. No synchronous
   // compile-status round trip for each shader.
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
@@ -402,7 +441,7 @@ export async function studio(canvas) {
     }),
     fetch(here('batches.json')).then((r) => r.json()),
     ready(program),
-    ready(paper),
+    ready(pixels),
     tex.decode()
   ])
   const [vertices, indices] = new Uint32Array(data, 0, 2)
@@ -441,8 +480,8 @@ export async function studio(canvas) {
   configure([...attributes, [3, gl.SHORT, false, 24], [3, gl.SHORT, false, 48]], 72, groups.hair * 24, true)
   const furPass = gl.getUniformLocation(program, 'furPass')
   gl.bindVertexArray(scene)
-  // One resolved colour texture. The lens depth is packed into alpha, so
-  // drawing the ink takes one triangle and no CPU pixel reads.
+  // One resolved colour texture. Lens depth in alpha lets the palette
+  // shader outline overlapping objects without any CPU pixel reads.
   const type = gl.TEXTURE_2D
   const buffer = gl.createFramebuffer(), resolved = gl.createFramebuffer()
   const wash = gl.createTexture(), shades = gl.createRenderbuffer(), depthBuffer = gl.createRenderbuffer()
@@ -454,8 +493,8 @@ export async function studio(canvas) {
   gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(type, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-  gl.useProgram(paper)
-  gl.uniform1i(gl.getUniformLocation(paper, 'wash'), 1)
+  gl.useProgram(pixels)
+  gl.uniform1i(gl.getUniformLocation(pixels, 'wash'), 1)
   gl.activeTexture(gl.TEXTURE0)
   function allocate(w, h) {
     if (size === w + 'x' + h) return
@@ -467,7 +506,8 @@ export async function studio(canvas) {
     gl.bindFramebuffer(target, buffer)
     for (const [object, format, point] of [
       [shades, gl.RGBA8, gl.COLOR_ATTACHMENT0],
-      [depthBuffer, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT]
+      // Keep posters, speakers and the tape label separate even at grazing angles.
+      [depthBuffer, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]
     ]) {
       gl.bindRenderbuffer(rb, object)
       gl.renderbufferStorageMultisample(rb, samples, format, w, h)
@@ -492,16 +532,14 @@ export async function studio(canvas) {
     offsets = new Int32Array(counts.length)
   const multi = gl.getExtension('WEBGL_multi_draw')
   return function paint(
-    { eye, look, roll = 0, span, time = 0, stepPawn = 0, drive = 0, grip = [0, 0, 0, -4], power = 0, blink = 0 },
-    scale = 1
+    { eye, look, roll = 0, span, time = 0, stepPawn = 0, drive = 0, grip = [0, 0, 0, -4], power = 0, blink = 0 }
   ) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
-    // Include the optical zoom in the drawing buffer. Never shrink it mid-flight.
-    const px = Math.min(Math.max(1, devicePixelRatio) * scale, Math.sqrt(4200000 / (w * h)))
-    if (canvas.width !== Math.round(w * px) || canvas.height !== Math.round(h * px)) {
-      canvas.width = Math.round(w * px)
-      canvas.height = Math.round(h * px)
+    // A fixed physical grid keeps the same sprites at every zoom and DPR.
+    if (canvas.width !== 640 || canvas.height !== 448) {
+      canvas.width = 640
+      canvas.height = 448
       gl.viewport(0, 0, canvas.width, canvas.height)
     }
     allocate(canvas.width, canvas.height)
@@ -567,7 +605,7 @@ export async function studio(canvas) {
     gl.bindFramebuffer(target, null)
     gl.bindVertexArray(null)
     gl.disable(gl.DEPTH_TEST)
-    gl.useProgram(paper)
+    gl.useProgram(pixels)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     paint.triangles = triangles + strands
     return (pos) => {
