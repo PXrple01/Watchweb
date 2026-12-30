@@ -3,7 +3,7 @@ import { bolts } from './bolts.js'
 import { figure } from './figures.js'
 import { byId, gifts, items } from './items.js'
 import { block, buy, canUpgrade, choose, cost, drink, drunk, has, leave, again, openPrize, openShop, roll, rollPrice, sell, sellPrice, shardPrice, skip, slots, swap, take, top, undo, upgrade, upgradePrice } from './shop.js'
-import { image, names, picture, speaker } from './view.js'
+import { image, names, picture, sheet, speaker } from './view.js'
 
 // What an item has collected in this run
 const collected = {
@@ -52,7 +52,7 @@ export function shelves(root, g, {t, number, sound, done}) {
   // The right side: your values, or the item you have tapped
   function detail() {
     const b = g.bag[picked]
-    if (!b) return `<aside><div class="phase-hero">${figure('hero:'+g.kit.id)}</div><dl>${sheet()}</dl></aside>`
+    if (!b) return `<aside><div class="phase-hero">${figure('hero:'+g.kit.id)}</div><dl>${sheet(g,t,number)}</dl></aside>`
     const i = byId[b.id], sum = b.s ? plus(b.s) : b.souls ? b.souls.map(s => t(...souls[s])).join(', ') : b.n && collected[b.id] ? plus(collected[b.id](b.n)) : ''
     const free = has(g,'tauschmuenze') && !g.shop.swapped && b.id!=='tauschmuenze' && i.k!=='prisma'
     return `<aside class="phase-goods"><article class="${i.k}">${image(b.id)}<div><h3>${name(b.id)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${plus(worth(i,b.up || 0))}</p></div>
@@ -64,13 +64,6 @@ export function shelves(root, g, {t, number, sound, done}) {
     const out = Object.fromEntries(Object.entries(i.s).map(([k,n]) => [k,n*(1+.1*up)]))
     if (up) for (const [k,n] of Object.entries(gifts[i.k] ?? {})) out[k] = (out[k] || 0)+n*up*(k==='dmg' ? 100 : 1)
     return out
-  }
-  function sheet() {
-    const {v} = g, one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1})
-    const rows = [['Leben','Life',number(v.hp),v.hp>600],['Rüstung','Armour',number(v.ar),v.ar>0],['Heilung pro Sekunde','Healing per second',one(v.rg),v.rg>0],
-      ['Angriffsschaden','Attack damage',number(v.ad),v.ad>60],['Angriffe pro Sekunde','Attacks per second',one(v.rate),v.rate>2.4],['Krit-Chance','Crit chance',number(v.cr)+percent,v.cr>10],
-      ['Lebensraub','Lifesteal',number(v.ls)+percent,v.ls>0],['Fähigkeitsstärke','Ability power',number(v.ap),v.ap>0],['Fähigkeitstempo','Ability haste',number(v.ha),v.ha>0],['Lauftempo','Walking speed',number(100+v.ms)+percent,v.ms>0]]
-    return rows.map(([de,en,n,up]) => `<div ${up ? 'data-on' : ''}><dt>${t(de,en)}</dt><dd>${n}</dd></div>`).join('')
   }
   // Tells about combos that have just come together
   function news() {

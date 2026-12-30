@@ -159,7 +159,13 @@
 #phase dl div{display:flex;justify-content:space-between;gap:12px}
 #phase dt{color:var(--soft)}
 #phase dd{font-weight:800}
-#phase dl [data-on] dd{color:var(--mint)}
+#phase dl [data-on] dd{color:#8df58a}
+#phase .phase-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 22px;margin:18px 0 10px;text-align:left;font-size:14px}
+@media (max-width:420px){#phase .phase-stats{gap:5px 14px}#phase .phase-stats div{gap:4px}}
+@media (min-width:760px){
+  #phase .phase-card[data-stats]{position:relative;width:min(820px,94vw);min-height:592px;padding-right:calc(min(820px,94vw)*.46)}
+  #phase .phase-stats{position:absolute;right:clamp(18px,4vw,40px);top:30px;width:calc(min(820px,94vw)*.36);margin:0;padding-left:26px;border-left:1px solid #4a4478;grid-template-columns:minmax(0,1fr);gap:7px;font-size:15px}
+}
 #phase .phase-next{position:sticky;bottom:0;z-index:2;background:var(--ground)}
 @media (max-width:999px){
   #phase .phase-store>header{gap:8px 10px}

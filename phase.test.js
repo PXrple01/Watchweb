@@ -18,7 +18,7 @@ import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
 import { lockOf, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
-import { symbol } from './phase-shift/view.js'
+import { sheet, symbol } from './phase-shift/view.js'
 import { dice, run } from './checks/phase.mjs'
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
@@ -318,6 +318,21 @@ test('the attack range is shown as soon as something changes it', () => {
     g.twist = twists.find(w => w.id==='close')
     g.refresh()
     assert.ok(g.v.range<g.reach && rings(g).includes(Math.round(g.v.range)),id+' does not show the shorter range')
+  }
+})
+
+test('the pause shows all values and marks only the changed ones', () => {
+  const show = (g, l = 'de') => sheet(g,(de, en) => l==='de' ? de : en,n => String(Math.round(n)),true)
+  const on = g => [...show(g).matchAll(/data-on><dt>([^<]+)/g)].map(m => m[1])
+  for (const {id} of heroes) {
+    const g = newGame(960,570,dice(4),{hero:id})
+    g.twist = g.way = null
+    g.refresh()
+    assert.deepEqual(on(g),[],id)
+    assert.equal(show(g).split('<dt>').length,show(g,'en').split('<dt>').length)
+    assert.ok(!/NaN|undefined/.test(show(g)+show(g,'en')))
+    shop.put(g,'weitblick')
+    assert.ok(on(g).includes('Reichweite') && !on(g).includes('Rüstung'),id)
   }
 })
 
