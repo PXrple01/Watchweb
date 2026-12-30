@@ -96,10 +96,30 @@ svg { flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-
 .ambient > *, .night i,.speed i { position:absolute;display:block }
 .ambient { pointer-events:none;transition:opacity .15s }
 [data-key] .ambient { display:none }
-.diode { left:54.76%;top:46.8%;width:1.55%;height:2.27%;transform:skewY(22deg);border-radius:50%;box-shadow:inset 0 0 3px #8df8ff,0 0 11px #1cefff;animation:lightcycle 4s ease-in-out infinite alternate }
-.diode.second { top:49.35%;animation-delay:-2.7s }
-.keystream { left:54.6%;top:41.8%;width:3.64%;height:.65%;background:linear-gradient(90deg,#ff84e7,#21dbff,#a348ff);transform:skewY(18deg);animation:lightcycle 3s ease-in-out infinite alternate }
-.heart { left:63.2%;top:41.5%;width:2.5%;aspect-ratio:1;filter:drop-shadow(0 0 4px #ff5cbf) }
+/* Lens-projected centres of the fans. Glow stays inside the grille. */
+.diode { left:54.63%;top:46.19%;width:1.19%;height:1.88%;transform:translate(-50%,-50%) skewY(29deg);
+  border-radius:50%;box-shadow:inset 0 0 3px #ffd0f8,inset 0 0 6px #cb78f785;animation:lightcycle 4s ease-in-out infinite alternate }
+.diode.second { left:54.59%;top:48.57%;animation-delay:-2.7s }
+.keystream { left:55.82%;top:42.86%;width:2.55%;height:.18%;background:linear-gradient(90deg,#ffb4cb,#ffe2c4,#c4a0fa);
+  transform:translate(-50%,-50%) skewY(23deg);animation:lightcycle 3s ease-in-out infinite alternate }
+/* Small details live on the page even when the laptop uses native playback. */
+.ambient .ink-star { width:1.52%;height:auto;fill:#fff0c8;stroke:#291232;stroke-width:.7;animation:glint 6s ease-in-out infinite both }
+.ambient .ink-star.shelf { top:30.3%;left:29.4%;animation-delay:-3.2s }
+.ambient .ink-star.screen { top:34.7%;left:48.4%;animation-delay:-1.5s }
+.ambient .ink-star.board-edge { top:56.2%;left:37.7%;animation-delay:-4.7s }
+.ambient .ink-star.headlight { top:70.82%;left:50.65% }
+.ambient .street { border-radius:50%;width:2.75%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#fff5c3 4%,#ffb37c6b 32%,transparent);animation:street 4.1s ease-in-out infinite alternate }
+.ambient .street.west { left:49.80%;top:63.32% }
+.ambient .street.east { left:55.69%;top:67.35%;animation-delay:-2.9s }
+.ambient .purr { left:65.95%;top:42.8%;height:auto;width:2.65%;stroke:#311737;stroke-width:1.1;fill:#ffefb5;transform:rotate(-18deg) scale(.5);opacity:0;transition:opacity .15s,transform .28s }
+#screen:has(.pet:is(:hover,:focus-visible)) .purr { transform:none;opacity:1 }
+@keyframes glint { 0%,55%,74%,100% { opacity:0;transform:rotate(-12deg) scale(.42) } 63% { opacity:1;transform:rotate(9deg) scale(1.14) } }
+@keyframes street { from {opacity:.33} to {opacity:.91} }
+#screen .move-mark { position:absolute;pointer-events:none;left:48.3%;top:45.86%;width:3.4%;height:2.55%;display:none;
+  fill:#ffa9654d;stroke:#70304f;stroke-width:2.2;stroke-linecap:round }
+[data-key=chess][data-phase=confirm]:not([data-live]) #screen .move-mark { display:block;animation:focus-ink 1.7s ease-in-out infinite alternate }
+@keyframes focus-ink { from {opacity:.72} to {opacity:1} }
+.heart { left:62.6%;top:41.5%;width:2.5%;aspect-ratio:1;filter:drop-shadow(0 0 4px #ff5cbf) }
 /* A few small pools of light, all registered to the wide shot. */
 #objects :is(.reading,.lantern,.drapes,.clock,.handheld) { min-width:24px;min-height:24px;border-radius:20% }
 .reading { inset:35.5% 72% 58% 21.3% }
@@ -123,7 +143,7 @@ svg { flex-shrink:0;width:22px;height:22px;fill:none;stroke:currentColor;stroke-
 [data-arcade] .lights i:nth-child(odd) { animation-delay:-.8s }
 .night { background:radial-gradient(ellipse 32% 26% at 48% 51%,#03c8fe42,transparent),radial-gradient(ellipse 18% 23% at 34% 45%,#fc238543,transparent);mix-blend-mode:screen }
 .night i { width:.44%;aspect-ratio:1;background:hsl(var(--h) 95% 77%);box-shadow:0 0 7px hsl(var(--h) 97% 62%);animation:sparkle 3s ease-in-out infinite var(--delay) }
-.night::after { content:"";position:absolute;left:30.3%;top:42.6%;width:4.1%;height:2.7%;border-radius:50%;background:conic-gradient(transparent,#f9acfa,transparent 27%,transparent 62%,#8fe9ff,transparent 90%);animation:record 1.6s linear infinite }
+.night::after { content:"";position:absolute;left:30.46%;top:42.91%;width:4.1%;height:2.8%;border-radius:50%;background:conic-gradient(transparent,#f9acfa,transparent 27%,transparent 62%,#8fe9ff,transparent 90%);animation:record 1.6s linear infinite }
 @keyframes lightcycle { from {opacity:.25} to {opacity:1} }
 @keyframes sparkle { 0%,100% {transform:translateY(0) scale(.1);opacity:0} 50% {transform:translateY(-290%) scale(1.35);opacity:1} 95% {transform:translateY(-615%) scale(.3);opacity:0} }
 @keyframes record { to {transform:rotateX(58deg) rotate(360deg)} from {transform:rotateX(58deg) rotate(0)} }

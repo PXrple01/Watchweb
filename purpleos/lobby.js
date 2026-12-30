@@ -48,15 +48,51 @@ let key,
   phase = 'home'
 const ratio = 10 / 7
 let pixelZoom = 1
+const hubScript = document.querySelector('script[data-room="hub"]')
+const revision = hubScript?.src ? new URL(hubScript.src).search : ''
 const asset = (name) => window.roomFiles?.[name] || name
-let lite =
-  !!window.roomFiles ||
-  navigator.connection?.saveData ||
-  navigator.deviceMemory <= 4 ||
-  navigator.hardwareConcurrency <= 4 ||
+// The exact same camera samples are exported at two 60 Hz sizes. Use
+// 30 Hz only for limited decoding, data saving or a slow connection.
+const portableRoom = !!window.roomFiles
+const hub = !!hubScript
+const link = navigator.connection
+const compact = portableRoom || link?.saveData || /(^|-)2g|3g/.test(link?.effectiveType) ||
+  navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2
+const medium = navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4 ||
   matchMedia('(pointer:coarse)').matches
-const movie = (choice, leg) => choice + leg + '.mp4'
-let quality = lite ? 0.86 : 1
+let profile = compact ? 2 : medium ? 1 : 0
+const editions = ['', '-fluid', '-lite']
+const movie = (choice, leg) => choice + leg + editions[profile] + '.mp4' + revision
+let quality = profile ? 0.86 : 1
+// A media capability query is just a hint. Never replace a file already
+// warming under the pointer or switch sources during a shot.
+async function checkDecoder() {
+  if (compact || !navigator.mediaCapabilities?.decodingInfo) return
+  for (const [level, width, height, bitrate, codec] of [
+    [0, 1680, 1176, 27000000, 'avc1.64002A'],
+    [1, 1200, 840, 15000000, 'avc1.640028']
+  ]) {
+    if (profile !== level) continue
+    const info = await navigator.mediaCapabilities.decodingInfo({
+      type: 'file',
+      video: { contentType: 'video/mp4; codecs="' + codec + '"', width, height, bitrate, framerate: 60 }
+    })
+    if (key || clip || video.hasAttribute('src') || (info.supported && info.smooth)) return
+    profile = level + 1
+  }
+}
+function adapt() {
+  const stats = video.getVideoPlaybackQuality?.()
+  if (!stats || stats.totalVideoFrames < 25 || document.hidden) return
+  const loss = stats.droppedVideoFrames / stats.totalVideoFrames
+  if (loss > 0.06 && profile < 2) {
+    profile = Math.min(2, profile + (loss > 0.18 ? 2 : 1))
+    // Remember slow decoding across a trip to a project in this tab only.
+    try {
+      sessionStorage.setItem('room01-playback', String(profile))
+    } catch {}
+  }
+}
 
 function size() {
   const { clientWidth: w, clientHeight: h } = $('#set')
@@ -79,6 +115,10 @@ for (const [x, y, w, color] of [
   const lamp = document.createElement('i')
   lamp.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + w + '%;--glow:' + color
   $('.lights').append(lamp)
+}
+for (const spot of ['shelf', 'screen', 'board-edge', 'headlight']) {
+  $('.ambient').insertAdjacentHTML('beforeend',
+    '<svg class="ink-star ' + spot + '" viewBox="0 0 24 30"><path d="M12 1C13 13 14 13 23 15C14 17 13 17 12 29C11 17 10 17 1 15C10 13 11 13 12 1Z"/></svg>')
 }
 // The cabinet and computer stay interactive in the lightweight video edition, too.
 
@@ -219,7 +259,12 @@ function draw(t = 0, u = 0, scale = pixelZoom) {
     lead += (target - lead) * 0.52
     u = lead
   }
-  paint(pose(key, t, u, ratio, performance.now() / 1000), scale * quality)
+  try {
+    paint(pose(key, t, u, ratio, performance.now() / 1000), scale * quality)
+  } catch {
+    fallback()
+    return
+  }
   if (!body.hasAttribute('data-live')) body.setAttribute('data-live', '')
 }
 // Measure the next repaint after a few real room draws, without reading pixels
@@ -238,7 +283,7 @@ function samplePace(now) {
     }
     if (slowFrames >= 4) {
       // The room's HTML lights and particles keep moving on a slow GPU.
-      lite = true
+      profile = Math.max(1, profile)
       paint = null
       body.removeAttribute('data-live')
     }
@@ -350,12 +395,12 @@ function bufferClip(leg, choice = key) {
     .catch(() => null)
   return current.ready
 }
-const streamable = !window.roomFiles && /Chrome|Chromium|Firefox/.test(navigator.userAgent)
+const streamable = !window.roomFiles && location.protocol !== 'file:' && /Chrome|Chromium|Firefox/.test(navigator.userAgent)
 function warm(choice, delay) {
   clearTimeout(interest)
   if (paint || reduced.matches || navigator.connection?.saveData) return
   interest = setTimeout(async () => {
-    if (phase !== 'home' || paint) return
+    if (phase !== 'home' || paint || document.hidden) return
     // Keep the native decoder and its partial download when the pointer
     // becomes a click. A warm-up must never require the entire file first.
     const src = streamable ? movie(choice, 0) : await bufferClip(0, choice)
@@ -406,10 +451,16 @@ function confirm() {
   if (keyboard) subject.focus({ preventScroll: true })
   // Only warm the second half of a selected flight.
   releaseClip()
-  if (!paint && !reduced.matches && !navigator.connection?.saveData) bufferClip(1)
+  if (!paint && !reduced.matches && !link?.saveData) {
+    if (streamable) {
+      video.preload = 'auto'
+      video.src = movie(key, 1)
+    } else bufferClip(1)
+  }
 }
 function dispatch(action) {
   if (window.roomNavigate) {
+    if (action === 'prepare') window.roomPrepare?.(key)
     if (action === 'open') window.roomNavigate(key)
     return
   }
@@ -447,15 +498,23 @@ function play(leg, done) {
       clearTimeout(timeout)
       clearTimeout(decoderTimer)
       clearTimeout(warmup)
-      video.onended = video.onerror = video.onplaying = video.oncanplaythrough = video.ontimeupdate = null
+      video.onprogress = video.onended = video.onerror = video.onplaying = video.oncanplaythrough = video.ontimeupdate = null
     }
     const finish = () => {
       if (ended) return
+      if (video.ended) adapt()
       mediaStop()
       if (!leg && key !== 'pc') video.hidden = true
       done()
     }
-    timeout = setTimeout(finish, durations[key][leg] + 3200)
+    // Slow first visits may still be receiving the opening key frame.
+    // The watchdog runs only when both playback and downloads go quiet.
+    const received = () => {
+      clearTimeout(timeout)
+      timeout = setTimeout(finish, durations[key][leg] + 5800)
+    }
+    received()
+    video.onprogress = received
     // On a cold mobile visit a complete download can take longer than the
     // flight. Stream fast-start MP4 where the native player supports it.
     const stream = streamable && clip?.name !== name
@@ -483,7 +542,7 @@ function play(leg, done) {
           if (ended || video.currentTime <= previousTime) return
           previousTime = video.currentTime
           clearTimeout(timeout)
-          timeout = setTimeout(finish, 2600)
+          timeout = setTimeout(finish, 5200)
         }
         video.ontimeupdate = progress
         progress()
@@ -542,6 +601,7 @@ function play(leg, done) {
     startTime ??= now
     const t = Math.min(1, (offset + now - startTime) / length)
     draw(leg ? 1 : t, leg ? t : 0)
+    if (!paint) return
     if (t < 1) frame = requestAnimationFrame(fly)
     else done()
   }
@@ -557,7 +617,7 @@ function start(choice) {
   state('approach')
   if (key !== 'pc') {
     dispatch('prepare')
-    detail.src = asset(key + '.webp')
+    detail.src = asset(key + '.webp' + revision)
     detail.decode().catch(() => {})
   } else desktop.prepare()
   play(0, confirm)
@@ -659,7 +719,7 @@ reduced.onchange = () => {
 }
 function fallback() {
   if (stopped) return
-  lite = true
+  profile = Math.max(1, profile)
   stopped = true
   paint = null
   body.removeAttribute('data-live')
@@ -669,11 +729,13 @@ function fallback() {
 }
 canvas.addEventListener('webglcontextlost', fallback)
 async function init() {
-  if (window.roomFiles || reduced.matches || navigator.connection?.saveData) return
-  if (navigator.deviceMemory <= 2 && video.canPlayType('video/mp4')) return
+  if (window.roomFiles || reduced.matches || link?.saveData) return
+  // On Pages use the native player for predictable frame pacing. It never
+  // has to download the mesh or compile shaders on the first click.
+  if ((hub || profile) && video.canPlayType('video/mp4')) return
   const gl = canvas.getContext('webgl2', {
     alpha: true,
-    antialias: true,
+    antialias: false,
     premultipliedAlpha: true,
     powerPreference: 'high-performance'
   })
@@ -684,7 +746,7 @@ async function init() {
     /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) &&
     video.canPlayType('video/mp4')
   ) {
-    lite = true
+    profile = Math.max(1, profile)
     return
   }
   const gpu = await studio(canvas)
@@ -697,3 +759,9 @@ async function init() {
 if (window.roomFiles) still.src = asset('room.webp')
 home()
 idleWork(stageLocal)
+try {
+  const hint = sessionStorage.getItem('room01-playback')
+  if (hint === '1' || hint === '2') profile = Math.max(profile, Number(hint))
+} catch {}
+checkDecoder().catch(() => {})
+init().catch(fallback)

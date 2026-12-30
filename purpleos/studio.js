@@ -269,6 +269,88 @@ void main(){
  }
  // Cool shadows, warm highlights, gradual shoulder for bright lamps.
  col=col*(.98+.077*smoothstep(.35,1.,col))+vec3(.013,.005,.033)*(1.-smoothstep(.06,.55,col));
+ // Preserve relative lens depth in the fourth channel for the ink pass.
+ if(s==10) col=col*.88+vec3(.248,.189,.115)*(.31+.69*ao);
+ if(s==1 && P.z < -.02)col+=vec3(.23,.164,.079);
+ if(s==1 && P.z>3.35)col+=vec3(.35,.235,.133);
+ if(s==6)col+=vec3(.125,.179,.116)*ao;
+ if(s==5 && P.z>1.2)col+=vec3(.096,.079,.063);
+ if(s==11)col+=vec3(.13,.129,.15)*ao;
+ if(s==12)col*=vec3(1.,.945,.94);
+ if(P.z>3.54 && s==4 && base.g<.55)col=vec3(.97,.32,.28);
+ outPixel=vec4(col,.55-.105*log2(gl_FragCoord.w));
+}`
+
+const paperVertex = `#version 300 es
+precision highp float;
+void main(){
+ vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ gl_Position=vec4(uv*2.-1.,0.,1.);
+}`
+
+// Midnight Sketchbook. Contours use camera depth as well as pigment contrast.
+// Work in paper coordinates so ink and pencil grain never flicker over time.
+const paperFragment = `#version 300 es
+precision highp float;
+uniform highp sampler2D wash;
+out vec4 outPixel;
+float seed(vec2 p){
+ vec3 v=fract(p.xyx*vec3(.1031,.103,.0973));
+ v+=dot(v,v.yzx+33.33);
+ return fract((v.x+v.y)*v.z);
+}
+float luma(vec3 x){return dot(x,vec3(.29,.50,.21));}
+float hatch(vec2 q,float pitch,float weight){
+ float x=q.x+sin(q.y*.093+q.x*.061)*.46+sin(q.y*.04)*.35;
+ float pressure=seed(floor(vec2(x/pitch+.5,q.y*.023)));
+ float d=abs(fract(x/pitch+.5)-.5)*pitch;
+ return (1.-smoothstep(.06,1.27,d-weight*.4))*(.35+.65*pressure);
+}
+void main(){
+ vec2 size=vec2(textureSize(wash,0));
+ vec2 uv=gl_FragCoord.xy/size;
+ vec4 c=texture(wash,uv);
+ if(c.a<.08){outPixel=vec4(.035,.031,.047,1.);return;}
+ vec2 p=uv*vec2(1680.,1176.);
+ float grit=seed(floor(p));
+ float pencil=seed(floor(p*vec2(.445,.517)));
+ vec2 delta=(1.03+.25*(pencil-.5))/vec2(1680.,1176.);
+ vec4 a=texture(wash,uv+vec2(delta.x,0.)), b=texture(wash,uv-vec2(delta.x,0.));
+ vec4 d=texture(wash,uv+vec2(0.,delta.y)), e=texture(wash,uv-vec2(0.,delta.y));
+ vec4 dif=max(abs(a-b),abs(d-e));
+ float edge=max(smoothstep(.011,.039,dif.a),smoothstep(.122,.36,luma(dif.rgb))*(1.-.75*smoothstep(.55,.79,luma(c.rgb))));
+ float y=luma(c.rgb);
+ float light=dot(c.rgb,vec3(.5,.4,.1));
+ float tone=clamp(.05+.72*y+.29*light,0.,1.);
+ float value=tone+.016*sin(34.*tone);
+ vec3 ink=vec3(.136,.071,.213), cream=vec3(1.,.91,.735);
+ vec3 violet=vec3(.54,.399,.628);
+ vec3 col=mix(ink,violet,smoothstep(.015,.309,value));
+ col=mix(col,vec3(.84,.683,.773),smoothstep(.26,.521,value));
+ col=mix(col,cream,smoothstep(.48,.84,value));
+ vec3 tint=c.rgb-y;
+ col+=tint*vec3(.43,.32,.334);
+ float coral=smoothstep(.13,.74,c.r-c.g)*smoothstep(.07,.46,c.r-c.b);
+ col=mix(col,vec3(.995,.367,.32)*(.64+.46*value),coral*.77);
+ col=mix(col,cream,smoothstep(.8,.98,tone)*.77);
+ // A fine tooth in the stock, a diagonal nib, then a second pencil in shade.
+ vec2 q=mat2(.807,.59,-.59,.807)*p;
+ float shade=1.-smoothstep(.18,.67,tone);
+ float stroke=hatch(q,6.6,shade)*shade;
+ stroke+=hatch(vec2(-q.y,q.x),8.1,shade)*(1.-smoothstep(.13,.42,tone))*.75;
+ float tooth=(grit-.5)*.078+(pencil-.5)*.038;
+ col+=tooth;
+ float lip=smoothstep(.39,.61,light)*(1.-smoothstep(.07,.22,c.b-c.g));
+ col=mix(col,cream,.28*lip);
+ col=mix(col,ink,clamp(.50*stroke,0.,.54));
+ col=mix(col,ink,.91*edge*(.86+.14*grit));
+ // Thin cream line on the lit side of a pen stroke.
+ float glint=smoothstep(.14,.46,y-.5*luma(b.rgb+e.rgb));
+ col=mix(col,cream,.49*glint*(1.-edge));
+ // The cream binding of the cutaway meets the dark page.
+ float rim=min(min(a.a,b.a),min(d.a,e.a));
+ col=mix(col,cream,(1.-smoothstep(.0,.48,rim))*.82);
+ if(rim<.08)col*=smoothstep(.07,.82,c.a);
  outPixel=vec4(col,1.);
 }`
 
@@ -282,27 +364,29 @@ const here = (path) => new URL(path, import.meta.url)
 export async function studio(canvas) {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
-    antialias: true,
+    antialias: false,
     premultipliedAlpha: true,
     powerPreference: 'high-performance'
   })
   if (!gl || !window.DecompressionStream) throw Error('WebGL2')
-  const program = gl.createProgram()
-  for (const [type, src] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment]
-  ]) {
-    const sh = gl.createShader(type)
-    gl.shaderSource(sh, src)
-    gl.compileShader(sh)
-    gl.attachShader(program, sh)
-    gl.deleteShader(sh)
+  function compile(vs, fs) {
+    const program = gl.createProgram()
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(type)
+      gl.shaderSource(sh, src)
+      gl.compileShader(sh)
+      gl.attachShader(program, sh)
+      gl.deleteShader(sh)
+    }
+    gl.linkProgram(program)
+    return program
   }
-  gl.linkProgram(program)
+  const program = compile(vertex, fragment)
+  const paper = compile(paperVertex, paperFragment)
   // Overlap driver compilation with loading the scene. No synchronous
   // compile-status round trip for each shader.
   const parallel = gl.getExtension('KHR_parallel_shader_compile')
-  const ready = async () => {
+  const ready = async (program) => {
     while (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
       if (gl.isContextLost()) throw Error('WebGL context lost')
       await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -317,7 +401,8 @@ export async function studio(canvas) {
       return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
     }),
     fetch(here('batches.json')).then((r) => r.json()),
-    ready(),
+    ready(program),
+    ready(paper),
     tex.decode()
   ])
   const [vertices, indices] = new Uint32Array(data, 0, 2)
@@ -356,7 +441,41 @@ export async function studio(canvas) {
   configure([...attributes, [3, gl.SHORT, false, 24], [3, gl.SHORT, false, 48]], 72, groups.hair * 24, true)
   const furPass = gl.getUniformLocation(program, 'furPass')
   gl.bindVertexArray(scene)
+  // One resolved colour texture. The lens depth is packed into alpha, so
+  // drawing the ink takes one triangle and no CPU pixel reads.
   const type = gl.TEXTURE_2D
+  const buffer = gl.createFramebuffer(), resolved = gl.createFramebuffer()
+  const wash = gl.createTexture(), shades = gl.createRenderbuffer(), depthBuffer = gl.createRenderbuffer()
+  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES))
+  const target = gl.FRAMEBUFFER, rb = gl.RENDERBUFFER
+  let size = ''
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(type, wash)
+  gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  gl.texParameteri(type, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.texParameteri(type, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.useProgram(paper)
+  gl.uniform1i(gl.getUniformLocation(paper, 'wash'), 1)
+  gl.activeTexture(gl.TEXTURE0)
+  function allocate(w, h) {
+    if (size === w + 'x' + h) return
+    gl.activeTexture(gl.TEXTURE1)
+    gl.texImage2D(type, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindFramebuffer(target, resolved)
+    gl.framebufferTexture2D(target, gl.COLOR_ATTACHMENT0, type, wash, 0)
+    gl.bindFramebuffer(target, buffer)
+    for (const [object, format, point] of [
+      [shades, gl.RGBA8, gl.COLOR_ATTACHMENT0],
+      [depthBuffer, gl.DEPTH_COMPONENT16, gl.DEPTH_ATTACHMENT]
+    ]) {
+      gl.bindRenderbuffer(rb, object)
+      gl.renderbufferStorageMultisample(rb, samples, format, w, h)
+      gl.framebufferRenderbuffer(target, point, rb, object)
+    }
+    if (gl.checkFramebufferStatus(target) !== gl.FRAMEBUFFER_COMPLETE) throw Error('Room framebuffer')
+    size = w + 'x' + h
+  }
   gl.bindTexture(type, gl.createTexture())
   gl.texImage2D(type, 0, gl.RGBA, gl.RGBA, U, tex)
   gl.generateMipmap(type)
@@ -385,6 +504,11 @@ export async function studio(canvas) {
       canvas.height = Math.round(h * px)
       gl.viewport(0, 0, canvas.width, canvas.height)
     }
+    allocate(canvas.width, canvas.height)
+    gl.useProgram(program)
+    gl.bindVertexArray(scene)
+    gl.bindFramebuffer(target, buffer)
+    gl.enable(gl.DEPTH_TEST)
     const forward = unit(sub(look, eye))
     const across = unit(cross(forward, [0, 0, 1]))
     const right = unit(add(across, cross(across, forward), Math.tan(roll)))
@@ -437,6 +561,14 @@ export async function studio(canvas) {
       gl.uniform1i(furPass, 0)
       gl.bindVertexArray(scene)
     }
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolved)
+    gl.blitFramebuffer(0, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT])
+    gl.bindFramebuffer(target, null)
+    gl.bindVertexArray(null)
+    gl.disable(gl.DEPTH_TEST)
+    gl.useProgram(paper)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
     paint.triangles = triangles + strands
     return (pos) => {
       const delta = sub(pos, eye)
