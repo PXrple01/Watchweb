@@ -793,7 +793,7 @@ const rgb = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16))
 export const alike = (a, b) => { const x = rgb(a.c), y = rgb(b.c); return Math.hypot(...x.map((n, i) => n-y[i]))<62 }
 
 // The enemies of one wave. A new kind is always there and comes first, newer kinds are more frequent.
-export function roster(wave, units, random = Math.random) {
+export function roster(wave, units, random = Math.random, more = 1) {
   const open = Object.values(kinds).filter(k => k.from && k.from<=wave), fresh = open.find(k => k.from===wave)
   const chosen = fresh ? [fresh] : [], want = Math.min(open.length,2+Math.round(Math.min(5,wave/9)+random()))
   while (chosen.length<want) {
@@ -807,7 +807,7 @@ export function roster(wave, units, random = Math.random) {
   for (let i = 0; sum<units && i<200; i++) {
     const kind = i<chosen.length ? chosen[i] : chosen[Math.floor(random()*chosen.length)], own = kind.units ?? 1
     if (count[kind.id]>=(kind.max ?? 99) || i>=chosen.length && sum+own>units+1) continue
-    const elite = !(kind.count) && wave>5 && random()<Math.min(.34,.02+(wave-5)*.0075) ? Object.keys(marks)[Math.floor(random()*8)] : ''
+    const elite = !(kind.count) && (wave>5 || more>5) && random()<Math.min(.34,.02+(Math.max(0,wave-5))*.0075)*more ? Object.keys(marks)[Math.floor(random()*8)] : ''
     count[kind.id] = (count[kind.id] || 0)+1
     sum += own*(elite ? 1.7 : 1)
     groups.push({id:kind.id,elite,units:own})

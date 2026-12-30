@@ -8,6 +8,7 @@
 // shot: an attack flies off · strong: factor for it · hit: it has landed · cast: Q, W, E or R was used
 // skill: such an ability has landed · flash: after D · mul: factor for all damage · after: any damage
 // kill: an enemy is gone · hurt: a hit comes in, answers with what is left of it · wounded: after that
+// healed: you got life back · born: an enemy appears
 // low: under 30 % life · save: at 0 life · walk: distance walked · get: just bought · use: its own key
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 
@@ -29,6 +30,8 @@ const again = (o, name, time, wait) => { if (o[name]>time) return false; o[name]
 
 const row = (k, list) => list.map(([id,de,en,p,s,b,tde,ten,on = {},more]) => ({id,k,de,en,p,s,b:b ? b.split(' ').map(x => part[x]) : [],text:{de:tde || '',en:ten || ''},on,...more}))
 const none = ['','']
+// What every upgrade adds on top, so that it is always worth something
+export const gifts = {angriff:{ad:4},magie:{ap:7},tank:{hp:45},extra:{hp:30,ms:1},koennen:{ha:4},prisma:{dmg:.03}}
 
 export const items = [
 ...row('teil',[
@@ -95,7 +98,37 @@ export const items = [
       tick:(g, b, dt) => { if (b.n && (b.t -= dt)<=0) grow(g,b,-1) }}],
   ['ehrgeiz','Ehrgeiz','Ambition',2900,{ad:35,ha:10},'ad ha',
     'Jeder besiegte Boss gibt dir dauerhaft +15 Angriffsschaden.','Every defeated boss gives you +15 attack damage for good.',
-    {stat:(v, b) => { v.ad += 15*(b.n || 0) },kill:(g, o, b) => { if (o.boss) grow(g,b) }}]
+    {stat:(v, b) => { v.ad += 15*(b.n || 0) },kill:(g, o, b) => { if (o.boss) grow(g,b) }}],
+  ['pendelaxt','Pendelaxt','Pendulum Axe',3000,{ad:35,hp:150},'ad hp',
+    'Jeder vierte Angriff schwingt im Kreis und trifft alles um dich herum.','Every fourth attack swings in a circle and hits everything around you.',
+    {hit:(g, o, b, n) => { b.n = ((b.n || 0)+1)%4; if (!b.n) g.blast(g.hero.x,g.hero.y,155+g.hero.r,n*.9,'item','#ffd0d8') }}],
+  ['bohrbolzen','Bohrbolzen','Drill Bolt',2900,{ad:28,cr:15},'ad cr',
+    'Deine Angriffe bohren sich durch und treffen alles dahinter (60 % Schaden).','Your attacks drill through and hit everything behind (60% damage).',
+    {hit:(g, o, b, n, at) => { const q = ahead(at,angle(g.hero,at),230); g.fx.push({kind:'streak',x:at.x,y:at.y,tx:q.x,ty:q.y,c:'#ffdc94',end:.16,left:.16}); for (const x of g.foes) if (x!==o && g.ready(x) && near(at,q,x,x.r+8)) g.harm(x,n*.6,'item') }}],
+  ['zwillingsdolche','Zwillingsdolche','Twin Daggers',2900,{as:30,ls:4},'as ls',
+    'Jeder Angriff trifft sofort ein zweites Mal für 30 % Schaden.','Every attack hits again at once for 30% damage.',
+    {hit:(g, o, b, n) => { g.harm(o,n*.3,'item') }}],
+  ['stachelkette','Stachelkette','Spiked Chain',2800,{ad:28,as:12},'ad as',
+    'Angriffe lassen Gegner 3 Sekunden lang bluten: je 2 % ihres Lebens.','Attacks make enemies bleed for 3 seconds: 2% of their life each.',
+    {hit:(g, o) => g.burn(o,.02,3)}],
+  ['adlerauge','Adlerauge','Eagle Eye',2900,{ad:18,cr:25},'ad cr',
+    'Jeder kritische Treffer bringt dein Q 0,4 Sekunden früher zurück.','Every critical hit brings your Q back 0.4 seconds sooner.',
+    {hit:(g, o, b, n, at, crit) => { if (crit) g.hero.cd.q -= .4 }}],
+  ['kopfgeldbrief','Kopfgeldbrief','Bounty Letter',2800,{ad:32,ms:4},'ad ms',
+    'Gegner mit vollem Leben trifft dein Angriff doppelt so hart.','Your attack hits enemies with full life twice as hard.',
+    {strong:(g, o) => o.hp>=o.max*.999 ? 2 : 1}],
+  ['schnellfeuergurt','Schnellfeuergurt','Rapid Fire Belt',2900,{as:40,ms:4},'as as',
+    'Nach einem Flash greifst du 4 Sekunden lang 60 % schneller an.','After a Flash you attack 60% faster for 4 seconds.',
+    {stat:(v, b) => { if (b.n) v.as += 60 },flash:(g, b) => { b.t = 4; grow(g,b,1,1) },tick:(g, b, dt) => { if (b.n && (b.t -= dt)<=0) grow(g,b,-1) }}],
+  ['wuchtring','Wuchtring','Heavy Ring',3300,{ad:50},'ad ad',
+    'Deine Angriffe sind etwas langsamer, treffen aber 35 % härter.','Your attacks are a little slower but hit 35% harder.',
+    {stat:v => { v.as -= 15 },strong:() => 1.35}],
+  ['blutvertrag','Blutvertrag','Blood Pact',3200,{ad:40,ls:5},'ad ls',
+    'Unter halbem Leben machst du 25 % mehr Schaden.','Below half of your life you deal 25% more damage.',
+    {mul:g => g.hero.hp<g.hero.max*.5 ? 1.25 : 1}],
+  ['splitterpfeil','Splitterpfeil','Shard Arrow',3000,{ad:22,cr:20},'ad cr',
+    'Kritische Treffer zerspringen in drei Splitter (je 20 % Schaden).','Critical hits burst into three shards (20% damage each).',
+    {hit:(g, o, b, n, at, crit) => { if (crit) for (const x of g.near(at,220,o).slice(0,3)) g.bolt(x,{x:at.x,y:at.y,r:3,c:'#ffdc94',land:q => g.harm(q,n*.2,'item')}) }}]
 ]),
 
 ...row('magie',[
@@ -123,10 +156,10 @@ export const items = [
     'Jeder Angriff macht deine Fähigkeiten 0,15 Sekunden früher bereit.','Every attack readies your abilities 0.15 seconds sooner.',
     {hit:g => { for (const k of ['q','w','e','r']) g.hero.cd[k] -= .15 }}],
   ['faecherlinse','Fächerlinse','Fan Lens',3000,{ap:40,ha:10},'ap ha',
-    'Q schießt drei Strahlen statt einem. Die beiden äußeren machen halben Schaden.','Q fires three beams instead of one. The two outer ones deal half damage.',
+    'Dein Q kommt dreifach. Die beiden äußeren machen halben Schaden.','Your Q comes three times. The two outer ones deal half damage.',
     {stat:v => { v.fan = 1 }}],
   ['wurfholz','Wurfholz','Throwing Wood',2600,{ap:25,ad:18},'ad ap',
-    'Q fliegt am Ende zu dir zurück und trifft ein zweites Mal.','Q returns to you and hits a second time.',
+    'Dein Q trifft ein zweites Mal, zum Beispiel auf dem Rückweg.','Your Q hits a second time, for example on its way back.',
     {stat:v => { v.back = 1 }}],
   ['jahresring','Jahresring','Growth Ring',2600,{ap:30,hp:200},'ap hp',
     'Wächst mit: jede Welle +15 Leben und +4 Fähigkeitsstärke, bis zu 20-mal.','Grows with you: +15 life and +4 ability power per wave, up to 20 times.',
@@ -153,7 +186,48 @@ export const items = [
     {hit:(g, o) => { g.harm(o,15+.25*g.v.ap,'item') }}],
   ['saugkerze','Saugkerze','Siphon Candle',2900,{ap:45,hp:200},'ap ls',
     'Fähigkeiten heilen dich um 8 % ihres Schadens.','Abilities heal you for 8% of their damage.',
-    {skill:(g, o, b, n) => g.heal(n*.08,true)}]
+    {skill:(g, o, b, n) => g.heal(n*.08,true)}],
+  ['spiegelprisma','Spiegelprisma','Mirror Prism',3000,{ap:45,ha:10},'ap ha',
+    'Jedes dritte Q kommt gleich noch einmal, umsonst.','Every third Q comes again at once, for free.',
+    {cast:(g, b, key) => { if (key!=='q') return; b.n = ((b.n || 0)+1)%3; if (!b.n) g.echoQ(1,.25) }}],
+  ['sonnenuhr','Sonnenuhr','Sundial',2900,{ap:40,ha:15},'ap ha',
+    'Mit jeder Sekunde einer Welle triffst du 1 % härter, bis zu 30 %.','With every second of a wave you hit 1% harder, up to 30%.',
+    {mul:g => 1+Math.min(.3,g.clock*.01)}],
+  ['giftflasche','Giftflasche','Poison Flask',2900,{ap:42,hp:150},'ap hp',
+    'Trifft eine Fähigkeit, bleibt dort 3 Sekunden lang giftiger Nebel für Gegner.','When an ability hits, poisonous mist for enemies stays there for 3 seconds.',
+    {skill:(g, o, b) => {
+      if (b.at>g.time) return
+      b.at = g.time+.6
+      let wait = 0
+      g.pets.push({kind:'mist',c:'#b7e34d',x:o.x,y:o.y,r:64,left:3,tick:(g, p, dt) => { if ((wait -= dt)>0) return; wait = .5; for (const x of g.near(p,p.r)) g.harm(x,10+.16*g.v.ap,'item') }})
+    }}],
+  ['mondscherbe','Mondscherbe','Moon Shard',2900,{ap:50,ms:4},'ap ms',
+    'Nach einem Flash trifft deine nächste Fähigkeit 60 % härter.','After a Flash your next ability hits 60% harder.',
+    {flash:(g, b) => { b.n = 1; b.c = -1 },cast:(g, b) => { if (b.n && b.c<0) b.c = g.casts; else b.n = 0 },mul:(g, o, b, kind) => b.n && b.c>=0 && kind!=='aa' && kind!=='item' ? 1.6 : 1}],
+  ['hagelkorn','Hagelkorn','Hailstone',2700,{ap:40,ar:15},'ap ar',
+    'Verlangsamte Gegner nehmen 18 % mehr Schaden.','Slowed enemies take 18% more damage.',
+    {mul:(g, o) => o.slowLeft>0 ? 1.18 : 1}],
+  ['tintenfass','Tintenfass','Inkwell',2600,{ap:30,ha:15},'ap ha',
+    'Jede achte Fähigkeit gibt dir dauerhaft +2 Fähigkeitsstärke, bis zu +80.','Every eighth ability gives you +2 ability power for good, up to +80.',
+    {stat:(v, b) => { v.ap += 2*(b.n || 0) },cast:(g, b) => { b.k = ((b.k || 0)+1)%8; if (!b.k) grow(g,b,1,40) }}],
+  ['seelenglas','Seelenglas','Soul Jar',2800,{ap:40,rg:3},'ap rg',
+    'Nach acht Kills fliegen sechs Seelen aus dem Glas auf Gegner.','After eight kills six souls fly out of the jar at enemies.',
+    {kill:(g, o, b) => {
+      b.n = (b.n || 0)+1
+      const list = b.n>=8 ? g.near(g.hero,700,o) : []
+      if (!list.length) return
+      b.n = 0
+      for (let i = 0; i<6; i++) g.bolt(list[i%list.length],{speed:480,r:6,c:'#bfe9ff',land:x => g.harm(x,30+.45*g.v.ap,'item')})
+    }}],
+  ['stossstab','Stoßstab','Thrust Staff',2700,{ap:45,ar:10},'ap ar',
+    'Fähigkeiten stoßen Gegner von dir weg.','Abilities push enemies away from you.',
+    {skill:(g, o) => { if (!o.boss && !o.still && o.hp>0 && !o.dash) o.dash = {...ahead(o,angle(g.hero,o),70),speed:480,left:.2} }}],
+  ['doppelkerze','Doppelkerze','Twin Candle',2800,{ap:42,ha:10},'ap ha',
+    'Stirbt ein brennender Gegner, springt das Feuer auf alle in der Nähe.','When a burning enemy falls, the fire jumps to everyone nearby.',
+    {skill:(g, o) => g.burn(o,.015,3),kill:(g, o) => { if (o.burnLeft>0) for (const x of g.near(o,150,o)) g.burn(x,.035,3) }}],
+  ['blitzableiter','Blitzableiter','Lightning Rod',2800,{ap:35,hp:220},'ap hp',
+    'Wirst du getroffen, springt ein Blitz auf bis zu 5 Gegner.','When you are hit, lightning jumps to up to 5 enemies.',
+    {wounded:g => { g.chain(g.hero,60+1.1*g.v.ap,5,290,'item',.95) }}]
 ]),
 
 ...row('tank',[
@@ -209,7 +283,34 @@ export const items = [
     {more:(v, b) => { v.ar *= 1+.05*(b.n || 0) },wave:(g, b) => { b.n = 0 },tick:(g, b) => { const n = Math.min(10,Math.floor(g.clock/2)); if (n!==b.n) { b.n = n; g.dirty = true } }}],
   ['kugelfang','Kugelfang','Bullet Catcher',2700,{hp:150,ar:45},'ar ar',
     'Geschosse machen dir 30 % weniger Schaden.','Shots deal 30% less damage to you.',
-    {hurt:(g, n, b, o, shot) => shot ? n*.7 : n}]
+    {hurt:(g, n, b, o, shot) => shot ? n*.7 : n}],
+  ['steinmantel','Steinmantel','Stone Cloak',2900,{ar:45,hp:100},'ar ar',
+    'Stehst du still, nimmst du 30 % weniger Schaden.','While you stand still you take 30% less damage.',
+    {hurt:(g, n) => Math.hypot(g.hero.vx,g.hero.vy)<25 ? n*.7 : n}],
+  ['ankerkette','Ankerkette','Anchor Chain',2900,{hp:350,ar:15},'hp ar',
+    'Jeder fünfte Angriff hält das Ziel eine Sekunde lang fest.','Every fifth attack holds the target for one second.',
+    {hit:(g, o, b) => { b.n = ((b.n || 0)+1)%5; if (!b.n && o.hp>0) g.stun(o,1) }}],
+  ['turmschild','Turmschild','Tower Shield',3000,{ar:35,hp:200},'ar hp',
+    'Jede Welle beginnt mit einem Schild, so groß wie 35 % deines Lebens.','Every wave starts with a shield worth 35% of your life.',
+    {wave:g => g.guard(.35*g.hero.max,20)}],
+  ['blutegel','Blutegel','Leech',2900,{hp:300,rg:4},'hp rg',
+    'Jeder Kill heilt dich um 2 % deines Lebens.','Every kill heals you for 2% of your life.',
+    {kill:g => g.heal(.02*g.hero.max,true)}],
+  ['bergkristall','Bergkristall','Mountain Crystal',2900,{hp:280,ha:10},'hp ha',
+    'Solange du einen Schild hast, machst du 25 % mehr Schaden.','While you have a shield you deal 25% more damage.',
+    {mul:g => g.hero.guard>0 ? 1.25 : 1}],
+  ['rachegeist','Rachegeist','Spirit of Revenge',3000,{hp:250,ad:20},'hp ad',
+    'Nach einem Treffer machst du 4 Sekunden lang 30 % mehr Schaden.','After you are hit you deal 30% more damage for 4 seconds.',
+    {mul:g => g.time-g.hero.last<4 ? 1.3 : 1}],
+  ['wurzelwerk','Wurzelwerk','Rootwork',2800,{hp:300,rg:3},'hp rg',
+    'Jede überstandene Welle gibt dir dauerhaft +14 Leben.','Every wave you survive gives you +14 life for good.',
+    {stat:(v, b) => { v.hp += 14*(b.n || 0) },clear:(g, b) => grow(g,b)}],
+  ['federkissen','Federkissen','Feather Pillow',2700,{hp:280,ar:18},'hp ar',
+    'Der erste Treffer jeder Welle macht 80 % weniger Schaden.','The first hit of every wave deals 80% less damage.',
+    {ready:b => !b.n,wave:(g, b) => { b.n = 0 },hurt:(g, n, b) => { if (b.n) return n; b.n = 1; return n*.2 }}],
+  ['eisenlunge','Eiserne Lunge','Iron Lung',3200,{hp:450},'hp hp',
+    'Kein Treffer nimmt dir mehr als ein Viertel deines Lebens.','No hit takes more than a quarter of your life.',
+    {hurt:(g, n) => Math.min(n,.25*g.hero.max*(100+g.v.ar)/100)}]
 ]),
 
 ...row('extra',[
@@ -239,7 +340,27 @@ export const items = [
   ['thermoskanne','Thermoskanne','Thermos',1500,{rg:2},'rg',
     'Nach jeder Welle heilst du 10 % deines Lebens.','After every wave you heal 10% of your life.',{clear:g => g.heal(.1*g.hero.max)}],
   ['tauschmuenze','Tauschmünze','Trade Coin',1400,{},'',
-    'Einmal pro Shop darfst du ein Item gegen ein zufälliges gleich teures tauschen.','Once per shop you may swap an item for a random one of the same price.']
+    'Einmal pro Shop darfst du ein Item gegen ein zufälliges gleich teures tauschen.','Once per shop you may swap an item for a random one of the same price.'],
+  ['lupe','Lupe','Magnifier',1700,{cr:8},'cr',
+    'Elite-Gegner lassen einen Kern mehr fallen.','Elite enemies drop one more core.',{kill:(g, o) => { if (o.elite && !o.helper) g.core(1,o.x+16,o.y-20) }}],
+  ['kernmagnet','Kernmagnet','Core Magnet',1800,{ha:5},'ha',
+    'Jeder Boss lässt 8 Kerne mehr fallen.','Every boss drops 8 more cores.',{kill:(g, o) => { if (o.boss) g.core(8*(o.kind.worth ?? 1),o.x+18,o.y-26) }}],
+  ['wuerfelbecher','Würfelbecher','Dice Cup',1500,{},'',
+    'In jedem Shop würfelst du zweimal umsonst neu.','You reroll twice for free in every shop.'],
+  ['gluecksklee','Glücksklee','Lucky Clover',1600,{cr:8},'cr',
+    'Jeder zwanzigste Kill gibt fünfmal so viele Punkte.','Every twentieth kill gives five times the points.',
+    {kill:(g, o, b) => { b.n = ((b.n || 0)+1)%20; if (!b.n) g.gain(40*o.units*4*g.tempo(),o.x,o.y-18) }}],
+  ['kompass','Kompass','Compass',1500,{ms:6},'ms',
+    'Nach jedem Shop hast du vier Wege zur Wahl statt drei.','After every shop you choose from four ways instead of three.'],
+  ['siebenmeiler','Siebenmeilenstiefel','Seven-League Boots',1400,{ms:14},'ms',
+    'Dein Flash reicht 50 % weiter.','Your Flash reaches 50% further.',{stat:v => { v.leap = 1.5 }},{boot:true}],
+  ['notizbuch','Notizbuch','Notebook',1800,{ha:6},'ha',
+    'Jede Kombo, die gerade wirkt, macht dich 4 % stärker.','Every combo at work makes you 4% stronger.',{more:(v, b, g) => { v.dmg *= 1+.04*g.pairs.length }}],
+  ['feuerzeug','Feuerzeug','Lighter',1600,{ad:8,ap:12},'',
+    'Jeder dritte Angriff setzt das Ziel in Brand: 3 Sekunden lang je 2 % Leben.','Every third attack sets the target on fire: 2% life per second for 3 seconds.',
+    {hit:(g, o, b) => { b.n = ((b.n || 0)+1)%3; if (!b.n) g.burn(o,.02,3) }}],
+  ['werkzeugtasche','Werkzeugtasche','Tool Bag',1700,{hp:100},'hp',
+    'Verbessern kostet ein Viertel weniger Kerne.','Upgrades cost a quarter fewer cores.']
 ]),
 
 ...row('koennen',[
@@ -377,7 +498,63 @@ export const items = [
         g.say('laser')
         for (const o of g.foes) if (g.ready(o) && near(p,q,o,46+o.r)) g.spell(o,180+1.8*g.v.ad+1.8*g.v.ap,b.key)
       }})
-    }},{key:'r',cd:40,sound:'ult'}]
+    }},{key:'r',cd:40,sound:'ult'}],
+  ['hakenwurf','Hakenwurf','Hook Throw',2500,{hp:200,ad:12},'hp ad',
+    'Ein Haken zieht den ersten Gegner zu dir und hält ihn eine Sekunde fest.','A hook pulls the first enemy to you and holds it for one second.',
+    {use:(g, b, pos, a) => g.shoot(a,{n:60+.8*g.v.ad+.6*g.v.ap,key:b.key,single:true,speed:900,left:.5,r:11,c:'#ffdc94',touch:o => {
+      if (o.boss || o.still || o.hp<=0) return
+      g.stun(o,1)
+      o.dash = {...ahead(g.hero,angle(g.hero,o),g.hero.r+o.r+16),speed:1000,left:.5}
+      Object.assign(o,g.free(o.dash.x,o.dash.y,o.r))
+      o.dash = null
+    }})},{key:'we',cd:9,sound:'skill'}],
+  ['feuerspur','Feuerspur','Trail of Fire',2600,{ap:30,ms:6},'ap ms',
+    'Fünf Sekunden lang brennt der Boden, auf dem du läufst. Für Gegner.','For five seconds the ground you walk on burns. For enemies.',
+    {use:(g, b) => {
+      let wait = 0
+      g.pets.push({kind:'trail',x:0,y:0,left:5,tick:(g, p, dt) => {
+        if ((wait -= dt)>0) return
+        wait = .18
+        let rest = 0
+        g.pets.push({kind:'mist',c:'#ff9a5c',x:g.hero.x,y:g.hero.y,r:34,left:2.6,lift:p.lift,tick:(g, q, dt) => { if ((rest -= dt)>0) return; rest = .5; for (const o of g.near(q,q.r)) if (again(o,'singed',g.time,.3)) g.spell(o,16+.14*g.v.ad+.22*g.v.ap,b.key) }})
+      }})
+    }},{key:'we',cd:14,sound:'skill'}],
+  ['heilkreis','Heilkreis','Healing Circle',2600,{hp:250,rg:3},'hp rg',
+    'Ein Kreis, in dem du 5 Sekunden lang je 5 % deines Lebens heilst.','A circle in which you heal 5% of your life per second for 5 seconds.',
+    {use:g => { g.pets.push({kind:'mist',c:'#5af4e1',x:g.hero.x,y:g.hero.y,r:84,left:5,tick:(g, p, dt) => { if (dist(p,g.hero)<p.r) g.heal(.05*g.hero.max*dt,true) }}) }},{key:'we',cd:22,sound:'block'}],
+  ['geschuetz','Geschütz','Sentry',2600,{ad:18,as:10},'ad as',
+    'Stellt ein Geschütz auf, das 8 Sekunden lang für dich schießt.','Sets up a sentry that shoots for you for 8 seconds.',
+    {use:g => {
+      let wait = .3
+      g.pets.push({kind:'gun',x:g.hero.x,y:g.hero.y,left:8,tick:(g, p, dt) => {
+        if ((wait -= dt)>0) return
+        const o = g.near(p,340)[0]
+        if (!o) return
+        wait = .38
+        p.a = angle(p,o)
+        g.bolt(o,{x:p.x,y:p.y-8,r:4,c:'#ffdc94',land:x => g.harm(x,14+.42*g.v.ad+.3*g.v.ap,'item')})
+      }})
+    }},{key:'we',cd:18,sound:'skill'}],
+  ['schockwelle','Schockwelle','Shockwave',2500,{ar:20,ap:20},'ar ap',
+    'Eine Welle stößt alle Gegner um dich weg und verletzt sie.','A wave pushes all enemies around you away and hurts them.',
+    {use:(g, b) => { g.blast(g.hero.x,g.hero.y,190,55+.5*g.v.ad+.9*g.v.ap,b.key,'#bfe9ff'); for (const o of g.near(g.hero,190)) if (!o.boss && !o.still) { g.stun(o,.3); o.dash = {...ahead(o,angle(g.hero,o),130),speed:620,left:.25} } }},{key:'we',cd:10,sound:'thump'}],
+  ['tarnkappe','Tarnkappe','Hood of Hiding',2700,{ms:8,cr:12},'ms cr',
+    'Drei Sekunden lang findet dich niemand. Dein nächster Angriff trifft kritisch.','For three seconds nobody can find you. Your next attack crits.',
+    {use:g => { g.pets = g.pets.filter(p => p.kind!=='double'); g.pets.push({kind:'double',hide:true,x:g.hero.x,y:g.hero.y,left:3}); g.hero.sure = true; g.spark(g.hero.x,g.hero.y,'#b9a4ff',50,.5) }},{key:'we',cd:20,sound:'flash'}],
+  ['klingenwirbel','Klingenwirbel','Blade Storm',3600,{ad:40},'ad ad',
+    'Sechs Sekunden lang wirbeln Klingen um dich und zerschneiden alles.','For six seconds blades whirl around you and cut everything.',
+    {use:(g, b) => {
+      let wait = 0
+      g.pets.push({kind:'storm',x:0,y:0,r:135,left:6,tick:(g, p, dt) => {
+        p.x = g.hero.x; p.y = g.hero.y
+        if ((wait -= dt)>0) return
+        wait = .25
+        for (const o of g.near(g.hero,p.r)) g.spell(o,18+.38*g.v.ad+.2*g.v.ap,b.key)
+      }})
+    }},{key:'r',cd:45,sound:'ult'}],
+  ['zeitstopp','Zeitstopp','Time Stop',3600,{ha:20,ap:20},'ha ap',
+    'Drei Sekunden lang bleibt alles stehen, nur du nicht.','For three seconds everything stands still except you.',
+    {use:g => { g.pets.push({kind:'stop',x:0,y:0,left:3}); g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }},{key:'r',cd:65,sound:'freeze'}]
 ]),
 
 // You do not buy these. After every 20th wave you choose one of three.
@@ -430,7 +607,7 @@ export const items = [
     }}],
   ['kaefernest','Käfernest','Beetle Nest',4500,{ap:45,as:25},'',
     'Deine Treffer rufen kleine Käfer, die 4 Sekunden lang für dich kämpfen.','Your hits call little beetles that fight for you for 4 seconds.',
-    {hit:(g, o) => bug(g,o,.3),skill:(g, o) => bug(g,o,.5)}],
+    {hit:(g, o) => { if (g.chance(.3)) g.bug(o.x,o.y) },skill:(g, o) => { if (g.chance(.5)) g.bug(o.x,o.y) }}],
   ['kreisklingen','Kreisklingen','Orbit Blades',4500,{ad:30,ap:50},'',
     'Drei Klingen kreisen ständig um dich und treffen alles, was sie berühren.','Three blades circle you all the time and hit everything they touch.',
     {tick:(g, b, dt) => {
@@ -456,7 +633,73 @@ export const items = [
     {more:v => { v.dmg *= 2; v.hp *= .5 }}],
   ['porzellanhaut','Porzellanhaut','Porcelain Skin',4500,{hp:250,ap:60},'',
     'Alle 8 Sekunden macht der nächste Treffer 90 % weniger Schaden.','Every 8 seconds the next hit deals 90% less damage.',
-    {ready:b => !(b.t>0),tick:(g, b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) },hurt:(g, n, b) => { if (b.t>0) return n; b.t = 8; return n*.1 }}]
+    {ready:b => !(b.t>0),tick:(g, b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) },hurt:(g, n, b) => { if (b.t>0) return n; b.t = 8; return n*.1 }}],
+  ['drachenherz','Drachenherz','Dragon Heart',4500,{hp:350,ad:25},'',
+    'Alle 5 Sekunden speit dein nächster Angriff Feuer über alles vor dir.','Every 5 seconds your next attack breathes fire over everything ahead.',
+    {ready:b => !(b.t>0),tick:(g, b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) },hit:(g, o, b, n, at) => {
+      if (b.t>0) return
+      b.t = 5
+      const a = angle(g.hero,at)
+      g.fx.push({kind:'strike',shape:'cone',x:g.hero.x,y:g.hero.y,a,r:300,wide:.5,c:'#ff9a5c',end:.35,left:.35})
+      for (const x of g.near(g.hero,300)) if (Math.abs(wrap(angle(g.hero,x)-a))<.5+x.r/Math.max(30,dist(g.hero,x))) { g.harm(x,60+.9*g.v.ad+.07*g.hero.max,'item'); g.burn(x,.03,3) }
+    }}],
+  ['spiegelkoenig','Spiegelkönig','Mirror King',4500,{ad:25,ap:35},'',
+    'Ein Ebenbild folgt dir und schießt bei jedem Angriff mit (40 % Schaden).','A likeness follows you and shoots with every attack (40% damage).',
+    {tick:(g, b, dt) => {
+      let p = g.pets.find(p => p.kind==='mirror')
+      if (!p) g.pets.push(p = {kind:'mirror',x:g.hero.x-40,y:g.hero.y,left:9,stays:true})
+      p.left = 9
+      const to = ahead(g.hero,(g.hero.look ?? 0)+2.5,46), k = Math.min(1,dt*6)
+      p.x += (to.x-p.x)*k; p.y += (to.y-p.y)*k
+    },shot:(g, o) => { const p = g.pets.find(p => p.kind==='mirror'); if (p) g.bolt(o,{x:p.x,y:p.y,part:.4,first:false,r:3,c:'#d9b8ff'}) }}],
+  ['zeitmaschine','Zeitmaschine','Time Machine',4500,{ha:30,ap:40},'',
+    'Jede vierte Fähigkeit ist sofort wieder bereit.','Every fourth ability is ready again at once.',
+    {cast:(g, b, key) => { b.n = ((b.n || 0)+1)%4; if (!b.n && key!=='r') g.hero.cd[key] = .15 }}],
+  ['nachthimmel','Nachthimmel','Night Sky',4500,{ap:80},'',
+    'Alle 1,5 Sekunden fällt ein Stern auf einen Gegner.','Every 1.5 seconds a star falls on an enemy.',
+    {tick:(g, b, dt) => {
+      if (g.wait || !every(b,dt,1.5)) return
+      const o = g.pick(g.foes.filter(g.ready))
+      if (!o) return
+      g.fx.push({kind:'star',x:o.x,y:o.y,r:62,c:'#cf9bff',end:.3,left:.3})
+      g.blast(o.x,o.y,64,35+.5*g.v.ap+.3*g.v.ad,'item','#cf9bff')
+    }}],
+  ['blutkelch','Blutkelch','Blood Chalice',4500,{ls:8,hp:250,ad:20},'',
+    'Jede Heilung verletzt den nächsten Gegner anderthalbmal so stark.','All healing hurts the closest enemy one and a half times as much.',
+    {healed:(g, b, n) => { b.n = (b.n || 0)+n*1.5 },tick:(g, b, dt) => { if (!every(b,dt,.5) || !(b.n>1)) return; const o = g.near(g.hero,420)[0]; if (!o) return; g.fx.push({kind:'link',x:g.hero.x,y:g.hero.y,tx:o.x,ty:o.y,c:'#ff8fa8',end:.25,left:.25}); g.harm(o,b.n,'item'); b.n = 0 }}],
+  ['goldene-hand','Goldene Hand','Golden Hand',4500,{ad:25,ap:30},'',
+    'Je 1000 gesparte Punkte machst du 5 % mehr Schaden, bis zu 40 %.','For every 1000 saved points you deal 5% more damage, up to 40%.',
+    {mul:g => 1+Math.min(.4,g.purse*.00005)}],
+  ['kernreaktor','Kernreaktor','Core Reactor',4500,{ad:20,ap:45},'',
+    'Jeder Kern, den du aufhebst, macht dich 1 % stärker, bis zu 40 %.','Every core you keep makes you 1% stronger, up to 40%.',
+    {mul:g => 1+Math.min(.4,g.cores*.01)}],
+  ['weltenkette','Weltenkette','World Chain',4500,{hp:300,ap:35},'',
+    'Dein Schaden trifft zu einem Viertel auch alle Gegner daneben.','A quarter of your damage also hits all enemies next to the target.',
+    {after:(g, o, b, kind, n) => { if (b.busy) return; b.busy = true; for (const x of g.near(o,130,o).slice(0,5)) g.harm(x,n*.25/g.v.dmg,'item'); b.busy = false }}],
+  ['kriegstrommel','Kriegstrommel','War Drum',4500,{as:35,hp:200},'',
+    'Jeder achte Angriff schickt eine Welle über das ganze Feld.','Every eighth attack sends a wave across the whole field.',
+    {hit:(g, o, b) => { b.n = ((b.n || 0)+1)%8; if (b.n) return; g.say('drum'); g.spark(g.hero.x,g.hero.y,'#ffd68a',620,.5); for (const x of g.near(g.hero,1400)) g.harm(x,30+.6*g.v.ad+.4*g.v.ap+.03*g.hero.max,'item') }}],
+  ['federleicht','Federleicht','Featherlight',4500,{ms:18,as:20},'',
+    'Je 1 % mehr Lauftempo machst du auch 1 % mehr Schaden.','For every 1% more walking speed you also deal 1% more damage.',
+    {turn:v => { v.dmg *= 1+Math.max(0,v.ms)*.01 }}],
+  ['eiszeit','Eiszeit','Ice Age',4500,{ap:55,ar:20},'',
+    'Alle Gegner sind immer ein Viertel langsamer. Kills zerspringen in Eis.','All enemies are always a quarter slower. Kills burst into ice.',
+    {tick:(g, b, dt) => { if (every(b,dt,.4)) for (const o of g.foes) if (!(o.slowLeft>.3)) g.chill(o,.25,.6) },kill:(g, o) => { if (!o.boss) for (const x of g.near(o,95,o)) { g.harm(x,15+.35*g.v.ap,'item'); g.chill(x,.4,1.5) } }}],
+  ['phoenixfeder','Phönixfeder','Phoenix Feather',4500,{hp:300,ap:35},'',
+    'Stirbst du, stehst du einmal pro Shop in Flammen wieder auf.','If you fall, you rise again in flames, once per shop.',
+    {shop:(g, b) => { b.n = 0 },save:(g, b) => { if (b.n) return; b.n = 1; g.hero.hp = g.hero.max*.8; g.hero.safe = 2; g.say('rise'); g.blast(g.hero.x,g.hero.y,260,300+3*g.v.ad+3*g.v.ap,'item','#ff9a5c'); return true }}],
+  ['alchemistenkoffer','Alchemistenkoffer','Alchemist’s Case',4500,{},'',
+    'Kraft-, Lebens- und Temposaft wirken bei dir immer.','Power, life and haste juice always work on you.',
+    {stat:v => { v.ha += 20; v.ms += 8 },more:v => { v.dmg *= 1.15; v.hp *= 1.25 }}],
+  ['sammlerkrone','Sammlerkrone','Collector’s Crown',4500,{hp:200},'',
+    'Jede Kombo, die gerade wirkt, hebt deinen Schaden und dein Leben um 8 %.','Every combo at work raises your damage and your life by 8%.',
+    {more:(v, b, g) => { v.dmg *= 1+.08*g.pairs.length; v.hp *= 1+.08*g.pairs.length }}],
+  ['dauerfeuer','Dauerfeuer','Nonstop Fire',4500,{as:40,ad:15},'',
+    'Du kannst im Laufen angreifen.','You can attack while walking.',{stat:v => { v.run = 1 }}],
+  ['chaoswuerfel','Chaoswürfel','Chaos Die',4500,{ad:20,ap:30},'',
+    'Jede Welle würfelt einen von sechs starken Boni für dich aus.','Every wave rolls one of six strong bonuses for you.',
+    {wave:(g, b) => { b.n = Math.floor(g.random()*6); g.dirty = true; g.word(g.hero.x,g.hero.y-60,['⚀','⚁','⚂','⚃','⚄','⚅'][b.n],'#ffdc94',30,1.6) },
+      stat:(v, b) => { if (b.n===0) v.as += 60; if (b.n===1) v.ha += 60; if (b.n===2) v.ar += 60; if (b.n===3) v.cr += 40 },more:(v, b) => { if (b.n===4) v.dmg *= 1.35; if (b.n===5) v.hp *= 1.5 }}]
 ]),
 
 // Always in the shop. They need no place in the bag.
@@ -470,20 +713,6 @@ export const items = [
 ]
 export const byId = Object.fromEntries(items.map(i => [i.id,i]))
 
-function bug(g, o, chance) {
-  if (g.random()>chance || g.pets.filter(p => p.kind==='bug').length>6) return
-  let wait = .3
-  g.pets.push({kind:'bug',x:o.x,y:o.y,a:0,left:4,tick:(g, p, dt) => {
-    const to = g.near(p,900)[0]
-    wait -= dt
-    if (!to) return
-    p.a = angle(p,to)
-    const d = dist(p,to), s = Math.min(Math.max(0,d-to.r-4),240*dt)
-    p.x += Math.cos(p.a)*s
-    p.y += Math.sin(p.a)*s
-    if (d<to.r+12 && wait<=0) { wait = .4; g.harm(to,12+.22*g.v.ad+.28*g.v.ap,'item') }
-  }})
-}
 // The random values of the grab bag, better with every level
 export const values = {ad:[15,45],ap:[20,75],as:[12,40],cr:[8,25],hp:[120,480],ar:[12,45],ha:[8,28],ms:[4,12],ls:[3,9],rg:[2,7]}
 function luck(g, level) {
