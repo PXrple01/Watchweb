@@ -13,7 +13,7 @@ import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
-import { slots } from './shop.js'
+import { slots, toolKeys } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
@@ -69,7 +69,7 @@ export function openArena(lang) {
     <div class="phase-foot">
       <div class="phase-life"><span data-hud="life"></span><i><s></s><u></u><em></em></i></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
-      <div class="phase-keys">${['q','d','w','e','r','f'].map(k => `<button data-skill="${k}" aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
+      <div class="phase-keys">${['q','d',...toolKeys,'r'].map(k => `<button data-skill="${k}" ${toolKeys.includes(k) ? 'data-tool' : ''} aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
     </div>
   </div>
   <svg class="phase-pointer" hidden aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
@@ -164,9 +164,9 @@ export function openArena(lang) {
     if (now===packed) return
     packed = now
     ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">${bolts(game,b.id)}` : ''; o.className = b ? byId[b.id].k : '' })
-    keys.f.o.hidden = !game.ult
-    keys.f.o.setAttribute('aria-label','F '+t(game.kit.ult.de,game.kit.ult.en))
-    for (const k of ['w','e','r']) {
+    keys.r.o.hidden = !game.ult
+    keys.r.o.setAttribute('aria-label','R '+t(game.kit.ult.de,game.kit.ult.en))
+    for (const k of toolKeys) {
       const b = game.bag.find(b => b.key===k), {o} = keys[k]
       o.hidden = !b
       o.style.backgroundImage = b ? `url("${picture(b.id)}")` : ''
@@ -177,11 +177,11 @@ export function openArena(lang) {
   function earn() {
     const {hero,kit} = game
     news.push(...profile.take(game))
-    gift = {text:`${t(kit.ult.de,kit.ult.en)}${touch ? t(' ist frei',' is yours') : t(': Taste F',': key F')}`,end:game.time+4.5}
+    gift = {text:`${t(kit.ult.de,kit.ult.en)}${touch ? t(' ist frei',' is yours') : t(': Taste R',': key R')}`,end:game.time+4.5}
     game.spark(hero.x,hero.y,'#ffdc94',190,1.1)
     sound('prize')
     bag()
-    if (!game.calm) keys.f.o.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})
+    if (!game.calm) keys.r.o.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})
   }
   function message() {
     if (gift && gift.end>game.time) return gift.text
@@ -320,6 +320,7 @@ export function openArena(lang) {
     mode = next
     releaseMouse()
     walk = aiming = null
+    own.aims = false
     cancelAnimationFrame(frame)
     wrap.inert = true
   }
@@ -353,7 +354,7 @@ export function openArena(lang) {
     card.toggleAttribute('data-wide',first)
     card.toggleAttribute('data-stats',pausing)
     const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
-      : t('Rechtsklick zum Laufen. Rechtsklick auf einen Gegner greift ihn an.','Right-click to move. Right-click an enemy to attack it.')
+      : t('Rechtsklick zum Laufen oder Angreifen. X greift den Gegner an, der der Maus am nächsten ist.','Right-click to move or attack. X attacks the enemy closest to the mouse.')
     if (end && !game.score) scores.save(0,game.wave)
     const record = scores.read(), goal = tiers.find(([n]) => n>game.score)
     card.innerHTML = `
@@ -365,7 +366,7 @@ export function openArena(lang) {
     : `<div class="phase-logo" aria-hidden="true">${figure('jumper')}${figure('hero:'+game.kit.id)}${figure('beam')}</div><small>PHASE SHIFT</small>
       <h1>Pause</h1>
       <p>${legend}</p>
-      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>F</kbd> ${t(game.kit.ult.de,game.kit.ult.en)}` : ''}</p>`}
+      <p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>R</kbd> ${t(game.kit.ult.de,game.kit.ult.en)}` : ''}</p>`}
     ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
     ${first || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     ${record.last===null ? '' : `<div class="phase-scores"><span>${t('Letzter Score','Last score')} <b>${number(record.last)}</b></span><span>${t('Bestwert','Best score')} <b>${number(record.best)}</b></span></div>`}
@@ -407,7 +408,7 @@ export function openArena(lang) {
     find('.phase-pick').innerHTML = `<div class="phase-row" role="group" aria-label="${t('Figur','Figure')}">${heroes.map(x => `<button data-hero="${x.id}" aria-pressed="${x.id===at}" ${profile.open('hero:'+x.id) ? '' : 'data-locked'} aria-label="${t(x.de,x.en)}">${figure('hero:'+x.id)}</button>`).join('')}</div>
       <h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
-        <div><dt><kbd>F</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${trial(ult)}`}</dd></div></dl>`
+        <div><dt><kbd>R</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${trial(ult)}`}</dd></div></dl>`
       : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(profile.value(lock.key)/lock.n)}`}`
     const start = find('[data-act=play]')
     if (start) start.disabled = !open
@@ -530,13 +531,20 @@ export function openArena(lang) {
   })
   on(window,'keydown',e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
-    const k = e.key.toLowerCase()
-    if (k!=='escape' && !(k in keys)) return
+    // Digits by their place, so that they also work where they need Shift.
+    const k = /^(Digit|Numpad)[1-3]$/.test(e.code) ? e.code.at(-1) : e.key.toLowerCase()
+    if (k!=='escape' && k!=='x' && !(k in keys)) return
     e.preventDefault()
     e.stopImmediatePropagation()
     if (k==='escape') mode==='pause' ? resume() : mode==='book' ? find('[data-do=close]').click() : mode==='play' || mode==='shop' ? pause() : exit()
-    else if (mode==='play') game.cast(k,aim)
+    else if (mode==='play' && k==='x') {
+      walk = null // a held right click does not take the order back
+      game.hunt(aim)
+      own.aims = true // shows the attack range as long as the key is down, and a moment after a short tap
+      own.glow = game.time+.45
+    } else if (mode==='play') game.cast(k,aim)
   },true)
+  on(window,'keyup',e => { if (e.key.toLowerCase()==='x') own.aims = false },true)
   on(window,'resize',() => { resize(); reflow?.() })
   on(window,'blur',() => { if (mode==='play') pause() })
   on(document,'visibilitychange',() => {

@@ -17,7 +17,7 @@ export function speaker(t, number) {
   const plus = values => Object.entries(values).filter(([,n]) => n).map(([k,n]) => `+${number(k==='ha' ? cooldown(n) : n)}${names[k][2] ? percent : ''}\u00a0${t(names[k][0],names[k][1])}`).join(', ')
   // the same with every value in a piece of its own, so that a narrow card breaks between them
   const pieces = values => plus(values).split(', ').map((s, at, all) => `<span>${s}${at<all.length-1 ? ',' : ''}</span>`).join(' ')
-  const keyLine = i => i.key ? `<em>${i.key==='r' ? t('Taste R','Key R') : t('Taste W oder E','Key W or E')}, ${t(`alle ${i.cd} Sekunden`,`every ${i.cd} seconds`)}</em>` : ''
+  const keyLine = i => i.key ? `<em>${t(`Aktiv, alle ${i.cd} Sekunden`,`Active, every ${i.cd} seconds`)}</em>` : ''
   return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
 }
 

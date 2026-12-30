@@ -35,7 +35,7 @@ export function shelves(root, g, {t, number, sound, done}) {
 
   // --- Shop ---------------------------------------------------------------------------------------------
 
-  const why = {boot:t('Du trägst schon Schuhe','You already wear boots'),r:t('R ist belegt','R is taken'),we:t('W und E sind belegt','W and E are taken'),full:t('Kein Platz frei','No free place')}
+  const why = {boot:t('Du trägst schon Schuhe','You already wear boots'),keys:t('Alle fünf Tasten sind belegt','All five keys are taken'),full:t('Kein Platz frei','No free place')}
   function card(c, at) {
     if (c.sold) return `<article class="sold" style="min-height:${tall[at] ?? 0}px"><p>${t('Gekauft','Bought')}</p></article>`
     const i = byId[c.id], {price,use} = cost(g,c.id,c.free), no = block(g,c.id,c.free), own = use.map(n => g.bag[n].id)

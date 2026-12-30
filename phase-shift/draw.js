@@ -56,6 +56,24 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
   const shape = (points, fill) => { c.beginPath(); points.forEach(([x,y], i) => i ? c.lineTo(x,y) : c.moveTo(x,y)); c.closePath(); c.fillStyle = fill; c.fill() }
   const oval = (x, y, rx, ry, fill) => { c.beginPath(); c.ellipse(x,y,rx,ry,0,0,TAU); c.fillStyle = fill; c.fill() }
   const band = (x, y, tx, ty, r, fill) => { c.lineCap = 'butt'; line(x,y,tx,ty,fill,r*2); c.lineCap = 'round' }
+  // Text that lies on the ground, along the front of an ellipse
+  function written(text, x, y, rx, ry, size) {
+    c.font = `800 ${Math.round(size)}px Manrope,sans-serif`
+    const wide = [...text].map(l => c.measureText(l).width+size*.05), step = .02
+    let a = Math.PI/2, way = wide.reduce((n, w) => n+w,0)/2
+    const speed = a => Math.hypot(rx*Math.sin(a),ry*Math.cos(a))
+    for (; way>0 && a<Math.PI; a += step) way -= speed(a)*step // to the left end of the word
+    ;[...text].forEach((l, i) => {
+      a -= wide[i]/2/speed(a)
+      c.save()
+      c.translate(x+Math.cos(a)*rx,y+Math.sin(a)*ry)
+      c.rotate(Math.atan2(-ry*Math.cos(a),rx*Math.sin(a)))
+      c.fillStyle = '#f1ecff'
+      c.fillText(l,0,0)
+      c.restore()
+      a -= wide[i]/2/speed(a)
+    })
+  }
   // A jagged line that looks the same for its whole life
   function lightning(x, y, tx, ty, col, w, seed = 1) {
     const n = Math.max(3,Math.round(Math.hypot(tx-x,ty-y)/26)), a = Math.atan2(ty-y,tx-x)+Math.PI/2
@@ -69,6 +87,38 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
   }
 
   // --- On the ground ------------------------------------------------------------------------------
+
+  const past = calm ? 1 : clamp(g.time-(own.at ?? g.time),0,.1)
+  own.at = g.time
+
+  // The life of a boss is a ring on the ground around its feet, with its name along the front. Everything
+  // else is drawn over it, so it never hides anything. It empties from the back to the front: what is left
+  // always lies where you can see it.
+  const tags = own.tags ??= new Map(), k = clamp(.9/zoom,1,1.25)
+  for (const o of tags.keys()) if (o.hp<=0 || !g.foes.includes(o)) tags.delete(o)
+  for (const o of g.foes) if (o.boss && o.hp>0) {
+    const x = o.x, y = o.y+o.r*.9, rx = o.r*1.95, ry = rx*.46, left = clamp(o.hp/o.max,0,1), tag = tags.get(o) ?? {old:1,see:0}
+    tags.set(o,tag)
+    tag.old = calm ? left : Math.max(left,tag.old-past*.35)
+    const see = o.born>0 ? 0 : o.gone>0 ? .4 : 1
+    tag.see = calm ? see : tag.see+(see-tag.see)*Math.min(1,past*5)
+    const part = (n, col, w, down = 0) => { c.beginPath(); c.ellipse(x,y+down,rx,ry,0,Math.PI/2-n*Math.PI,Math.PI/2+n*Math.PI); c.strokeStyle = col; c.lineWidth = w; c.stroke() }
+    c.globalAlpha = tag.see
+    c.lineCap = 'butt'
+    part(1,dark,12*k,1.5)
+    part(1,'#43305c',8*k)
+    if (tag.old>left) part(tag.old,'#f4e9ff',8*k)
+    part(left,'#c93a52',8*k)
+    part(left,'#ff5f74',5.5*k,-1)
+    if (o.shield>0) part(clamp(o.shield/(o.max*.6),0,1),'#eef6ff',3*k,-1)
+    c.lineCap = 'round'
+    c.globalAlpha = 1
+  }
+  for (const [o,tag] of tags) { // the names last, so that no other ring crosses them
+    c.globalAlpha = tag.see
+    written(name(o),o.x,o.y+o.r*.9,o.r*1.95+16*k,o.r*.897+17*k,15*k)
+    c.globalAlpha = 1
+  }
 
   for (const p of g.pools) {
     const a = Math.min(1,p.left/.6,(p.end-p.left)/.2)
@@ -103,13 +153,10 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
     if (p.left<3) arc(p.x,p.y,16,shade('#c6a9ff',.7),2,p.left/3)
   }
-  // How far your attacks go: always there but faint, clearer when something makes them longer or shorter.
-  const other = Math.abs(g.v.range-g.reach)>1, past = calm ? 1 : clamp(g.time-(own.at ?? g.time),0,.1)
-  own.at = g.time
-  own.see = clamp((own.see ?? 0)+(other ? 1 : -1)*(calm ? 1 : past*3),0,1)
+  // How far your attacks go, only while you hold the key for the attack move. It comes and goes softly.
+  own.see = clamp((own.see ?? 0)+(own.aims || g.time<own.glow ? past*9 : -past*3),0,1)
   own.reach = calm ? g.v.range : (own.reach ?? g.reach)+(g.v.range-(own.reach ?? g.reach))*Math.min(1,past*8)
-  if (own.see>0) disc(hero.x,hero.y,own.reach,shade(mint,.025*own.see))
-  arc(hero.x,hero.y,own.reach,shade(mint,.2+.18*own.see),1.5)
+  if (own.see>0) { disc(hero.x,hero.y,own.reach,shade(mint,.03*own.see)); arc(hero.x,hero.y,own.reach,shade(mint,.45*own.see),1.5) }
   if (g.rule?.at) { const p = g.rule.at; disc(p.x,p.y,p.r,shade('#8ff5b0',.12)); arc(p.x,p.y,p.r,'#8ff5b0',2.5,clamp((g.rule.left ?? 7)/7,0,1)) }
   if (g.zone) { // outside of this circle you lose life
     const z = g.zone
@@ -278,47 +325,6 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     }
   }
   for (const p of g.pets) if (p.kind==='bug') { disc(p.x,p.y,5.5,'#b78bff'); disc(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,3,'#efe4ff') }
-
-  // --- The life of a boss: large, above its head and with its name ----------------------------------
-
-  const tags = own.tags ??= new Map(), k = clamp(.9/zoom,1,1.25), wide = 184*k, high = 13*k, font = `800 ${Math.round(18*k)}px Manrope,sans-serif`
-  for (const o of tags.keys()) if (o.hp<=0 || !g.foes.includes(o)) tags.delete(o)
-  const bosses = g.foes.filter(o => o.boss && o.hp>0 && !(o.born>0)).sort((a, b) => a.y-b.y), twin = bosses.length>1 ? .72 : 1
-  let behind = false
-  for (const o of bosses) {
-    const up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tag = tags.get(o) ?? {old:1,see:0,under:false,y:null}, w = wide*twin
-    tags.set(o,tag)
-    // Two of them close together: the lower one carries its name under its feet for that time.
-    const near = bosses[0]!==o && Math.abs(bosses[0].x-o.x)<w+12, gap = o.y-bosses[0].y
-    tag.under = near && gap<(tag.under ? 78 : 46)*k
-    const goal = tag.under ? o.r*1.2+30*k : -o.r*1.62-up-11*k-high
-    tag.y = tag.y===null || calm ? goal : tag.y+(goal-tag.y)*Math.min(1,past*9)
-    const x = clamp(o.x,w/2+8,g.width-w/2-8), y = clamp(o.y+tag.y,22*k,g.height-high-8), left = clamp(o.hp/o.max,0,1)
-    // It steps back a little when you stand behind it, or while the boss is away.
-    const covers = Math.abs(hero.x-x)<w/2+hero.r && hero.y+hero.r>y-24*k && hero.y-hero.r*2.8<y+high, see = covers || o.gone>0 ? .35 : 1
-    behind ||= covers
-    tag.see = calm ? see : tag.see+(see-tag.see)*Math.min(1,past*7)
-    tag.old = calm ? left : Math.max(left,tag.old-past*.35)
-    c.globalAlpha = tag.see
-    c.font = font
-    c.fillStyle = dark
-    c.fillText(name(o),x+1.2,y-11.5*k+1.8)
-    c.fillStyle = white
-    c.fillText(name(o),x,y-11.5*k)
-    c.fillStyle = dark
-    c.fillRect(x-w/2-3,y-3,w+6,high+6)
-    c.fillStyle = '#43305c'
-    c.fillRect(x-w/2,y,w,high)
-    c.fillStyle = '#f4e9ff'
-    c.fillRect(x-w/2,y,w*tag.old,high)
-    c.fillStyle = '#ff5f74'
-    c.fillRect(x-w/2,y,w*left,high)
-    c.fillStyle = '#ff97a4'
-    c.fillRect(x-w/2,y,w*left,high*.36)
-    if (o.shield>0) { c.fillStyle = '#eef6ff'; c.fillRect(x-w/2,y,w*clamp(o.shield/(o.max*.6),0,1),high*.45) }
-    c.globalAlpha = 1
-  }
-  if (behind) me() // you always stay visible
 
   // --- In the air -----------------------------------------------------------------------------------
 

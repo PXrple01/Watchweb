@@ -491,7 +491,7 @@ tower:{from:51,de:'Turm',en:'Turret',c:'#9fb0d8',units:2.4,inside:true,still:tru
 
 clocker:{from:54,de:'Taktdieb',en:'Time Thief',c:'#e7c36a',units:1.6,range:420,shy:200,
   act(g, o, L) {
-    const late = s => () => { for (const k of ['q','d','w','e','r']) g.hero.cd[k] += s; g.word(g.hero.x,g.hero.y-g.hero.r*3-20,'+'+s+' s','#e7c36a',18,1) }
+    const late = s => () => { for (const k of ['q','d',...g.tools(true)]) g.hero.cd[k] += s; g.word(g.hero.x,g.hero.y-g.hero.r*3-20,'+'+s+' s','#e7c36a',18,1) }
     if (L>2 && o.step++%2) { drop(g,o,soon(g,.4),88,1.25,.4,{then:late(3)}); return [1.25,1.9] }
     spray(g,o,{n:L>1 ? 3 : 1,step:.2,r:10,hit:.6,on:late(1.5),look:'orb'})
     return [.76,1.7]

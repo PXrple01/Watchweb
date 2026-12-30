@@ -8,6 +8,7 @@ import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
 import { go, onward } from './map.js'
+import { sortKeys } from './shop.js'
 
 export const finale = 100 // the last wave
 export const rise = 48 // how fast numbers float up, in points a second
@@ -63,7 +64,7 @@ function lifted(g, b, on) {
 export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, ult = true} = {}) {
   const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
-    slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,w:0,e:0,r:0,f:0},trail:[]}
+    slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
     bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',lift:1,kit,self:{},links:{},locked,known,counted:0,
@@ -515,7 +516,14 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // An order on an enemy attacks it, everywhere else you walk. Says if it was an attack.
   g.order = (target, pad) => {
     const o = g.select(target,pad)
-    if (!o) return g.stroll(target)
+    return o ? strikeAt(o) : g.stroll(target)
+  }
+  // Attack move: the enemy closest to the mouse, wherever it is. You walk to it until it is in range.
+  g.hunt = target => {
+    const o = g.near(target,1e4)[0]
+    return o ? strikeAt(o) : g.stroll(target)
+  }
+  function strikeAt(o) {
     g.focus = o
     g.chase = true
     g.goal = null
@@ -582,9 +590,11 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }})
   }
   const tool = key => g.on.find(([b]) => b.key===key)
+  // The keys of the active items you carry. all: also of the large ones, which nothing makes ready at once
+  g.tools = all => g.bag.filter(b => b.key && (all || byId[b.id].key!=='r')).map(b => b.key)
   g.tool = tool
   // How long until a key can be used again in full
-  g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='f' ? kit.ult.cd*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key)?.[2].cd ?? 0)*g.v.cool*(1-.05*(tool(key)?.[0].up || 0))
+  g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='r' ? kit.ult.cd*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key)?.[2].cd ?? 0)*g.v.cool*(1-.05*(tool(key)?.[0].up || 0))
   g.cast = (key, pos) => {
     if (g.state!=='fight' || hero.hp<=0 || hero.cd[key]>0 || hero.stun>0 || hero.gone>0) return false
     const a = Math.hypot(pos.x-hero.x,pos.y-hero.y)>1 ? angle(hero,pos) : hero.look ?? 0
@@ -604,7 +614,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     } else if (key==='q') {
       useQ(a,pos)
       g.say('q')
-    } else if (key==='f') {
+    } else if (key==='r') {
       if (!g.ult || kit.ult.use(g,pos,a)===false) return false
       g.say(kit.ult.sound)
       g.spark(hero.x,hero.y,'#ffffff',150,.45)
@@ -804,7 +814,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }
   }
   function spread(dt) {
-    const list = g.foes
+    const list = g.foes, free = o => !o.still && !o.dash && !o.high && !(o.gone>0) && !(o.air>0) && !(o.busy>0)
+    // Two bosses drift apart until the rings with their life no longer cross.
+    const [one,two] = list.filter(o => o.boss && o.hp>0)
+    if (two && free(one) && free(two)) {
+      const x = (two.x-one.x)/1.7 || .1, y = two.y-one.y, d = Math.hypot(x,y), need = one.r+two.r+30
+      if (d<need) for (const [o,s] of [[one,-1],[two,1]]) { o.x += s*x/d*110*dt; o.y += s*y/d*110*dt }
+    }
     for (let i = 0; i<list.length; i++) for (let j = i+1; j<list.length; j++) {
       const a = list[i], b = list[j]
       if (a.still || b.still || a.gone>0 || b.gone>0 || a.boss || b.boss) continue
@@ -814,9 +830,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       a.x -= x*s; a.y -= y*s; b.x += x*s; b.y += y*s
     }
     for (const o of list) {
-      // A boss comes back down from the upper edge, so that its name and its life fit above it.
-      const top = o.r*1.7+(o.fly ? 70 : 56)
-      if (o.boss && o.y<top && !o.dash && !o.high && !(o.air>0) && !(o.busy>0)) o.y = Math.min(top,o.y+130*dt)
+      // A boss comes back up from the lower edge, so that the ring with its life and its name stays on the field.
+      const low = g.height-o.r*1.8-30
+      if (o.boss && o.y>low && free(o)) o.y = Math.max(low,o.y-130*dt)
       o.fly ? Object.assign(o,g.point(o.x,o.y,o.r)) : settle(o,o.r)
     }
   }
@@ -1012,7 +1028,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     const {kit:_,hp,way,twist,state,...rest} = JSON.parse(JSON.stringify(load))
     Object.assign(g,rest,{way:wayOf[way] ?? null})
     g.lastTwist = twist ?? ''
-    for (const b of g.bag) if (b.key) hero.cd[b.key] = 0
+    sortKeys(g.bag)
     g.refresh()
     hero.hp = Math.max(1,hp*hero.max)
     if (state==='next') { g.twist = twistOf[twist] ?? null; g.next() } else g.state = state

@@ -164,7 +164,7 @@ export const items = [
     {cast:(g, b) => { b.n = 1 },hit:(g, o, b) => { if (b.n) { b.n = 0; g.harm(o,20+g.v.ap,'item') } }}],
   ['taktgeber','Taktgeber','Metronome',2700,{as:25,ha:15},'as ha',
     'Jeder Angriff macht deine Fähigkeiten 0,15 Sekunden früher bereit.','Every attack readies your abilities 0.15 seconds sooner.',
-    {hit:g => { for (const k of ['q','w','e','r']) g.hero.cd[k] -= .15 }}],
+    {hit:g => { for (const k of ['q',...g.tools(true)]) g.hero.cd[k] -= .15 }}],
   ['faecherlinse','Fächerlinse','Fan Lens',3000,{ap:40,ha:10},'ap ha',
     'Dein Q kommt dreifach. Die beiden äußeren machen halben Schaden.','Your Q comes three times. The two outer ones deal half damage.',
     {stat:v => { v.fan = 1 }}],
@@ -698,7 +698,7 @@ export const items = [
     },shot:(g, o) => { const p = g.pets.find(p => p.kind==='mirror'); if (p) g.bolt(o,{x:p.x,y:p.y,part:.4,first:false,r:3,c:'#d9b8ff'}) }}],
   ['zeitmaschine','Zeitmaschine','Time Machine',4500,{ha:30,ap:40},'',
     'Jede vierte Fähigkeit ist sofort wieder bereit.','Every fourth ability is ready again at once.',
-    {cast:(g, b, key) => { b.n = ((b.n || 0)+1)%4; if (!b.n && key!=='r') g.hero.cd[key] = .15 }}],
+    {cast:(g, b, key) => { b.n = ((b.n || 0)+1)%4; if (!b.n && ['q','r',...g.tools()].includes(key)) g.hero.cd[key] = .15 }}],
   ['nachthimmel','Nachthimmel','Night Sky',4500,{ap:80},'',
     'Alle 1,5 Sekunden fällt ein Stern auf einen Gegner.','Every 1.5 seconds a star falls on an enemy.',
     {tick:(g, b, dt) => {

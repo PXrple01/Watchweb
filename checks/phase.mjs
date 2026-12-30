@@ -167,7 +167,7 @@ export function player(g, skill = .7, random = g.random) {
       const guard = ['stille-sekunde','prallschild','rueckspultaste','doppelgaenger','windmauer'].includes(i.id)
       if (guard ? best.bad>7 || h.hp<h.max*.4 && hold.bad>3 : close>=Math.min(2,foes.length)) g.cast(b.key,target)
     }
-    if (target && g.ult && h.cd.f<=0 && (target.boss || foes.filter(o => dist(o,h)<320).length>3)) g.cast('f',target)
+    if (target && g.ult && h.cd.r<=0 && (target.boss || foes.filter(o => dist(o,h)<320).length>3)) g.cast('r',target)
     if (target && h.cd.q<=0 && dist(h,target)<700) {
       const t = dist(h,target)/1030, a = angle(h,target)+(random()-.5)*aim*2
       g.cast('q',ahead(h,a,300))

@@ -27,7 +27,7 @@ export const heroes = [
           if ((wait -= dt)>0) return
           wait = .16
           const o = g.pick(g.near(g.hero,760).slice(0,4)), a = o ? angle(g.hero,o) : g.random()*6.28
-          g.shoot(a+(g.random()-.5)*.08,{part:.5,key:'f',r:8})
+          g.shoot(a+(g.random()-.5)*.08,{part:.5,key:'r',r:8})
         }})
       }}},
 
@@ -42,7 +42,7 @@ export const heroes = [
       use:g => {
         g.guard(.25*g.hero.max,6)
         g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
-        for (let i = 0; i<3; i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+i*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,1.5*g.qDamage()+.07*g.hero.max,'f','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
+        for (let i = 0; i<3; i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+i*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,1.5*g.qDamage()+.07*g.hero.max,'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
   {id:'weaver',de:'Runenweberin',en:'Rune Weaver',s:{hp:540,ad:45,ap:30,range:290},cd:2,
@@ -64,8 +64,8 @@ export const heroes = [
         g.pets.push({kind:'seal',c:'#cf9bff',...at,r:180,left:3,tick:(g, p, dt) => {
           if ((wait -= dt)>0) return
           wait = .5
-          for (const x of g.near(p,p.r)) { g.chill(x,.45,.8); g.spell(x,.65*g.qDamage(),'f') }
-        },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,225,3.6*g.qDamage(),'f','#e6ccff') }})
+          for (const x of g.near(p,p.r)) { g.chill(x,.45,.8); g.spell(x,.65*g.qDamage(),'r') }
+        },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,225,3.6*g.qDamage(),'r','#e6ccff') }})
       }}},
 
   {id:'dancer',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:640,ad:70,as:25,ls:3,range:110,ms:8},cd:2.3,
@@ -95,7 +95,7 @@ export const heroes = [
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
           g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
           g.say('hit')
-          g.spell(o,1.35*g.qDamage(),'f')
+          g.spell(o,1.35*g.qDamage(),'r')
         }})
       }}},
 
@@ -125,9 +125,9 @@ export const heroes = [
     pde:'Flash ist 30 % früher wieder bereit.',pen:'Flash is ready again 30% sooner.',
     q:(g, {a,part}) => g.shoot(a,{part,c:'#d9b8ff',left:.36,over:b => { if (part===1) g.pets.push({kind:'slow',...g.point(b.x,b.y),r:92,left:2.2}) }}),
     on:{kill:(g, o) => { if (o.slowLeft>0 || g.pets.some(p => p.kind==='stop' || p.kind==='slow' && dist(p,o)<p.r)) g.trial() },
-      stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1.5 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','w','e','d']) g.hero.cd[k] -= 2*dt }},
+      stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1.5 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] -= 2*dt }},
     ult:{de:'Zeitschleife',en:'Time Loop',cd:70,sound:'freeze',
       tde:'Dreieinhalb Sekunden lang steht alles still, nur du nicht. Alles ist sofort bereit, lädt dreimal so schnell und trifft 50 % härter.',ten:'For three and a half seconds everything stands still except you. All is ready at once, recharges three times as fast and hits 50% harder.',
-      use:g => { g.pets.push({kind:'stop',loop:true,x:0,y:0,left:3.5}); for (const k of ['aa','q','w','e','d']) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}
+      use:g => { g.pets.push({kind:'stop',loop:true,x:0,y:0,left:3.5}); for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}
 ]
 export const heroOf = Object.fromEntries(heroes.map(h => [h.id,h]))

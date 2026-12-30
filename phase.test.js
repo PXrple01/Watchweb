@@ -134,7 +134,7 @@ for (const [name,test1] of [['attack and part',i => ['teil','angriff'].includes(
     play(g,16,(g, t) => {
       if (t%4<.02) g.hero.hp = g.hero.max*.5
       if (g.foes.length<4) g.call('jumper')
-      for (const key of ['q','w','e','r']) if (t%.5<.02) g.cast(key,g.foes[0] ?? {x:500,y:200})
+      for (const key of ['q','r',...shop.toolKeys]) if (t%.5<.02) g.cast(key,g.foes[0] ?? {x:500,y:200})
       if (t%3<.02) g.cast('d',{x:300+t*20,y:200})
       if (t%2<.02) g.order({x:200+t*30,y:150+t*20})
     })
@@ -189,18 +189,24 @@ test('the shop: parts lower the price, seven places, selling, taking back and re
   assert.deepEqual([g.bag.map(b => b.id),g.purse],[[big.b[0]],purse])
   assert.ok(shop.sell(g,0))
   assert.equal(g.purse,purse+Math.round(byId[big.b[0]].p*.07)*10)
-  // Not more than seven, one pair of boots and three keys
+  // Not more than seven, one pair of boots and five keys: W and E first, then 1, 2 and 3
   g.bag = []
   const plain = items.filter(i => i.k==='tank' && !i.key && !i.boot).slice(0,8)
   deal(...plain.map(i => i.id))
   for (let i = 0; i<7; i++) assert.ok(shop.buy(g,i))
   assert.equal(shop.block(g,plain[7].id),'full')
   g.bag = []
-  const boots = items.filter(i => i.boot), ults = items.filter(i => i.key==='r'), skills = items.filter(i => i.key==='we')
-  deal(boots[0].id,ults[0].id,skills[0].id,skills[1].id)
-  for (let i = 0; i<4; i++) assert.ok(shop.buy(g,i))
-  assert.deepEqual(g.bag.map(b => b.key),[undefined,'r','w','e'])
-  assert.deepEqual([boots[1],ults[1],skills[2]].map(i => shop.block(g,i.id)),['boot','r','we'])
+  const boots = items.filter(i => i.boot), large = items.filter(i => i.key==='r'), skills = items.filter(i => i.key==='we')
+  g.purse = 1e6
+  deal(boots[0].id,large[0].id,skills[0].id,skills[1].id,large[1].id,skills[2].id)
+  for (let i = 0; i<6; i++) assert.ok(shop.buy(g,i))
+  assert.deepEqual(g.bag.map(b => b.key),[undefined,'w','e','1','2','3'])
+  assert.deepEqual([boots[1],large[2],skills[3]].map(i => shop.block(g,i.id)),['boot','keys','keys'])
+  shop.sell(g,2)
+  assert.equal(shop.put(g,skills[3].id).key,'e','a free key is used again')
+  g.state = 'fight'
+  for (const key of shop.toolKeys) assert.ok(g.pause(key)>0)
+  g.state = 'shop'
   const price = shop.rollPrice(g)
   assert.ok(shop.roll(g))
   assert.ok(shop.rollPrice(g)>price)
@@ -275,7 +281,7 @@ test('all combos work in a fight', () => {
     play(g,8,(g, t) => {
       if (t%3<.02) g.hero.hp = g.hero.max*.5
       if (g.foes.length<3) g.call('jumper')
-      if (t%.5<.02) for (const key of ['q','w','e','r']) g.cast(key,g.foes[0] ?? {x:500,y:200})
+      if (t%.5<.02) for (const key of ['q','r',...shop.toolKeys]) g.cast(key,g.foes[0] ?? {x:500,y:200})
       if (t%2<.02) g.cast('d',{x:300+t*20,y:200})
     })
     healthy(g,c.id)
@@ -305,38 +311,41 @@ globalThis.Image ??= class {} // pictures only exist in the browser
 // A pen that only remembers: every text, and every circle around the hero with its colour
 function pen(g) {
   const rings = new Map(), texts = [], soft = () => ({addColorStop() {}})
-  let ring = null
-  const c = new Proxy({createLinearGradient:soft,createRadialGradient:soft,measureText:() => ({width:1}),fillText:(text, x, y) => texts.push({text,x,y}),
+  let ring = null, figures = 0 // figures: what has been drawn on top so far
+  const c = new Proxy({createLinearGradient:soft,createRadialGradient:soft,measureText:() => ({width:1}),fillText:(text, x, y) => texts.push({text,x,y,after:figures}),drawImage() { figures++ },fillRect() { figures++ },
     beginPath() { ring = null },arc(x, y, r) { if (x===g.hero.x && y===g.hero.y) ring = Math.round(r) },stroke() { if (ring!==null) rings.set(ring,o.strokeStyle) }},{get:(at, k) => at[k] ?? (() => {}),set(at, k, n) { o[k] = n; return true }}), o = {}
   return {c,rings,texts}
 }
-test('the attack range is always there, and clearer when something changes it', () => {
-  const ring = g => { const p = pen(g); draw(p.c,g,{calm:true}); const col = p.rings.get(Math.round(g.v.range)); return col ? parseInt(col.slice(7),16) : 0 }
+test('the attack range is only there while you hold the attack move', () => {
+  const ring = (g, own) => { const p = pen(g); draw(p.c,g,{calm:true,own}); return p.rings.has(Math.round(g.v.range)) }
   for (const {id} of heroes) {
-    const g = newGame(960,570,dice(4),{hero:id})
+    const g = newGame(960,570,dice(4),{hero:id}), own = {}
     g.warns = []
-    const faint = ring(g)
-    assert.ok(faint>30 && faint<90,id+' does not show its range softly: '+faint)
-    shop.put(g,'weitblick')
-    g.refresh()
-    assert.ok(g.v.range>g.reach && ring(g)>faint*1.5,id+' does not show the longer range')
-    g.bag = []
-    g.twist = twists.find(w => w.id==='close')
-    g.refresh()
-    assert.ok(g.v.range<g.reach && ring(g)>faint*1.5,id+' does not show the shorter range')
+    for (const change of [() => {},() => shop.put(g,'weitblick'),() => { g.bag = []; g.twist = twists.find(w => w.id==='close') }]) {
+      change()
+      g.refresh()
+      assert.ok(!ring(g,own),id+' shows its range without a reason')
+      own.aims = true
+      assert.ok(ring(g,own),id+' does not show its range')
+      own.aims = false
+      own.glow = g.time+.4
+      assert.ok(ring(g,own),'a short tap is enough')
+      own.glow = 0
+    }
   }
 })
 
-test('a boss carries its name and its life above its head', () => {
+test('the life of a boss lies on the ground with its name and hides nothing', () => {
   for (const {id,de,tag} of bosses.map(k => ({...k,id:Object.keys(kinds).find(i => kinds[i]===k)}))) {
-    const g = field(10,3), o = g.call(id,{x:480,y:20,born:0}), name = o => (kinds[o.id].tag ?? [kinds[o.id].de])[0]
-    for (const x of g.foes) x.cd = x.t = 99
-    for (let i = 0; i<90; i++) { o.busy = o.stun = 0; o.cd = o.t = 99; g.tick(1/60) }
-    assert.ok(o.y>o.r*1.7+40,id+' hides its bar at the upper edge')
+    const g = field(10,3), o = g.call(id,{x:480,y:g.height-20,born:0}), name = o => (kinds[o.id].tag ?? [kinds[o.id].de])[0]
+    for (let i = 0; i<90; i++) { for (const x of g.foes) { x.busy = x.stun = 0; x.cd = x.t = 99 } g.tick(1/60) }
+    assert.ok(o.y<g.height-o.r*1.8-20,id+' hides its ring at the lower edge')
+    g.foes = [o]
+    g.fx = []
     const p = pen(g)
     draw(p.c,g,{calm:true,name})
-    const row = p.texts.find(t => t.text===(tag?.[0] ?? de))
-    assert.ok(row && row.y>10 && row.y<o.y-o.r,id+' has no name above it')
+    assert.equal(p.texts.map(t => t.text).join(''),tag?.[0] ?? de)
+    assert.ok(p.texts.every(t => t.after===0),id+' is written over something')
   }
 })
 
@@ -364,6 +373,24 @@ test('nobody is attacked without an order', () => {
   g.stroll({x:80,y:g.hero.y})
   shots(g,6)
   assert.ok(Math.abs(g.hero.x-80)<30,'nobody walks back on their own')
+})
+
+test('an attack move goes to the enemy closest to the mouse', () => {
+  const g = field(3)
+  g.rocks = []
+  const foe = (x, y) => { const o = g.call('jumper',{born:0,x,y,life:1e6}); o.stun = 99; return o }, near = foe(g.hero.x+60,g.hero.y), far = foe(60,60)
+  let shots = 0
+  const run = seconds => { shots = 0; for (let i = 0; i<seconds*60; i++) { g.tick(1/60); shots += g.sounds.filter(s => s==='shoot').length; g.sounds.length = 0 } }
+  assert.ok(g.hunt({x:120,y:90}) && g.focus===far,'the mouse decides, not the hero')
+  run(6)
+  const d = Math.hypot(g.hero.x-far.x,g.hero.y-far.y)
+  assert.ok(shots>0 && d<=g.v.range+far.r && d>g.v.range*.8,'it walks only until the enemy is in range: '+d)
+  g.stroll({x:g.hero.x+30,y:g.hero.y})
+  run(2)
+  assert.ok(shots===0 && !g.focus,'a right click ends it')
+  assert.ok(near.hp===near.max)
+  g.foes = []
+  assert.ok(!g.hunt({x:300,y:300}) && Math.round(g.goal.x)===300,'without enemies it only walks')
 })
 
 test('every rank has a sign of its own', () => {
@@ -404,13 +431,13 @@ test('all six figures can use their Q and their ult', () => {
     for (const id of ['jumper','fan','shield']) g.call(id,{x:g.hero.x+120,y:g.hero.y,born:0})
     play(g,1)
     g.hero.hp = g.hero.max
-    g.cast('f',g.foes[0] ?? {x:500,y:200})
-    assert.ok(g.hero.cd.f>0,h.id+' has no ult')
+    g.cast('r',g.foes[0] ?? {x:500,y:200})
+    assert.ok(g.hero.cd.r>0,h.id+' has no ult')
     play(g,12,(g, t) => { g.hero.hp = g.hero.max; if (t%.5<.02) g.cast('q',g.foes[0] ?? {x:500,y:200}) })
     healthy(g,h.id)
     const locked = newGame(960,570,dice(8),{hero:h.id,ult:false})
-    locked.cast('f',{x:500,y:200})
-    assert.ok(!(locked.hero.cd.f>0),h.id+' uses a locked ult')
+    locked.cast('r',{x:500,y:200})
+    assert.ok(!(locked.hero.cd.r>0),h.id+' uses a locked ult')
   }
 })
 
@@ -510,6 +537,9 @@ test('the file adds up all points and keeps the run', () => {
   file.take(g)
   const run = openFile(() => box).file.run, back = newGame(960,570,dice(9),{map:true,load:run})
   assert.deepEqual([back.state,back.wave,back.score,back.bag.map(b => b.id),back.board.nodes.length],['shop',5,31000,['donnerfeder'],g.board.nodes.length])
+  // A large item had R before the ultimate ability got it.
+  const past = newGame(960,570,dice(9),{map:true,load:{...run,bag:[{id:'zeitstopp',key:'r'},{id:'donnerfeder'},{id:'prallschild',key:'w'}]}})
+  assert.deepEqual(past.bag.map(b => b.key),['e',undefined,'w'])
   const other = openFile(() => box)
   other.take(back)
   assert.equal(other.value('sum'),31000,'points of a loaded run count once')

@@ -6,7 +6,7 @@
 import { combos } from './combos.js'
 import { byId, items } from './items.js'
 import { shuffle } from './math.js'
-import { canUpgrade, openShop, put, slots, upgrade } from './shop.js'
+import { canUpgrade, freeKey, openShop, put, slots, upgrade } from './shop.js'
 
 const more = (g, values) => { for (const k in values) g.extra[k] = (g.extra[k] || 0)+values[k]; g.refresh() }
 const pay = (g, n) => { g.purse -= n }
@@ -16,7 +16,7 @@ const best = g => g.bag.map((b, at) => ({b,at,i:byId[b.id]})).filter(q => q.i.k!
 const name = (id, lang) => byId[id][lang]
 const row = (id, de, en, tde, ten, options, setup) => ({id,de,en,text:{de:tde,en:ten},options,setup})
 const open = (g, test) => items.filter(i => i.k!=='saft' && !g.locked.has('item:'+i.id) && !g.bag.some(b => b.id===i.id) && test(i))
-const fits = (g, i) => !(i.boot && g.bag.some(b => byId[b.id].boot)) && !(i.key==='r' && g.bag.some(b => b.key==='r')) && !(i.key==='we' && g.bag.filter(b => b.key==='w' || b.key==='e').length>1)
+const fits = (g, i) => !(i.boot && g.bag.some(b => byId[b.id].boot)) && !(i.key && !freeKey(g.bag))
 const present = (g, from, to) => g.pick(open(g,i => i.k!=='prisma' && i.k!=='teil' && i.p>=from && i.p<=to && fits(g,i)))?.id
 const got = id => [`${name(id,'de')} gehört dir.`,`${name(id,'en')} is yours.`]
 const gone = ['Du gehst weiter.','You move on.']
