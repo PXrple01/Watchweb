@@ -207,7 +207,8 @@ export function openArena(lang) {
     if (!w || !h) return
     // The same scale in both directions keeps circles round.
     scale = Math.min(Math.sqrt(w*h/(960*570)),Math.min(w,h)/460)
-    const density = Math.min(devicePixelRatio || 1,2,Math.sqrt(8300000/(w*h)))
+    const full = Math.min(devicePixelRatio || 1,2,Math.sqrt(8300000/(w*h)))
+    const density = Math.max(full*sharp,Math.min(1,full,Math.sqrt(2100000/(w*h))))
     aim = {x:aim.x*w/scale/game.width,y:aim.y*h/scale/game.height}
     game.resize(w/scale,h/scale)
     canvas.width = Math.round(w*density)
@@ -222,6 +223,27 @@ export function openArena(lang) {
     paint()
   }
 
+  // On a slow device the picture gets fewer points, so that everything stays smooth. If that does not
+  // help, for example because a phone saves power, it goes back and stays like that.
+  let sharp = 1, count = 0, sum = 0, before = 0, settled = false
+  function watch(dt) {
+    if (settled || ++count<20) return // the first moments after a change do not count
+    sum += dt
+    if (count<140) return
+    const mean = sum/121
+    count = sum = 0
+    if (before && mean>before*.85) {
+      sharp /= .72
+      settled = true
+      return resize()
+    }
+    before = 0
+    if (mean<.0215 || sharp<.6) return
+    before = mean
+    sharp *= .72
+    resize()
+  }
+
   // --- The run ------------------------------------------------------------------------------------------
 
   function keep(now = performance.now()) {
@@ -233,6 +255,7 @@ export function openArena(lang) {
   function run(now) {
     const dt = clamp((now-last)/1000,0,.2)
     last = now
+    watch(dt)
     acc += dt
     if (walk && now-walk.at>82) {
       game.order(aim)
