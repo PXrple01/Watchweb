@@ -16,11 +16,13 @@ const stages = {
 }
 
 // awake: [an item, what it can do when it has woken up]. Then it is all about that, and your figure only does what it needs.
-export function stage(canvas, {hero, wave, talents = [], awake, calm = false}) {
+// ult: 0 or 1, shows this ultimate ability again and again
+export function stage(canvas, {hero, wave, talents = [], awake, ult, calm = false}) {
   const {at,aims,dummies} = (awake && !formOf[awake[1]].show ? stages.bulwark : stages[hero]) ?? {at:[58,116],aims:[[300,112]],dummies:middle}
-  const g = newGame(wide,high,Math.random,{hero,practice:wave}), c = canvas.getContext('2d'), own = {pain:0}, h = g.hero, slots = dummies.map(() => ({wait:0}))
-  const show = awake ? formOf[awake[1]].show ?? 'rest' : talentOf[talents.at(-1)]?.show, home = {x:at[0],y:at[1]}
+  const g = newGame(wide,high,Math.random,{hero,practice:ult===undefined ? wave : Math.max(12,wave)}), c = canvas.getContext('2d'), own = {pain:0}, h = g.hero, slots = dummies.map(() => ({wait:0}))
+  const show = ult!==undefined ? 'r' : awake ? formOf[awake[1]].show ?? 'rest' : talentOf[talents.at(-1)]?.show, home = {x:at[0],y:at[1]}
   g.talents = talents.map(id => ({id}))
+  if (show==='r') g.equip(ult)
   if (awake) { g.bag = [{id:awake[0],up:5,live:{form:awake[1]}}]; g.woken = awake[0] }
   g.refresh()
   Object.assign(h,home)
@@ -31,13 +33,19 @@ export function stage(canvas, {hero, wave, talents = [], awake, calm = false}) {
       if (s.o?.hp>0 || (s.wait -= dt)>0) return
       if (s.o) { s.o = null; s.wait = .8; return }
       s.o = g.call('dummy',{x,y,born:.25,elite:''})
-      s.o.hp = s.o.max = Math.max(2.4*g.qDamage(),110)*(awake ? 3 : 1)
+      s.o.hp = s.o.max = Math.max(2.4*g.qDamage(),110)*(show==='r' ? 9 : awake ? 3 : 1)
     })
-    if (show==='hurt' && (blow -= dt)<=0) { // someone has to hit you
+    if ((show==='hurt' || show==='r' && hero==='bulwark') && (blow -= dt)<=0) { // someone has to hit you
       const o = g.near(h,400).at(-1)
       if (o) g.fire({o,x:o.x,y:o.y,a:angle(o,h),speed:230,hit:.4})
-      blow = 1.7
+      blow = show==='r' ? .5 : 1.7
       h.hp = h.max
+    }
+    if (show==='r') { // the ability, a short break, and once more
+      if ((pause -= dt)<=0) { Object.assign(h,home); h.cd.r = 0; if (g.cast('r',{x:aims[0][0],y:aims[0][1]})) pause = 1.6+Math.max(1.2,...g.pets.map(p => p.left)); for (const p of g.pets) if (p.kind==='bigclock') Object.assign(p,{x:252,y:115,r:100}) }
+      if (g.pets.some(p => p.kind==='choir' || p.kind==='curtain') && h.cd.q<=0) { const [x,y] = aims[turn++%aims.length]; g.cast('q',{x,y}); h.cd.q = Math.min(h.cd.q,1.5) }
+      if (g.pets.some(p => p.loop)) g.focus = g.near(h,400)[0]
+      return
     }
     if (show==='rest' || show==='hurt') return
     if ((blink -= dt)<=0 && show==='flash') { blink = 2.6; side *= -1; g.cast('d',{x:home.x,y:home.y+side*52}); pause = .22 }

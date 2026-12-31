@@ -77,11 +77,32 @@ Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur
 
 Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`.
 
+### [ ] 4. Zweite Ult
+
+Wunsch: Jede Figur bekommt eine zweite Ult. Mit Level 6 wählst du, welche du nimmst.
+
+- Nach der Welle, in der man Level 6 erreicht, kommt die Seite „Wähle deine Ult“ (`state` = `ult`). Zwei Karten, jede mit einem kleinen Probekampf. Bis dahin ist R leer. Die Wahl gilt für den ganzen Lauf und wird gespeichert (`second`: `null`, 0 oder 1).
+- Stufen bei Level 11 und 16 und die 20 % aus der Meisterprüfung gelten für beide Ults gleich.
+- Alte gespeicherte Läufe über Level 6 behalten die erste Ult.
+- Im Startmenü liest man beide Texte, im Shop stehen bis Level 6 die Scalings von beiden, im Übungsplatz wählt man frei.
+
+| Figur | Ult | Wartezeit | Was sie tut |
+| --- | --- | --- | --- |
+| Phasenjäger | Meisterschuss | 40 s | 0,7 s zielen, dann ein riesiger Pfeil durch das ganze Feld, immer kritisch |
+| Bollwerk | Vergeltung | 60 s | 2,6 bis 4,5 s prallt jeder Treffer ab, dann ein Schlag im Umkreis von 250, pro Treffer 15 % härter, höchstens 12 Treffer, betäubt 0,9 s |
+| Runenweberin | Runenchor | 50 s | 6 s lang 2 bis 5 Runen, jede wirft bei jedem Q eine eigene Kugel, Q lädt doppelt so schnell |
+| Klingentänzerin | Letzter Vorhang | 50 s | 4 s lang 30 % schneller, danach bekommt jeder Gegner 60 bis 100 % des Schadens aus dieser Zeit noch einmal, und pro Gegner heilt sie 3 % Health, höchstens 15 % |
+| Schwarmrufer | Brutzeit | 55 s | 8 bis 12 Eier auf Gegner, nach gut einer Sekunde platzen sie, aus jedem schlüpft ein Käfer für 7 s |
+| Zeitwanderer | Turmuhr | 60 s | eine Uhr auf dem Boden bremst um 40 %, 1 bis 3 Zeiger drehen sich in 4 s einmal herum und treffen, am Ende trifft sie alle doppelt so hart |
+
+Die Formeln stehen bei jeder Ult unter `scales` in `ults.js`: Startwert, dann Anteile der Werte, dann der Zuwachs pro Welle.
+
+Code: `ults.js` (Wirkung), die ersten Ults in `heroes.js`, `equip` und `choose` in `game.js`, `ultimate` in `talent-view.js`, Zeichnung in `props.js`. Tests: „at level 6 you choose“ und „the second ults do what they say“.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
 Bitte nicht gleichzeitig anfangen. Sobald es fertig ist, steht es oben mit allen Zahlen.
 
-- **Zweite Ult:** Jede Figur bekommt eine zweite Ult. Mit Level 6 wählt man, welche man nimmt.
 - **Schaden pro Item:** In der Pause und am Ende sieht man, wie viel jedes Item gemacht hat.
 
 ## Regeln und Zeichnung sind getrennt
@@ -90,7 +111,7 @@ Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie übertragen 
 
 - `game.js`: der ganze Ablauf. `newGame(breite, höhe, zufall, {hero})` macht einen Lauf, `g.tick(1/120)` ist ein Schritt, `g.sounds` und `g.fx` sagen, was zu hören und zu sehen ist.
 - `craft.js` erklärt, wie eine Item-Zeile gebaut ist und wann ihre Wirkung gerufen wird. Die Items selbst: `items.js`, `small.js`, `large.js`, `twists.js`. Kombos: `combos.js`.
-- `heroes.js` (Figuren, Q und Ult mit ihren Scalings), `talents.js` (Q-Upgrades), `foes.js` (Gegner und Bosse), `map.js`, `rooms.js`, `shop.js`, `levels.js`, `moons.js`, `places.js`.
+- `heroes.js` (Figuren, Q und erste Ult mit ihren Scalings), `ults.js` (zweite Ult), `talents.js` (Q-Upgrades), `foes.js` (Gegner und Bosse), `map.js`, `rooms.js`, `shop.js`, `levels.js`, `moons.js`, `places.js`.
 - Namen, Preise, Werte, Texte und Bauteile sind reine Daten. Die Wirkungen sind kleine Funktionen und müssen von Hand übertragen werden.
 - Bilder der Items: `items/<id>.webp`, 224 × 224.
 

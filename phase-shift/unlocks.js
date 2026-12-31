@@ -83,5 +83,5 @@ export const other = (u, lang, now) => u.sum ? `${lang==='en' ? 'or' : 'oder'} $
 // The name of the thing that opens
 export function title(u, lang) {
   const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf,moon:moonOf}[u.type][u.what]
-  return u.type==='ult' ? `${x.ult[lang]} +${mastery}${lang==='en' ? '' : '\u00a0'}% (${x[lang]})` : x[lang]
+  return u.type==='ult' ? `${lang==='en' ? 'Ultimate' : 'Ult'} +${mastery}${lang==='en' ? '' : '\u00a0'}% (${x[lang]})` : x[lang]
 }

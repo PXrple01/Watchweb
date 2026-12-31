@@ -3,7 +3,7 @@
 import { boltsOf, bonds, tints } from './bolts.js'
 import { openBook } from './book-view.js'
 import { placeOf } from './places.js'
-import { choice } from './talent-view.js'
+import { choice, ultimate } from './talent-view.js'
 import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit, strip } from './cinema.js'
@@ -419,7 +419,7 @@ export function openArena(lang) {
     wrap.inert = true
   }
   const fade = o => { if (!still.matches) o.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'}) }
-  const between = () => ['shop','prize','map','room','talent','melt'].includes(game.state)
+  const between = () => ['shop','prize','map','room','talent','ult','melt'].includes(game.state)
   // Everything between two waves: the map, a stop, an upgrade for Q, the choice and the shop
   function market(again) {
     halt('shop')
@@ -432,6 +432,7 @@ export function openArena(lang) {
     if (game.state==='map') reflow = chart(store,game,{t,number,sound,done})
     else if (game.state==='room') parlour(store,game,{t,sound,done,talk,rooms})
     else if (game.state==='talent') choice(store,game,{t,number,sound,done})
+    else if (game.state==='ult') ultimate(store,game,{t,number,sound,done})
     else if (game.state==='melt') furnace(store,game,{t,number,sound,done})
     else shelves(store,game,{t,number,sound,done})
     store.scrollTop = 0
@@ -486,7 +487,7 @@ export function openArena(lang) {
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
     ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(pausing && news.length>3 ? -2 : 0).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : u.type==='moon' ? moonSign(u.what) : ''}${title(u,lang)}</span>`).join('')}${pausing && news.length>3 ? `<span>+${news.length-2}</span>` : ''}</div>` : ''}
     ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
-    ${!end || game.mastered ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
+    ${!end || game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
       ${slider(lang)}
@@ -532,13 +533,13 @@ export function openArena(lang) {
     find('.phase-ring').toggleAttribute('data-tied',mine.length>0)
     box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}${inside([b]).map(b => standOf(b,talk)).filter(Boolean).map(s => `<br><em>${s}</em>`).join('')}</p>${bonds(game,b,talk)}`
       : link ? `<h2>${t(link.de,link.en)}</h2><p class="phase-values">${link.need.map(talk.name).join(' + ')}</p><p>${talk.say(t(link.text.de,link.text.en))}</p>`
-      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
-        ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
+      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${game.second===null ? 'Ult' : t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
+        ${game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen, und der nächste Mond geht auf: Mit ihm wird es schwerer. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, der Stern zeigt, was dir gerade am meisten bringt. Kerne verstärken Werte und Fähigkeiten deiner Items. Ein Item auf +${top} kann einmal im Lauf erwachen. Damit, oder wenn alle ${slots} auf +${top} sind, bekommst du einen Platz mehr. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won, and the next moon rises: it makes everything harder. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, the star shows what helps you most right now. Cores strengthen the values and abilities of your items. Once in a run an item at +${top} can wake up. With that, or once all ${slots} are at +${top}, you get one more place. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen, und der nächste Mond geht auf: Mit ihm wird es schwerer. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, der Stern zeigt, was dir gerade am meisten bringt. Kerne verstärken Werte und Fähigkeiten deiner Items. Ein Item auf +${top} kann einmal im Lauf erwachen. Damit, oder wenn alle ${slots} auf +${top} sind, bekommst du einen Platz mehr. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 wählst du eine von zwei Ults, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won, and the next moon rises: it makes everything harder. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, the star shows what helps you most right now. Cores strengthen the values and abilities of your items. Once in a run an item at +${top} can wake up. With that, or once all ${slots} are at +${top}, you get one more place. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you choose one of two ultimate abilities, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
   // Two ways to the stronger ultimate ability. The bar shows the one that has come further.
@@ -574,9 +575,14 @@ export function openArena(lang) {
     enter(stand,at,{calm:still.matches,dim:!open})
     about.innerHTML = `<h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
-        <div><dt><kbd data-r>R</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}${ready ? ' '+bonus : ''} ${t('ab','from')} Level ${ultAt[0]}</b> ${talk.say(t(h.ult.tde,h.ult.ten))}</dd></div>
+        <div><dt><kbd data-r>R</kbd></dt><dd>${[h.ult,h.other].map((u, i) => `<button data-ult="${i}" aria-pressed="${!i}">${t(u.de,u.en)}</button>`).join(` ${t('oder','or')} `)} <b>${ready ? bonus+' ' : ''}${t('ab','from')} Level ${ultAt[0]}</b><p>${talk.say(t(h.ult.tde,h.ult.ten))}</p></dd></div>
         ${ready ? '' : `<div><dt>${symbol('cup')}</dt><dd><b>${t('Ult','Ultimate')} ${bonus}</b> ${trial(ult)}</dd></div>`}</dl>`
       : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(profile.value(lock.key)/lock.n)}`}`
+    for (const b of about.querySelectorAll('[data-ult]')) b.onclick = () => { // you choose in the run, here you only read
+      const u = +b.dataset.ult ? h.other : h.ult
+      for (const x of about.querySelectorAll('[data-ult]')) x.setAttribute('aria-pressed',x===b)
+      about.querySelector('dd p').innerHTML = talk.say(t(u.tde,u.ten))
+    }
     if (!first) fade(about)
   }
   function book() {

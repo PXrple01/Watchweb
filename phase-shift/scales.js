@@ -15,7 +15,9 @@ export function grown({n,by,wave,max,ult}, v, waves, might = 1) {
 }
 
 const called = k => k==='cdr' ? names.ha[0] : k==='cd' ? 'Crit Damage' : ['as','ms'].includes(k) ? 'Bonus '+names[k][0] : names[k][0]
-// The two blocks for the shop: what it is now and what it is made of. Green when your items have changed it.
+// Only the names of the values that make an ability stronger, for a short line
+export const growsWith = list => [...new Set(Object.values(list).flatMap(s => Object.keys(s.by)))].map(called).join(', ')
+// The blocks for the shop, before level 6 with both ultimate abilities: what it is now and what it is made of. Green when your items have changed it.
 // next: the values with another bag, then only what would change is marked
 export function scaling(g, t, number, next = null) {
   const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), space = '\u00a0', percent = t(space+'%','%'), {kit} = g, might = g.might()
@@ -30,5 +32,5 @@ export function scaling(g, t, number, next = null) {
   const parts = s => s.ult && might!==1 ? `(${sum(s)}) × ${might.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:2})}` : sum(s)
   const block = (key, name, list) => `<div><h3><kbd>${key.toUpperCase()}</kbd>${name}</h3><dl>${Object.values(list).map(s =>
     `<div ${mark(s)}><dt>${t(s.de,s.en)}</dt><dd>${show(s,g.v)}${next && show(s,next)!==show(s,g.v) ? `${space}→${space}${show(s,next)}` : ''}</dd><dd>${parts(s)}${grown(s,g.v,g.wave)>=s.max ? ` · ${t('Maximum','maximum')}` : ''}</dd></div>`).join('')}</dl></div>`
-  return block('q',g.talents.length ? ` <small data-list>${g.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ',space)).join(space+'· ')}</small>` : '',kit.scales.q)+block('r',t(kit.ult.de,kit.ult.en)+` <small>${[g.ult ? `${t('Stufe','Rank')} ${g.ult}` : `${t('ab','from')} Level ${ultAt[0]}`,g.mastered && `+${mastery}${percent}`].filter(Boolean).join(' · ')}</small>`,kit.scales.r)
+  return block('q',g.talents.length ? ` <small data-list>${g.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ',space)).join(space+'· ')}</small>` : '',kit.scales.q)+(g.second===null ? [kit.ult,{...kit.other}] : [kit.ult]).map((u, i) => block('r',t(u.de,u.en)+` <small>${[g.ult ? `${t('Stufe','Rank')} ${g.ult}` : `${t('ab','from')} Level ${ultAt[0]}`,g.mastered && `+${mastery}${percent}`].filter(Boolean).join(' · ')}</small>`,i ? u.scales : kit.scales.r)).join('')
 }

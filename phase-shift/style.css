@@ -622,6 +622,13 @@
 #phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}
 #phase .phase-learn .phase-goods article>p{padding:0 4px}
 #phase .phase-learn h3{padding:0 4px;font-size:20px}
+#phase .phase-learn[data-two]{max-width:820px}
+#phase .phase-learn .phase-soft{color:var(--soft)}
+#phase .phase-card .phase-about dd button{display:inline-block;width:auto;min-height:0;margin:0;padding:4px 0 1px;box-shadow:none;background:none;font:inherit;font-weight:800;color:var(--soft);border-bottom:2px solid transparent;border-radius:0}
+#phase .phase-card .phase-about dd button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:currentColor}
+#phase .phase-about dd p{margin:3px 0 0}
+#phase .phase-learn[data-two] article{grid-template-rows:auto auto 1fr auto auto!important}
+@media (min-width:700px){#phase .phase-learn[data-two] .phase-goods{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:699px){
   #phase .phase-learn{align-content:start;gap:14px}
   #phase .phase-learn article{grid-template-columns:42% minmax(0,1fr)!important;grid-template-rows:auto 1fr auto!important;gap:8px 12px}
@@ -635,6 +642,7 @@
   #phase .phase-learn h2{font-size:22px}
   #phase .phase-learn article{gap:7px;padding:10px}
   #phase .phase-learn :is(canvas,.phase-twin){aspect-ratio:22/9;object-fit:cover}
+  #phase .phase-learn[data-two] canvas{aspect-ratio:28/9}
   #phase .phase-twin img{width:20%}
   #phase .phase-learn .phase-goods article>p{font-size:14px;line-height:1.35}
   #phase .phase-learn h3{font-size:17px}

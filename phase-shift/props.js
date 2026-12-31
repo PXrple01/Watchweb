@@ -3,6 +3,7 @@
 // p.kind, b.look and f.kind say who gets drawn. How they move stands in large.js and small.js.
 import { ink } from './ink.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
+import { runeAt } from './ults.js'
 
 const white = '#ffffff', paper = '#f4f1ff', shadow = '#07081599'
 
@@ -29,6 +30,22 @@ export function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, so
 
   // a: how much of it you see, it fades at its end
   const ground = {
+    // --- the second ultimate abilities, see ults.js ---
+    scope:p => { // where the giant arrow will fly
+      const k = clamp(1-p.left/.7,0,1), far = Math.hypot(g.width,g.height), w = g.by('r','wide')
+      for (const s of [-1,1]) { const q = ahead(p,p.a+TAU/4*s,w*(2.2-1.2*k)), e = ahead(q,p.a,far); line(q.x,q.y,e.x,e.y,shade(p.c,.25+.45*k),2) }
+    },
+    bigclock:(p, a) => { // a clock as large as a room
+      disc(p.x,p.y,p.r,shade('#ffd98a',.09*a))
+      hoop(p.x,p.y,p.r,shade('#ffd98a',.95*a),4,1,0,a)
+      for (let i = 0; i<12; i++) { const b = i/12*TAU, [q,e] = at(p,[b,p.r*(i%3 ? .87 : .8)],[b,p.r*.94]); line(...q,...e,shade('#fff0cc',(i%3 ? .55 : .95)*a),i%3 ? 3 : 6) }
+      for (let i = 0; i<p.n; i++) {
+        const b = p.a+i/p.n*TAU
+        wedge(p.x,p.y,p.r*.95,b-.16,.16,shade('#ffd98a',.16*a))
+        solid(at(p,[b+TAU/2,p.r*.14],[b+.04,p.r*.62],[b+.055,p.r*.66],[b,p.r*.93],[b-.055,p.r*.66],[b-.04,p.r*.62]),shade('#fff0cc',a),a)
+      }
+      ball(p.x,p.y,8,shade('#ffd98a',a),a)
+    },
     bull:({o}) => {
       if (!o || o.gone>0) return
       const r = o.r*1.6, y = o.y+o.r*.9
@@ -98,6 +115,26 @@ export function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, so
   }
 
   const above = {
+    oath:p => { // every hit it has caught shines on the ring
+      const x = hero.x, y = hero.y-hero.r*.6, r = hero.r*3.3
+      disc(x,y,r,shade('#ffd68a',.12))
+      hoop(x,y,r,'#ffd68a',4)
+      for (let i = 0; i<p.n; i++) { const q = ahead({x,y},i/12*TAU-TAU/4,r); ball(q.x,q.y,4,white) }
+    },
+    choir:p => {
+      for (let i = 0; i<p.n; i++) {
+        const q = runeAt(g,p,i), y = q.y-8+3*Math.sin(time*3+i*2), a = Math.min(1,p.left/.4)
+        oval(q.x,q.y+12,8,3,shadow)
+        solid([[q.x,y-12],[q.x+8.5,y],[q.x,y+12],[q.x-8.5,y]],shade('#cf9bff',a),a)
+        line(q.x,y-5,q.x,y+5,shade(white,a),2.4); line(q.x-3.5,y-1,q.x+3.5,y-1,shade(white,a),2.4)
+      }
+    },
+    curtain:p => hoop(hero.x,hero.y-hero.r*.6,hero.r*2.9,'#ff8fa6',2.5,p.left/4),
+    egg:p => {
+      const k = calm ? 1 : clamp((g.time-p.born)/.2,.2,1), late = clamp(1-p.left/.35,0,1), x = p.x+(calm ? 0 : Math.sin(time*46)*2*late), r = (8+2.5*late)*k
+      for (const [d,fill] of [[2.6,ink],[0,'#dff2bd']]) { c.beginPath(); c.ellipse(x,p.y-3,r*.82+d,r+d,0,0,TAU); c.fillStyle = fill; c.fill() }
+      disc(x-r*.25,p.y-5,r*.2,'#8fbf62'); disc(x+r*.3,p.y,r*.24,'#8fbf62'); disc(x-r*.1,p.y+r*.3,r*.15,'#8fbf62')
+    },
     cross:({o, k}) => {
       if (!o || o.gone>0) return
       const p = {x:o.x,y:o.y-o.r*.3-(o.air || 0)}, r = o.r*(2.5-1.1*k), col = k<1 ? paper : '#ff5f74'
@@ -155,6 +192,14 @@ export function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, so
 
   // a: the direction it flies in
   const flying = {
+    arrow:(b, a) => { // the Master Shot
+      const w = b.r
+      for (const [d,k] of [[-2.6,.3],[-1.5,.5]]) for (const s of [-1,1]) { const q = ahead(ahead(b,a+TAU/4*s,w*.55),a,w*d), e = ahead(q,a,-w*3.4); line(q.x,q.y,e.x,e.y,shade(b.c,k),w*.22) }
+      const [t1,t2] = at(b,[a+TAU/2,w*4.4],[a,w*.4])
+      line(...t1,...t2,ink,w*.62+6); line(...t1,...t2,b.c,w*.62); line(...t1,...t2,white,w*.2)
+      solid(at(b,[a,w*1.9],[a+2.3,w*1.25],[a+TAU/2,w*.35],[a-2.3,w*1.25]),b.c)
+      solid(at(b,[a,w*1.5],[a+2.1,w*.45],[a-2.1,w*.45]),white,0)
+    },
     pin:b => local(b.x,b.y,b.way/26,1,1,() => image(b.id,0,0,b.r*3.2,false,'',1)),
     domino:(b, a) => local(b.x,b.y,a+time*9,1,1,() => { tile(-5,-9,10,18,paper); line(-5,0,5,0,ink,1.6); disc(0,-4.5,1.7,ink); for (const s of [-1,1]) disc(s*2.4,4.5+s*1.6,1.6,ink) }),
     chunk:b => { solid(at(b,...[1,.82,1.05,.86,1,.78].map((k, i) => [b.way/40+i*TAU/6,b.r*1.25*k])),'#a7a1c0'); disc(b.x-3,b.y-4,b.r*.4,'#d8d3ea') },
@@ -238,6 +283,10 @@ export function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, so
   function under(o) { if (o.hue) { const y = o.y+o.r*.9; loop(o.x,y,o.r*1.12,o.r*.4,ink,6); loop(o.x,y,o.r*1.12,o.r*.4,o.hue==='red' ? '#ff5f6f' : '#5fb4ff',3) } }
   function marks(o, y) {
     const p = {x:o.x,y}
+    if (o.cut>0 && g.pets.some(p => p.kind==='curtain')) for (const s of [-.32,0,.32]) { // cuts that are going to burst
+      const [q,e] = at({x:o.x+s*o.r,y:y+s*o.r*.4},[-2.2,o.r*.75],[.94,o.r*.75])
+      line(...q,...e,ink,5.6); line(...q,...e,'#ff8fa6',2.6)
+    }
     for (let i = 0; i<(o.cracks || 0); i++) {
       const a = [-2.2,-.5,1.1][i], [q,r,s] = at(p,[a,o.r*.1],[a+.5,o.r*.5],[a-.05,o.r])
       for (const [col,w] of [['#fff3d6',4.4],[ink,2.2]]) { line(...q,...r,col,w); line(...r,...s,col,w) }
