@@ -1,18 +1,18 @@
 // The shop after every fifth wave and the choice after every 20th, without their looks.
 // A place in the bag is {id, key, ...counters of the item}.
-import { combos } from './combos.js'
+import { combos, inside } from './combos.js'
 import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
 
 export const slots = 7
-export const has = (g, id) => g.bag.some(b => b.id===id)
+export const has = (g, id) => inside(g.bag).some(b => b.id===id)
 const copy = x => JSON.parse(JSON.stringify(x))
 // The keys for active items, in the order they are handed out. R belongs to the ultimate ability.
 export const toolKeys = ['w','e','1','2','3']
-export const freeKey = bag => toolKeys.find(k => !bag.some(b => b.key===k))
+export const freeKey = bag => toolKeys.find(k => !inside(bag).some(b => b.key===k))
 // A run that was stored when a large item still had R
 export function sortKeys(bag) {
-  for (const b of bag) if (b.key && !toolKeys.includes(b.key)) b.key = freeKey(bag)
+  for (const b of inside(bag)) if (b.key && !toolKeys.includes(b.key)) b.key = freeKey(bag)
 }
 
 // What it costs now. Parts you own lower the price and make room.
@@ -33,7 +33,7 @@ export const trying = (g, id, use = cost(g,id).use) => g.values([...g.bag.filter
 // Why it can not be bought, or nothing
 export function block(g, id, free) {
   const i = byId[id], {price,use} = cost(g,id,free), rest = g.bag.filter((_, n) => !use.includes(n))
-  if (i.boot && rest.some(b => byId[b.id].boot)) return 'boot'
+  if (i.boot && inside(rest).some(b => byId[b.id].boot)) return 'boot'
   if (i.key && !freeKey(rest)) return 'keys'
   if (rest.length>=slots) return 'full'
   if (price>g.purse) return 'poor'
@@ -41,20 +41,25 @@ export function block(g, id, free) {
 // Free rerolls come first, after that every one costs more than the last
 const freeRolls = g => worthOf(g,'wuerfelbecher')+(g.shop.perk?.free || 0)
 export const rollPrice = g => g.shop.rolls<freeRolls(g) ? 0 : Math.round((20+20*(g.shop.rolls-freeRolls(g)))*(1-worthOf(g,'stammkarte')/100))*10
-export const sellPrice = (b, g) => Math.round(byId[b.id].p*(byId[b.id].k==='prisma' ? .5 : g?.shop?.perk?.full ? 1 : .7)/10)*10
+export const sellPrice = (b, g) => (b.mate ? sellPrice(b.mate,g) : 0)+Math.round(byId[b.id].p*(byId[b.id].k==='prisma' ? .5 : g?.shop?.perk?.full ? 1 : .7)/10)*10
 export const shardPrice = g => 750+250*g.shards
 
 // Six cards: always something for attacks, for defence and for magic, and something that fits your parts
 function deal(g) {
   const cards = [], n = g.wave/5, {random} = g
   const size = g.shop.perk?.cards ?? 6
-  const open = i => !g.locked.has('item:'+i.id) && i.k!=='saft' && i.k!=='prisma' && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','keys'].includes(block(g,i.id))
+  const open = i => !g.locked.has('item:'+i.id) && !['saft','prisma','fluch'].includes(i.k) && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','keys'].includes(block(g,i.id))
   const add = test => { const list = items.filter(i => open(i) && test(i)); if (list.length) cards.push(g.pick(list).id) }
   if (g.bag.some(b => byId[b.id].k==='teil')) add(i => i.b.some(p => has(g,p)))
   // Now and then a card belongs to something you carry. The shop does not say so.
   if (g.bag.length && random()<.6) {
     const near = new Set(combos.flatMap(c => { const rest = c.need.filter(id => !has(g,id)); return rest.length===1 ? rest : [] }))
     add(i => near.has(i.id))
+  }
+  // From wave 10 on something cursed lies between them now and then
+  if (g.wave>=10 && random()<.35) {
+    const list = items.filter(i => i.k==='fluch' && !g.locked.has('item:'+i.id) && !has(g,i.id))
+    if (list.length) cards.push(g.pick(list).id)
   }
   add(i => i.k==='angriff')
   add(i => i.k==='tank')
@@ -83,7 +88,7 @@ export function openShop(g, small = false) {
     const list = g.bag.map((b, at) => at).filter(at => canUpgrade(g,at))
     if (list.length) { const at = g.pick(list); upgrade(g,at,true); g.shop.anvil = g.bag[at].id } else g.cores += 4
   }
-  for (const b of g.bag) { byId[b.id].on.shop?.(g,b); b.rolled = false }
+  for (const b of inside(g.bag)) { byId[b.id].on.shop?.(g,b); b.rolled = false }
   deal(g)
   g.refresh()
 }
@@ -167,11 +172,11 @@ export function choose(g, at) {
   return true
 }
 // Trade coin: another item of about the same price
-export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && i.k!=='prisma' && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
+export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && !['prisma','fluch'].includes(i.k) && !g.bag[at].mate && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
 export function swap(g, at) {
   if (!canSwap(g,at)) return false
   const b = g.bag[at], i = byId[b.id]
-  const list = items.filter(x => !g.locked.has('item:'+x.id) && x.k!=='saft' && x.k!=='prisma' && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
+  const list = items.filter(x => !g.locked.has('item:'+x.id) && !['saft','prisma','fluch'].includes(x.k) && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
   if (!list.length) return false
   g.shop.swapped++
   g.shop.past = []
@@ -193,6 +198,7 @@ export function upgrade(g, at, free = false) {
   if (!price || !free && price>g.cores) return false
   if (!free) { save(g); g.cores -= price }
   b.up = (b.up || 0)+1
+  if (b.mate) b.mate.up = b.up
   g.count('upgrades')
   if (b.up===top) g.count('perfect')
   g.refresh()
@@ -200,14 +206,38 @@ export function upgrade(g, at, free = false) {
 }
 // Grab bag: new values once per shop
 export function again(g, at) {
-  const b = g.bag[at], on = b && byId[b.id].on
-  if (!on?.again || b.rolled) return false
+  const b = inside(g.bag.slice(at,at+1)).find(b => byId[b.id].on.again), on = b && byId[b.id].on
+  if (!b || b.rolled) return false
   b.rolled = true
   g.shop.past = []
   on.again(g,b)
   g.refresh()
   return true
 }
+// --- The furnace ----------------------------------------------------------------------------------------
+
+// Once in a run two items become one. It can do what both could, needs one place, and cores make both better.
+export const meltAt = 30
+export const canMelt = b => !!b && !b.mate && !['teil','saft'].includes(byId[b.id].k)
+// What would come out
+export const alloy = (a, b) => ({...a,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1),mate:{...b,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1)}})
+export function melt(g, one, two) {
+  const a = g.bag[one], b = g.bag[two]
+  if (g.state!=='melt' || one===two || !canMelt(a) || !canMelt(b)) return false
+  const {up,mate} = alloy(a,b)
+  a.up = up
+  a.mate = mate
+  g.bag.splice(two,1)
+  g.count('melts')
+  g.refresh()
+  pass(g)
+  return a
+}
+export function pass(g) {
+  g.melted = true
+  g.state = 'shop'
+}
+
 export function leave(g) {
   g.shop = null
   g.onward()

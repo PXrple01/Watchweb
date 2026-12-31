@@ -61,6 +61,9 @@ function bolt(random, from, long, look) {
   return [line(points),arms.join('')]
 }
 
+// The same for something in your bag, which can be two items in one
+export const boltsOf = (g, b) => bolts(g,b.id,b.mate && g.pairs.filter(c => c.need.includes(b.id) || c.need.includes(b.mate.id)))
+
 export const tints = (g, more) => { const all = coloursOf(g,more); return c => colours[all.get(c.id)] }
 
 // The lightning for an item in the bag, or nothing. more: the combos a card in the shop would complete

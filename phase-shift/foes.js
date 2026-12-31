@@ -8,6 +8,7 @@
 // it moves and attacks on its own.
 // Bosses: title stands below the name when they enter · rage: a new attack from half of their life on,
 // every second time instead of act
+import { inside } from './combos.js'
 import { TAU, ahead, angle, clamp, dist, near, shuffle, wrap } from './math.js'
 
 // Level II comes 16 waves after the first meeting, level III after 44. So in every part of a run
@@ -813,7 +814,7 @@ moon:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Mond','Moon'],c:'#b9
 // The end: it has your Q, your Flash and three of your items.
 shadow:{boss:true,de:'Dein Schatten',en:'Your Shadow',title:['Kennt jeden deiner Schritte','Knows Your Every Step'],c:'#ff6d86',r:27,range:330,shy:110,v:120,
   start(g, o) {
-    o.items = shuffle(g.bag.map(b => b.id),g.random).slice(0,3)
+    o.items = shuffle(inside(g.bag).map(b => b.id),g.random).slice(0,3)
     o.kit = o.items.map(id => g.groupOf(id))
   },
   meet(g, o, n, kind) {

@@ -5,6 +5,9 @@
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
 import { TAU, ahead, angle, cooldown, dist, near } from './math.js'
 
+// Two items that were melted together are one in the bag, but both of them count: b and b.mate.
+export const inside = bag => bag.flatMap(b => b.mate ? [b,b.mate] : [b])
+
 const num = n => String(n).replace('.',',')
 const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
 const power = g => 20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap // what one small hit of a combo does
@@ -73,6 +76,8 @@ const when = (w, ...acts) => {
   for (const a of acts) for (const k in a[3] ?? {}) { const f = all[k]; all[k] = f ? (...x) => { f(...x); return a[3][k](...x) } : a[3][k] }
   return {de:w[0]+' '+acts.map(a => a[0]).join(', und dann ')+'.',en:(w[1]+(w[1].endsWith(',') ? ' ' : ', ')+acts.map(a => a[1]).join(', and then ')+'.'),on:all,k:w.k*acts.reduce((n, a) => n+a.k,0)}
 }
+// The one item that takes the curse from another one. The item itself knows what that means.
+const lift = (de, en) => worth(18,plain('Der Fluch bricht: '+de,'The curse breaks: '+en,{}))
 const plain = (de, en, on) => ({de:de+'.',en:en+'.',on})
 
 // --- What is simply true ------------------------------------------------------------------------------------
@@ -333,6 +338,18 @@ const list = [
   ['federkissen porzellanhaut glaskanone','Zerbrechlich','Fragile',during('clean',30)],
   ['seelenglas seelenpumpe vier-seelen','Seelenwanderung','Migration of Souls',when(kill(4),heal(3),sparks(6))],
   ['windschuhe donnerfeder federleicht','Zugvogel','Bird of Passage',during('run',26),gain({ms:8})],
+  ['blutschwur riesenherz','Versprechen gehalten','Promise Kept',lift('Deine Health schrumpft nicht mehr','your Health no longer shrinks')],
+  ['gierzahn thermoskanne','Endlich satt','Full at Last',lift('Er nagt nicht mehr an dir','it no longer gnaws at you')],
+  ['bleikrone duesenrucksack','Schwerelos','Weightless',lift('Du läufst so schnell wie vorher','you walk as fast as before')],
+  ['glassehne porzellanhaut','Bruchsicher','Shatterproof',lift('Du nimmst nicht mehr Schaden als sonst','you take no more damage than usual')],
+  ['stummbuch klangschale','Vorgelesen','Read Aloud',lift('Deine Angriffe machen wieder vollen Schaden','your attacks deal full damage again')],
+  ['rastuhr schneckenhaus','Endlich Ruhe','Peace at Last',lift('Flash ist so schnell bereit wie sonst','Flash is ready as fast as usual')],
+  ['henkersauge lupe','Zweiter Blick','Second Look',lift('Auch Angriffe ohne Crit machen vollen Schaden','attacks that are no crit deal full damage too')],
+  ['ungeduld stoppuhr','Zeit für Tee','Time for Tea',lift('Dein Schaden sinkt nie unter den normalen Wert','your damage never drops below the normal value')],
+  ['kernfresser kernmagnet','Voller Napf','Full Bowl',lift('Er frisst keine Kerne mehr und schläft nie','it eats no more cores and never sleeps')],
+  ['koeder fallenkiste','In die Falle','Into the Trap',lift('Es kommen nicht mehr Gegner als sonst','no more enemies come than usual')],
+  ['splitterherz waldherz','Verheilt','Healed Up',lift('Dein Q kostet keine Health mehr','your Q no longer costs Health')],
+  ['einzelgaenger doppelgaenger','Zu zweit allein','Alone Together',lift('Jedes andere Item nimmt nur noch 3 % weg','every other item only takes 3% away')],
   ['schwarzes-loch meteor nachthimmel','Ende der Welt','End of the World',when(skill(7),stars(4)),when(cast(4),pull)]
 ]
 
@@ -353,6 +370,6 @@ export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes
 export const fitting = id => combos.filter(c => c.need.includes(id))
 // What this item would do for you: the combos it completes, and sets of three that it brings to two
 export function chances(bag, id) {
-  const own = bag.map(b => b.id), list = own.includes(id) ? [] : fitting(id), missing = c => c.need.filter(x => x!==id && !own.includes(x)).length
+  const own = inside(bag).map(b => b.id), list = own.includes(id) ? [] : fitting(id), missing = c => c.need.filter(x => x!==id && !own.includes(x)).length
   return {full:list.filter(c => !missing(c)),part:list.filter(c => c.need.length===3 && missing(c)===1)}
 }

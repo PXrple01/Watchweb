@@ -124,7 +124,8 @@
 #phase .phase-rules>div svg{flex:none;width:32px;height:32px}
 #phase .phase-rules>div b{display:block;font-size:13px;line-height:1.25;color:#7fead7}
 #phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
-#phase .phase-build img{width:44px;height:44px}
+#phase .phase-build span{position:relative;width:44px;height:44px}
+#phase .phase-build img{width:100%;height:100%}
 
 /* Who has defeated you */
 #phase .phase-recap{margin:18px 0 6px;text-align:left}
@@ -144,9 +145,9 @@
 #phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:16px;font-weight:800}
 
 /* --- Pictures of items --- */
-#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img){display:block;border-radius:8px;box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #98804f}
-#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build img.teil,.phase-juices button>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #6f6b93}
-#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build img.prisma,.phase-bag .prisma>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #a9f1ff,0 0 0 4px #b98cff,0 0 0 5px #ff9ed2}
+#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #98804f}
+#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #6f6b93}
+#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #a9f1ff,0 0 0 4px #b98cff,0 0 0 5px #ff9ed2}
 
 /* --- Shop --- */
 #phase .phase-shop{position:absolute;isolation:isolate;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);touch-action:pan-y}
@@ -172,6 +173,14 @@
 #phase .phase-fits[style] img{box-shadow:0 0 0 2px var(--tie)}
 #phase .phase-tie{position:absolute;inset:-5px;border:2px solid var(--tie);border-radius:12px;pointer-events:none}
 #phase .phase-goods .prisma{background:#31285f}
+/* Cursed: a red frame, and the price in red below what it can do */
+#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-build .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #ff5470,0 0 0 4px #5c1030}
+#phase .phase-goods .fluch{background:#331735}
+#phase .phase-curse{display:block;margin-top:4px;color:#ff9fae}
+#phase .phase-curse[data-free]{color:var(--soft);text-decoration:line-through}
+/* Two items in one: the second picture lies over the first, cut from corner to corner */
+#phase .phase-half{position:absolute!important;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)!important;box-shadow:none!important}
+#phase .phase-seam{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;background:linear-gradient(to bottom right,transparent 48.4%,#fff3d0 49.2%,#fff3d0 50.8%,transparent 51.6%)!important;pointer-events:none}
 #phase .phase-goods .sold{background:none;box-shadow:inset 0 0 0 1px #3f3b6b;color:var(--soft)}
 #phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}
@@ -274,6 +283,12 @@
   #phase .phase-own p{margin:0}
   #phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding-top:10px}
   #phase .phase-next .phase-start{margin:0;min-height:46px}
+}
+@media (min-width:1000px) and (max-width:1159px){ /* an iPad on its side: long names and both buttons still fit */
+  #phase .phase-store h2 span{display:none}
+  #phase .phase-store>.phase-goods article{grid-template-columns:56px minmax(0,1fr)}
+  #phase .phase-store>.phase-goods .phase-shot{width:56px;height:56px}
+  #phase .phase-store>.phase-goods h3{font-size:16px}
 }
 @media (min-width:1200px) and (max-width:1399px){
   #phase .phase-grow{padding:10px 16px 12px}
@@ -476,6 +491,48 @@
 #phase .phase-bolts svg{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:phase-bolt 3.6s linear infinite}
 @keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
+
+/* --- The furnace --- */
+#phase .phase-forge{gap:16px;max-width:760px;align-content:start;padding-top:clamp(16px,11vh,110px)} /* nothing moves when the card appears */
+#phase .phase-forge>p{max-width:560px;text-align:center;font-size:16px;font-weight:600;color:#dcd8f0}
+#phase .phase-pot{position:relative;width:min(100%,520px);aspect-ratio:520/200}
+#phase .phase-pot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#phase .phase-pot :is(button,.phase-done){position:absolute;width:16.2%;aspect-ratio:1;border-radius:8px;background:none}
+#phase .phase-pot button{top:16%}
+#phase .phase-pot button:nth-of-type(1){left:3%}
+#phase .phase-pot button:nth-of-type(2){right:3%}
+#phase .phase-pot img{width:100%;height:100%}
+#phase .phase-pot button:not(:has(img)){border:2px dashed #6b62a5}
+#phase .phase-pot .phase-done{left:50%;top:-4%;width:20%;margin-left:-10%}
+#phase .phase-pot :is(.phase-hot,.phase-run){opacity:0;transition:opacity .8s ease}
+#phase .phase-pot[data-one] .phase-run:first-of-type,#phase .phase-pot[data-two] .phase-run:last-of-type{opacity:1}
+#phase .phase-pot[data-one][data-two] .phase-hot{opacity:1}
+#phase .phase-forge .phase-goods{display:block;min-height:172px}
+#phase .phase-forge .phase-goods article{grid-template-columns:64px minmax(0,1fr)!important;grid-template-rows:auto auto!important;justify-items:start;text-align:left;padding:14px;gap:8px 14px}
+#phase .phase-forge .phase-goods .phase-shot{width:64px;height:64px;margin:0}
+#phase .phase-forge .phase-goods h3{font-size:18px}
+#phase .phase-forge .phase-slots{width:100%;justify-content:center}
+#phase .phase-forge .phase-slots button[data-on]{opacity:.28}
+#phase .phase-forge .phase-slots button:disabled{opacity:.4}
+#phase .phase-forge>footer{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+#phase .phase-forge>footer button{min-height:48px;padding:0 clamp(12px,3.6vw,24px);border-radius:9px;font-weight:800;font-size:16px}
+#phase .phase-forge>footer .phase-go{background:var(--mint);color:#0c1a2c}
+#phase .phase-forge>footer .phase-go:disabled{background:#2c2954;color:#c4c1dd}
+@media (max-height:760px){
+  #phase .phase-forge{gap:10px;padding-block:12px}
+  #phase .phase-pot{width:min(100%,400px)}
+}
+@media (max-width:699px){#phase .phase-forge .phase-goods{min-height:204px}}
+@media (max-height:510px) and (min-width:640px){
+  #phase .phase-forge{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 24px;padding:10px 16px}
+  #phase .phase-forge>h2{font-size:22px;grid-area:1/1}
+  #phase .phase-forge>p{grid-area:2/1;font-size:14px}
+  #phase .phase-pot{grid-area:3/1/5;width:min(100%,340px)}
+  #phase .phase-forge .phase-goods{grid-area:1/2/4;width:100%;min-height:220px}
+  #phase .phase-forge .phase-goods article{padding:10px}
+  #phase .phase-forge .phase-slots{grid-area:4/2}
+  #phase .phase-forge>footer{grid-area:5/1/6/3}
+}
 
 /* --- An upgrade for Q --- */
 #phase .phase-learn header{display:grid;gap:4px;justify-items:center;text-align:center}

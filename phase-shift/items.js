@@ -15,6 +15,10 @@
 // and 2 more with every upgrade. {} in the English text stands for the same number, {1} for the second.
 // The rules read them with val(b) and val(b,1), so text and game always say the same. Damage, healing
 // and shields without a number in the text take pow(b). What follows a | is only shown after an upgrade.
+//
+// Cursed items are the group fluch. What follows a ^ in the text is the price you pay. Every one of them has
+// a combo that breaks the curse: then b.free is set and only the good half is left.
+import { inside } from './combos.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 import { gems } from './twists.js'
 
@@ -49,7 +53,7 @@ const row = (k, list) => list.map(([id,de,en,p,s,b,tde = '',ten = '',on = {},mor
 })
 const none = ['','']
 // What every upgrade adds on top, so that it is always worth something
-export const gifts = {angriff:{ad:4},magie:{ap:7},tank:{hp:45},extra:{hp:30,ms:1},koennen:{ha:4},prisma:{dmg:.03}}
+export const gifts = {angriff:{ad:4},magie:{ap:7},tank:{hp:45},extra:{hp:30,ms:1},koennen:{ha:4},prisma:{dmg:.03},fluch:{dmg:.03}}
 
 export const items = [
 ...row('teil',[
@@ -775,6 +779,46 @@ export const items = [
     {turn:(v, b) => { const k = val(b)/100; if (v.ad>v.ap) v.ap += k*v.ad; else v.ad += k*v.ap }}]
 ]),
 
+...row('fluch',[
+  ['blutschwur','Blutschwur','Blood Oath',2800,{ad:20,ap:30},'',
+    'Du machst {45+4} % mehr Schaden.^Deine Health ist 40 % kleiner.','You deal {}% more damage.^Your Health is 40% lower.',
+    {more:(v, b) => { v.dmg *= 1+val(b)/100; if (!b.free) v.hp *= .6 }}],
+  ['gierzahn','Gieriger Zahn','Greedy Fang',2600,{ad:25},'',
+    'Du bekommst {18+2} % Life Steal dazu.^Solange Gegner da sind, verlierst du jede Sekunde 1 % deiner Health.','You get another {}% Life Steal.^While there are enemies you lose 1% of your Health every second.',
+    {stat:(v, b) => { v.ls += val(b) },tick:(g, b, dt) => { if (!b.free && !g.wait && g.foes.length) g.hero.hp = Math.max(1,g.hero.hp-.01*g.hero.max*dt) }}],
+  ['bleikrone','Bleierne Krone','Leaden Crown',2700,{ar:60,hp:350},'',
+    'Du nimmst {20+2} % weniger Schaden.^Du läufst 25 % langsamer.','You take {}% less damage.^You walk 25% slower.',
+    {more:(v, b) => { if (!b.free) v.ms = .75*(100+v.ms)-100 },hurt:(g, n, b) => n*(1-val(b)/100)}],
+  ['glassehne','Gläserne Sehne','String of Glass',2800,{as:35,ad:15},'',
+    'Deine Angriffe treffen {40+4} % härter.^Du nimmst 30 % mehr Schaden.','Your attacks hit {}% harder.^You take 30% more damage.',
+    {mul:(g, o, b, kind) => kind==='aa' ? 1+val(b)/100 : 1,hurt:(g, n, b) => b.free ? n : 1.3*n}],
+  ['stummbuch','Stummes Buch','Silent Tome',2800,{ap:90},'',
+    'Deine Fähigkeiten treffen {40+4} % härter.^Deine Angriffe machen 75 % weniger Schaden.','Your abilities hit {}% harder.^Your attacks deal 75% less damage.',
+    {mul:(g, o, b, kind) => kind==='aa' ? b.free ? 1 : .25 : kind!=='item' || g.biting ? 1+val(b)/100 : 1}],
+  ['rastuhr','Rastlose Uhr','Restless Clock',2600,{ha:12,ms:5},'',
+    'Dein Q ist {40+3} % früher bereit.^Flash braucht doppelt so lange.','Your Q is ready {}% sooner.^Flash takes twice as long.',
+    {more:(v, b) => { if (!b.free) v.flash *= 2 },cast:(g, b, key) => { if (key==='q') g.hero.cd.q *= 1-val(b)/100 }}],
+  ['henkersauge','Auge des Henkers',"Executioner's Eye",2800,{cr:25,ad:10},'',
+    'Deine Crits treffen {50+5} % härter.^Angriffe ohne Crit machen 40 % weniger Schaden.','Your crits hit {}% harder.^Attacks that are no crit deal 40% less damage.',
+    {mul:(g, o, b, kind, crit) => kind!=='aa' ? 1 : crit ? 1+val(b)/100 : b.free ? 1 : .6}],
+  ['ungeduld','Ungeduld','Impatience',2600,{as:20,ms:5},'',
+    'Jede Welle beginnst du mit {80+7} % mehr Schaden.^Jede Sekunde sind es 4 % weniger, bis du sogar 20 % weniger Schaden machst.','You start every wave with {}% more damage.^Every second it is 4% less, until you even deal 20% less damage.',
+    {mul:(g, o, b) => 1+Math.max(b.free ? 0 : -20,val(b)-4*g.clock)/100}],
+  ['kernfresser','Kernfresser','Core Eater',2700,{},'',
+    'Alle Werte +{28+3} %.^Jede Welle frisst er 1 Kern. Ohne Kerne schläft er.','All values +{}%.^Every wave it eats 1 core. Without cores it sleeps.',
+    {wave:(g, b) => { b.off = !b.free && g.cores<1; if (!b.free && !b.off) g.cores--; g.dirty = true },
+      more:(v, b) => { if (!b.off) for (const x of ['hp','ar','rg','ad','as','cr','ls','ap','ha','ms']) v[x] *= 1+val(b)/100 }}],
+  ['koeder','Köder','Bait',2500,{hp:150,ad:15,ap:20},'',
+    'Alles bringt dir {35+3} % mehr Punkte.^In jeder Welle kommen 35 % mehr Gegner.','Everything gives you {}% more points.^35% more enemies come in every wave.',
+    {stat:(v, b) => { v.pts += val(b)/100; if (!b.free) v.bait += .35 }}],
+  ['splitterherz','Splitterherz','Heart of Shards',2800,{ap:50,ad:20},'',
+    'Dein Q trifft {60+6} % härter.^Jedes Q kostet 5 % deiner aktuellen Health.','Your Q hits {}% harder.^Every Q costs 5% of your current Health.',
+    {mul:(g, o, b, kind) => kind==='q' || g.biting ? 1+val(b)/100 : 1,cast:(g, b, key) => { if (key==='q' && !b.free) g.hero.hp = Math.max(1,.95*g.hero.hp) }}],
+  ['einzelgaenger','Einzelgänger','Loner',2600,{ad:20,ap:30,hp:150},'',
+    'Du machst {75+6} % mehr Schaden.^Jedes andere Item nimmt 8 % davon weg.','You deal {}% more damage.^Every other item takes 8% of it away.',
+    {more:(v, b, g) => { v.dmg *= 1+Math.max(0,val(b)-(b.free ? 3 : 8)*(g.bag.length-1))/100 }}]
+]),
+
 // Always in the shop. They need no place in the bag.
 ...row('saft',[
   ['heiltrank','Heiltrank','Healing Potion',300,{},'','Heilt 40 % deiner Health','Heals 40% of your Health',{drink:g => { g.juice.heal = true; g.heal(.4*g.hero.max,true) }}],
@@ -786,7 +830,7 @@ export const items = [
 ]
 export const byId = Object.fromEntries(items.map(i => [i.id,i]))
 // The same for the shop and the map: 0 if you do not own the item
-export const worthOf = (g, id, k = 0) => { const b = g.bag.find(b => b.id===id); return b ? val(b,k) : 0 }
+export const worthOf = (g, id, k = 0) => { const b = inside(g.bag).find(b => b.id===id); return b ? val(b,k) : 0 }
 
 // The random values of the grab bag, better with every level
 export const values = {ad:[15,45],ap:[20,75],as:[12,40],cr:[8,25],hp:[120,480],ar:[12,45],ha:[8,28],ms:[4,12],ls:[3,9],rg:[2,7]}

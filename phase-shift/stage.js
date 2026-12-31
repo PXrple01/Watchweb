@@ -76,7 +76,7 @@ export function ring(box, list, names, places) {
   const [x,y] = spot(-120,42), [u,v] = spot(120,42)
   box.toggleAttribute('data-ring',true)
   box.insertAdjacentHTML('beforeend',`<div class="phase-ring" style="color:${heroOf[box.dataset.figure].c}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M${x.toFixed(2)} ${y.toFixed(2)}A42 42 0 1 1 ${u.toFixed(2)} ${v.toFixed(2)}${marks}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width=".45"/></svg>
-    ${Array.from({length:all},(_, i) => { const [x,y] = spot(at(i),42), o = list[i], place = `style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"`; return o ? `<button data-item="${i}" class="${o.k}" aria-label="${names[i]}" ${place}><img src="${o.src}" alt="" draggable="false"></button>` : `<i ${place}></i>` }).join('')}</div>`)
+    ${Array.from({length:all},(_, i) => { const [x,y] = spot(at(i),42), o = list[i], place = `style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"`; return o ? `<button data-item="${i}" class="${o.k}" aria-label="${names[i]}" ${place}>${o.inner}</button>` : `<i ${place}></i>` }).join('')}</div>`)
 }
 
 // Time stops: whatever turns runs out slowly, all at the same moment

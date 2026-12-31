@@ -24,11 +24,15 @@ export function speaker(t, number) {
   function about(i, b = {id:i.id}, more = false) {
     const up = b.up || 0, better = {...b,up:up+1}
     const mark = of => { const text = step(fine(of(b)),more ? fine(of(better)) : undefined); return up || more ? `<b>${text}</b>` : text }
-    const text = t(i.text.de,i.text.en).split('|').slice(0,up || more ? 2 : 1).join('').replace(/\{(\d)\}/g,(_, k) => mark(b => val(b,+k)))
+    const text = t(i.text.de,i.text.en).split('|').slice(0,up || more ? 2 : 1).join('').replace(/\{(\d)\}/g,(_, k) => mark(b => val(b,+k))), [good,price] = text.split('^')
     const wait = i.key ? mark(b => waits(i,b)) : ''
-    return (i.key ? `<em>${t(`Aktiv, alle ${wait} Sekunden`,`Active, every ${wait} seconds`)}</em>` : '')+say(text)+(i.power && (up || more) ? ` <em>${t('Stärke','Strength')} ${mark(b => Math.round(100*pow(b)))}${percent}</em>` : '')
+    return (i.key ? `<em>${t(`Aktiv, alle ${wait} Sekunden`,`Active, every ${wait} seconds`)}</em>` : '')+say(good)+(price ? ` <span class="phase-curse" ${b.free ? 'data-free' : ''}>${say(price)}</span>` : '')+(i.power && (up || more) ? ` <em>${t('Stärke','Strength')} ${mark(b => Math.round(100*pow(b)))}${percent}</em>` : '')
   }
-  return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about}
+  const name = id => t(byId[id].de,byId[id].en)
+  // The same for something in your bag. Two items that were melted together have both names, values and texts.
+  const title = b => name(b.id)+(b.mate ? ` & ${name(b.mate.id)}` : '')
+  const tale = (b, more) => [b,b.mate].filter(Boolean).map(b => about(byId[b.id],b,more)).filter(Boolean).join('<br>')
+  return {percent,say,plus,pieces,name,about,title,tale}
 }
 
 // Values of an item with its upgrades
@@ -37,6 +41,15 @@ export function worth(i, up) {
   if (up) for (const [k,n] of Object.entries(gifts[i.k] ?? {})) out[k] = (out[k] || 0)+n*up*(k==='dmg' ? 100 : 1)
   return out
 }
+
+// What something in your bag adds, with both halves if it was melted
+export function yields(b, up = b.up || 0) {
+  const out = worth(byId[b.id],up)
+  if (b.mate) for (const [k,n] of Object.entries(worth(byId[b.mate.id],up))) out[k] = (out[k] || 0)+n
+  return out
+}
+// Its picture. Two items share one, from corner to corner.
+export const shot = b => image(b.id)+(b.mate ? image(b.mate.id).replace('<img ','<img class="phase-half" ')+'<i class="phase-seam"></i>' : '')
 
 // Signs of the rooms and of the menu, 24 x 24
 const sign = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`

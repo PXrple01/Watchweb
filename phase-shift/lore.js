@@ -13,6 +13,18 @@ blechweste|Billig, aber besser als nichts am Leib|Cheap, but better than wearing
 moosperle|Grün und weich, sie wächst nach|Green and soft, it grows back
 taktkugel|Sie tickt leise in der Hand|It ticks quietly in your hand
 wanderschuhe|Damit fängt jede Reise an|Every journey starts with these
+blutschwur|Ein Versprechen, das in den Adern brennt|A promise that burns in your veins
+gierzahn|Er hat schon wieder Hunger|It is hungry again
+bleikrone|Wer sie trägt, steht fest und kommt kaum vom Fleck|Whoever wears it stands firm and hardly moves
+glassehne|Gespannt bis kurz vor dem Zerbrechen|Drawn until just before it breaks
+stummbuch|Alle Seiten sind voll, aber niemand liest sie vor|Every page is full, but nobody reads it out
+rastuhr|Sie tickt, als wäre sie auf der Flucht|It ticks as if it were on the run
+henkersauge|Es sieht nur die eine Stelle am Hals|It only sees that one spot on the neck
+ungeduld|Die Lunte brennt schon|The fuse is already lit
+kernfresser|Er schnurrt nur, wenn der Napf voll ist|It only purrs when the bowl is full
+koeder|Ein Licht im Dunkeln, und alle kommen|A light in the dark, and everyone comes
+splitterherz|Es schlägt laut und schneidet dabei|It beats loudly and cuts as it does
+einzelgaenger|Er isst immer allein|They always eat alone
 sonnenklinge|Geschmiedet am hellsten Tag|Forged on the brightest day
 dreifachsehne|Einmal ziehen, dreimal treffen|Draw once, hit three times
 donnerfeder|Leicht wie ein Vogel, laut wie ein Gewitter|Light as a bird, loud as a storm

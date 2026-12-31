@@ -1,6 +1,6 @@
 // The rules of Phase Shift, without picture and sound. index.js shows what happens in here.
 // phase.test.js and checks/phase.mjs play it without a page.
-import { linksOf } from './combos.js'
+import { inside, linksOf } from './combos.js'
 import { bossOrder, kinds, levelOf, roster } from './foes.js'
 import { heroOf } from './heroes.js'
 import { byId, gifts, waits } from './items.js'
@@ -11,7 +11,7 @@ import { grown } from './scales.js'
 import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
 import { go, onward } from './map.js'
-import { sortKeys } from './shop.js'
+import { canMelt, meltAt, sortKeys } from './shop.js'
 import { offer, talentOf } from './talents.js'
 
 export const finale = 100 // the last wave
@@ -26,7 +26,7 @@ export const rank = score => tiers.filter(([min]) => score>=min).at(-1)[1]
 
 // All numbers that decide how hard it gets, w is the wave
 export const tune = {
-  life: w => 58*(1+.17*(w-1)+.01*(w-1)**2)*(1+.056*w), // one unit, a small enemy has about one
+  life: w => 58*(1+.17*(w-1)+.01*(w-1)**2)*(1+.055*w+.0008*w*w), // one unit, a small enemy has about one
   // What a normal hit takes from you: a share of the life your level gives you, without any items.
   // It grows from a quarter to four tenths. So a mistake hurts, but nobody needs life items to survive one.
   share: w => .23+.002*w,
@@ -45,7 +45,7 @@ export const tune = {
 // What a level adds to a figure that is not special in any way
 const middle = {hp:104,ar:4.2}
 export const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms:0,
-  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0,leap:1,run:0}
+  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0,leap:1,run:0,bait:1}
 
 // hero: who you play · locked: items and ways that are not open yet · known: combos you have already found
 // practice: no waves come, nothing counts and nobody loses. The number says how strong you are: as in this wave
@@ -56,7 +56,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,part:0,all:1,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
-    bag:[],juice:{},extra:{},shards:0,talents:[],offer:null,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
+    bag:[],juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
     foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[],final:null}
@@ -170,10 +170,10 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.plain = own() // the values of your figure without any help
     g.reach = g.plain.range // how far it attacks then
     kit.on.stat?.(g.plain,g.self,g)
-    const now = g.bag.map(b => b.id).join()
+    const ids = inside(g.bag).map(b => b.id), now = ids.join()
     if (now!==g.packed) { // two items that fit together
       g.packed = now
-      g.pairs = linksOf(g.bag.map(b => b.id))
+      g.pairs = linksOf(ids)
       for (const c of g.pairs) {
         g.met.combos.add(c.id)
         if (known.has(c.id)) continue
@@ -201,7 +201,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   }
   // Everything that has an effect right now: [its counters, what it does, its plain values]
   function working(pairs) {
-    const list = [[g.self,kit.on,{s:{}}],...g.talents.map(b => [b,talentOf[b.id].on,{s:{}}]),...g.bag.map(b => [b,byId[b.id].on,byId[b.id]]),...pairs.map(c => [g.links[c.id] ?? {},c.on,{s:{}}])]
+    const bag = inside(g.bag)
+    for (const b of bag) if (byId[b.id].k==='fluch') b.free = pairs.some(c => c.need.includes(b.id)) // the curse is broken
+    const list = [[g.self,kit.on,{s:{}}],...g.talents.map(b => [b,talentOf[b.id].on,{s:{}}]),...bag.map(b => [b,byId[b.id].on,byId[b.id]]),...pairs.map(c => [g.links[c.id] ?? {},c.on,{s:{}}])]
     if (g.way) list.push([g.road,g.way.on,{s:{}}])
     if (g.twist) list.push([g.rule,g.twist.on,{s:{}}])
     return list
@@ -231,7 +233,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.values = bag => {
     const now = g.bag
     g.bag = bag
-    try { return values(working(linksOf(bag.map(b => b.id)))) } finally { g.bag = now }
+    try { return values(working(linksOf(inside(bag).map(b => b.id)))) } finally { g.bag = now; working(g.pairs) }
   }
 
   // Counted in waves: those that are done and the part of this one that you have defeated
@@ -296,6 +298,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       return false
     }
     left *= 100/(100+g.v.ar)
+    // One hit alone never takes nearly everything, not even with a curse: above half of your life only a quarter counts
+    const half = hero.max/2
+    if (!dot && left>half) left = half+(left-half)/4
     const held = Math.min(hero.guard,left)
     hero.guard -= held
     left -= held
@@ -351,7 +356,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (o.kind.meet) { n = o.kind.meet(g,o,n,kind); if (n<=0) return 0 }
     if (g.time-o.cover<.1) n *= .5
     n *= g.v.dmg
-    for (const [b,on] of g.on) if (on.mul) n *= on.mul(g,o,b,kind)
+    for (const [b,on] of g.on) if (on.mul) n *= on.mul(g,o,b,kind,crit)
     n *= 100/(100+o.ar*(1-g.v.pen)*(1-(o.rust || 0)))
     const full = n
     if (o.shield>0) {
@@ -660,7 +665,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   }
   const tool = key => g.on.find(([b]) => b.key===key)
   // The keys of the active items you carry. all: also of the large ones, which nothing makes ready at once
-  g.tools = all => g.bag.filter(b => b.key && (all || byId[b.id].key!=='r')).map(b => b.key)
+  g.tools = all => inside(g.bag).filter(b => b.key && (all || byId[b.id].key!=='r')).map(b => b.key)
   g.tool = tool
   // How long until a key can be used again in full
   g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='r' ? kit.ult.cd*haste(g.ult)*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key) ? waits(tool(key)[2],tool(key)[0]) : 0)*g.v.cool
@@ -731,7 +736,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.all = 1
     g.bossWave = g.wave%5===0
     const node = g.board?.nodes[g.board.at]
-    for (const b of g.bag) g.met.items.add(b.id)
+    for (const b of inside(g.bag)) g.met.items.add(b.id)
     g.lastTwist = g.twist?.id ?? ''
     g.twist = node?.twist ? twistOf[node.twist] : pickTwist(g,g.board ? .1 : .3)
     g.rule = {}
@@ -753,7 +758,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       g.par = 24+.2*g.wave
       g.say('boss')
     } else {
-      const units = Math.max(3,tune.units(g.wave)*g.mod('units')), wave = roster(g.wave,units,random,g.mod('elite'))
+      const units = Math.max(3,tune.units(g.wave)*g.mod('units')*g.v.bait), wave = roster(g.wave,units,random,g.mod('elite'))
       g.queue = g.twist?.list?.(g,wave.groups) ?? wave.groups
       g.fresh = g.queue.some(q => q.id===wave.fresh) ? wave.fresh : ''
       g.par = tune.par(units)
@@ -819,6 +824,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.top('purse',g.purse)
     g.state = g.wave===finale ? 'won' : g.wave%20===0 || g.perk?.prize ? 'prize' : 'shop'
     if (g.perk) g.perk.prize = false
+    // Once in a run there is a furnace on the way to the shop: as soon as you have wave 30 behind you and two items for it
+    if (g.state==='shop' && !g.melted && g.wave>=meltAt && g.bag.filter(canMelt).length>1) g.state = 'melt'
     if (g.state==='won') { g.count('wins'); g.count('wins:'+kit.id) }
     g.refresh()
   }
@@ -1125,7 +1132,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted']) plain[k] = g[k]
+    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }

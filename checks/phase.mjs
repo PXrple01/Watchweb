@@ -23,7 +23,11 @@ const unit = {ad:12,ap:20,as:12,cr:10,ls:4,hp:150,ar:20,rg:3,ha:10,ms:8}
 
 export function shopper(g, style) {
   const like = styles[style]
-  const worth = id => { const i = byId[id]; return Object.entries(i.s).reduce((n, [k,v]) => n+v/unit[k]*like[k],0)+(i.k==='teil' ? 0 : i.k==='prisma' ? 6 : like[i.k]*(i.p>2000 ? 1.6 : 1)) }
+  const worth = id => { const i = byId[id]; return Object.entries(i.s).reduce((n, [k,v]) => n+v/unit[k]*like[k],0)+(i.k==='teil' ? 0 : i.k==='prisma' ? 6 : i.k==='fluch' ? 3 : like[i.k]*(i.p>2000 ? 1.6 : 1)) }
+  if (g.state==='melt') { // the two weakest ones make room together
+    const list = g.bag.map((b, at) => at).filter(at => shop.canMelt(g.bag[at])).sort((a, b) => worth(g.bag[a].id)-worth(g.bag[b].id))
+    if (!shop.melt(g,list[0],list[1])) throw new Error('Could not melt')
+  }
   if (g.state==='prize') {
     if (!g.prize) shop.openPrize(g)
     const id = [...g.prize].sort((a, b) => worth(b)-worth(a))[0]
