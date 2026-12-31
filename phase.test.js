@@ -21,6 +21,7 @@ import { bare, between, highest, levelAt, need, share } from './phase-shift/leve
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
 import { moonSign, moons } from './phase-shift/moons.js'
+import { build, change, newPlan, waveOf, yard } from './phase-shift/practice.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
@@ -1603,6 +1604,68 @@ test('the star lies on the card that makes you strongest, and only on one you ca
   for (const [n,i] of items.entries()) if (i.k!=='saft') { const h = at(heroes[n%6].id,[],[]), x = strength(h,[{id:i.id}],i.id,true); assert.ok(Number.isFinite(x),i.id) }
 })
 
+// In the practice yard for some seconds, always with an order to attack and every key that is ready
+function drill(plan, seconds, seed = 7) {
+  const g = build(plan,{random:dice(seed)}), y = yard(g,plan.fight), met = new Set()
+  for (let i = 0; i<seconds*60; i++) {
+    const o = g.near(g.hero,900).sort((a, b) => !!a.boss-!!b.boss)[0]
+    met.add(o)
+    if (o) { g.focus = o; for (const k of ['q','r',...shop.toolKeys]) if (i%20===0 && !(g.hero.cd[k]>0)) g.cast(k,o) }
+    g.tick(1/60)
+    y.step(1/60)
+    g.sounds.length = 0
+  }
+  return {g,y,met}
+}
+test('in the practice yard every level and every figure is as strong as in a run', () => {
+  for (let level = 1; level<=highest; level++) {
+    const g = build({...newPlan('hunter'),level})
+    assert.equal(g.hero.level,level,'level '+level)
+    assert.equal(g.wave,waveOf(level))
+    assert.ok(level<2 || levelAt(waveOf(level)-1)<level,'the first wave with level '+level)
+  }
+  for (const {id} of heroes) {
+    const plan = {...newPlan(id),level:18}, real = newGame(960,570,dice(3),{hero:id})
+    real.wave = waveOf(18)
+    real.part = 1 // the level comes at the end of this wave
+    real.refresh()
+    assert.deepEqual(build(plan).v,real.v,id)
+    const {g,y} = drill({...plan,fight:true},12)
+    healthy(g,id)
+    assert.ok(y.rate()>50,`${id} makes ${y.rate()} damage per second`)
+    assert.equal(g.state,'fight')
+    assert.equal(g.wave,waveOf(18))
+  }
+})
+test('every item, every combo and every upgrade can be tried out on dummies', () => {
+  for (const c of combos) {
+    const g = build({...newPlan('hunter'),bag:c.need.map(id => ({id,up:0}))}), y = yard(g)
+    assert.ok(g.pairs.includes(c),c.id+' is not on')
+    for (let i = 0; i<40; i++) { g.focus = g.near(g.hero,900)[0]; g.tick(1/30); y.step(1/30); g.sounds.length = 0 }
+    healthy(g,c.id)
+  }
+  for (const {id} of items) {
+    const g = build({...newPlan('weaver'),bag:[{id,up:shop.top}]}), b = inside(g.bag).find(b => b.id===id)
+    assert.ok(b,id+' is missing')
+    healthy(g,id)
+  }
+  for (const {id} of heroes) for (let n = 0; n<10; n++) {
+    const steps = stepName.map((_, step) => { const list = talents.filter(x => x.step===step+1 && (!x.who || x.who===id)); return list[n%list.length].id })
+    const {g} = drill({...newPlan(id),talents:steps},2,n+1)
+    assert.deepEqual(g.talents.map(x => x.id),steps)
+    healthy(g,id+' '+steps)
+  }
+})
+test('dummies come back, and with another figure only its own upgrades are gone', () => {
+  const plan = {...newPlan('hunter'),level:8,bag:['sonnenklinge','blutmond','donnerfeder'].map(id => ({id,up:shop.top}))}, {g,met} = drill(plan,40), dummies = g.foes.filter(o => o.id==='dummy' && o.hp>0)
+  assert.ok(met.size>14,`only ${met.size} came`)
+  assert.ok(dummies.length>1 && dummies.some(o => o.boss))
+  const own = talents.find(x => x.step===1 && x.who==='hunter').id, common = talents.find(x => x.step===2 && !x.who).id
+  plan.talents = [own,common]
+  change(plan,'dancer')
+  assert.deepEqual(plan.talents,[undefined,common])
+  assert.equal(plan.bag.length,3,'the items stay')
+})
 test('after a defeat you see who hit you, with what and how hard', () => {
   const g = field(20), {hero} = g, o = g.call('brawler',{x:hero.x+30,y:hero.y,born:0})
   assert.equal(recap(g),null,'nobody has been defeated yet')

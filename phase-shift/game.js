@@ -349,12 +349,12 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   }
   // Life can also run out later, from fire or poison.
   function check() {
-    if (practice && hero.hp<=0) hero.hp = hero.max
     if (hero.hp>0) {
       if (hero.hp<hero.max*.3) for (const [b,on] of g.on) on.low?.(g,b)
       return
     }
     for (const [b,on] of g.on) if (on.save?.(g,b)) return
+    if (practice) { hero.hp = hero.max; return }
     hero.hp = 0
     g.state = 'dead'
     g.say('dead')
@@ -1312,8 +1312,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   } else if (practice) {
     g.wave = practice
     g.part = 1
-    g.unit = tune.life(practice)
-    g.power = tune.hit(practice)
+    g.unit = tune.life(practice)*sky().life
+    g.power = tune.hit(practice)*sky().hit
     g.quick = tune.quick(practice)
     g.pairs = []
     g.refresh()

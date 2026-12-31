@@ -12,7 +12,7 @@ import { lockOf, other, task, title, unlocks } from './unlocks.js'
 import { image, speaker, symbol } from './view.js'
 import { ways } from './ways.js'
 
-const groups = [['teil','Teile','Parts'],['klein','Kleine Items','Small items'],['mittel','Mittlere Items','Medium items'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['trophaee','Trophäen','Trophies'],['prisma','Prismatisch','Prismatic'],['fluch','Verflucht','Cursed']]
+export const groups = [['teil','Teile','Parts'],['klein','Kleine Items','Small items'],['mittel','Mittlere Items','Medium items'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['trophaee','Trophäen','Trophies'],['prisma','Prismatisch','Prismatic'],['fluch','Verflucht','Cursed']]
 const family = {teil:['ein Teil','a part'],klein:['ein kleines Item','a small item'],mittel:['ein mittleres Item','a medium item'],trophaee:['eine Trophäe','a trophy'],angriff:['ein Angriffs-Item','an attack item'],magie:['ein Magie-Item','a magic item'],tank:['ein Schutz-Item','a defence item'],extra:['ein Extra','an extra'],koennen:['eine Fähigkeit','an ability'],prisma:['ein prismatisches Item','a prismatic item'],fluch:['ein verfluchtes Item','a cursed item']}
 const pages = [['items','Items','Items'],['combos','Kombos','Combos'],['foes','Gegner','Enemies'],['world','Räume & Wellen','Rooms & waves'],['open','Freischalten','Unlocks']]
 
