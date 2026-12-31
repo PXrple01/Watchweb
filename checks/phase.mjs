@@ -61,6 +61,7 @@ export function shopper(g, style) {
 }
 // Chooses the way and what to do in the rooms, like someone who looks at the map for a moment
 export function walker(g, random = g.random) {
+  if (g.state==='talent') return void g.learn(g.offer[Math.floor(random()*3)])
   if (g.state==='map') {
     const tired = g.hero.hp<g.hero.max*.55
     const like = i => { const n = g.board.nodes[i], w = wayOf[n.kind]; return random()*2+(n.kind==='rest' ? tired ? 6 : 1 : w?.room ? 2 : 0)-(w ? ((w.m.hit ?? 1)-1)*(tired ? 9 : 4)+((w.m.life ?? 1)-1)*2 : 0)+(w?.m.core ?? 1)*.3+(w?.m.pts ?? 1) }
@@ -198,7 +199,7 @@ export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0
     if (g.state==='dead' || g.state==='won' || g.wave>=to) break
     log.push([g.wave,g.time-start])
     start = g.time
-    if (g.state==='map' || g.state==='room') walker(g,dice(seed+g.wave)); else shopper(g,style)
+    if (['map','room','talent'].includes(g.state)) walker(g,dice(seed+g.wave)); else shopper(g,style)
   }
   return {g,log}
 }

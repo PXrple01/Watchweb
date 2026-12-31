@@ -3,6 +3,8 @@
 import { bolts } from './bolts.js'
 import { openBook } from './book-view.js'
 import { placeOf } from './places.js'
+import { choice } from './talent-view.js'
+import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit } from './cinema.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
@@ -371,8 +373,8 @@ export function openArena(lang) {
     wrap.inert = true
   }
   const fade = o => { if (!still.matches) o.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'}) }
-  const between = () => ['shop','prize','map','room'].includes(game.state)
-  // Everything between two waves: the map, a stop, the choice and the shop
+  const between = () => ['shop','prize','map','room','talent'].includes(game.state)
+  // Everything between two waves: the map, a stop, an upgrade for Q, the choice and the shop
   function market(again) {
     halt('shop')
     profile.take(game).forEach(u => news.push(u))
@@ -383,6 +385,7 @@ export function openArena(lang) {
     const done = () => { if (between()) return market(); store.replaceChildren(); reflow = null; seen = 0; go() }
     if (game.state==='map') reflow = chart(store,game,{t,number,sound,done})
     else if (game.state==='room') parlour(store,game,{t,sound,done,talk,rooms})
+    else if (game.state==='talent') choice(store,game,{t,number,sound,done})
     else shelves(store,game,{t,number,sound,done})
     store.scrollTop = 0
     if (!again) fade(store)
@@ -471,13 +474,13 @@ export function openArena(lang) {
     told = at
     for (const o of veil.querySelectorAll('[data-item]')) o.toggleAttribute('data-on',Number(o.dataset.item)===at)
     box.innerHTML = b ? `<h2>${talk.name(b.id)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(worth(i,b.up || 0))}</p><p>${talk.about(i,b)}</p>`
-      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> Skillshot</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
+      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Mit jedem Level wirst du von selbst stärker. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. With every level you get stronger on your own. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
   // Two ways to the stronger ultimate ability. The bar shows the one that has come further.

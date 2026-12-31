@@ -19,6 +19,7 @@ const star = (n, far, close, x = 24, y = 24, from = 0) => 'M'+Array.from({length
 const shapes = {
   // --- Enemies --------------------------------------------------------------------------------------
   brawler:({glow}) => both(p('M4 25h7l3 3v9l-3 3H4l-3-3v-9z'))+p('M14 15h20l6 7v15l-6 8H14l-6-8V22z')+p('M18 4h12l3 4v10H15V8z')+p('M17 10h14v3H17z',glow),
+  dummy:({glow,deep,dim}) => p('M22 34h4v13h-4z',dim)+p('M14 45h20v3H14z',dim)+p('M3 20h42v5H3z',dim)+p('M15 15h18l3 9-3 13H15l-3-13z')+o(24,9,8.5)+o(24,26,7.5,glow)+o(24,26,5,deep)+o(24,26,2.4,glow),
   jumper:({glow,dim}) => both(p('M15 27L2 32l5 14h7l-3-10 8-3z',dim))+p('M24 7l15 12-4 14H13L9 19z')+eyes(14,19,glow),
   fan:({glow,c}) => both(turn(-42,24,34,p('M24 3l5 13-5 14-5-14z')))+p('M24 0l5 14-5 14-5-14z',c)+p('M24 22l10 9-4 14H18l-4-14z')+eyes(17,31,glow,.8),
   beam:({glow,deep}) => both(p('M14 14L7 1l13 8z'))+o(24,27,18)+p('M24 13c7 8 7 20 0 28-7-8-7-20 0-28z',deep)+p('M24 17c3 6 3 14 0 20-3-6-3-14 0-20z',glow),
