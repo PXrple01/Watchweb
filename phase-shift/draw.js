@@ -43,7 +43,8 @@ function picture(id, size, tone = '') {
 }
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
-export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false, own = {}, name = () => ''} = {}) {
+// bare: only the figure, without its life bar
+export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false, own = {}, name = () => '', bare = false} = {}) {
   const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave)
   c.clearRect(0,0,g.width,g.height)
   c.save()
@@ -140,6 +141,8 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
     if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
     if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
+    if (p.kind==='rune') { disc(p.x,p.y,p.r*.62,shade(p.c,.12*a)); arc(p.x,p.y,p.r*.62,shade(p.c,.8*a),2); shape([0,1,2].map(i => { const q = ahead(p,i/3*TAU+p.left*.8,p.r*.4); return [q.x,q.y] }),shade(p.c,.55*a)) }
+    if (p.kind==='trail') { line(p.x,p.y,p.tx,p.ty,shade(p.c,.16*a),p.r*2); line(p.x,p.y,p.tx,p.ty,shade(p.c,.5*a),3) }
     if (p.kind==='hole') { disc(p.x,p.y,p.r,shade('#7a4fd0',.2*a)); for (let i = 1; i<4; i++) arc(p.x,p.y,p.r*((i/3+p.left*.8)%1),shade('#d6b8ff',.5*a),2); disc(p.x,p.y,24*a,'#07060f'); arc(p.x,p.y,24*a,'#d6b8ff',2) }
     if (p.kind==='trap') { arc(p.x,p.y,13,'#ffdc94',3); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU,12), k = ahead(p,i/6*TAU,5); line(q.x,q.y,k.x,k.y,'#ffdc94',2) } }
     if (p.kind==='wall') { line(p.x,p.y,p.tx,p.ty,shade('#bfe9ff',.25*a),16); line(p.x,p.y,p.tx,p.ty,shade('#eafcff',.95*a),4) }
@@ -303,6 +306,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (hero.guard>0) arc(hero.x,hero.y-hero.r*.6,hero.r*2.35,'#d9ecff',2.5)
     else if (hero.safe>.04 && !calm) arc(hero.x,hero.y-hero.r*.6,hero.r*2.2,shade('#ff8f9c',.8),2)
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,hero.y-hero.r*.6,hero.r*2.75,'#bfe9ff66',1.5)
+    if (bare) return
     const w = 52+hero.r, y = Math.max(8,hero.y-size*.72-8)
     bar(hero.x,y,w,6,hero.hp/hero.max,hero.hp<hero.max*.3 ? '#ff6f80' : mint,own.old,hero.guard/hero.max)
     // your level, left of the bar
@@ -332,12 +336,22 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       for (const s of [-1,1]) { const e = ahead(head,p.a+s*.6,6); disc(e.x,e.y,2.4,face); const f = ahead(head,p.a+s*.35,20); line(head.x,head.y,f.x,f.y,'#ffdc94',2.5) }
     }
   }
-  for (const p of g.pets) if (p.kind==='bug') { disc(p.x,p.y,5.5,'#b78bff'); disc(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,3,'#efe4ff') }
+  for (const p of g.pets) if (p.kind==='bug') {
+    const k = p.big ?? 1
+    if (p.shell) arc(p.x,p.y,9*k,'#d9ecff',1.5)
+    disc(p.x,p.y,5.5*k,p.c ?? '#b78bff')
+    disc(p.x+Math.cos(p.a)*4*k,p.y+Math.sin(p.a)*4*k,3*k,'#efe4ff')
+    if (p.queen) for (const s of [-1,1]) { const q = ahead(p,p.a+s*.5,8*k); line(p.x+Math.cos(p.a)*4*k,p.y+Math.sin(p.a)*4*k,q.x,q.y,'#ffdc94',2) }
+  }
 
   // --- In the air -----------------------------------------------------------------------------------
 
   for (const b of g.bolts) {
     const a = b.q ? Math.atan2(b.vy,b.vx) : angle(b,b.o), k = b.q ? b.speed*.05 : 17, q = ahead(b,a,-k)
+    if (b.look==='wave') { // a wide front that rolls ahead
+      for (const [d,w,f] of [[0,5,.95],[-12,8,.3],[-24,6,.14]]) { const m = ahead(b,a,d-b.r*1.1); arc(m.x,m.y,b.r*1.45,shade(d ? b.c : white,f),w,.24,a-.12*TAU) }
+      continue
+    }
     line(b.x,b.y,q.x,q.y,shade(b.c,.45),b.r*(b.q ? 1.2 : 1))
     disc(b.x,b.y,b.r,b.c)
     if (b.q) disc(b.x,b.y,b.r*.5,white)
@@ -371,7 +385,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       }
     } else if (f.kind==='bolt') { lightning(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),7*t,f.seed); lightning(f.x,f.y,f.tx,f.ty,shade(white,t),2.5,f.seed) }
     else if (f.kind==='link') line(f.x+(f.tx-f.x)*(1-t)*.9,f.y+(f.ty-f.y)*(1-t)*.9,f.tx,f.ty,shade(f.c,t),4)
-    else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t)
+    else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t*(f.wide ?? 1))
     else if (f.kind==='aim') line(f.x,f.y,f.tx,f.ty,shade(f.c,.6),2)
     else if (f.kind==='star') { line(f.x-34,f.y-130,f.x-34*t,f.y-130*t,shade(white,t),3); disc(f.x,f.y,f.r*(1-t),shade(f.c,.35*t)); arc(f.x,f.y,f.r*(1-t),shade(f.c,t),2.5) }
     else if (f.kind==='burst') { disc(f.x,f.y,f.r*(1.02-.3*t),shade(f.c,.2*t)); arc(f.x,f.y,f.r*(1.02-.3*t),shade(f.c,.8*t),2.5) }

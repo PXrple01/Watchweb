@@ -1,0 +1,75 @@
+// A small stage that shows what a Q does: the real game on a little field with practice dummies.
+// The page where you choose an upgrade puts one on every card.
+import { draw } from './draw.js'
+import { newGame } from './game.js'
+import { talentOf } from './talents.js'
+import { ahead, dist } from './math.js'
+
+const wide = 400, high = 225
+// Where your figure stands, where it aims in turn, and where the dummies are
+const middle = [[190,74],[212,150],[272,108],[322,166],[338,62]]
+const stages = {
+  bulwark:{at:[200,116],aims:[[285,116],[115,116]],dummies:[[118,74],[106,150],[200,40],[284,74],[300,152],[200,192]]},
+  dancer:{at:[62,116],aims:[[300,112],[40,116]],dummies:[[128,100],[176,134],[222,98],[262,150],[330,80]]},
+  time:{at:[52,116],aims:[[330,116]],dummies:[[150,84],[180,140],[292,88],[330,130],[352,168]]}
+}
+
+export function stage(canvas, {hero, wave, talents, calm = false}) {
+  const {at,aims,dummies} = stages[hero] ?? {at:[58,116],aims:[[300,112]],dummies:middle}
+  const g = newGame(wide,high,Math.random,{hero,practice:wave}), c = canvas.getContext('2d'), own = {old:1,pain:0}, h = g.hero, slots = dummies.map(() => ({wait:0}))
+  const show = talentOf[talents.at(-1)]?.show, home = {x:at[0],y:at[1]}
+  g.talents = talents.map(id => ({id}))
+  g.refresh()
+  Object.assign(h,home)
+  let turn = 0, pause = .35, second = 0, blink = 1.2, side = 1
+  function act(dt) {
+    dummies.forEach(([x,y], i) => { // whoever is defeated comes back a moment later
+      const s = slots[i]
+      if (s.o?.hp>0 || (s.wait -= dt)>0) return
+      if (s.o) { s.o = null; s.wait = .8; return }
+      s.o = g.call('dummy',{x,y,born:.25,elite:''})
+      s.o.hp = s.o.max = Math.max(2.4*g.qDamage(),110)
+    })
+    if ((blink -= dt)<=0 && show==='flash') { blink = 2.6; side *= -1; g.cast('d',{x:home.x,y:home.y+side*52}); pause = .22 }
+    if (show==='walk' && h.cd.q>0 && !g.goal) { side *= -1; g.goal = g.point(home.x+side*62,home.y+10*side) }
+    if ((pause -= dt)<=0 && h.cd.q<=0) {
+      if (hero!=='dancer' && hero!=='bulwark' && !['flash','walk'].includes(show)) Object.assign(h,home)
+      const [x,y] = aims[turn++%aims.length]
+      g.cast('q',{x,y})
+      h.cd.q = Math.min(h.cd.q,2.1)
+      second = .5
+      pause = show==='again' && turn%2 ? .34 : show ? .3 : .12
+    }
+    if (second>0 && (second -= dt)<=0 && show==='aa') { g.focus = g.near(h,g.v.range)[0]; g.chase = false }
+    if (show!=='aa') g.focus = null
+    else if (h.cd.q>0 && h.cd.q<.5) g.focus = null
+    if (dist(h,home)>260) Object.assign(h,home)
+  }
+  let left = 0
+  return {
+    // Answers false when nobody can see it any more
+    step(dt) {
+      if (!canvas.isConnected) return false
+      left = Math.min(.05,left+dt)
+      while (left>=1/90) { left -= 1/90; act(1/90); g.tick(1/90) }
+      g.sounds.length = 0
+      const w = canvas.clientWidth, scale = w*Math.min(2,devicePixelRatio || 1)/wide
+      if (!w) return true
+      if (canvas.width!==Math.round(wide*scale)) { canvas.width = Math.round(wide*scale); canvas.height = Math.round(high*scale) }
+      c.setTransform(scale,0,0,scale,0,0)
+      draw(c,g,{scale,zoom:w/wide,calm,own,bare:true})
+      return true
+    }
+  }
+}
+// Runs all stages of a page together. Without motion it only shows one moment.
+export function play(root, stages, still) {
+  if (still) return void stages.forEach(s => { for (let i = 0; i<50; i++) s.step(1/90) })
+  let last = performance.now()
+  requestAnimationFrame(function run(now) {
+    const dt = Math.min(.05,(now-last)/1000)
+    last = now
+    if (!stages.map(s => root.inert || s.step(dt)).some(Boolean)) return
+    requestAnimationFrame(run)
+  })
+}

@@ -27,6 +27,7 @@ import { emblem } from './phase-shift/ranks.js'
 import { howOf, lookBack, recap } from './phase-shift/recap.js'
 import { grown, scaling } from './phase-shift/scales.js'
 import { crest, tape } from './phase-shift/stage.js'
+import { offer, stepName, talentAt, talentOf, talents } from './phase-shift/talents.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
 import * as musicVolume from './purpleos/volume.js'
@@ -165,6 +166,7 @@ test('100 waves: a shop after every fifth, one of three prismatic items after ev
       g.tick(1/20)
       continue
     }
+    if (g.state==='talent') { assert.equal(new Set(g.offer).size,3); assert.ok(g.learn(g.offer[0])); continue }
     seen[g.state].push(g.wave)
     if (g.state==='prize') {
       shop.openPrize(g)
@@ -181,6 +183,7 @@ test('100 waves: a shop after every fifth, one of three prismatic items after ev
   assert.deepEqual(seen.prize,[20,40,60,80])
   assert.deepEqual([...seen.shop,...seen.prize].sort((a, b) => a-b),Array.from({length:19},(_, i) => 5+5*i))
   assert.equal(g.bag.length,3)
+  assert.equal(g.talents.length,3)
 })
 
 test('the shop: parts lower the price, seven places, selling, taking back and rerolling', () => {
@@ -581,6 +584,75 @@ test('the ult comes at level 6 and is stronger at 11 and 16, and after the trial
     assert.deepEqual([at(6),at(11),at(16)],[[1,1,1],[2,1.25,.9],[3,1.5,.8]],h.id)
     assert.deepEqual([at(6,true),at(16,true)],[[1,1.2,1],[3,1.8,.8]],h.id)
   }
+})
+
+test('every upgrade for Q is complete in both languages and has a name of its own', () => {
+  for (const lang of ['de','en']) assert.equal(new Set(talents.map(i => i[lang])).size,talents.length,lang)
+  assert.equal(new Set(talents.map(i => i.id)).size,talents.length)
+  assert.equal(stepName.length,talentAt.length)
+  for (const i of talents) {
+    assert.ok(i.text.de.length>15 && i.text.en.length>15,i.id)
+    assert.ok(!/undefined|NaN/.test(i.text.de+i.text.en),i.id)
+    assert.ok(i.cast || i.hatch || i.bubble || Object.keys(i.on).length || readFileSync('phase-shift/heroes.js','utf8').includes(`'${i.id}'`),i.id+' does nothing')
+    assert.ok(!i.who || heroes.some(h => h.id===i.who),i.id)
+  }
+  for (const h of heroes) for (const step of [1,2,3]) assert.ok(talents.filter(i => i.step===step && (!i.who || i.who===h.id)).length>=5,h.id+' '+step)
+})
+
+test('every upgrade works in a fight, for every figure and together with others', () => {
+  for (const h of heroes) {
+    const mine = talents.filter(i => !i.who || i.who===h.id)
+    mine.forEach((i, at) => {
+      const g = newGame(960,570,dice(at+5),{hero:h.id,practice:30}), one = g.hero
+      // Together with one upgrade of each of the other steps
+      g.talents = [1,2,3].map(s => s===i.step ? i : mine.filter(o => o.step===s)[at%mine.filter(o => o.step===s).length]).map(o => ({id:o.id}))
+      g.refresh()
+      for (let n = 0; n<6*60; n++) {
+        while (g.foes.filter(o => o.hp>0).length<5) g.call('dummy',{x:one.x-120+g.random()*240,y:one.y-100+g.random()*200,born:0,life:.3})
+        one.hp = one.max
+        if (n%30===0) g.cast('q',g.foes[0])
+        if (n%130===60) g.cast('d',{x:300+g.random()*300,y:285})
+        if (n%50===0) { g.focus = g.foes[0]; g.chase = false }
+        g.tick(1/60)
+      }
+      healthy(g,h.id+' '+i.id)
+      assert.equal(g.state,'fight')
+      assert.ok(g.pets.length<40 && g.bolts.length<=170,i.id+' leaves too much on the field')
+      JSON.stringify(g.talents)
+    })
+  }
+})
+
+test('at levels 3, 9 and 14 you choose one of three upgrades, also after a break', () => {
+  for (const h of heroes) {
+    const g = newGame(960,570,dice(9),{hero:h.id})
+    g.hero.level = 2
+    assert.equal(offer(g),false)
+    talentAt.forEach((level, step) => {
+      g.hero.level = level
+      assert.ok(offer(g))
+      assert.equal(new Set(g.offer).size,3)
+      for (const id of g.offer) assert.ok(talentOf[id].step===step+1 && ['',h.id].includes(talentOf[id].who),id)
+      assert.ok(g.offer.some(id => talentOf[id].who===h.id))
+      g.state = 'talent'
+      const back = newGame(960,570,dice(3),{load:JSON.parse(JSON.stringify(g.pack()))})
+      assert.equal(back.state,'talent')
+      assert.deepEqual(back.offer,g.offer)
+      assert.deepEqual(back.talents,g.talents)
+      assert.equal(g.learn('nothing'),false)
+      assert.ok(g.learn(g.offer[step]))
+      assert.equal(g.talents.length,step+1)
+      assert.equal(g.offer,null)
+    })
+    assert.equal(offer(g),false)
+  }
+  // A run from before there were upgrades
+  const old = newGame().pack()
+  delete old.talents
+  delete old.offer
+  const g = newGame(960,570,dice(1),{load:JSON.parse(JSON.stringify(old))})
+  assert.deepEqual(g.talents,[])
+  healthy(g,'old run')
 })
 
 test('every map can be walked to its end on every way', () => {

@@ -233,6 +233,7 @@
 #phase .phase-grow{background:#101021;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
 #phase .phase-grow h3{display:flex;align-items:center;gap:10px;font-size:15px;min-height:28px}
 #phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
+#phase .phase-grow h3 small[data-list]{white-space:normal;line-height:1.35}
 #phase .phase-grow kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#16302f;color:var(--mint);font:800 14px/1 Manrope,sans-serif}
 #phase .phase-grow div+div kbd{background:#2b2150;color:#c9b0ff}
 #phase .phase-grow dl{gap:10px;margin-top:10px}
@@ -475,6 +476,32 @@
 #phase .phase-bolts svg{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:phase-bolt 3.6s linear infinite}
 @keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
+
+/* --- An upgrade for Q --- */
+#phase .phase-learn header{display:grid;gap:4px;justify-items:center;text-align:center}
+#phase .phase-learn header small{font-size:15px;color:var(--gold)}
+#phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}
+#phase .phase-learn header b{color:#fff}
+#phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
+#phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}
+#phase .phase-learn article>p{padding:0 4px}
+#phase .phase-learn h3{padding:0 4px;font-size:20px}
+@media (max-width:699px){
+  #phase .phase-learn{align-content:start;gap:14px}
+  #phase .phase-learn article{grid-template-columns:42% minmax(0,1fr)!important;grid-template-rows:auto 1fr auto!important;gap:8px 12px}
+  #phase .phase-learn canvas{grid-row:1/3;align-self:center}
+  #phase .phase-learn article>p{grid-column:2;font-size:14px;padding:0}
+  #phase .phase-learn h3{padding:0;font-size:17px}
+}
+@media (max-height:510px) and (min-width:700px){
+  #phase .phase-learn{padding-block:8px;gap:8px}
+  #phase .phase-learn header{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}
+  #phase .phase-learn h2{font-size:22px}
+  #phase .phase-learn article{gap:7px;padding:10px}
+  #phase .phase-learn canvas{aspect-ratio:22/9;object-fit:cover}
+  #phase .phase-learn article>p{font-size:14px;line-height:1.35}
+  #phase .phase-learn h3{font-size:17px}
+}
 
 /* --- Map --- */
 #phase .phase-chart{position:relative;display:grid;background:var(--ground);grid-template-rows:auto minmax(0,1fr);height:100%}

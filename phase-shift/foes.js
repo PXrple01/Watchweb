@@ -101,6 +101,11 @@ beam:{from:3,de:'Strahler',en:'Beamer',c:'#cf86ff',range:900,shy:170,most:3,
     return [1.12,1.8]
   }},
 
+// Does nothing and only takes hits. It has no first wave, so it never comes in a run.
+dummy:{de:'Übungspuppe',en:'Practice Dummy',c:'#d9b98c',r:18,units:1,v:120,
+  start(g, o) { o.home = {x:o.x,y:o.y} },
+  think(g, o, dt) { if (dist(o,o.home)>2) g.walk(o,o.home,120*dt); return true }},
+
 swarm:{from:4,de:'Schwärmer',en:'Swarmling',c:'#a9a2e8',count:6,spread:32,r:9,v:118,range:15,
   start(g, o) { o.slot = g.random()*TAU; o.t = 2 },
   think(g, o, dt, L, speed) {

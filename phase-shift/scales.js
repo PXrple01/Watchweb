@@ -1,5 +1,6 @@
 // What the Q and the ultimate ability of a figure grow with. The game counts with it and the shop shows it.
 import { mastery, ultAt } from './levels.js'
+import { talentOf } from './talents.js'
 import { names, rises } from './view.js'
 
 // grow(name in German, in English, number to start with, by, more)
@@ -29,5 +30,5 @@ export function scaling(g, t, number, next = null) {
   const parts = s => s.ult && might!==1 ? `(${sum(s)}) × ${might.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:2})}` : sum(s)
   const block = (key, name, list) => `<div><h3><kbd>${key.toUpperCase()}</kbd>${name}</h3><dl>${Object.values(list).map(s =>
     `<div ${mark(s)}><dt>${t(s.de,s.en)}</dt><dd>${show(s,g.v)}${next && show(s,next)!==show(s,g.v) ? `${space}→${space}${show(s,next)}` : ''}</dd><dd>${parts(s)}${grown(s,g.v,g.wave)>=s.max ? ` · ${t('Maximum','maximum')}` : ''}</dd></div>`).join('')}</dl></div>`
-  return block('q','',kit.scales.q)+block('r',t(kit.ult.de,kit.ult.en)+` <small>${[g.ult ? `${t('Stufe','Rank')} ${g.ult}` : `${t('ab','from')} Level ${ultAt[0]}`,g.mastered && `+${mastery}${percent}`].filter(Boolean).join(' · ')}</small>`,kit.scales.r)
+  return block('q',g.talents.length ? ` <small data-list>${g.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ',space)).join(space+'· ')}</small>` : '',kit.scales.q)+block('r',t(kit.ult.de,kit.ult.en)+` <small>${[g.ult ? `${t('Stufe','Rank')} ${g.ult}` : `${t('ab','from')} Level ${ultAt[0]}`,g.mastered && `+${mastery}${percent}`].filter(Boolean).join(' · ')}</small>`,kit.scales.r)
 }
