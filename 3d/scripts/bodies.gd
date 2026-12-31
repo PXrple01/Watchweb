@@ -41,7 +41,6 @@ static func open(file: String) -> Dictionary:
 	var list: Dictionary = JSON.parse_string(bytes.slice(4, 4 + head).get_string_from_utf8())
 	var start := 4 + head
 	var out := {}
-	var format := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	for id: String in list:
 		out[id] = []
 		for g: Array in list[id]:
@@ -49,20 +48,18 @@ static func open(file: String) -> Dictionary:
 			var n := int(g[2])
 			var rows := []
 			rows.resize(Mesh.ARRAY_MAX)
-			for part: Array in [[Mesh.ARRAY_VERTEX, 12], [Mesh.ARRAY_NORMAL, 12], [Mesh.ARRAY_COLOR, 16], [Mesh.ARRAY_CUSTOM0, 16], [Mesh.ARRAY_CUSTOM1, 16], [Mesh.ARRAY_TEX_UV, 8]]:
+			for part: Array in [[Mesh.ARRAY_VERTEX, 12], [Mesh.ARRAY_NORMAL, 12], [Mesh.ARRAY_COLOR, 16], [Mesh.ARRAY_TEX_UV, 8]]:
 				var piece := bytes.slice(at, at + n * int(part[1]))
 				at += n * int(part[1])
 				if part[0] == Mesh.ARRAY_COLOR:
 					rows[part[0]] = piece.to_color_array()
 				elif part[1] == 12:
 					rows[part[0]] = piece.to_vector3_array()
-				elif part[1] == 8:
-					rows[part[0]] = piece.to_vector2_array()
 				else:
-					rows[part[0]] = piece.to_float32_array()
+					rows[part[0]] = piece.to_vector2_array()
 			rows[Mesh.ARRAY_INDEX] = bytes.slice(at, at + int(g[3]) * 4).to_int32_array()
 			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows, [], {}, format)
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows)
 			mesh.surface_set_material(0, paint())
 			out[id].append([g[0], mesh, Vector3(g[4], g[5], g[6]), g[7] if g.size() > 7 else ""])
 	_files[file] = out

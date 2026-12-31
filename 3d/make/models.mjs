@@ -1,33 +1,63 @@
-// Collects all bodies of the game and writes them as rows of numbers: figures.bin and the list of what is in there
-import { bake, stride } from './kit.mjs'
+// Collects all bodies of the game, makes clay out of them and writes them as rows of numbers.
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { cpus } from 'node:os'
+import { knead, smooth } from './clay.mjs'
+import { rgb } from './kit.mjs'
 import { shadows } from './shade.mjs'
 
-// grow: how much thicker everything gets, so that tiny gaps between two parts close
-// models: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}. Answers with the bytes of one file.
-export function pack(models, grow = 0) {
+// The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}
+const files = {
+  async figures() { const [{heroes},{foes}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes} },
+  async worlds() { return (await import('./worlds.mjs')).models }
+}
+const clay = {figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28} : {round:2.6,bump:.34,wave:11,most:1000,rows:20},
+  worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15}}
+
+// One model: [[name, corners, index entries, x, y, z, parent?], …] and its numbers
+function make(model, how, land) {
+  const {hold = {},on = {},...groups} = typeof model==='function' ? model() : model, out = [], rows = []
+  const place = name => { const at = hold[name] ?? [0,0,0], up = on[name] ? place(on[name]) : [0,0,0]; return at.map((v, i) => v+up[i]) }
+  const list = Object.entries(groups).map(([name,bodies]) => {
+    const all = [bodies].flat(9).map(b => { const m = knead(b,how); return m.mesh.pos.length ? m : smooth(b) }), n = all.reduce((a, b) => a+b.mesh.pos.length/3,0), o = {name,at:place(name),pos:new Float32Array(n*3),nor:new Float32Array(n*3),index:[],color:new Float32Array(n*4),gloss:new Float32Array(n)}
+    let at = 0
+    for (const {mesh:{pos,nor,index},color,glow,gloss} of all) {
+      o.pos.set(pos,at*3); o.nor.set(nor,at*3)
+      const c = typeof color==='string' ? rgb(color) : color
+      for (let i = at; i<at+pos.length/3; i++) { o.color.set([...c,glow],i*4); o.gloss[i] = gloss }
+      for (const i of index) o.index.push(i+at)
+      at += pos.length/3
+    }
+    return o
+  })
+  shadows(list,land ? .02 : undefined)
+  const even = (from, k) => from.map(v => Math.round(v*k)/k)
+  for (const {name,pos,nor,color,gloss,light,index} of list) {
+    const n = pos.length/3, uv = new Float32Array(n*2), turned = new Uint32Array(index.length)
+    for (let i = 0; i<n; i++) { uv[i*2] = gloss[i]; uv[i*2+1] = Math.round(light[i]*128)/128 }
+    for (let i = 0; i<index.length; i += 3) { turned[i] = index[i]; turned[i+1] = index[i+2]; turned[i+2] = index[i+1] } // the renderer wants the corners the other way round
+    out.push([name,n,turned.length,...(hold[name] ?? [0,0,0]),...on[name] ? [on[name]] : []])
+    rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,turned)
+  }
+  return {out,data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
+}
+
+// Answers with the bytes of one file. A few helpers work at the same time.
+export async function pack(file) {
+  const ids = Object.keys(await files[file]()), done = {}, todo = [...ids]
+  await Promise.all(Array.from({length:Math.min(4,cpus().length)},() => new Promise((good, bad) => {
+    const w = new Worker(new URL(import.meta.url),{workerData:file}), next = () => { const id = todo.shift(); id===undefined ? (w.terminate(),good()) : w.postMessage(id) }
+    w.on('message',({id,out,data}) => { if (id) done[id] = {out,data:Buffer.from(data)}; next() })
+    w.on('error',bad)
+  })))
   const list = {}, rows = []
   let at = 0
-  for (const [id,{hold = {},on = {},...groups}] of Object.entries(models)) {
-    list[id] = []
-    const place = name => { const at = hold[name] ?? [0,0,0], up = on[name] ? place(on[name]) : [0,0,0]; return at.map((v, i) => v+up[i]) }
-    const baked = Object.entries(groups).map(([name,bodies]) => ({name,all:bake(bodies),at:place(name)})), light = shadows(baked,stride)
-    if (grow) for (const {all} of baked) for (let i = 0; i<all.length; i += stride) for (let q = 0; q<3; q++) all[i+q] += all[i+10+q]*grow
-    for (const [g,{name,all}] of baked.entries()) {
-      const n = all.length/stride, seen = new Map(), order = new Uint32Array(n), kept = []
-      // Corners that are the same are only kept once
-      for (let i = 0; i<n; i++) {
-        const row = [...all.subarray(i*stride,(i+1)*stride)].map((v, k) => { const f = k<3 ? 256 : k<6 || k>9 && k<13 ? 64 : 128; return Math.round(v*f)/f })
-        row.push(light[g][i])
-        const key = row.join(), old = seen.get(key)
-        if (old===undefined) { seen.set(key,kept.length); order[i] = kept.length; kept.push(row) } else order[i] = old
-      }
-      const pick = (from, k) => { const out = new Float32Array(kept.length*k); kept.forEach((row, i) => { for (let q = 0; q<k; q++) out[i*k+q] = row[from+q] }); return out }
-      const parts = [...[[0,3],[3,3],[6,4],[10,4],[14,4],[18,2]].map(([from,k]) => pick(from,k)),order]
-      list[id].push([name,at,kept.length,n,...(hold[name] ?? [0,0,0]),...on[name] ? [on[name]] : []])
-      for (const p of parts) { rows.push(Buffer.from(p.buffer)); at += p.byteLength }
-    }
-  }
+  for (const id of ids) { list[id] = done[id].out.map(([name,n,m,...more]) => { const from = at; at += n*(12+12+16+8)+m*4; return [name,from,n,m,...more] }); rows.push(done[id].data) }
   const head = Buffer.from(JSON.stringify(list)), size = Buffer.alloc(4)
   size.writeUInt32LE(head.length)
   return Buffer.concat([size,head,...rows])
+}
+if (!isMainThread && workerData in files) {
+  const models = await files[workerData]()
+  parentPort.on('message',id => { const {out,data} = make(models[id],clay[workerData](id),workerData==='worlds'); parentPort.postMessage({id,out,data}) })
+  parentPort.postMessage({})
 }

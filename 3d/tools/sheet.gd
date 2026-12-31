@@ -16,7 +16,6 @@ func _ready() -> void:
 			if m.name == "head":
 				m.rotation.x = -0.2
 			m.set_instance_shader_parameter("rim", 1.9)
-			m.set_instance_shader_parameter("line_width", 0.5)
 		i += 1
 	var rows := ceilf(float(i) / columns)
 	var cam := Camera3D.new()

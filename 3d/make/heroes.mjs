@@ -21,7 +21,7 @@ function part(profile, from, to) {
 }
 const globe = (r, rows = 22) => Array.from({length:rows+1},(_, i) => { const a = i/rows*Math.PI; return [Math.sin(a)*r,-Math.cos(a)*r] })
 // Cloth that lies around a body from one side to the other: from and to in turns (0 is the front), also as rules of the height 0 to 1
-function wrap(profile, from, to, color, {deep = .88, out = .5, thick = 1, ...more} = {}) {
+function wrap(profile, from, to, color, {deep = .88, out = .5, thick = 2.6, ...more} = {}) {
   const rows = profile, high = rows.length-1, a = typeof from==='function' ? from : () => from, b = typeof to==='function' ? to : () => to
   const low = rows[0][1], tall = rows[high][1]-low, share = k => (rows[k][1]-low)/tall, n = Math.max(3,Math.ceil(Math.max(...rows.map((_, k) => b(share(k))-a(share(k))))*many*1.1))
   const at = (k, i, d) => { const t = share(k), w = (a(t)+(b(t)-a(t))*i/n)*TAU, r = Math.max(0,rows[k][0]+d); return [Math.sin(w)*r,rows[k][1],Math.cos(w)*r*deep] }, sides = []
@@ -34,7 +34,7 @@ function wrap(profile, from, to, color, {deep = .88, out = .5, thick = 1, ...mor
   return solid(sides.map(s => s.filter((p, i) => { const q = s[(i+1)%s.length]; return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>1e-4 })).filter(s => s.length>2),color,{...round,...more})
 }
 // A cape from the shoulders down, open in the front. from: how far to the side it begins, in turns
-const cape = (profile, from, color, more) => { const f = typeof from==='function' ? from : () => from; return wrap(bend(profile,4),f,t => 1-f(t),color,{deep:.96,out:1,...more}) }
+const cape = (profile, from, color, more) => { const f = typeof from==='function' ? from : () => from; return wrap(bend(profile,4),f,t => 1-f(t),color,{deep:.96,out:1,thick:2.4,...more}) }
 
 // A leg from the hip down, with a boot. They swing on their own.
 const leg = (c, boot, {long = 10.4, r = 2.5} = {}) => [tube([[0,1,0],[0,-long/2,0],[0,-long+2.4,0]],r,c,{n:16,...round}),
@@ -205,7 +205,7 @@ const time = () => {
     cape:[cape([[14,-15],[12.2,-9],[9.8,-3.6],[7.4,0]],t => .28-t*.04,dim,{deep:1,out:1.2})],
     head:[turned(ball0,night),
       // one half of the face is a mask
-      wrap(mask.slice(1,-1),-.5,0,'#f6f0ff',{deep:1,out:0,thick:1}),
+      wrap(mask.slice(1,-1),-.5,0,'#f6f0ff',{deep:1,out:0,thick:3.4}),
       {...shift(flat([[-7.8,1.6],[-2,-.6],[-2.4,-2.4],[-7.4,-.6]],1.4,'#5b3fae',{at:x => Math.sqrt(1-(x/12.6)**2)*11.2,rim:0}),0,.6,.3),glow:.5},
       {...shift(flat([[7.8,1.6],[2,-.6],[2.4,-2.4],[7.4,-.6]],1.4,'#ffe08a',{at:x => Math.sqrt(1-(x/12)**2)*10.6,rim:0}),0,.6,.3),glow:1}],
     // the dial behind the head turns slowly

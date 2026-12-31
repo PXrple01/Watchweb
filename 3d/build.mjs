@@ -1,26 +1,26 @@
 // Makes everything the 3D version needs out of the browser version: npm run build in the main folder does it.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { heroes } from './make/heroes.mjs'
-import { foes } from './make/foes.mjs'
-import { pack } from './make/models.mjs'
 import { bundle } from './make/bundle.mjs'
-import { lands, models } from './make/worlds.mjs'
+import { game, rule, setup } from './make/setup.mjs'
 
 const here = path => fileURLToPath(new URL(path,import.meta.url))
 const write = (path, data) => { const to = here(path); let old; try { old = readFileSync(to) } catch {} if (!old || Buffer.compare(old,Buffer.from(data))) writeFileSync(to,data) }
 // The first four bytes say how long it is when it is open again
 const small = data => { const size = Buffer.alloc(4), out = gzipSync(data,{level:9}); size.writeUInt32LE(data.length); out[9] = 255; return Buffer.concat([size,out]) }
-write('models/figures.bin',small(pack({...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make()])),...foes},.24)))
-const rule = name => here('rules/'+name), game = name => here('../phase-shift/'+name)
-// The style sheet and the letters are part of the file, because the rules cannot read files
-const {extra,sheet,letters} = await import('./rules/texts.js')
-const short = css => JSON.stringify(css.replace(/\/\*[^]*?\*\//g,'').replace(/\n\s*/g,'\n'))
-export const texts = {[rule('texts.js')]:`export const sheet = ${short(sheet)}, extra = ${short(extra)}\nexport const letters = JSON.parse(${JSON.stringify(JSON.stringify(letters))})`}
-write('rules/all.js',bundle(rule('main.js'),{page:rule('page.js'),own:texts,instead:{[game('draw.js')]:rule('picture.js'),[game('sounds.js')]:rule('noise.js'),[game('fresh.js')]:rule('still.js')}}))
-write('models/worlds.bin',small(pack(models)))
-write('models/lands.json',JSON.stringify(lands))
+write('rules/all.js',bundle(rule('main.js'),setup))
+// The bodies take a while, so they are only made again when one of the files they come from is different
+const from = [...readdirSync(here('make')).filter(n => n.endsWith('.mjs')).sort().map(n => here('make/'+n)),game('figures.js'),game('ink.js')], hash = createHash('sha256')
+for (const file of from) hash.update(readFileSync(file))
+export const made = hash.digest('hex').slice(0,16)
+if (process.argv[2]==='all' || !['figures.bin','worlds.bin','lands.json','made.txt'].every(n => existsSync(here('models/'+n))) || readFileSync(here('models/made.txt'),'utf8')!==made) {
+  const [{pack},{lands}] = await Promise.all(['models','worlds'].map(n => import(`./make/${n}.mjs`)))
+  for (const file of ['figures','worlds']) write(`models/${file}.bin`,small(await pack(file)))
+  write('models/lands.json',JSON.stringify(lands))
+  write('models/made.txt',made)
+}
 // The pictures of the items and the letters are the same as in the browser
 for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:true})
 for (const name of readdirSync(game('items'))) if (name.endsWith('.webp')) write('items/'+name,readFileSync(game('items/'+name)))

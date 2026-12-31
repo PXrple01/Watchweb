@@ -69,7 +69,7 @@ export function parts(id) {
     const place = stack.at(-1), tone = c => c?.startsWith('url') ? stops[c.match(/-([ab])\)/)[1]] : c, fill = attr.fill==='none' ? null : tone(attr.fill), width = Number(attr['stroke-width'] ?? 0)
     if (tag==='circle' || tag==='ellipse') {
       const rx = Number(attr.r ?? attr.rx), ry = Number(attr.r ?? attr.ry), [x,y] = place([Number(attr.cx),Number(attr.cy)])
-      const points = Array.from({length:16},(_, i) => [x+Math.cos(i/16*TAU)*rx,y+Math.sin(i/16*TAU)*ry])
+      const points = Array.from({length:32},(_, i) => [x+Math.cos(i/32*TAU)*rx,y+Math.sin(i/32*TAU)*ry])
       out.push(fill ? {kind:'round',points,x,y,rx,ry,c:fill} : {kind:'line',points:[...points,points[0]],c:attr.stroke,w:width})
     } else if (tag==='path') for (const {row,closed} of lines(attr.d)) {
       const points = row.map(place)
@@ -113,11 +113,18 @@ function profile(points) {
 }
 // A profile of clay: round corners, and enough steps in between for the shadows
 const steps = side => { const all = soften(side,1.6,false); return all.flatMap((p, i) => { const q = all[i+1]; if (!q) return [p]; const n = Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/2.6)); return Array.from({length:n},(_, k) => [p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]) }) }
+// oval: the drawing has corners there, but the body is as round as a ball. curl: only the corners get round
+const shape = (pts, {oval,curl}) => {
+  if (curl) return soften(pts,curl)
+  if (!oval) return pts
+  const [a,b,c,d] = [0,1].flatMap(q => [Math.min(...pts.map(p => p[q])),Math.max(...pts.map(p => p[q]))])
+  return Array.from({length:32},(_, i) => [(a+b)/2+Math.cos(i/32*TAU)*(b-a)/2,(c+d)/2+Math.sin(i/32*TAU)*(d-c)/2])
+}
 // hints: for a part by its number. {as: round, thick, flat, on, none · deep · at · c · glow}
 export function drawn(id, hints = {}) {
   const bodies = [], list = parts(id), names = []
   list.forEach((p, at) => {
-    const h = {...hints.all,...hints[at]}, pts = p.points.map(([x,y]) => [x-middle,floor-y]), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), w = Math.max(...xs)-Math.min(...xs), t = Math.max(...ys)-Math.min(...ys)
+    const h = {...hints.all,...hints[at]}, pts = shape(p.points.map(([x,y]) => [x-middle,floor-y]),h), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), w = Math.max(...xs)-Math.min(...xs), t = Math.max(...ys)-Math.min(...ys)
     const mid = [xs.reduce((a, b) => a+b,0)/pts.length,ys.reduce((a, b) => a+b,0)/pts.length], c = h.c ?? p.c, light = [1,3,5].map(i => parseInt(c.slice(i,i+2),16)), bright = Math.min(...light)>120 && Math.max(...light)>225
     const depths = [...pts,mid].map(([x,y]) => front(bodies,x*.98,y)), hidden = depths.filter(z => z!==undefined).length/depths.length
     let as = h.as, b

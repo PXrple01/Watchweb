@@ -12,6 +12,7 @@ const hints = {
   sniper:{3:{way:([x,y,z]) => [11-z*.7,y,x*.9+6]}},
   hound:{0:{as:'thick',deep:26,top:.55}},
   weaver:{0:{z:-3},1:{z:-3}},
+  healer:{0:{oval:true}},
   nova:{1:{as:'thick',deep:13,at:2}}
 }
 const spins = {whirl:[0,1,2,3],nova:[0],clock:[0,1,2,3,4,5,6,7],sun:[0,1,2,3,4,5,6,7,8,9,10,11]}
