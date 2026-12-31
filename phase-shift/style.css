@@ -175,6 +175,10 @@
 #phase .phase-goods article{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 16px;padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
 #phase .phase-goods :is(article>img,.phase-shot){width:60px;height:60px;margin:3px}
 #phase .phase-shot{position:relative;display:block}
+/* The card that helps you most has a star on its corner */
+#phase .phase-goods article:has(>.phase-star){position:relative}
+#phase .phase-star{position:absolute;z-index:1;left:-7px;top:-11px;width:34px;height:34px}
+#phase .phase-star svg{display:block;width:100%;height:100%;overflow:visible}
 #phase .phase-shot img{width:100%;height:100%}
 #phase .phase-goods .phase-fits{align-self:end;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
 #phase .phase-goods .phase-fits[style]{color:#f3f0ff}
@@ -418,6 +422,7 @@
   #phase [data-stage=pause] .phase-tape{width:min(100%,280px);margin-top:4px}
   #phase [data-stage=pause] .phase-stats{gap:4px 26px;margin:12px 0 4px}
 }
+@media (min-width:900px) and (max-height:899px){#phase [data-stage=start] .phase-card{padding-block:14px 10px}}
 #phase :is(.phase-peak,.phase-rules){width:100%;text-align:center;transition:opacity .28s,visibility .28s}
 #phase .phase-rules{position:absolute;bottom:64px;left:max(0px,50% - 200px);width:min(100%,400px);max-height:calc(50vh + 110px);overflow:auto;opacity:0;visibility:hidden}
 #phase [data-rules] .phase-rules{opacity:1;visibility:visible}
@@ -478,6 +483,20 @@
   #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
   #phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}
 }
+/* Three moons below the name of the game: how hard the next run is */
+#phase .phase-moon{display:block;overflow:visible}
+#phase .phase-moons div{display:flex;justify-content:center;gap:10px;margin-top:6px}
+#phase .phase-moons button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%}
+#phase .phase-moons svg{width:32px;height:32px;transition:transform .2s,opacity .2s}
+#phase .phase-moons button:hover svg{transform:scale(1.12)}
+#phase .phase-moons [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mint)}
+#phase .phase-moons [data-locked] svg{opacity:.38}
+#phase .phase-card .phase-moons p{margin-top:2px;max-width:none;color:#fff;font-weight:700}
+#phase .phase-card>small:has(.phase-moon){display:flex;justify-content:center;align-items:center;gap:9px;text-transform:uppercase}
+#phase .phase-card>small+small{display:block;margin-top:6px;color:var(--gold)}
+#phase small .phase-moon{width:20px;height:20px}
+#phase .phase-start{display:flex;justify-content:center;align-items:center;gap:10px}
+#phase :is(.phase-start,.phase-news,.phase-book h4) .phase-moon{flex:none;width:24px;height:24px}
 #phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(9px,1.2vw,13px);margin:16px 3px 14px}
 #phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#262350;box-shadow:var(--rim)}
 #phase .phase-row button:hover{background:#443c80}
@@ -571,6 +590,7 @@
 }
 
 /* --- An upgrade for Q --- */
+#phase .phase-prize>small{margin-bottom:-18px;font-size:15px;font-weight:600;color:var(--gold)}
 #phase .phase-learn header{display:grid;gap:4px;justify-items:center;text-align:center}
 #phase .phase-learn header small{font-size:15px;color:var(--gold)}
 #phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}
@@ -753,6 +773,8 @@
   #phase .phase-keys{margin-left:auto;margin-right:0}
   #phase .phase-keys button{width:46px;height:46px}
   #phase .phase-prize .phase-shot{width:64px;height:64px;margin:0}
+  #phase .phase-prize{gap:16px;padding-block:12px}
+  #phase .phase-prize article{padding-block:16px 12px}
 }
 @media (max-width:380px){#phase .phase-slots{gap:4px}}
 @media (min-width:640px) and (max-width:999px) and (max-height:510px){

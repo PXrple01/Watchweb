@@ -36,11 +36,12 @@ export function cost(g, id, free = false) {
 // The punch card is full: the next one is cheaper
 const punch = g => inside(g.bag).find(b => b.id==='stempelkarte')
 export const stamped = g => punch(g)?.n>=byId.stempelkarte.grows[0][0]
-// How your values would be with it
-export function trying(g, id, use = cost(g,id).use, least = 0) {
+// Your bag with it, and how your values would be then
+export function bagWith(g, id, use = cost(g,id).use, least = 0) {
   const bag = g.bag.filter((_, n) => !use.includes(n)), b = {id,up:Math.max(least,...use.map(n => g.bag[n].up || 0))}, home = pocket(bag,id)
-  return g.values(home ? bag.map(x => x===home ? {...x,up:better(x,b),mate:{...b,up:better(x,b)}} : x) : [...bag,b])
+  return home ? bag.map(x => x===home ? {...x,up:better(x,b),mate:{...b,up:better(x,b)}} : x) : [...bag,b]
 }
+export const trying = (g, id, use, least) => g.values(bagWith(g,id,use,least))
 // Only one pair of boots, and every key only once
 const wears = (bag, i) => i.boot && inside(bag).some(b => byId[b.id].boot)
 export const fits = (g, i) => !wears(g.bag,i) && !(i.key && !freeKey(g.bag))
@@ -283,7 +284,14 @@ export function leave(g) {
 
 // --- One of three prismatic items ---------------------------------------------------------------------
 
+// Before the first wave three small ones are a gift: one for your attacks, one for your abilities, and one that keeps you alive or helps on the way
+const use = i => ({ad:0,as:0,cr:0,ls:0,ap:1,ha:1})[Object.keys(i.s)[0]] ?? 2
 export function openPrize(g) {
+  if (!g.wave) {
+    const all = shuffle(items.filter(i => i.k==='klein' && !g.locked.has('item:'+i.id)),g.random)
+    g.prize = [0,1,2].map(n => all.find(i => use(i)===n).id)
+    return
+  }
   const own = g.perk?.brings, list = shuffle(items.filter(i => i.k==='prisma' && !i.secret && !has(g,i.id) && !g.locked.has('item:'+i.id) && fits(g,i)),g.random).map(i => i.id)
   if (own) delete g.perk.brings
   g.prize = own && !has(g,own) ? [list[0],own,list[1]] : list.slice(0,3) // what the boss has carried lies in the middle
@@ -296,9 +304,10 @@ export function take(g, id, away = -1) {
   skip(g)
   return true
 }
-// Go on to the shop, also without any of them
+// Go on to the shop, also without any of them. After the gift at the beginning the run starts.
 export function skip(g) {
   g.prize = null
+  if (!g.wave) return g.onward()
   g.state = 'shop'
   openShop(g)
 }

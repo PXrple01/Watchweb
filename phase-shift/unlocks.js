@@ -7,6 +7,7 @@
 import { heroOf } from './heroes.js'
 import { byId } from './items.js'
 import { mastery } from './levels.js'
+import { moonOf } from './moons.js'
 import { wayOf } from './ways.js'
 
 // How to say each condition. n is already written like a number.
@@ -42,10 +43,14 @@ const words = {
   'trial:dancer':n => [`Besiege ${n}-mal mit einem Q mindestens 2 Gegner`,`Defeat at least 2 enemies with one Q ${n} times`],
   'trial:swarm':n => [`Lass deine Käfer ${n} Gegner besiegen`,`Let your beetles defeat ${n} enemies`],
   'trial:time':n => [`Besiege ${n} verlangsamte Gegner`,`Defeat ${n} slowed enemies`],
+  'moon:new':() => ['Schaffe alle 100 Wellen auf Neumond','Clear all 100 waves on the New Moon'],
+  'moon:half':() => ['Schaffe alle 100 Wellen auf Halbmond','Clear all 100 waves on the Half Moon'],
   wins:n => n==='1' ? ['Schaffe alle 100 Wellen','Clear all 100 waves'] : [`Schaffe ${n}-mal alle 100 Wellen`,`Clear all 100 waves ${n} times`]
 }
 
 export const unlocks = [
+  // Moons: the first one is always there, each opens the next one
+  ['moon:half','moon:new',1],['moon:full','moon:half',1],
   // Figures: the hunter is always there
   ['hero:bulwark','wave',10],['hero:weaver','casts',300],['hero:dancer','clean',30],['hero:swarm','kills',1500],['hero:time','best',30000],
   // Trials: every figure has one, it makes its ultimate ability stronger. The sum of all points counts too.
@@ -77,6 +82,6 @@ export const task = (u, lang) => words[u.key](u.n>=1000 ? plain(u.n,lang) : Stri
 export const other = (u, lang, now) => u.sum ? `${lang==='en' ? 'or' : 'oder'} ${plain(Math.min(Math.floor(now),u.sum),lang)}\u00a0/\u00a0${plain(u.sum,lang)} ${lang==='en' ? 'points in total' : 'Punkte insgesamt'}` : ''
 // The name of the thing that opens
 export function title(u, lang) {
-  const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf}[u.type][u.what]
+  const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf,moon:moonOf}[u.type][u.what]
   return u.type==='ult' ? `${x.ult[lang]} +${mastery}${lang==='en' ? '' : '\u00a0'}% (${x[lang]})` : x[lang]
 }

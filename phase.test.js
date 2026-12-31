@@ -20,6 +20,7 @@ import { heroes } from './phase-shift/heroes.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
+import { moonSign, moons } from './phase-shift/moons.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
@@ -30,6 +31,7 @@ import { howOf, lookBack, recap } from './phase-shift/recap.js'
 import { grown, scaling } from './phase-shift/scales.js'
 import { crest, ring, tape } from './phase-shift/stage.js'
 import { offer, stepName, talentAt, talentOf, talents } from './phase-shift/talents.js'
+import { best, strength } from './phase-shift/tip.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
 import * as musicVolume from './purpleos/volume.js'
@@ -642,9 +644,105 @@ test('faster kills give more points, crits hit twice as hard', () => {
   g.clock = 1e9
   const slow = kill()
   assert.ok(Math.abs(quick/slow-2)<.05,`${quick} and ${slow}`)
-  assert.equal(g.v.cr,10)
+  assert.equal(newGame(960,570,dice(3),{hero:'bulwark'}).v.cr,10)
   const hit = cr => { const g = field(3), o = g.call('jumper',{born:0,x:g.hero.x+90,y:g.hero.y,life:1e6}); o.stun = 99; o.ar = 0; g.v.cr = cr; const {hp} = o; g.focus = o; play(g,.3); return hp-o.hp }
   assert.equal(Math.round(hit(100)/hit(0)*10)/10,2)
+})
+
+test('everything the Phase Hunter throws can land a critical hit, the other figures only with their attacks', () => {
+  const hit = (hero, cr, use, cd = 200) => {
+    const g = ripe(newGame(960,570,dice(4),{hero})), o = g.call('jumper',{born:0,x:g.hero.x+90,y:g.hero.y,life:1e7}), {hp} = o
+    Object.assign(o,{stun:99,ar:0})
+    Object.assign(g.v,{cr,cd})
+    use(g,o)
+    return {lost:hp-o.hp,crits:g.tally.crits || 0,yellow:o.word.crit}
+  }
+  for (const key of ['q','r','item:kettenblitz']) {
+    const spell = (g, o) => g.spell(o,1000,key), [never,always,harder] = [hit('hunter',0,spell),hit('hunter',100,spell),hit('hunter',100,spell,300)]
+    assert.deepEqual([never.crits,!!never.yellow,always.crits,!!always.yellow],[0,false,1,true],key)
+    assert.ok(Math.abs(always.lost/never.lost-1.5)<.01 && Math.abs(harder.lost/never.lost-2)<.01,`${key}: ${always.lost/never.lost} and ${harder.lost/never.lost}`)
+  }
+  for (const {id} of heroes) if (id!=='hunter') assert.equal(hit(id,100,(g, o) => g.spell(o,1000,'q')).crits,0,id)
+  // Also what really flies: half of the hits of his Q
+  const g = field(16)
+  let casts = 0
+  play(g,60,g => { g.hero.hp = g.hero.max; g.v.cr = 50; g.focus = null; if (!g.foes.length) g.call('jumper',{born:0,life:1e6}); if (g.hero.cd.q<=0) { casts++; g.cast('q',g.foes[0]) } })
+  assert.ok(casts>20 && g.tally.crits>casts*.2,`${g.tally.crits} crits with ${casts} Qs`)
+})
+
+test('the strong Q of the Rune Weaver protects her, the Blade Dancer heals with everyone she hits', () => {
+  const g = ripe(newGame(960,570,dice(4),{hero:'weaver'})), shields = []
+  for (let i = 0; i<8; i++) {
+    g.hero.guard = 0
+    g.hero.cd.q = 0
+    g.cast('q',{x:g.hero.x+200,y:g.hero.y})
+    shields.push(g.hero.guard)
+  }
+  assert.deepEqual(shields.map(n => n>0),[false,false,false,true,false,false,false,true])
+  assert.ok(Math.abs(shields[3]-g.by('q','guard'))<1)
+  const healed = n => {
+    const g = ripe(newGame(960,570,dice(4),{hero:'dancer'}))
+    g.v.ls = 0
+    g.hero.hp = 100
+    for (let i = 0; i<n; i++) Object.assign(g.call('jumper',{born:0,x:g.hero.x+30+i*20,y:g.hero.y,life:1e6}),{stun:99})
+    g.cast('q',{x:g.hero.x+200,y:g.hero.y})
+    return (g.hero.hp-100)/g.by('q','heal')
+  }
+  assert.deepEqual([0,1,3,5,9].map(n => Math.round(healed(n)*10)/10),[0,1,3,5,5],'at most five of them count')
+})
+
+test('three moons: enemies are weaker and fewer at once on the first two', () => {
+  assert.deepEqual(moons.map(m => m.de),['Neumond','Halbmond','Vollmond'])
+  const at = (moon, wave = 41) => { const g = newGame(960,570,dice(4),{moon}); g.wave = wave-1; g.next(); return g }
+  const all = [0,1,2].map(i => at(i)), rises = list => list.every((n, i) => !i || n>list[i-1])
+  assert.ok(rises(all.map(g => g.unit)) && rises(all.map(g => g.power)) && rises(all.map(g => -g.par)))
+  assert.equal(at(2).unit,at(undefined).unit)
+  // As many come as on the hardest one, only not all at once
+  const total = moon => { let n = 0; for (let i = 1; i<60; i++) { const g = newGame(960,570,dice(i),{moon}); g.wave = 40; g.next(); n += g.all } return n/59 }, [one,two,three] = [0,1,2].map(total)
+  assert.ok(Math.abs(one/three-1)<.12 && Math.abs(two/three-1)<.12,`${one}, ${two} and ${three}`)
+  // How many fight at the same time
+  const crowd = moon => { const g = at(moon); let most = 0; g.warns = []; for (let i = 0; i<60*30; i++) { g.hero.hp = g.hero.max; g.hero.x = 480; g.tick(1/60); most = Math.max(most,g.foes.length) } return most }
+  assert.ok(rises([0,1,2].map(crowd)))
+  for (const {id,de,en} of moons) { assert.ok(de && en); assert.match(moonSign(id),/^<svg .+<\/svg>$/s) }
+  // A stored run stays on its moon. One from before there were moons is as hard as it was.
+  const run = at(0).pack(), {moon,...old} = run
+  assert.deepEqual([moon,newGame(960,570,dice(4),{load:run}).moon,newGame(960,570,dice(4),{load:old,moon:0}).moon],[0,0,2])
+})
+
+test('each moon opens once you have cleared all waves on the one before', () => {
+  const win = (file, moon) => { const g = newGame(960,570,dice(6),{moon,locked:file.locked()}); g.wave = finale; g.bossWave = true; g.foes = []; g.queue = []; g.plans = []; g.warns = []; for (let i = 0; i<900 && g.state!=='won'; i++) g.state==='talent' ? g.learn(g.offer[0]) : g.tick(1/60); assert.equal(g.state,'won'); return file.take(g).filter(u => u.type==='moon').map(u => u.what) }
+  const box = memory(), file = openFile(() => box), open = () => ['new','half','full'].map(id => id==='new' || file.open('moon:'+id))
+  assert.deepEqual([open(),file.file.moon],[[true,false,false],0])
+  assert.deepEqual([win(file,0),open()],[['half'],[true,true,false]])
+  assert.deepEqual([win(file,0),open()],[[],[true,true,false]])
+  file.file.moon = 1
+  file.write()
+  assert.equal(openFile(() => box).file.moon,1)
+  assert.deepEqual([win(file,1),open()],[['full'],[true,true,true]])
+  const strong = openFile(memory)
+  assert.deepEqual(win(strong,2),['half','full'],'a run on the hardest one counts for all of them')
+  // Who had won before there were moons did it on the hardest
+  const before = tally => { const box = memory(); box.setItem('phase-shift.file.v1',JSON.stringify({sum:9,tally})); const f = openFile(() => box); return ['half','full'].map(id => f.open('moon:'+id)) }
+  assert.deepEqual([before({wins:1}),before({wins:0}),before({})],[[true,true],[false,false],[false,false]])
+})
+
+test('before the first wave you choose one of three small items', () => {
+  const kindsOf = new Set()
+  for (let i = 1; i<30; i++) {
+    const g = newGame(960,570,dice(i),{map:true,gift:true,locked:new Set(['item:kieselstein'])})
+    assert.deepEqual([g.state,g.wave,g.hero.hp],['prize',0,g.hero.max])
+    shop.openPrize(g)
+    assert.equal(new Set(g.prize).size,3)
+    for (const id of g.prize) { assert.ok(byId[id].k==='klein' && id!=='kieselstein',id); kindsOf.add(id) }
+    const back = newGame(960,570,dice(i),{map:true,load:g.pack()})
+    assert.deepEqual([back.state,back.prize],['prize',g.prize])
+    assert.ok(shop.take(back,back.prize[i%3]))
+    assert.deepEqual([back.state,back.bag.length,back.prize,!!back.shop],['map',1,null,false])
+    shop.skip(g)
+    assert.deepEqual([g.state,g.bag.length],['map',0])
+  }
+  assert.ok(kindsOf.size>20)
+  assert.deepEqual([newGame(960,570,dice(1),{map:true}).state,newGame(960,570,dice(1),{gift:true,practice:5}).state],['map','fight'])
 })
 
 test('the boss that has defeated you comes back stronger until you beat it', () => {
@@ -1087,7 +1185,7 @@ test('the pause shows the run as a tape that goes from one reel to the other', (
 })
 
 test('every figure grows in several ways, and the shop shows them', () => {
-  const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), values = {ad:300,ap:400,as:180,cr:90,hp:4000,ar:240,ms:60,ha:120}
+  const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), values = {ad:300,ap:400,as:180,cr:90,cd:400,hp:4000,ar:240,ms:60,ha:120}
   for (const h of heroes) {
     const g = ripe(newGame(960,570,dice(6),{hero:h.id})), all = [...Object.values(h.scales.q),...Object.values(h.scales.r)], by = new Set(all.flatMap(s => Object.keys(s.by)))
     assert.ok(by.size>=3,h.id+' has only one way')
@@ -1474,6 +1572,35 @@ test('the shop knows which item makes a combo with yours', () => {
   assert.ok(chances(bag(three.need[0]),three.need[1]).part.includes(three))
   assert.ok(chances(bag(three.need[0],three.need[1]),three.need[2]).full.includes(three))
   for (const none of [chances([],two.need[0]),chances(bag(...two.need),two.need[1])]) assert.deepEqual(none,{full:[],part:[]})
+})
+
+test('the star lies on the card that makes you strongest, and only on one you can buy', () => {
+  const at = (hero, bag, cards, purse = 9000, wave = 15) => {
+    const g = ripe(newGame(960,570,dice(5),{hero}),wave)
+    for (const id of bag) shop.put(g,id)
+    Object.assign(g,{purse,state:'shop'})
+    shop.openShop(g)
+    g.shop.cards = cards.map(c => typeof c==='string' ? {id:c} : c)
+    return g
+  }
+  const pick = g => g.shop.cards[best(g)]?.id
+  // Something big helps more than something small, as long as you can pay for it
+  assert.equal(pick(at('hunter',[],['kieselstein','sonnenklinge','briefmarke'])),'sonnenklinge')
+  assert.equal(pick(at('hunter',[],['kieselstein','sonnenklinge','briefmarke'],700)),'kieselstein')
+  assert.equal(pick(at('hunter',[],['kieselstein',{id:'sonnenklinge',sold:true},'briefmarke'])),'kieselstein')
+  assert.equal(pick(at('hunter',[],['kieselstein',{id:'sonnenklinge',free:true}],0)),'sonnenklinge','a gift costs nothing')
+  assert.deepEqual([best(at('hunter',[],['sonnenklinge'],100)),best(at('hunter',[],['stempelkarte','briefmarke']))],[-1,-1],'nothing you could buy, or nothing that makes you stronger')
+  // It depends on who you are: magic is worth more to the Rune Weaver than to the Blade Dancer
+  const gain = (hero, id) => { const g = at(hero,[],[]); return strength(g,[{id}],id)-strength(g,[]) }
+  assert.ok(gain('weaver','funkenstein')-gain('weaver','kurzklinge')>gain('dancer','funkenstein')-gain('dancer','kurzklinge'))
+  // Nothing in your run changes while it thinks
+  const g = at('hunter',['donnerfeder','lupe'],['sonnenklinge','kettenblitz','prallschild','blutschwur']), before = JSON.stringify([g.pack(),g.v,g.hero.hp])
+  let rolls = 0
+  g.random = () => { rolls++; return .5 }
+  const first = best(g)
+  assert.deepEqual([JSON.stringify([g.pack(),g.v,g.hero.hp]),rolls,best(g)],[before,0,first])
+  // Every item can be tried out, for every figure
+  for (const [n,i] of items.entries()) if (i.k!=='saft') { const h = at(heroes[n%6].id,[],[]), x = strength(h,[{id:i.id}],i.id,true); assert.ok(Number.isFinite(x),i.id) }
 })
 
 test('after a defeat you see who hit you, with what and how hard', () => {

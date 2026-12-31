@@ -2,9 +2,11 @@
 import { bolts, boltsOf, bonds, tints } from './bolts.js'
 import { chances, inside } from './combos.js'
 import { figure } from './figures.js'
+import { ink } from './ink.js'
 import { byId, items, val } from './items.js'
 import { scaling } from './scales.js'
 import { block, buy, canSwap, canUpgrade, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, roll, rollPrice, sell, sellPrice, shardPrice, skip, slots, swap, take, top, trying, undo, upgrade, upgradePrice } from './shop.js'
+import { think } from './tip.js'
 import { image, picture, sheet, shot, speaker, yields } from './view.js'
 
 // What an item has collected in this run
@@ -17,6 +19,8 @@ const souls = {fire:['Feuer','fire'],wind:['Wind','wind'],rock:['Fels','rock'],w
 
 // How far an item is that waits for something
 export const standOf = (b, {t, number}) => { const [now,goal] = byId[b.id].count?.(b) ?? []; return goal ? `${t('Stand','So far')}: ${number(now)}\u00a0/\u00a0${number(goal)}` : '' }
+
+const star = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l3.7 7.9 8.6 1.1-6.3 6 1.6 8.6-7.6-4.2-7.6 4.2 1.6-8.6-6.3-6 8.6-1.1z" fill="#ffd36b" stroke="${ink}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><path d="M16 4l3.7 7.9 8.6 1.1-6.3 6 1.6 8.6-7.6-4.2z" fill="#eda93a"/></svg>`
 
 // root: the empty element for it · leave: called when the next wave is about to start
 export function shelves(root, g, {t, number, sound, done}) {
@@ -33,9 +37,9 @@ export function shelves(root, g, {t, number, sound, done}) {
     match(g.prize)
     const chosen = g.prize[picked]
     return `<div class="phase-prize">
-      <h2 id="phase-title" tabindex="-1">${t('Wähle eins','Choose one')}</h2>
+      ${g.wave ? '' : `<small>${t('Zum Start geschenkt','A gift to start with')}</small>`}<h2 id="phase-title" tabindex="-1">${t('Wähle eins','Choose one')}</h2>
       <div class="phase-goods">${g.prize.map((id, at) => { const i = byId[id]
-        return `<article class="prisma" ${at===picked ? 'data-on' : ''}><span class="phase-shot">${image(id)}${bolts(g,id,luck(id).full)}</span><div><h3>${name(id)}</h3><p class="phase-values">${pieces(i.s)}</p></div><p>${about(i)}</p>${fits(id)}${button('take',at,t('Nehmen','Take'),{more:`aria-label="${name(id)}: ${t('Nehmen','Take')}" aria-pressed="${at===picked}"`})}</article>` }).join('')}</div>
+        return `<article class="${i.k}" ${at===picked ? 'data-on' : ''}><span class="phase-shot">${image(id)}${bolts(g,id,luck(id).full)}</span><div><h3>${name(id)}</h3><p class="phase-values">${pieces(i.s)}</p></div><p>${about(i)}</p>${fits(id)}${button('take',at,t('Nehmen','Take'),{more:`aria-label="${name(id)}: ${t('Nehmen','Take')}" aria-pressed="${at===picked}"`})}</article>` }).join('')}</div>
       <dl class="phase-change" aria-live="polite"></dl>
       ${chosen && full(g,chosen) ? `<div class="phase-give"><p>${t('Alle Plätze sind voll. Welches Item gibst du dafür ab?','All places are taken. Which item do you give away for it?')}</p>
         <div class="phase-slots">${g.bag.map((b, at) => button('give',at,`${shot(b)}${boltsOf(g,b)}<small>+${number(sellPrice(b,g))}</small>`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}, ${points(sellPrice(b,g))}"`})).join('')}</div>${button('skip',undefined,t('Alles behalten','Keep everything'))}</div>` : ''}
@@ -145,6 +149,31 @@ export function shelves(root, g, {t, number, sound, done}) {
     </div>`
   }
 
+  // A star on the card that would make you strongest right now, see tip.js. It is worked out card by card,
+  // so the page never stands still. Afterwards it stays until you have bought or changed something.
+  let best = -1, asked = '', turn = 0
+  function advise() {
+    const now = JSON.stringify([g.purse,g.bag,g.shop.cards,g.shop.sale,g.juice,g.extra])
+    if (now===asked) return pin()
+    const run = think(g), mine = ++turn
+    asked = now
+    best = -1
+    setTimeout(function next() {
+      if (mine!==turn || g.state!=='shop') return
+      const {done,value} = run.next()
+      if (!done) return void setTimeout(next,12)
+      best = value
+      pin(true)
+    },80)
+  }
+  function pin(soft) {
+    const card = root.querySelectorAll('.phase-store>.phase-goods>article')[best]
+    if (!card) return
+    const tip = t('Bringt dir gerade am meisten','Helps you most right now')
+    card.insertAdjacentHTML('afterbegin',`<i class="phase-star" role="img" aria-label="${tip}" title="${tip}">${star}</i>`)
+    if (soft && !g.calm) card.firstChild.animate([{opacity:0,transform:'scale(.5) rotate(-40deg)'},{opacity:1,transform:'none'}],{duration:600,easing:'cubic-bezier(.2,.8,.2,1)'})
+  }
+
   function show(focus) {
     note = (note+news()).trim()
     const top = root.scrollTop
@@ -153,6 +182,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     steady()
     grown()
     root.scrollTop = focus==='start' ? 0 : top
+    if (g.state==='shop') advise()
     // New lightning comes softly
     if (!g.calm) g.bag.forEach((b, at) => { if (inside([b]).some(b => fresh.includes(b.id))) root.querySelectorAll('.phase-own .phase-bolts,.phase-give .phase-bolts').forEach(o => { if (o.parentElement.dataset.at===String(at)) o.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'}) }) })
     fresh = []
@@ -161,6 +191,11 @@ export function shelves(root, g, {t, number, sound, done}) {
     ;(focus!=='start' && same && !same.disabled ? same : root.querySelector('h2')).focus({preventScroll:true})
   }
 
+  function close() {
+    turn++
+    root.onclick = root.onpointerover = root.onpointerleave = root.onfocusin = null
+    done()
+  }
   const cardOf = e => [...root.querySelectorAll(':is(.phase-store,.phase-prize)>.phase-goods>article')].indexOf(e.target.closest?.('article'))
   const hovers = () => g.state==='prize' || g.state==='shop' && !narrow.matches
   root.onpointerover = e => { if (e.pointerType==='mouse' && hovers()) compare(cardOf(e)) }
@@ -185,7 +220,7 @@ export function shelves(root, g, {t, number, sound, done}) {
       note = t(`${name(id)} gehört dir.`,`${name(id)} is yours.`)
       picked = -1
       sound('prize')
-      return show('start')
+      return g.state==='shop' ? show('start') : close()
     }
     if (what==='skip') {
       skip(g)
@@ -238,9 +273,8 @@ export function shelves(root, g, {t, number, sound, done}) {
       if (!again(g,at)) return
       sound('roll')
     } else if (what==='next') {
-      root.onclick = root.onpointerover = root.onpointerleave = root.onfocusin = null
       leave(g)
-      return done()
+      return close()
     }
     show()
     if (what==='pick' && picked>=0) root.querySelector('aside').scrollIntoView({block:'nearest'})

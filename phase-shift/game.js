@@ -8,6 +8,7 @@ import { byId, gifts, items, waits } from './items.js'
 import { bare, between, gained, haste, levelAt, might, ultRank } from './levels.js'
 import { howOf } from './recap.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
+import { moons } from './moons.js'
 import { grown } from './scales.js'
 import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
@@ -55,8 +56,9 @@ export const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms
 // practice: no waves come, nothing counts and nobody loses. The number says how strong you are: as in this wave
 // load: a run that was saved with g.pack · map: choose your way, otherwise one wave follows the other
 // nemesis: the boss that has defeated you, {id, wave, times}. It waits on the map from that wave on.
-// will: an item from your last run that waits for you in the first shop
-export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, mastered = false, practice = 0, nemesis = null, will = null} = {}) {
+// will: an item from your last run that waits for you in the first shop · moon: how hard it is, 0 to 2, see moons.js
+// gift: before the first wave you choose one of three small items
+export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, mastered = false, practice = 0, nemesis = null, will = null, moon = 2, gift = false} = {}) {
   const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,level:1,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
@@ -64,7 +66,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
     bag:[],juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
-    trophy:'',parcel:null,will, // the last boss that fell, what an enemy carries around, what your last run has left you
+    moon,trophy:'',parcel:null,will, // the last boss that fell, what an enemy carries around, what your last run has left you
     drag:1,lean:null,chord:{now:'',last:'',n:0}, // how slow everyone else is, the rock next to you, the ability you have just used and the one before
     nemesis,fell:null,avenged:'',hint:null,called:0, // who has just defeated you, who you got back at, words for a moment (loud: also at the end of a wave), see uninvited() in map.js
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
@@ -81,6 +83,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.top = (name, n) => { g.peak[name] = Math.max(g.peak[name] || 0,n) }
   // A factor from the way and the special wave: pts, core, life, hit, units, elite, speed, quick, crowd, boss
   g.mod = name => (g.way?.m[name] ?? 1)*(g.twist?.m[name] ?? 1)*(name==='boss' && g.perk?.rival ? 1.5 : 1)
+
+  const sky = () => moons[g.moon]
 
   g.pick = list => list[Math.floor(random()*list.length)]
   g.chance = p => random()<p
@@ -412,7 +416,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }
     o.hp -= n
     o.hit = .09
-    number(o,full,crit)
+    number(o,full,crit,kind==='aa')
     if (kind==='aa' && g.v.ls) { // at most 6 % of your life in one second
       const n = Math.min(full*g.v.ls/100,g.leech)
       g.leech -= n
@@ -425,17 +429,19 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (o.hp<=0) die(o)
     return full
   }
-  // Many small hits at once become one number.
-  function number(o, n, crit) {
-    const f = o.word, size = crit ? 27 : 17, end = crit ? .85 : .6
-    if (f && f.left>f.end-.12 && !crit) { f.n += n; f.text = String(Math.round(f.n)); return }
+  // Many small hits at once become one number, also many crits of the same ability.
+  function number(o, n, crit, big) {
+    const f = o.word, size = crit ? big ? 27 : 22 : 17, end = crit ? .85 : .6
+    if (f && f.left>f.end-.12 && (!crit || f.crit && !big)) { f.n += n; f.text = String(Math.round(f.n)); return }
     if (g.fx.length>150 && !crit) return
     const top = o.y-(o.air || 0)-(o.fly ? 16 : 0)-o.r*1.7-(o.boss ? 0 : 16) // above its life bar
     o.word = write({kind:'word',x:o.x,y:top-size/2,n,text:String(Math.round(n)),c:crit ? '#ffdc94' : '#fff',size,crit,first:crit,end,left:end}) ?? o.word
   }
-  // An ability that landed. Some items add something to it.
+  // An ability that landed. Some items add something to it. The Phase Hunter can also land a critical hit with it.
   g.spell = (o, n, key) => {
-    const fresh = key==='q' && landed(o), done = g.harm(o,n,key)
+    const fresh = key==='q' && landed(o), crit = !!kit.scales.q.crit && g.chance(g.v.cr/100)
+    if (crit) { n *= g.by('q','crit')/100; g.count('crits'); if (fresh) g.say('crit') }
+    const done = g.harm(o,n,key,crit)
     if (done) for (const [b,on] of g.on) { on.skill?.(g,o,b,done,key); if (fresh) on.land?.(g,o,b) }
     return done
   }
@@ -822,8 +828,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.gems = []
     if (g.twist) g.met.twists.add(g.twist.id)
     g.quick = tune.quick(g.wave)*g.mod('quick')
-    g.power = tune.hit(g.wave)*g.mod('hit')
-    g.unit = tune.life(g.wave)*g.mod('life')
+    g.power = tune.hit(g.wave)*g.mod('hit')*sky().hit
+    g.unit = tune.life(g.wave)*g.mod('life')*sky().life
     g.queue = []
     g.fallen = []
     if (g.wave%5===1 || g.odd || g.twist?.bare || g.twist?.stones || !g.rocks.length) rocks()
@@ -844,7 +850,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       const units = Math.max(3,tune.units(g.wave)*g.mod('units')*g.v.bait), wave = roster(g.wave,units,random,g.mod('elite'))
       g.queue = g.twist?.list?.(g,wave.groups) ?? wave.groups
       g.fresh = g.queue.some(q => q.id===wave.fresh) ? wave.fresh : ''
-      g.par = tune.par(units)
+      g.par = tune.par(units)*sky().par
       g.all = g.queue.reduce((n, q) => n+q.units,0) || 1
       reinforce()
       g.say('wave')
@@ -865,7 +871,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.go = i => go(g,i)
   // More enemies follow as soon as there is room for them.
   function reinforce() {
-    const room = tune.crowd(g.wave)*g.mod('crowd')*clamp(g.width*g.height/547200,.65,1.1)
+    const room = tune.crowd(g.wave)*g.mod('crowd')*sky().crowd*clamp(g.width*g.height/547200,.65,1.1)
     const crowded = q => !q.free && g.foes.filter(o => o.id===q.id && !o.helper).length>=(kinds[q.id].most ?? 4)*(kinds[q.id].count ?? 1)
     while (g.queue.length) {
       const free = g.units()<.01, at = free ? 0 : g.queue.findIndex(q => !crowded(q))
@@ -914,7 +920,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (g.perk) g.perk.prize = false
     // Once in a run there is a furnace on the way to the shop: as soon as you have wave 30 behind you and two items for it
     if (g.state==='shop' && !g.melted && g.wave>=meltAt && g.bag.filter(canMelt).length>1) g.state = 'melt'
-    if (g.state==='won') { g.count('wins'); g.count('wins:'+kit.id) }
+    if (g.state==='won') { g.count('wins'); g.count('wins:'+kit.id); for (const m of moons.slice(0,g.moon+1)) g.count('moon:'+m.id) } // who can do it on a harder one can also do it on those before
     g.refresh()
   }
 
@@ -1289,13 +1295,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will']) plain[k] = g[k]
+    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will','moon']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }
   if (load) {
     const {kit:_,hp,way,twist,state,...rest} = JSON.parse(JSON.stringify(load))
-    Object.assign(g,rest,{way:wayOf[way] ?? null,bossWave:rest.wave%5===0})
+    Object.assign(g,{moon:2},rest,{way:wayOf[way] ?? null,bossWave:rest.wave%5===0})
     g.talents = (g.talents ?? []).filter(b => talentOf[b.id])
     g.lastTwist = twist ?? ''
     sortKeys(g.bag)
@@ -1312,6 +1318,6 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.pairs = []
     g.refresh()
     hero.hp = hero.max
-  } else { g.refresh(); hero.hp = hero.max; g.onward() }
+  } else { g.refresh(); hero.hp = hero.max; if (gift) g.state = 'prize'; else g.onward() }
   return g
 }

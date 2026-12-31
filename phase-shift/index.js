@@ -19,6 +19,7 @@ import { bar } from './life.js'
 import { byId } from './items.js'
 import { mastery, share, ultAt } from './levels.js'
 import { chart, parlour } from './map-view.js'
+import { moons, moonSign } from './moons.js'
 import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
 import { lookBack } from './recap.js'
@@ -102,13 +103,16 @@ export function openArena(lang) {
 
   const scores = scoreBook(), profile = openFile(undefined,scores.read()), talk = speaker(t,number)
   let hero = profile.open('hero:'+profile.file.hero) && heroOf[profile.file.hero] ? profile.file.hero : 'hunter'
+  // How hard the next run is: the moon you chose last, as long as it is open
+  const risen = i => !i || profile.open('moon:'+moons[i].id)
+  let moon = [2,1,0].find(i => i<=profile.file.moon && risen(i))
   let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
   let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
-    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis,will:profile.file.will})
+    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis,will:profile.file.will,moon,gift:true})
     if (game.nemesis) prepare([game.nemesis.id,'moon'].map(id => 'scar:'+id))
     phase = ''
     idle = true
@@ -457,16 +461,17 @@ export function openArena(lang) {
       : t('Rechtsklick zum Laufen oder Angreifen. X greift den Gegner an, der der Maus am nächsten ist.','Right-click to move or attack. X attacks the enemy closest to the mouse.')
     if (end && !game.score) scores.save(0,game.wave)
     const record = scores.read()
+    const sky = moons[game.moon], over = `<small>${moonSign(sky.id)}${t(sky.de,sky.en)}</small>`
     card.innerHTML = `
-    ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : 'PHASE SHIFT'}</small>
+    ${end ? `${over}${won ? `<small>${t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`)}</small>` : ''}
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
       ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}</span>`).join('')}</div>` : ''}
       ${lookBack(game,{t,number,figure,picture,symbol})}
       ${game.fell ? sworn(game.fell) : ''}`
-    : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
-    : `<small>PHASE SHIFT</small><h1>Pause</h1>
+    : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-moons"></div><div class="phase-pick"></div>`
+    : `${over}<h1>Pause</h1>
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
-    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(pausing && news.length>3 ? -2 : 0).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}${pausing && news.length>3 ? `<span>+${news.length-2}</span>` : ''}</div>` : ''}
+    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(pausing && news.length>3 ? -2 : 0).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : u.type==='moon' ? moonSign(u.what) : ''}${title(u,lang)}</span>`).join('')}${pausing && news.length>3 ? `<span>+${news.length-2}</span>` : ''}</div>` : ''}
     ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
     ${!end || game.mastered ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
@@ -474,13 +479,13 @@ export function openArena(lang) {
       ${slider(lang)}
     </div>
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
-    ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
+    ${waits ? `<button class="phase-start" data-act="continue">${moonSign(moons[waits.moon ?? 2].id)}${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
     <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
     ${pausing ? `<button class="phase-start" data-act="quit" data-second>${quitting[0]}</button>` : ''}
     ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}`
     const score = first ? record.best ?? 0 : game.score, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
     card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${row('renew','again',t('Neue Version laden','Load new version'),'hidden')}${row('fullscreen','screen','','hidden')}</div>
-      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}</section>`)
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur & Mond','Figure & moon')) : ''}</section>`)
     card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:!first ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
       <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
     if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
@@ -492,7 +497,7 @@ export function openArena(lang) {
       tell()
       find('.phase-left').style.setProperty('--low',(find('.phase-ties')?.offsetHeight ?? 0)+'px') // the ring takes what is left
     }
-    if (first) lobby()
+    if (first) { lobby(); moonRow() }
     fullscreenLabel()
     if (!pausing) outdated().then(yes => { const o = find('[data-act=renew]'); if (yes && o) o.hidden = false })
     veil.scrollTop = 0
@@ -519,14 +524,22 @@ export function openArena(lang) {
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen, und der nächste Mond geht auf: Mit ihm wird es schwerer. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, der Stern zeigt, was dir gerade am meisten bringt. Kerne verstärken Werte und Fähigkeiten deiner Items. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won, and the next moon rises: it makes everything harder. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, the star shows what helps you most right now. Cores strengthen the values and abilities of your items. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
   // Two ways to the stronger ultimate ability. The bar shows the one that has come further.
   function trial(u) {
     const now = Math.min(u.n,profile.value(u.key)+(mode==='start' ? 0 : game.tally[u.key] || 0)), points = profile.file.sum+(mode==='start' ? 0 : Math.max(0,game.score-game.counted))
     return `${talk.say(task(u,lang))}: ${number(now)}\u00a0/\u00a0${number(u.n)}<small>${other(u,lang,points)}</small>${meter(Math.max(now/u.n,points/u.sum))}`
+  }
+  // Three moons. The next one opens when you have cleared all waves on the one before. at: the one you point at
+  function moonRow(at = moon) {
+    const box = find('.phase-moons'), m = moons[at]
+    if (!box) return
+    if (!box.firstChild) box.innerHTML = `<div role="group" aria-label="${t('Wie schwer es ist','How hard it is')}">${moons.map(({id,de,en}, i) => `<button data-moon="${i}" ${risen(i) ? '' : 'data-locked'} aria-label="${t(de,en)}">${moonSign(id)}</button>`).join('')}</div><p role="status"></p>`
+    for (const o of box.querySelectorAll('button')) o.setAttribute('aria-pressed',o.dataset.moon===String(moon))
+    box.querySelector('p').textContent = risen(at) ? t(m.de,m.en) : `${t(m.de,m.en)}: ${t(`Schaffe erst ${moons[at-1].de}`,`Clear the ${moons[at-1].en} first`)}`
   }
   // Six figures. A locked one says what it wants.
   let shown = ''
@@ -616,8 +629,12 @@ export function openArena(lang) {
     if (a==='continue') { hero = heroOf[profile.file.run.kit] ? profile.file.run.kit : hero; resume(profile.file.run) }
     if (a==='book') book()
     if (a==='lobby') menu('start')
-    const who = e.target.closest('button')?.dataset.hero
+    const who = e.target.closest('button')?.dataset.hero, up = e.target.closest('button')?.dataset.moon
     if (who) lobby(who)
+    if (up) {
+      if (risen(+up)) { moon = profile.file.moon = +up; profile.write() }
+      moonRow(+up)
+    }
     if (a==='rules') {
       const open = veil.toggleAttribute('data-rules')
       e.target.closest('button').setAttribute('aria-expanded',open)
@@ -630,11 +647,14 @@ export function openArena(lang) {
   on(root,'pointerover',e => {
     const who = mode==='start' && e.pointerType==='mouse' && e.target.closest?.('[data-hero]')?.dataset.hero
     if (who) look(who)
+    const up = mode==='start' && e.pointerType==='mouse' && e.target.closest?.('[data-moon]')?.dataset.moon
+    if (up) moonRow(+up)
     const item = mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('[data-item],[data-tie]')
     if (item) tell(item)
   })
   on(root,'focusin',e => { if (mode==='pause' && e.target.matches(':is([data-item],[data-tie]):focus-visible')) tell(e.target) })
   on(root,'pointerout',e => { if (mode==='start' && e.target.closest?.('.phase-row') && !e.relatedTarget?.closest?.('.phase-row')) look(shown) })
+  on(root,'pointerout',e => { if (mode==='start' && e.pointerType==='mouse' && e.target.closest?.('[data-moon]')) moonRow() })
   on(root,'pointerout',e => { if (mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('.phase-left') && !e.relatedTarget?.closest?.('.phase-left')) tell() })
   wire(root,{done:sample})
   on(root,'contextmenu',e => e.preventDefault())
