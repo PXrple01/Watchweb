@@ -106,7 +106,8 @@ export function openArena(lang) {
   let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
   let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
-    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero))})
+    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis})
+    if (game.nemesis) prepare([game.nemesis.id,'moon'].map(id => 'scar:'+id))
     phase = ''
     idle = true
     news = []
@@ -204,7 +205,7 @@ export function openArena(lang) {
   function message() {
     if (gift && gift.end>game.time) return gift.text
     if (game.state==='won') return t('Geschafft','You did it')
-    if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
+    if (game.wait) return game.cheer ? t(game.cheer.de,game.cheer.en) : game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
     if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
     return game.time<tipEnd ? tip : ''
   }
@@ -318,7 +319,7 @@ export function openArena(lang) {
       filmed = game.wave
       slow = view = null
       const o = game.bossWave && game.clock<.1 && game.foes.find(o => o.boss)
-      if (o) film = entrance(game,screen,{calm:game.calm,over:`Boss \u00b7 ${t('Welle','Wave')} ${game.wave}`,name:name(o.id),title:t(...o.kind.title)})
+      if (o) film = entrance(game,screen,{calm:game.calm,foe:!!o.nemesis,over:`${o.nemesis ? t('Dein Erzfeind','Your nemesis') : 'Boss'} \u00b7 ${t('Welle','Wave')} ${game.wave}`,name:name(o.id),title:t(...(o.nemesis ? o.kind.grudge : o.kind.title))})
     }
     if (film) {
       for (const s of game.sounds.splice(0)) sound(s)
@@ -434,7 +435,8 @@ export function openArena(lang) {
     ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : 'PHASE SHIFT'}</small>
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
       ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}</span>`).join('')}</div>` : ''}
-      ${lookBack(game,{t,number,figure,picture,symbol})}`
+      ${lookBack(game,{t,number,figure,picture,symbol})}
+      ${game.fell ? sworn(game.fell) : ''}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
     : `<small>PHASE SHIFT</small><h1>Pause</h1>
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
@@ -468,6 +470,8 @@ export function openArena(lang) {
     if (!first) fade(veil)
     if (pausing && !still.matches) runOut(veil)
   }
+  // Who has just become your nemesis, and where you will meet again
+  const sworn = ({id,wave,times}) => `<p class="phase-sworn">${figure('scar:'+id)}<span>${times>1 ? t(`${name(id)} ist noch stärker geworden.`,`${name(id)} has grown even stronger.`) : t(`${name(id)} ist jetzt dein Erzfeind.`,`${name(id)} is your nemesis now.`)} ${t(`Ihr seht euch in Welle ${wave} wieder.`,`You will meet again in wave ${wave}.`)}</span></p>`
   // Below the figure: what your keys do, or what the item is that you point at
   let told
   function tell(at) {

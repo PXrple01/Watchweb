@@ -61,7 +61,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   const oval = (x, y, rx, ry, fill) => { c.beginPath(); c.ellipse(x,y,rx,ry,0,0,TAU); c.fillStyle = fill; c.fill() }
   const band = (x, y, tx, ty, r, fill) => { c.lineCap = 'butt'; line(x,y,tx,ty,fill,r*2); c.lineCap = 'round' }
   // Text that lies on the ground, along the front of an ellipse
-  function written(text, x, y, rx, ry, size) {
+  function written(text, x, y, rx, ry, size, col) {
     c.font = `800 ${Math.round(size)}px Manrope,sans-serif`
     const wide = [...text].map(l => c.measureText(l).width+size*.05), step = .02
     let a = Math.PI/2, way = wide.reduce((n, w) => n+w,0)/2
@@ -72,7 +72,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       c.save()
       c.translate(x+Math.cos(a)*rx,y+Math.sin(a)*ry)
       c.rotate(Math.atan2(-ry*Math.cos(a),rx*Math.sin(a)))
-      c.fillStyle = '#f1ecff'
+      c.fillStyle = col
       c.fillText(l,0,0)
       c.restore()
       a -= wide[i]/2/speed(a)
@@ -122,7 +122,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   }
   for (const [o,tag] of tags) { // the names last, so that no other ring crosses them
     c.globalAlpha = tag.see
-    written(name(o),o.x,o.y+o.r*.9,o.r*1.95+16*k,o.r*.897+17*k,15*k)
+    written(name(o),o.x,o.y+o.r*.9,o.r*1.95+16*k,o.r*.897+17*k,15*k,o.nemesis ? '#ff9daa' : '#f1ecff')
     c.globalAlpha = 1
   }
 
@@ -273,7 +273,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       const flare = clamp(1-(g.time-o.flare)/1.1,0,1), beat = calm ? .5 : .5+.5*Math.sin(g.time*2.2)
       oval(o.x,o.y+o.r*.9,o.r*(1.5+flare*1.6),o.r*(.68+flare*.7),shade('#ffb347',.12+.08*beat+.2*flare))
     }
-    image(o.id,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
+    image((o.nemesis ? 'scar:' : '')+o.id,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
     if (o.id==='shield' || o.id==='beetle') { // the side that is protected
       const wide = o.id==='shield' ? 1.1 : 1.25
       arc(o.x,o.y,o.r+9,shade(g.time-(o.clang ?? -9)<.12 ? white : o.c,.9),3.5,wide/Math.PI,o.face-wide)

@@ -1,12 +1,15 @@
 // What stays after a run: everything you have found and done, what is open, and a run that waits for
 // you. It lives in this browser only. If the browser does not want to store it, the game goes on without.
 import { combos } from './combos.js'
+import { kinds } from './foes.js'
 import { lockOf, unlocks } from './unlocks.js'
 
 const sets = ['items','combos','foes','twists','ways','events']
 const good = n => Number.isFinite(n) && n>=0
 const numbers = row => Object.fromEntries(Object.entries(row && typeof row==='object' ? row : {}).filter(([,n]) => good(n)))
 const words = list => new Set(Array.isArray(list) ? list.filter(x => typeof x==='string') : [])
+// The boss that has defeated you: who, in which wave and how often. It stays until you get back at it.
+const grudge = x => x && kinds[x.id]?.grudge && x.wave%5===0 && x.wave>0 && x.wave<100 && x.times>=1 ? {id:x.id,wave:x.wave,times:x.times} : null
 
 export function openFile(storage = () => window.localStorage, before = null) {
   const name = 'phase-shift.file.v1'
@@ -14,7 +17,7 @@ export function openFile(storage = () => window.localStorage, before = null) {
   const old = read()
   // Points from before there was a file are not lost.
   const file = {sum:good(old?.sum) ? old.sum : before?.best || 0,hero:typeof old?.hero==='string' ? old.hero : 'hunter',tally:numbers(old?.tally),
-    peak:old ? numbers(old.peak) : {best:before?.best || 0,wave:before?.wave || 0},run:old?.run && typeof old.run==='object' ? old.run : null}
+    peak:old ? numbers(old.peak) : {best:before?.best || 0,wave:before?.wave || 0},run:old?.run && typeof old.run==='object' ? old.run : null,nemesis:grudge(old?.nemesis)}
   for (const k of sets) file[k] = words(old?.[k])
   const opened = words(old?.opened)
 
@@ -27,11 +30,12 @@ export function openFile(storage = () => window.localStorage, before = null) {
   }
   // The game can be open twice, for example in two tabs. What the other one has stored since the last time is
   // added to what is here, so that nobody undoes the progress of the other. last: what was stored then
-  let last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(old?.run ?? null)}
+  const foe = x => JSON.stringify(grudge(x))
+  let last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(old?.run ?? null),foe:foe(file.nemesis)}
   function sync() {
     const now = read(), more = (a, b) => Math.max(0,(good(a) ? a : 0)-(b || 0))
     if (!now || typeof now!=='object') return false
-    const before = JSON.stringify([file.sum,file.tally,file.peak,opened.size,...sets.map(k => file[k].size)])
+    const state = () => JSON.stringify([file.sum,file.tally,file.peak,file.nemesis,opened.size,...sets.map(k => file[k].size)]), before = state()
     file.sum += more(now.sum,last.sum)
     for (const [k,n] of Object.entries(numbers(now.tally))) if (more(n,last.tally[k])) file.tally[k] = (file.tally[k] || 0)+more(n,last.tally[k])
     for (const [k,n] of Object.entries(numbers(now.peak))) file.peak[k] = Math.max(file.peak[k] || 0,n)
@@ -40,20 +44,21 @@ export function openFile(storage = () => window.localStorage, before = null) {
     // The other run counts if nothing has happened here since.
     const text = JSON.stringify(now.run ?? null), other = file.run===last.run && text!==last.text
     if (other) file.run = now.run && typeof now.run==='object' ? now.run : null
+    if (foe(file.nemesis)===last.foe) file.nemesis = grudge(now.nemesis)
     // An old version in another tab may have written less than there was. That does not count twice later.
-    last = {sum:Math.max(last.sum,good(now.sum) ? now.sum : 0),tally:{...last.tally},run:file.run,text}
+    last = {sum:Math.max(last.sum,good(now.sum) ? now.sum : 0),tally:{...last.tally},run:file.run,text,foe:foe(now.nemesis)}
     for (const [k,n] of Object.entries(numbers(now.tally))) last.tally[k] = Math.max(last.tally[k] || 0,n)
-    return other || before!==JSON.stringify([file.sum,file.tally,file.peak,opened.size,...sets.map(k => file[k].size)])
+    return other || before!==state()
   }
   // Answers if it worked. Without space for the run, at least the progress is stored.
   function write() {
     sync()
-    const row = {sum:file.sum,hero:file.hero,tally:file.tally,peak:file.peak,run:file.run,opened:[...opened]}
+    const row = {sum:file.sum,hero:file.hero,tally:file.tally,peak:file.peak,run:file.run,nemesis:file.nemesis,opened:[...opened]}
     for (const k of sets) row[k] = [...file[k]]
     file.kept = false
     for (const run of [file.run,null]) {
       try { storage().setItem(name,JSON.stringify({...row,run})); file.kept = true } catch { continue /* it stays in memory */ }
-      last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(run)}
+      last = {sum:file.sum,tally:{...file.tally},run:file.run,text:JSON.stringify(run),foe:foe(file.nemesis)}
       break
     }
     return file.kept
@@ -71,6 +76,9 @@ export function openFile(storage = () => window.localStorage, before = null) {
     file.peak.best = Math.max(file.peak.best || 0,g.score)
     file.peak.wave = Math.max(file.peak.wave || 0,g.wave)
     for (const k of sets) for (const id of g.met[k]) file[k].add(id)
+    if (g.fell) file.nemesis = g.fell
+    else if (g.avenged && g.avenged===file.nemesis?.id) file.nemesis = null
+    g.avenged = ''
     const over = g.state==='dead' || g.state==='won'
     file.run = over ? null : g.state==='fight' ? g.start : g.pack()
     if (file.run) file.run.counted = g.counted

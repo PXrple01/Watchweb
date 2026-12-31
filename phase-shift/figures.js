@@ -76,6 +76,12 @@ const shapes = {
   shadow:() => archer('#1b1830','#2f2a52','#ff6d86','#4b3f7a','#ff6d86')
 }
 shapes.echo = shapes.shadow
+// The boss that has defeated you once carries a scar from that fight. Where it lies on each of them:
+const scars = {nova:[29,23],crown:[24,28],brood:[29,12],clock:[24,24],drake:[32,22],winter:[30,29],puppeteer:[30,27],kraken:[33,22],stone:[32,25],sun:[31,23],moon:[13,24]}
+const scar = ([x,y]) => [[x,y,1],[x+5.2,y+1.5,.62]].map(([x,y,k]) => { // two cuts side by side
+  const d = `M${x+5*k} ${y-12*k}l${-3*k} ${13.5*k} ${-7*k} ${10.5*k} ${3*k} ${-13.5*k}z`
+  return `<path d="${d}" fill="#ff3b55" stroke="${night}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/>`
+}).join('')
 // The hero: a hooded archer. lit and dim: his cloak from both sides
 function archer(dim, lit, eye, scarf, bow) {
   return p('M8 46c-1-15 4-22 16-22s17 7 16 22z',scarf)+p('M17 28h14l2 18H15z',dim)+p('M17 28h7v18h-9z',lit)+
@@ -110,11 +116,12 @@ const cast = {
     p('M14 19C14 10 18 6 24 6s10 4 10 13c0 7-4 11-10 11s-10-4-10-11z',face)+p('M24 6c-6 0-10 4-10 13 0 7 4 11 10 11z','#f6f0ff')+p('M16.5 18l6 2.5v2l-5.5-1.5z','#5b3fae')+p('M31.5 18l-6 2.5v2l5.5-1.5z','#ffe08a')
 }
 
-export function figure(id, box = '-4 -4 56 56') {
+export function figure(full, box = '-4 -4 56 56') {
+  const old = full.startsWith('scar:'), id = old ? full.slice(5) : full // with its scar
   const c = kinds[id]?.c ?? '#5af4e1', calm = mix(c,'#8288ad',.12)
   const tones = {c:calm,dim:mix(calm,night,.42),deep:mix(calm,night,.8),glow:mix(c,'#ffffff',.72)}
   const half = (name, a, b) => `<linearGradient id="${name}"><stop offset=".5" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/></linearGradient>`
-  const inside = `<defs>${half('a',mix(calm,night,.1),mix(calm,night,.32))}${half('b','#8d88b4','#69648f')}</defs>${id.startsWith('hero') ? (cast[id.slice(5)] ?? cast.hunter)() : shapes[id](tones)}`
+  const inside = `<defs>${half('a',mix(calm,night,.1),mix(calm,night,.32))}${half('b','#8d88b4','#69648f')}</defs>${id.startsWith('hero') ? (cast[id.slice(5)] ?? cast.hunter)() : shapes[id](tones)}${old ? scar(scars[id]) : ''}`
   // Several of them can be on one page, so the names of their colours must differ.
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${inside.replace(/(id="|url\(#)([ab])/g,`$1${id.replace(':','-')}-$2`)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" aria-hidden="true">${inside.replace(/(id="|url\(#)([ab])/g,`$1${full.replace(':','-')}-$2`)}</svg>`
 }

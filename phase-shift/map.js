@@ -36,15 +36,15 @@ export function drawMap(g, act) {
         lane = to
       }
     }
-    // The bosses of this part
+    // The bosses of this part. The one that has defeated you waits in one of the rooms, so there is a way around it.
     const before = nodes.map((n, i) => i).filter(i => nodes[i].row===base+4), wave = (act-1)*rows+base+5
     bosses = []
-    for (const lane of end ? [2] : [1,3]) {
+    const doors = end ? [2] : [1,3], names = doors.map(() => { if (wave===last) return 'shadow'; const id = g.order1.shift(); g.order1.push(id); return id })
+    const own = names.indexOf(g.nemesis?.id), foe = !g.nemesis || wave<g.nemesis.wave || wave===last ? -1 : own<0 ? Math.floor(random()*doors.length) : own
+    for (const [door,lane] of doors.entries()) {
       let from = before.filter(i => end || (lane<2 ? nodes[i].lane<=2 : nodes[i].lane>=2))
       if (!from.length) from = [before.sort((a, b) => Math.abs(nodes[a].lane-lane)-Math.abs(nodes[b].lane-lane))[0]]
-      const boss = wave===last ? 'shadow' : g.order1[0]
-      if (wave!==last) g.order1 = [...g.order1.slice(1),boss]
-      const b = put(base+5,lane,{kind:'boss',boss})
+      const b = put(base+5,lane,{kind:'boss',boss:names[door],...door===foe && {nemesis:true}})
       from.forEach(i => join(i,b))
       bosses.push(b)
     }
@@ -62,6 +62,9 @@ export function drawMap(g, act) {
   }
   g.board = {act,at:-1,been:[],nodes}
 }
+
+// Who waits in the room of a boss
+export const bossOf = (g, n) => n.nemesis && g.nemesis ? g.nemesis.id : n.boss
 
 // The part of the map you can see: from the bosses you have just passed to the next ones, and not further
 export function sight(board) {

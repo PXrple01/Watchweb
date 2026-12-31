@@ -6,8 +6,8 @@
 // most: so many of them fight at the same time, the others wait
 // act answers with [seconds it is busy, seconds it rests after that]. If think returns true,
 // it moves and attacks on its own.
-// Bosses: title stands below the name when they enter · rage: a new attack from half of their life on,
-// every second time instead of act
+// Bosses: title stands below the name when they enter · grudge: the same once it has defeated you
+// rage: a new attack from half of their life on, every second time instead of act
 import { inside } from './combos.js'
 import { TAU, ahead, angle, clamp, dist, near, shuffle, wrap } from './math.js'
 
@@ -527,7 +527,7 @@ juggler:{from:61,de:'Gaukler',en:'Trickster',c:'#ff7ad9',units:2,range:380,shy:1
 
 // --- Bosses -----------------------------------------------------------------------------------------
 
-nova:{boss:true,de:'Nova',en:'Nova',title:['Der sterbende Stern','The Dying Star'],c:'#ff88bc',r:34,range:330,v:70,
+nova:{boss:true,de:'Nova',en:'Nova',title:['Der sterbende Stern','The Dying Star'],grudge:['Der Stern, der dich verbrannte','The Star That Burned You'],c:'#ff88bc',r:34,range:330,v:70,
   think(g, o, dt) { // with half of its life left it pulls you in, like a star
     if (o.hp>o.max*.5) return
     o.t = (o.t+dt)%9
@@ -550,7 +550,7 @@ nova:{boss:true,de:'Nova',en:'Nova',title:['Der sterbende Stern','The Dying Star
     return [1.5+.6*L,.7]
   }},
 
-crown:{boss:true,de:'Krone',en:'Crown',title:['Macht ohne Reich','Power Without a Realm'],c:'#ffd68a',r:34,range:360,v:70,
+crown:{boss:true,de:'Krone',en:'Crown',title:['Macht ohne Reich','Power Without a Realm'],grudge:['Die Macht, vor der du knietest','The Power You Knelt To'],c:'#ffd68a',r:34,range:360,v:70,
   act(g, o, L) {
     const k = o.step++%5, a = angle(o,g.mark), p = g.point(g.mark.x,g.mark.y)
     if (k===0) { for (let i = -L; i<=L; i++) drop(g,o,{x:p.x+i*118*Math.sin(a),y:p.y-i*118*Math.cos(a)},66,1.03,1.1); return [1.03,.5] }
@@ -573,7 +573,7 @@ crown:{boss:true,de:'Krone',en:'Crown',title:['Macht ohne Reich','Power Without 
     return [1.6,.6]
   }},
 
-brood:{boss:true,de:'Brutmutter',en:'Broodmother',title:['Mutter der Tausend','Mother of Thousands'],c:'#c4e06a',r:36,range:300,v:62,
+brood:{boss:true,de:'Brutmutter',en:'Broodmother',title:['Mutter der Tausend','Mother of Thousands'],grudge:['Ihre Kinder kennen deinen Geruch','Her Brood Knows Your Scent'],c:'#c4e06a',r:36,range:300,v:62,
   act(g, o, L) {
     const k = o.step++%4
     if (k===0) { // destroy the eggs before they hatch
@@ -597,7 +597,7 @@ egg:{de:'Ei',en:'Egg',c:'#fff0b8',r:13,life:.8,still:true,
     return true
   }},
 
-clock:{boss:true,de:'Uhrwerk',en:'Clockwork',title:['Die letzte Stunde','The Final Hour'],c:'#e8ad4a',r:38,still:true,
+clock:{boss:true,de:'Uhrwerk',en:'Clockwork',title:['Die letzte Stunde','The Final Hour'],grudge:['Deine Zeit war abgelaufen','Your Time Had Run Out'],c:'#e8ad4a',r:38,still:true,
   start(g, o, L) {
     const a = angle({x:g.width/2,y:g.height/2},g.hero)
     Object.assign(o,{x:g.width/2,y:g.height/2,t:1.4,spin:1,turns:0,hands:[a+2.2,a+3.9,a+.9].slice(0,1+L)})
@@ -624,7 +624,7 @@ clock:{boss:true,de:'Uhrwerk',en:'Clockwork',title:['Die letzte Stunde','The Fin
     return true
   }},
 
-drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',title:['Flügel aus Gewitter','Wings of Thunder'],c:'#6fb6ff',r:36,fly:true,range:230,v:88,
+drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',title:['Flügel aus Gewitter','Wings of Thunder'],grudge:['Der Donner nach deinem Fall','The Thunder After Your Fall'],c:'#6fb6ff',r:36,fly:true,range:230,v:88,
   start(g, o) { o.t = 5 },
   meet:(g, o, n) => o.high ? n*.3 : n,
   think(g, o, dt, L) {
@@ -673,7 +673,7 @@ drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',title:['Flügel aus Gewitter'
     return [2,.7]
   }},
 
-winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',title:['Der endlose Frost','The Endless Frost'],c:'#a8e6ff',r:34,range:360,shy:150,v:66,
+winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',title:['Der endlose Frost','The Endless Frost'],grudge:['Dein Grab aus Eis','Your Grave of Ice'],c:'#a8e6ff',r:34,range:360,shy:150,v:66,
   act(g, o, L) {
     const k = o.step++%4, cold = () => g.slowHero(.35,1.6)
     if (k===0) { // a ring of ice closes in on you. There is one way out.
@@ -693,7 +693,7 @@ winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',title:['Der endlose Fros
     return [.9+n*.2,.6]
   }},
 
-puppeteer:{boss:true,de:'Puppenspieler',en:'Puppeteer',title:['Hand an allen Fäden','A Hand on Every String'],c:'#d58cff',r:34,range:420,shy:220,v:60,life:.8,
+puppeteer:{boss:true,de:'Puppenspieler',en:'Puppeteer',title:['Hand an allen Fäden','A Hand on Every String'],grudge:['Hält noch einen Faden an dir','Still Holds One of Your Strings'],c:'#d58cff',r:34,range:420,shy:220,v:60,life:.8,
   start(g, o, L) { this.dolls(g,o,L) },
   dolls(g, o, L) {
     o.links = Array.from({length:2+L},(_, i) => g.call('doll',{...g.free(o.x+Math.cos(i*2.1)*120,o.y+Math.sin(i*2.1)*90,17),helper:true,life:.055*o.max/g.unit,level:L,born:.6,extra:{role:i%3}}))
@@ -731,7 +731,7 @@ doll:{de:'Puppe',en:'Doll',c:'#f0c9ff',range:300,v:84,
     return [.76,1.9]
   }},
 
-kraken:{boss:true,de:'Krake',en:'Kraken',title:['Schrecken der Tiefe','Terror of the Deep'],c:'#ff8f7a',r:38,range:380,v:50,
+kraken:{boss:true,de:'Krake',en:'Kraken',title:['Schrecken der Tiefe','Terror of the Deep'],grudge:['Zog dich schon einmal hinab','Dragged You Under Once Before'],c:'#ff8f7a',r:38,range:380,v:50,
   act(g, o, L) {
     const k = o.step++%4
     if (k===0) { // its arms come from the edge
@@ -759,7 +759,7 @@ kraken:{boss:true,de:'Krake',en:'Kraken',title:['Schrecken der Tiefe','Terror of
     return [2.1,.6]
   }},
 
-stone:{boss:true,de:'Steinriese',en:'Stone Giant',title:['Der wandelnde Berg','The Walking Mountain'],c:'#d8b48a',r:38,range:300,v:46,
+stone:{boss:true,de:'Steinriese',en:'Stone Giant',title:['Der wandelnde Berg','The Walking Mountain'],grudge:['Der Berg, der dich begrub','The Mountain That Buried You'],c:'#d8b48a',r:38,range:300,v:46,
   act(g, o, L) {
     const k = g.rocks.length<2 ? 3 : o.step++%4
     if (k===0) { // only a rock protects you from this look
@@ -782,7 +782,7 @@ stone:{boss:true,de:'Steinriese',en:'Stone Giant',title:['Der wandelnde Berg','T
     return [1.3+.5*near.length,.7]
   }},
 
-sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',title:['Zwischen Tag und Nacht','Between Day and Night'],tag:['Sonne','Sun'],c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
+sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',title:['Zwischen Tag und Nacht','Between Day and Night'],grudge:['Sahen dich schon einmal untergehen','Watched You Set Once Before'],tag:['Sonne','Sun'],c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
   start(g, o, L) { o.x = g.width*(o.y>g.height/2 ? .74 : .26); o.mate = g.call('moon',{x:g.width-o.x,y:g.height*(o.y>g.height/2 ? .3 : .7),level:L,born:1.1}); o.mate.mate = o },
   think(g, o) { if (o.mate.hp<=0) o.rush = 1 },
   act(g, o, L) {
