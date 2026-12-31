@@ -1,9 +1,9 @@
 // Makes everything the 3D version needs out of the browser version: npm run build in the main folder does it.
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { bundle } from './make/bundle.mjs'
+import { made, parts } from './make/made.mjs'
 import { game, rule, setup } from './make/setup.mjs'
 
 const here = path => fileURLToPath(new URL(path,import.meta.url))
@@ -12,14 +12,6 @@ const write = (path, data) => { const to = here(path); let old; try { old = read
 const small = data => { const size = Buffer.alloc(4), out = gzipSync(data,{level:9}); size.writeUInt32LE(data.length); out[9] = 255; return Buffer.concat([size,out]) }
 write('rules/all.js',bundle(rule('main.js'),setup))
 // The bodies take a while, so a file of them is only made again when something it comes from is different
-const parts = {figures:['heroes.mjs','foes.mjs','bits.mjs'],worlds:['worlds.mjs'],menus:['menus.mjs','title.json']}
-export const made = Object.fromEntries(Object.entries(parts).map(([file,names]) => {
-  const from = [], follow = path => { if (from.includes(path)) return; from.push(path); for (const [,next] of readFileSync(path,'utf8').matchAll(/^import .*? from '(\.[^']+)'/gm)) follow(fileURLToPath(new URL(next,pathToFileURL(path)))) }
-  for (const name of ['models.mjs',...names]) follow(here('make/'+name))
-  const hash = createHash('sha256')
-  for (const path of from.sort()) hash.update(readFileSync(path))
-  return [file,hash.digest('hex').slice(0,16)]
-}))
 {
   let last = {}
   try { last = JSON.parse(readFileSync(here('models/made.txt'),'utf8')) } catch {}

@@ -169,6 +169,12 @@ Wunsch: Jede Figur hält ihre Waffe richtig und schaut dorthin, wohin sie schie�
 
 Code: `pose(g)`, `windup` und `casting` in `pose.js` für beide Fassungen, `draw.js`, in 3D `scene.js`, `3d/scripts/actor.gd` (Bewegungen) und `3d/make/heroes.mjs` (Waffen als eigene Teile). `fury`, `cuts` und `fort` in `heroes.js` merken sich dafür, wann sie zuletzt zugeschlagen haben. Tests: „looks to what it shoots at“ und „a stroke always fits“, dazu die Gruppe `moves` in `3d/rules/check.js`.
 
+### [x] 9. Ton für große Explosionen
+
+Fehler behoben: Fünfzehn Stellen im Code rufen den Ton `boom`, zum Beispiel bei Knall-Items und bei zwei Ults, aber es gab ihn nicht. Diese Explosionen waren deshalb stumm. Jetzt gibt es einen weichen, tiefen Knall von 0,34 s.
+
+Code: `boom` in `sounds.js`, die Aufnahme für 3D in `3d/sounds/boom.wav`. Zwei Tests passen auf, dass es jeden gerufenen Ton gibt und dass jeder eine Aufnahme hat.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
 Die 3D-Fassung fertig prüfen und veröffentlichen.

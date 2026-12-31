@@ -42,7 +42,7 @@ function duel(id, level) {
   return g
 }
 for (const k of Object.values(kinds)) for (const level of k.from ? [1,2,3] : [1]) add(k.from || k.id==='dummy' ? 'enemies' : 'bosses',`${k.id}:${level}`,k.de,k.from ? 6 : 16,() => duel(k.id,level))
-for (const x of twists) add('waves',x.id,x.de,8,() => fight(Math.max(x.from+(x.from%5===4 ? 2 : 1),12),g => { g.told = twists.filter(y => y!==x).map(y => y.id); g.lastTwist = false; g.way = {...ways[1]} }))
+for (const x of twists) add('waves',x.id,x.de,8,() => fight(Math.max(x.from+(x.from%5===4 ? 2 : 1),12),g => { g.told = twists.filter(y => y!==x).map(y => y.id); g.way = {...ways[1]}; const {random} = g; g.random = () => { g.random = random; return 0 } }))
 for (const w of ways.filter(w => !w.room)) add('rooms',w.id,w.de,6,() => fight(23,g => { g.way = w }))
 // Very strong hits: whoever survives them reels. Here some different ones do it again and again.
 add('hits','reel','Taumeln',6,() => {
@@ -136,7 +136,8 @@ const acts = {
     }
     if (group==='combos') out.on = g.pairs.some(c => c.id===id)
     if (g.seen) { out.fell = !(g.seen.hp>0); out.phase = g.seen.phase ?? 1 }
-    if (group==='waves') out.on = g.twist?.id===id
+    if (group==='waves') { out.on = g.twist?.id===id; if (!out.on) out.faults.push('the wave did not come') }
+    if (group==='combos' && !out.on) out.faults.push('the combo is not there')
     return out
   }
 }
