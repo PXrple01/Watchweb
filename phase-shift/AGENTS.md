@@ -6,23 +6,29 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 | Fassung | Wo | Stand |
 | --- | --- | --- |
-| Classic, im Browser | dieser Ordner | online, wird weiter ausgebaut |
-| Phase Shift 3D, Godot 4, zuerst für Windows | eigenes Repo `Phase-Shift-` | in Arbeit bei Codex, am 31.12.2026 war dort noch nichts hochgeladen |
+| Classic, im Browser | `phase-shift/` | online, wird weiter ausgebaut |
+| Phase Shift 3D, Godot 4, zuerst für Windows | `3d/` im Projektordner, siehe unten | in Arbeit bei Codex, am 31.12.2026 war noch nichts davon hochgeladen |
 
 - Vor der 3D-Fassung kommt ein kleiner Prototyp: Phasenjäger, eine Arena, einige Gegner. Erst danach wird entschieden, ob das ganze Spiel umzieht.
 - Classic bleibt spielbar und gibt Regeln, Zahlen und Texte vor.
-- Dateien der 3D-Fassung kommen nur in ihr eigenes Repo, nie in diesen Ordner.
+- Dateien der 3D-Fassung kommen nie in `phase-shift/`. `project.godot` liegt in `3d/`.
+
+## Wo gearbeitet wird
+
+- Claude und Codex arbeiten zusammen im Projektordner `Phase-Shift` auf dem Computer der Person, der das Spiel gehört, mit der App Orca. Er enthält nur dieses Spiel und ist ein eigenes Git-Projekt. Sein Platz auf GitHub ist `PXrple01/Phase-Shift-`.
+- Online kommt das Spiel aus dem Repo `pxrple01/Watchweb`. Diese drei sind an beiden Orten gleich: `phase-shift/`, `phase.test.js` und `checks/phase.mjs`. Geändert wird im Projektordner, danach werden die drei nach Watchweb übertragen. Dort gilt dessen `AGENTS.md`: alle Tests, dann `main` und `gh-pages`.
+- Hat sich in Watchweb inzwischen etwas geändert, kommt das zuerst in den Projektordner. Nichts blind überschreiben.
 
 ## Damit sich niemand in die Quere kommt
 
-- Vor jeder Arbeit `git fetch` und den neuesten Stand von `main` übernehmen. Kleine Commits, bald hochladen.
-- Jeder arbeitet auf seinem eigenen Zweig. Nie mit `--force` und nie auf dem Zweig des anderen.
-- Eine Aufgabe hat immer nur einer. Was der andere angefangen hat, bleibt liegen, bis es hochgeladen ist.
+- Vor jeder Arbeit den neuesten Stand von `main` übernehmen, mit `git fetch`, sobald es das Projekt auf GitHub gibt. Kleine Commits.
+- Jeder arbeitet auf seinem eigenen Zweig, in Orca in seinem eigenen Worktree. Fertig und mit grünen Tests kommt er bald nach `main`, sonst sieht der andere nichts davon. Nie mit `--force` und nie auf dem Zweig des anderen.
+- Eine Aufgabe hat immer nur einer. Was der andere angefangen hat, bleibt liegen, bis es auf `main` ist.
 - Alles Neue in Classic steht in der Liste unten. Wer hier etwas ändert, trägt es im selben Commit dort ein.
 
 ## Was die 3D-Fassung nachholen muss
 
-**Stand von Codex: Commit `e5425dc`** (31.12.2026). Alles bis dahin ist bekannt. Was danach dazukam, steht hier in der Reihenfolge, in der es gebaut wird. Hak einen Punkt ab, wenn er in der 3D-Fassung fertig ist. Steht hier etwas anderes als im Code, gilt der Code.
+**Stand von Codex: Commit `e5425dc` in Watchweb** (31.12.2026). Alles bis dahin ist bekannt. Was danach dazukam, steht hier in der Reihenfolge, in der es gebaut wird. Hak einen Punkt ab, wenn er in der 3D-Fassung fertig ist. Steht hier etwas anderes als im Code, gilt der Code.
 
 ### [ ] 1. Erwachtes Item
 

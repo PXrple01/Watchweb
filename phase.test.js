@@ -37,8 +37,10 @@ import { offer, stepName, talentAt, talentOf, talents } from './phase-shift/tale
 import { best, strength } from './phase-shift/tip.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
-import * as musicVolume from './purpleos/volume.js'
 import { dice, run } from './checks/phase.mjs'
+
+// The same file also lives in the project folder that only holds Phase Shift. There is no PurpleOS there.
+const whole = existsSync('purpleos/volume.js'), musicVolume = whole ? await import('./purpleos/volume.js') : null
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
 // An empty field. No wave starts or ends on its own there.
@@ -2057,7 +2059,7 @@ test('the game is a page of its own and needs nothing from the rest of the site'
   const page = readFileSync('phase-shift/index.html','utf8')
   assert.match(page,/import\('\.\/index\.js'\)/)
   for (const name of readdirSync('phase-shift').filter(n => /\.(js|css|html|webmanifest)$/.test(n))) assert.doesNotMatch(readFileSync('phase-shift/'+name,'utf8'),/['"(]\.\.\//,name)
-  for (const name of readdirSync('purpleos').filter(n => /\.(js|css|html)$/.test(n))) assert.doesNotMatch(readFileSync('purpleos/'+name,'utf8'),/phase-shift/,name)
+  if (whole) for (const name of readdirSync('purpleos').filter(n => /\.(js|css|html)$/.test(n))) assert.doesNotMatch(readFileSync('purpleos/'+name,'utf8'),/phase-shift/,name)
   // Every rule is only for the game.
   const css = readFileSync('phase-shift/style.css','utf8').replace(/\/\*[^]*?\*\//g,'').replace(/@keyframes phase-[^]*?\}\}/g,'').replace(/@media[^{]+\{/g,'')
   for (const [,selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const one of selector.split(/,(?![^(]*\))/)) assert.match(one.trim(),/^#phase/,one)
@@ -2088,7 +2090,7 @@ test('the own page can be put on the home screen', () => {
 })
 
 test('the sliders of the game and of PurpleOS work on their own and come back after mute', () => {
-  for (const [v,words] of [[gameVolume,['Lautstärke: Spiel','Volume: Game']],[musicVolume,['Lautstärke: Musik','Volume: Music']]]) {
+  for (const [v,words] of [[gameVolume,['Lautstärke: Spiel','Volume: Game']],[musicVolume,['Lautstärke: Musik','Volume: Music']]].filter(([v]) => v)) {
     assert.equal(v.level(),100)
     let told = 0
     const stop = new AbortController()
@@ -2121,12 +2123,12 @@ test('the sliders of the game and of PurpleOS work on their own and come back af
 })
 test('the sliders remember, also what was set before there were two, and survive damaged data', () => {
   const from = (v, box) => v.load(() => ({getItem:k => box[k] ?? null})), full = {n:100,off:false}, old = '{"music":{"n":35,"off":true},"game":{"n":60,"off":false}}'
-  for (const v of [gameVolume,musicVolume]) {
+  for (const v of [gameVolume,musicVolume].filter(Boolean)) {
     assert.deepEqual(from(v,{}),full)
     assert.deepEqual(v.load(() => { throw new Error('blocked') }),full)
     for (const bad of ['oops','[]','7','{"music":null,"game":{"n":"9e9","off":1}}']) assert.deepEqual(from(v,{'purpleos.volume':bad}),full,bad)
   }
-  assert.deepEqual(from(musicVolume,{'purpleos.volume':old}),{n:35,off:true})
+  if (whole) assert.deepEqual(from(musicVolume,{'purpleos.volume':old}),{n:35,off:true})
   assert.deepEqual(from(gameVolume,{'phase-shift.sound':'off'}),{n:100,off:true})
   assert.deepEqual(from(gameVolume,{'phase-shift.sound':'off','purpleos.volume':old}),{n:60,off:false})
   assert.deepEqual(from(gameVolume,{'phase-shift.volume':'{"n":20,"off":false}','purpleos.volume':old}),{n:20,off:false})
