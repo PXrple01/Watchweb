@@ -12,7 +12,7 @@ const write = (path, data) => { const to = here(path); let old; try { old = read
 const small = data => { const size = Buffer.alloc(4), out = gzipSync(data,{level:9}); size.writeUInt32LE(data.length); out[9] = 255; return Buffer.concat([size,out]) }
 write('rules/all.js',bundle(rule('main.js'),setup))
 // The bodies take a while, so a file of them is only made again when something it comes from is different
-const parts = {figures:['heroes.mjs','foes.mjs'],worlds:['worlds.mjs'],menus:['menus.mjs','title.json']}
+const parts = {figures:['heroes.mjs','foes.mjs','bits.mjs'],worlds:['worlds.mjs'],menus:['menus.mjs','title.json']}
 export const made = Object.fromEntries(Object.entries(parts).map(([file,names]) => {
   const from = [], follow = path => { if (from.includes(path)) return; from.push(path); for (const [,next] of readFileSync(path,'utf8').matchAll(/^import .*? from '(\.[^']+)'/gm)) follow(fileURLToPath(new URL(next,pathToFileURL(path)))) }
   for (const name of ['models.mjs',...names]) follow(here('make/'+name))

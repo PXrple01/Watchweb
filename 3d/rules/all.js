@@ -7567,6 +7567,9 @@ const tune = {
   bossPar: w => 60+.5*w,
   drain: p => .07*p/(p+30), // the share of your life that p percent of your damage give you back in one second, at most
   fling: 1, // a hit that did this much more than an enemy's whole life sends it flying
+  // A hit that takes this share of an enemy's whole life at once, but not all of it, makes it reel for a moment.
+  // push: how far back it goes · rest: seconds until the next strong hit can do that to it again
+  reel: {share:.4,time:.75,push:46,rest:3},
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
   rage: late => 1+Math.max(0,late)*.012, // once the bar is empty every further second makes hits harder
@@ -7923,6 +7926,22 @@ function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'h
     o.stun = Math.max(o.stun,time)
     halt(o)
   }
+  // Knocked off balance by a very strong hit: it loses its attack, goes back a bit and needs a moment. Never a boss.
+  function reel(o) {
+    const {time,push,rest} = tune.reel
+    if (o.boss || o.decoy || o.stun>0 || g.time-o.reeled<rest) return
+    halt(o)
+    o.reeled = g.time
+    o.reel = {a:angle(hero,o),far:o.still ? 0 : push,left:time,end:time,seed:random()}
+    if (g.fx.filter(f => f.kind==='crumbs').length<7) g.fx.push({kind:'crumbs',x:o.x,y:o.y,a:o.reel.a,up:o.fly ? o.high ? 34 : 16 : 0,r:o.r,c:o.c,seed:o.reel.seed,end:1.15,left:1.15})
+    g.say('wobble')
+  }
+  function sways(o, dt) {
+    const r = o.reel, way = () => { const s = Math.min(1,(r.end-r.left)/.32); return r.far*(1-(1-s)**2) }, was = way()
+    r.left -= dt
+    if (r.far) { const to = ahead(o,r.a,way()-was); Object.assign(o,to); settle(o,o.r) }
+    if (r.left<=0) o.reel = null
+  }
   // Runs away from you, or to a place, and does nothing else
   g.scare = (o, time, to = null) => {
     if (o.boss || o.still) return g.stun(o,time)
@@ -7970,6 +7989,7 @@ function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'h
     }
     o.hp -= n
     o.hit = .09
+    if (o.hp>0 && n>=o.max*tune.reel.share) reel(o)
     book.hit(Math.min(full,there),kind,boosts)
     number(o,full,crit,kind==='aa')
     if (kind==='aa' && g.v.ls) g.drain(full,g.v.ls,'aa','ls')
@@ -8552,6 +8572,7 @@ function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'h
     o.rush = Math.max(0,o.rush-dt)
     dt *= pace(o)
     if (o.stun>0) { o.stun -= dt; return }
+    if (o.reel) return sways(o,dt)
     if (o.gone>0) o.gone -= dt
     const p = g.mark, speed = (kind.v ?? 67)*(1+Math.min(.45,g.wave*.006))*(1-(o.slowLeft>0 ? o.slow : 0))*(o.elite==='quick' ? 1.4 : 1)*(o.rush>0 ? 1.35 : 1)*g.mod('speed')
     o.speed = speed
@@ -9270,6 +9291,47 @@ function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, solid, st
 
 Object.assign($out,{props})
 })
+define('phase-shift/reel.js',($need, $out) => {
+// A very strong hit knocks an enemy off balance. For a moment it sways like soft clay, crumbs break off and small
+// stars circle around its head. game.js decides who reels (tune.reel), this only knows how it looks. The flat
+// drawing and the 3D version both ask here, so that it is the same in both.
+let TAU,ahead,clamp; $need('phase-shift/math.js',m => { TAU = m.TAU; ahead = m.ahead; clamp = m.clamp })
+
+const soft = k => { k = clamp(k,0,1); return k*k*(3-2*k) }
+const chance = (seed, i) => { const n = Math.sin(seed*91.7+i*47.3)*4375.5; return n-Math.floor(n) }
+const steady = {lean:0,tall:1,wide:1}
+const cream = '#fff3d0', gold = '#ffd874', splash = .22
+
+// How it stands. r: what game.js keeps in o.reel · lean: how far it tips over to the side it was pushed to
+function sway(r, calm) {
+  if (!r || calm) return steady
+  const t = r.end-r.left, tall = 1-.3*soft(t/.05)*Math.exp(-t*7)*Math.cos(t*17)
+  return {lean:.42*soft(t/.1)*Math.exp(-t*2.2)*Math.cos(Math.max(0,t-.1)*10)*soft(r.left/.2),tall,wide:1/Math.sqrt(tall)}
+}
+// Three stars around its head. a: where on the circle, more than 0 is in front · k: how large they are now
+function stars(r, calm) {
+  const t = r.end-r.left, k = soft(t/.16)*soft(r.left/.18)
+  return Array.from({length:3},(_, i) => ({a:r.seed*TAU+i*TAU/3+(calm ? 0 : t*4),k}))
+}
+// The crumbs: they fly off, hop once, lie flat and get smaller. up: how high, flat: 1 is as round as in the air
+function crumbs(f) {
+  const t = f.end-f.left
+  return Array.from({length:6},(_, i) => {
+    const [a,b,c] = [0,1,2].map(k => chance(f.seed,i*3+k)), fall = .34+.1*b, s = Math.min(1,t/fall), hop = clamp((t-fall)/.18,0,1), high = 9+13*c
+    const p = ahead(f,f.a+(a-.5)*3.8,(f.r*(1+1.4*b)+12)*(1-(1-Math.min(1,t/(fall+.18)))**2))
+    return {...p,i,up:(f.r*.7+f.up)*(1-s)+4*high*(s*(1-s)+.2*hop*(1-hop)),r:(f.r*.13+1.9)*(.75+.6*c)*soft(f.left/.3),flat:1-.42*soft((t-fall)/.07)*(hop<1 ? .6 : 1),turn:(a-.5)*9*Math.min(1,t/fall)}
+  })
+}
+// The splash at the place where it was hit, only for a moment: a soft flower
+function flower(f) {
+  const t = f.end-f.left
+  return t>=splash ? null : {...ahead(f,f.a,-f.r*.7),r:f.r*.9*soft(t/.06)*soft((splash-t)/.11)}
+}
+// The edge of a clay star, or of a flower with n leaves. Always round.
+const edge = (x, y, r, n = 5, deep = .24, turn = 0) => Array.from({length:n*8},(_, i) => { const a = i/(n*8)*TAU; return [x+Math.sin(a+turn)*r*(1-deep+deep*Math.cos(a*n)),y-Math.cos(a+turn)*r*(1-deep+deep*Math.cos(a*n))] })
+
+Object.assign($out,{cream,sway,stars,crumbs,flower,edge})
+})
 define('make/kit.mjs',($need, $out) => {
 // Builds bodies out of flat sides. Everything keeps two extra things next to its corners: a soft normal
 // for the thick black line around it, and how far every corner is from the edges, for the thin lines inside.
@@ -9696,6 +9758,7 @@ let follow,lostPart,shake; $need('phase-shift/life.js',m => { follow = m.follow;
 let TAU,ahead,angle,clamp,dist; $need('phase-shift/math.js',m => { TAU = m.TAU; ahead = m.ahead; angle = m.angle; clamp = m.clamp; dist = m.dist })
 let placeOf; $need('phase-shift/places.js',m => { placeOf = m.placeOf })
 let props; $need('phase-shift/props.js',m => { props = m.props })
+let crumbs,flower,stars,sway; $need('phase-shift/reel.js',m => { crumbs = m.crumbs; flower = m.flower; stars = m.stars; sway = m.sway })
 let ARC,U,brushes,layer; $need('rules/brush.js',m => { ARC = m.ARC; U = m.U; brushes = m.brushes; layer = m.layer })
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
@@ -9932,6 +9995,10 @@ function stage(tilt, most) {
       }
       const guarded = o.id==='shield' || o.id==='beetle', one = {n:id(o),id:o.id,x:wx(o.x),z:wz(o.y),y:up*U,k:o.r/20*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1),yaw:guarded && o.face!==undefined ? o.face : angle(o,hero),
         tone:o.hit>0 ? struck : o.stun>0 || o.slowLeft>0 && o.slow>.33 ? icy : none,born:o.decoy ? .5 : born,boss:o.boss ? 1 : 0,scar:o.nemesis ? 1 : 0,age:o.age || 0,fast:o.fast || 1}
+      if (o.reel) { // off balance: it sways like soft clay, and stars go around its head
+        one.reel = {...sway(o.reel,calm),a:o.reel.a}
+        for (const {a,k} of stars(o.reel,calm)) if (k>.3) bodies.push({id:'star',x:wx(o.x+Math.cos(a)*o.r*1.05),z:wz(o.y+Math.sin(a)*o.r*.95),y:(up+o.r*2.5)*U,k:(.2+o.r*.0085)*k,yaw:0,roll:Math.cos(a)*.5,a:1,tone:none})
+      }
       foes.push(one)
       ;(o.parts ?? []).forEach((q, i) => { lie(); under(q.x,q.y,o.r*.7,.4); foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
       if (guarded) { const wide = o.id==='shield' ? 1.1 : 1.25; lie(6); hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide) } // the side that is protected
@@ -10070,6 +10137,17 @@ function stage(tilt, most) {
         if (s<.45) for (const i of [-1,0,1]) { const c = ahead({x,y},f.a+TAU/4,i*f.r*.55), e = ahead(c,f.a,-(46+(i ? 0 : 26))*(1-s/.45)), n = ahead(c,f.a,-f.r*.7); line(n.x,n.y,e.x,e.y,shade(white,.6*(1-s/.45)),2.6) }
         lie(); disc(x,y,f.r*.9,shade('#070815',.6*a))
         bodies.push({id:f.id,x:wx(x),z:wz(y),y:up*U,k:f.r/20*(.35+.65*a),yaw:.4,roll:f.turn*(1-(1-s)**2),a:1,tone:s<.09 ? struck : none})
+        continue
+      }
+      if (f.kind==='crumbs') { // clay that a very strong hit has knocked off
+        if (calm) continue
+        const s = flower(f)
+        if (s && s.r>4) bodies.push({id:'splash',x:wx(s.x),z:wz(s.y),y:(f.up+f.r*.9)*U,k:s.r/20,yaw:0,roll:f.seed*TAU,a:1,tone:none})
+        for (const p of crumbs(f)) {
+          if (p.r<1.3) continue
+          lie(); under(p.x,p.y,p.r*1.2,.5*Math.max(.3,1-p.up/60))
+          bodies.push({id:'crumb'+p.i%3,x:wx(p.x),z:wz(p.y),y:(p.up+3)*U,k:p.r/20,yaw:p.turn,roll:0,a:1,flat:p.flat,tone:f.c.slice(0,7)+'ff'})
+        }
         continue
       }
       if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stand(hero.y); stamp(f.id,hero.x,hero.y-96+(1-s)*10,24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }
@@ -11321,7 +11399,7 @@ function yard(g, fight = false) {
       if (!fight) return
       if ((shot -= dt)<=0) {
         shot = .9
-        const o = g.pick(small.filter(o => g.ready(o) && !(o.stun>0)))
+        const o = g.pick(small.filter(o => g.ready(o) && !(o.stun>0) && !o.reel))
         if (o) g.fire({o,x:o.x,y:o.y,a:angle(o,g.hero),speed:220,hit:.6})
       }
       if ((blow -= dt)<=0) {

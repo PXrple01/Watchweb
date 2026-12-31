@@ -38,12 +38,14 @@ import { best, strength } from './phase-shift/tip.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
 import { dice, run } from './checks/phase.mjs'
+import { crumbs, flower, sway } from './phase-shift/reel.js'
 
 // The same file also lives in the project folder that only holds Phase Shift. There is no PurpleOS there.
 const whole = existsSync('purpleos/volume.js'), musicVolume = whole ? await import('./purpleos/volume.js') : null
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
 // An empty field. No wave starts or ends on its own there.
+const pass = (g, seconds) => { for (let i = 0; i<seconds*60; i++) g.tick(1/60) }
 function field(wave = 10, seed = 5, width = 960, height = 570) {
   const g = newGame(width,height,dice(seed))
   g.wave = wave-1
@@ -1887,7 +1889,7 @@ test('the strip with your eyes only comes when the ultimate ability really start
   assert.ok(g.cast('r',at))
   const first = g.shown
   assert.equal(first,g.time)
-  run(g,.5)
+  pass(g,.5)
   assert.equal(g.cast('r',at),false)
   assert.equal(g.shown,first,'and not while it has to wait')
 })
@@ -1908,6 +1910,45 @@ test('a hit that is far too strong sends an enemy flying, but only for the eyes'
   assert.equal(g.fx.filter(f => f.kind==='flung').length,7,'never too many at once')
   g.calm = true
   assert.equal(hit(4000)[1].length,0,'and none without motion')
+})
+
+test('a very strong hit makes an enemy reel, but not a boss and not again and again', () => {
+  const g = field(5,4), foe = (more = {}) => Object.assign(g.call('hound',{x:g.hero.x+150,y:g.hero.y,born:0}),{hp:1000,max:1000,ar:0},more)
+  const o = foe(), x = o.x, enough = 1000*tune.reel.share
+  g.harm(o,enough-10,'pure')
+  assert.ok(!o.reel,'a normal hit is not enough')
+  o.hp = 1000; o.busy = 1; g.warns.push({o,left:1})
+  g.harm(o,enough+10,'pure')
+  assert.ok(o.reel && !o.busy && !g.warns.some(w => w.o===o),'and the attack is gone')
+  assert.equal(g.fx.filter(f => f.kind==='crumbs').length,1)
+  assert.ok(g.sounds.includes('wobble'))
+  g.hero.cd.aa = 99; g.focus = null
+  pass(g,tune.reel.time+.05)
+  assert.ok(!o.reel && o.x>x+tune.reel.push*.6,'it stands again, further back')
+  o.hp = 1000
+  g.harm(o,enough+10,'pure')
+  assert.ok(!o.reel,'it has to rest first')
+  o.hp = 1000; o.reeled -= tune.reel.rest
+  g.harm(o,enough+10,'pure')
+  assert.ok(o.reel)
+  const post = foe({still:true}), there = post.x, boss = foe({boss:true}), dead = foe()
+  for (const q of [post,boss]) g.harm(q,enough+10,'pure')
+  g.harm(dead,1010,'pure')
+  assert.ok(post.reel && !boss.reel && !dead.reel)
+  pass(g,.3)
+  assert.ok(Math.abs(post.x-there)<1,'what stands fast is not pushed')
+})
+
+test('how it looks to reel: round, soft and gone at the end', () => {
+  const still = {a:0,seed:.4,end:.75,left:.75}, at = left => sway({...still,left})
+  assert.deepEqual(sway(null),{lean:0,tall:1,wide:1})
+  assert.deepEqual(sway(still,true),{lean:0,tall:1,wide:1},'and nothing moves without motion')
+  assert.ok(Math.abs(at(.001).lean)<.01 && at(.001).tall>.98,'it ends upright, without a jump')
+  let last = at(.75)
+  for (let left = .75; left>0; left -= 1/60) { const n = at(left); assert.ok(Math.abs(n.lean-last.lean)<.13 && n.tall>.65 && n.tall<1.15); last = n }
+  const f = {x:0,y:0,a:0,r:17,up:0,seed:.4,end:1.15}
+  assert.ok(crumbs({...f,left:.2}).every(p => p.up<.01 && p.flat<.7),'they lie flat on the ground')
+  assert.ok(crumbs({...f,left:0}).every(p => p.r<.01) && !flower({...f,left:.5}))
 })
 
 test('the shop knows which item makes a combo with yours', () => {

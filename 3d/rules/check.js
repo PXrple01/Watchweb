@@ -42,6 +42,16 @@ function duel(id, level) {
 for (const k of Object.values(kinds)) for (const level of k.from ? [1,2,3] : [1]) add(k.from || k.id==='dummy' ? 'enemies' : 'bosses',`${k.id}:${level}`,k.de,k.from ? 6 : 16,() => duel(k.id,level))
 for (const x of twists) add('waves',x.id,x.de,8,() => fight(Math.max(x.from+(x.from%5===4 ? 2 : 1),12),g => { g.told = twists.filter(y => y!==x).map(y => y.id); g.lastTwist = false; g.way = {...ways[1]} }))
 for (const w of ways.filter(w => !w.room)) add('rooms',w.id,w.de,6,() => fight(23,g => { g.way = w }))
+// Very strong hits: whoever survives them reels. Here some different ones do it again and again.
+add('hits','reel','Taumeln',6,() => {
+  const g = fight(24,g => { g.way = {...ways[1]} })
+  Object.assign(g,{foes:[],queue:[],plans:[{waits:true,left:1e9,run() {}}],warns:[],twist:null})
+  g.hero.x = 480; g.hero.y = 300
+  const list = ['hound','cannon','crystal','sniper','healer','swarm'].filter(id => kinds[id]).map((id, i) => g.call(id,{x:480+Math.cos(i)*(150+i*8),y:290+Math.sin(i)*(120+i*6),born:0}))
+  // One after the other. The next round only comes when all of them have rested.
+  g.step2 = () => { g.focus = null; list.forEach((o, i) => { if (g.at60%220!==12+i*22) return; o.hp = o.max; g.harm(o,o.max*.5,'pure'); if (!o.reel) faults.add(o.id+' does not reel') }) }
+  return g
+})
 places.forEach((p, i) => add('places',p.id,p.de,2,() => fight(i*20+3)))
 
 let g, now, own, faults, bag, result

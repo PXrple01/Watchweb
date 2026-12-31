@@ -1,7 +1,7 @@
 extends Node
 ## The big test in Godot: plays every item, combo, upgrade, ultimate ability, enemy, boss, wave, room and place once.
 ## node make/check.mjs write /folder/test.js
-## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1]
+## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1] [film=how many pictures]
 const HERE := 0.5 ## the picture is taken after this share of the time
 
 var main: Node
@@ -48,12 +48,18 @@ func _process(_dt: float) -> void:
 	var shown := false
 	var all: float = cases[n].seconds * 60
 	while true:
-		var s: Variant = Rules.ask("go", {"steps": 12})
+		var stride := 2 if args.has("film") else 12 # a film: one picture after the other, 30 for every second
+		var s: Variant = Rules.ask("go", {"steps": stride})
 		if not s is Dictionary:
 			break
-		steps += 12
+		steps += stride
 		if s.has("foes"):
-			_show(s)
+			_show(s, stride / 60.0)
+			if args.has("film") and steps / stride <= int(args.film):
+				RenderingServer.render_loop_enabled = true
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s/%s.%03d.jpg" % [args.out, cases[n].id, steps / stride], 0.92)
+				RenderingServer.render_loop_enabled = false
 			if not shown and steps >= all * HERE:
 				shown = true
 				if args.has("pictures"):
@@ -74,17 +80,17 @@ func _process(_dt: float) -> void:
 		out.flush()
 	busy = false
 
-func _show(now: Dictionary) -> void:
+func _show(now: Dictionary, dt := 0.2) -> void:
 	main.now = now
 	var fresh := Vector2(now.size[0], now.size[1])
 	if fresh != main.size or main.rig.home == Vector3.ZERO:
 		main.size = fresh
 		main._frame()
 	for i in 6: # in small steps, so that everything swings as in the game
-		main.field.show_moment(now, "", 0.2 / 6)
+		main.field.show_moment(now, "", dt / 6)
 	main.land.go(now.place)
 	main.marks.show_moment(now)
-	main.rig.follow(null, main.size, 0.2, Vector2.ZERO)
+	main.rig.follow(null, main.size, dt, Vector2.ZERO, false, true)
 	main.lens.look(main.rig, main.land.haze)
 	for b: Dictionary in now.foes:
 		if not main.field.foes.has(str(b.n)):

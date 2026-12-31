@@ -8,6 +8,7 @@ import { follow, lostPart, shake } from '../../phase-shift/life.js'
 import { TAU, ahead, angle, clamp, dist } from '../../phase-shift/math.js'
 import { placeOf } from '../../phase-shift/places.js'
 import { props } from '../../phase-shift/props.js'
+import { crumbs, flower, stars, sway } from '../../phase-shift/reel.js'
 import { ARC, U, brushes, layer } from './brush.js'
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
@@ -244,6 +245,10 @@ export function stage(tilt, most) {
       }
       const guarded = o.id==='shield' || o.id==='beetle', one = {n:id(o),id:o.id,x:wx(o.x),z:wz(o.y),y:up*U,k:o.r/20*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1),yaw:guarded && o.face!==undefined ? o.face : angle(o,hero),
         tone:o.hit>0 ? struck : o.stun>0 || o.slowLeft>0 && o.slow>.33 ? icy : none,born:o.decoy ? .5 : born,boss:o.boss ? 1 : 0,scar:o.nemesis ? 1 : 0,age:o.age || 0,fast:o.fast || 1}
+      if (o.reel) { // off balance: it sways like soft clay, and stars go around its head
+        one.reel = {...sway(o.reel,calm),a:o.reel.a}
+        for (const {a,k} of stars(o.reel,calm)) if (k>.3) bodies.push({id:'star',x:wx(o.x+Math.cos(a)*o.r*1.05),z:wz(o.y+Math.sin(a)*o.r*.95),y:(up+o.r*2.5)*U,k:(.2+o.r*.0085)*k,yaw:0,roll:Math.cos(a)*.5,a:1,tone:none})
+      }
       foes.push(one)
       ;(o.parts ?? []).forEach((q, i) => { lie(); under(q.x,q.y,o.r*.7,.4); foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
       if (guarded) { const wide = o.id==='shield' ? 1.1 : 1.25; lie(6); hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide) } // the side that is protected
@@ -382,6 +387,17 @@ export function stage(tilt, most) {
         if (s<.45) for (const i of [-1,0,1]) { const c = ahead({x,y},f.a+TAU/4,i*f.r*.55), e = ahead(c,f.a,-(46+(i ? 0 : 26))*(1-s/.45)), n = ahead(c,f.a,-f.r*.7); line(n.x,n.y,e.x,e.y,shade(white,.6*(1-s/.45)),2.6) }
         lie(); disc(x,y,f.r*.9,shade('#070815',.6*a))
         bodies.push({id:f.id,x:wx(x),z:wz(y),y:up*U,k:f.r/20*(.35+.65*a),yaw:.4,roll:f.turn*(1-(1-s)**2),a:1,tone:s<.09 ? struck : none})
+        continue
+      }
+      if (f.kind==='crumbs') { // clay that a very strong hit has knocked off
+        if (calm) continue
+        const s = flower(f)
+        if (s && s.r>4) bodies.push({id:'splash',x:wx(s.x),z:wz(s.y),y:(f.up+f.r*.9)*U,k:s.r/20,yaw:0,roll:f.seed*TAU,a:1,tone:none})
+        for (const p of crumbs(f)) {
+          if (p.r<1.3) continue
+          lie(); under(p.x,p.y,p.r*1.2,.5*Math.max(.3,1-p.up/60))
+          bodies.push({id:'crumb'+p.i%3,x:wx(p.x),z:wz(p.y),y:(p.up+3)*U,k:p.r/20,yaw:p.turn,roll:0,a:1,flat:p.flat,tone:f.c.slice(0,7)+'ff'})
+        }
         continue
       }
       if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stand(hero.y); stamp(f.id,hero.x,hero.y-96+(1-s)*10,24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }

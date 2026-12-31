@@ -7,6 +7,8 @@ const U := Bodies.U
 const WHITE := Color(1, 1, 1, 0.78)
 const TONES := [Color(1, 1, 1, 0), WHITE, Color(0.62, 0.93, 1, 0.55), Color(1, 0.86, 0.58, 0.72)]
 
+const FLAT := ["star", "splash"] ## these always look to the camera
+
 var ground := Layer.new(-10)
 var air := Layer.new(10)
 var actor: Actor ## your figure
@@ -45,7 +47,8 @@ func show_moment(now: Dictionary, layers: String, dt: float) -> void:
 static func tone_of(v: Variant) -> Color:
 	if v is String:
 		var c := Color(v as String)
-		c.a = 0.45
+		if len(v) < 9: # with two more signs it says itself how much
+			c.a = 0.45
 		return c
 	return TONES[int(v)]
 
@@ -116,6 +119,9 @@ func _show_foes(list: Array, dt: float) -> void:
 		# They lean back a little, so that you see their faces from above, and look to you
 		node.basis = Basis(Vector3.RIGHT, -0.38) * Basis(Vector3.UP, clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) if not f.id in ["shield", "beetle"] else turned(yaw)) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
 		node.scale = Vector3(grown, grown * (1 + 0.02 * sin(step * 0.5)), grown)
+		if f.has("reel"): # a very strong hit has knocked it off balance: soft clay that sways on its feet
+			var r: Dictionary = f.reel
+			node.basis = Basis(Vector3(sin(r.a), 0, -cos(r.a)), r.lean) * Basis.from_scale(Vector3(r.wide, r.tall, r.wide)) * node.basis
 		var wheel := node.get_node_or_null("wheel") as Node3D
 		if wheel:
 			wheel.rotation.z = step * 0.35
@@ -140,7 +146,11 @@ func _show_loose(list: Array) -> void:
 		var grown: float = b.k * U * (1.0 if b.id in ["core", "heart"] else maxf(0.02, b.a if b.a < 0.5 else 1.0))
 		node.position = Vector3(b.x, b.y, b.z)
 		node.basis = Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.UP, b.yaw if b.id in ["core", "heart"] else turned(b.yaw)) * Basis(Vector3.BACK, -b.roll)
+		if b.id in FLAT:
+			node.basis = Basis(Vector3.RIGHT, -Rig.TILT) * Basis(Vector3.BACK, -b.roll)
 		node.scale = Vector3.ONE * grown
+		if b.has("flat"):
+			node.scale = Vector3(1 / sqrt(b.flat), b.flat, 1 / sqrt(b.flat)) * grown
 		dye(node, tone_of(b.tone))
 	for id: String in loose:
 		for i in range(used.get(id, 0), loose[id].size()):

@@ -141,6 +141,20 @@ Wunsch: Jede Ult hat ihr eigenes kleines Bild.
 - Zu sehen auf der Taste R (das R steht dann klein in der Ecke), bei der Wahl mit Level 6, im Startmenü, im Shop bei den Werten, in der Pause und auf dem Übungsplatz.
 - Im Startmenü stehen beide Ults nebeneinander, darunter „Eine davon ab Level 6“.
 
+### [x] 7. Taumeln
+
+Wunsch: Ein sehr starker Treffer bringt den Gegner kurz aus dem Gleichgewicht, mit Effekten aus Knete.
+
+- Wann: Ein einzelner Treffer nimmt mindestens 40 % der ganzen Health, und der Gegner lebt noch (`tune.reel.share` = 0,4). Was ein Schild abfängt, zählt nicht.
+- Was passiert: Er taumelt 0,75 s, verliert den Angriff, den er gerade vorbereitet, und rutscht 46 Punkte von der Figur weg. Wer fest steht, taumelt am Platz.
+- Danach 3 s Pause: So lange kann derselbe Gegner nicht noch einmal taumeln. Nie bei Bossen, und nicht, solange er erstarrt ist.
+- Der Test-Spieler kommt damit ungefähr so weit wie vorher. Es passiert etwa dreimal pro Minute.
+- Aussehen: Der Gegner wird kurz flach gedrückt und schwankt wie weiche Knete. An der Stelle des Treffers eine helle runde Blume (0,22 s), sechs Brocken in seiner Farbe fliegen weg, hüpfen einmal, liegen flach da und werden kleiner. Drei kleine Knetsterne kreisen um seinen Kopf. Alles rund, mit dicker schwarzer Outline. Brocken von höchstens sieben Gegnern gleichzeitig.
+- Mit „weniger Bewegung“ stehen nur die Sterne still da.
+- Ein neuer weicher Ton: `wobble`.
+
+Code: `reel` und `sways` in `game.js`, wie es aussieht für beide Fassungen in `reel.js`, gezeichnet in `draw.js` und in 3D in `scene.js`, die Knetstücke in `3d/make/bits.mjs`. Tests: „makes an enemy reel“ und „how it looks to reel“.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
 Die 3D-Fassung fertig prüfen und veröffentlichen.

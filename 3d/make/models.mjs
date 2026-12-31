@@ -8,7 +8,7 @@ import { thin } from './thin.mjs'
 
 // The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}
 const files = {
-  async figures() { const [{heroes},{foes}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes} },
+  async figures() { const [{heroes},{foes},{bits}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs'),import('./bits.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes,...bits} },
   async menus() { return (await import('./menus.mjs')).models },
   async worlds() { return (await import('./worlds.mjs')).models }
 }
