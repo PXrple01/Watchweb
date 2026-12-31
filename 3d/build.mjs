@@ -1,7 +1,7 @@
 // Makes everything the 3D version needs out of the browser version: npm run build in the main folder does it.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { bundle } from './make/bundle.mjs'
 import { game, rule, setup } from './make/setup.mjs'
@@ -11,17 +11,42 @@ const write = (path, data) => { const to = here(path); let old; try { old = read
 // The first four bytes say how long it is when it is open again
 const small = data => { const size = Buffer.alloc(4), out = gzipSync(data,{level:9}); size.writeUInt32LE(data.length); out[9] = 255; return Buffer.concat([size,out]) }
 write('rules/all.js',bundle(rule('main.js'),setup))
-// The bodies take a while, so they are only made again when one of the files they come from is different
-const from = [...readdirSync(here('make')).filter(n => n.endsWith('.mjs')).sort().map(n => here('make/'+n)),game('figures.js'),game('ink.js')], hash = createHash('sha256')
-for (const file of from) hash.update(readFileSync(file))
-export const made = hash.digest('hex').slice(0,16)
-if (process.argv[2]==='all' || !['figures.bin','worlds.bin','lands.json','made.txt'].every(n => existsSync(here('models/'+n))) || readFileSync(here('models/made.txt'),'utf8')!==made) {
-  const [{pack},{lands}] = await Promise.all(['models','worlds'].map(n => import(`./make/${n}.mjs`)))
-  for (const file of ['figures','worlds']) write(`models/${file}.bin`,small(await pack(file)))
-  write('models/lands.json',JSON.stringify(lands))
-  write('models/made.txt',made)
+// The bodies take a while, so a file of them is only made again when something it comes from is different
+const parts = {figures:['heroes.mjs','foes.mjs'],worlds:['worlds.mjs'],menus:['menus.mjs','title.json']}
+export const made = Object.fromEntries(Object.entries(parts).map(([file,names]) => {
+  const from = [], follow = path => { if (from.includes(path)) return; from.push(path); for (const [,next] of readFileSync(path,'utf8').matchAll(/^import .*? from '(\.[^']+)'/gm)) follow(fileURLToPath(new URL(next,pathToFileURL(path)))) }
+  for (const name of ['models.mjs',...names]) follow(here('make/'+name))
+  const hash = createHash('sha256')
+  for (const path of from.sort()) hash.update(readFileSync(path))
+  return [file,hash.digest('hex').slice(0,16)]
+}))
+{
+  let last = {}
+  try { last = JSON.parse(readFileSync(here('models/made.txt'),'utf8')) } catch {}
+  const old = Object.keys(parts).filter(file => process.argv[2]==='all' || last[file]!==made[file] || !existsSync(here(`models/${file}.bin`)) || file==='worlds' && !existsSync(here('models/lands.json')))
+  if (old.length) mkdirSync(here('models'),{recursive:true})
+  for (const file of old) {
+    write(`models/${file}.bin`,small(await (await import('./make/models.mjs')).pack(file)))
+    if (file==='worlds') write('models/lands.json',JSON.stringify((await import('./make/worlds.mjs')).lands))
+    write('models/made.txt',JSON.stringify(last = {...last,[file]:made[file]}))
+  }
+}
+for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:true})
+// The dents of the clay on the pages: 128 x 128 points that fit together at all sides
+{
+  const n = 128, out = Buffer.alloc(n*n*4), byte = v => Math.max(0,Math.min(255,Math.round(v*255)))
+  let seed = 7
+  const chance = () => (seed = seed*16807%2147483647)/2147483647
+  // Prints of thumbs, wide and soft. hill: how high the surface is, and how it leans there
+  const prints = (count, small, large) => Array.from({length:count},() => [chance(),chance(),small+chance()*(large-small),chance()<.5 ? -1 : 1])
+  const hill = (list, u, v) => { let h = 0, a = 0, b = 0; for (const [x,y,r,way] of list) { let p = u-x, q = v-y; p -= Math.round(p); q -= Math.round(q); const e = Math.exp(-(p*p+q*q)/(r*r))*way; h += e; a -= 2*p/r*e; b -= 2*q/r*e } return [h,a,b] }
+  const thumbs = prints(46,.07,.2), hand = [prints(30,.09,.18),prints(30,.09,.18)]
+  for (let y = 0; y<n; y++) for (let x = 0; x<n; x++) {
+    const o = (y*n+x)*4, [,a,b] = hill(thumbs,x/n,y/n), [c] = hill(hand[0],x/n,y/n), [d] = hill(hand[1],x/n,y/n)
+    out[o] = byte(.5+a*.16); out[o+1] = byte(.5+b*.16); out[o+2] = byte(.5+c*.2); out[o+3] = byte(.5+d*.2)
+  }
+  write('models/dents.bin',out)
 }
 // The pictures of the items and the letters are the same as in the browser
-for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:true})
 for (const name of readdirSync(game('items'))) if (name.endsWith('.webp')) write('items/'+name,readFileSync(game('items/'+name)))
 write('fonts/manrope.woff2',readFileSync(game('manrope.woff2')))

@@ -20,6 +20,8 @@ var store := {}
 var store_dirty := false
 var held := false
 var started := false
+var phase := 0.0
+var fresh_page := true
 var only_place := "" ## for checks: always this place
 
 func _ready() -> void:
@@ -102,16 +104,26 @@ func _process(dt: float) -> void:
 			size = fresh
 			_frame()
 		field.show_moment(now, "", dt)
-		land.go(now.place)
 		marks.show_moment(now)
-	field.visible = mode == "play" or mode == "pause" or mode == "shop"
+	elif rig.home == Vector3.ZERO:
+		_frame()
+	var menu := mode in ["start", "pause", "end"] # you stand in front of the field and look into the land
+	if f.stage:
+		_stage(f.stage)
+	elif now:
+		land.go(now.place)
+	field.visible = mode == "play" or rig.low < 0.3
 	marks.visible = mode == "play"
+	# Behind the other pages nobody sees the land, so nothing has to be drawn there
+	get_viewport().disable_3d = mode == "shop"
 	var window := get_viewport().get_visible_rect().size
 	var drift := Vector2.ZERO
 	if now and mode == "play" and not Store.calm():
 		drift = Vector2(now.me.x / rig.half.x * 0.22, now.me.z / rig.half.y * 0.12)
-	rig.follow(now.view if now and mode == "play" else null, size, dt, drift)
-	lens.visible = field.visible
+	rig.follow(now.view if now and mode == "play" else null, size, dt, drift, menu, Store.calm() or fresh_page)
+	fresh_page = false
+	land.show_sky(rig.low > 0)
+	lens.visible = mode != "shop"
 	if lens.visible:
 		lens.look(rig, land.haze)
 	pages.take(f.pages, f.gauge, f.small, dt)
@@ -122,6 +134,14 @@ func _process(dt: float) -> void:
 	_mouse_mode()
 	if window.x < 1:
 		return
+
+## what: {place, moon}: where the menu takes place, and which moon you have chosen
+func _stage(what: Dictionary) -> void:
+	land.go(only_place if only_place else what.place if what.place else now.place if now else "dusk")
+	phase = what.moon
+	# Between the figure and the card there is room for the moon, on a phone it stands behind the figure
+	var wide := get_viewport().get_visible_rect().size.aspect()
+	land.sky.moon(Vector2(-10.5 * minf(1, wide / 1.9), 8.6) if wide > 1 else Vector2(2.6, 10.5), 2.7, phase)
 
 func _do(orders: Array, loud: float) -> void:
 	noise.loud(loud)

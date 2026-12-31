@@ -40,6 +40,29 @@ static func box(on: CanvasItem, c: Array, tone: Color) -> void:
 	s.bg_color = tone
 	on.draw_style_box(s, Rect2(c[1], c[2], c[3], c[4]))
 
+## A piece of clay: [11, x, y, w, h, corners, colour, line, how thick, kind, which one]. The numbers go to shaders/clay.gdshader.
+static func clay(on: CanvasItem, c: Array, clips: Array) -> void:
+	var w: float = c[3]
+	var h: float = c[4]
+	if w < 1 or h < 1 or w > 4095 or h > 4095:
+		return
+	var tone := Color(c[6] as String)
+	var from := Vector2(c[1], c[2])
+	var room: float = c[7] + clampf(minf(w, h) * 0.22, 3, 22) * 1.5 + 4 if c[7] > 0 else 2.0
+	var points := PackedVector2Array([from - Vector2(room, room), from + Vector2(w + room, -room), from + Vector2(w + room, h + room + c[8]), from + Vector2(-room, h + room + c[8])])
+	if clips:
+		points = cut(points, clips)
+	if points.size() < 3:
+		return
+	var packed := Color(w * 4096 + h, tone.r8 * 65536 + tone.g8 * 256 + tone.b8, roundf(c[5]) + roundf(c[7] * 2) * 128 + roundf(c[8]) * 2048 + c[9] * 32768 + c[10] * 262144, 1)
+	var places := PackedVector2Array()
+	for p in points:
+		places.append(p - from + Vector2(8192, 8192))
+	var index := PackedInt32Array()
+	for i in range(1, points.size() - 1):
+		index.append_array([0, i, i + 1])
+	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), index, points, _one(packed, points.size()), places)
+
 ## A line all around on the inside of the box: [2, x, y, w, h, corners, how wide, colour]
 static func ring(on: CanvasItem, c: Array) -> void:
 	var s := _style(c[5], "ring%s%s" % [c[6], c[7]])

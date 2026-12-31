@@ -9,9 +9,11 @@ import { thin } from './thin.mjs'
 // The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}
 const files = {
   async figures() { const [{heroes},{foes}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes} },
+  async menus() { return (await import('./menus.mjs')).models },
   async worlds() { return (await import('./worlds.mjs')).models }
 }
-const clay = {figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
+const clay = {menus:id => ({round:2.4,bump:.3,wave:12,most:1200,rows:26,far:id==='title' ? .22 : id==='tape' ? .2 : .07}),
+  figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
   worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500,far:.006} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15,far:.012}}
 
 // One model: [[name, corners, index entries, x, y, z, parent?], …] and its numbers

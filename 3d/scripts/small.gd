@@ -27,4 +27,4 @@ func show_moment(now: Dictionary, layers: String, dt: float) -> void:
 		rig.frame(size)
 		field.fit(rig.half * 1.3)
 	field.show_moment(now, layers, dt)
-	rig.follow(null, fresh, dt, Vector2.ZERO)
+	rig.follow(null, fresh, dt, Vector2.ZERO, false, true)

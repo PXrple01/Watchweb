@@ -1,12 +1,16 @@
 // Turns a page that has been laid out into a list of simple things to draw. Everything that can move, fade or scroll
 // by itself is a group of its own, so Godot only has to draw again what is different.
+import { rank, tiers } from '../../phase-shift/game.js'
+import { kinds as foes } from '../../phase-shift/foes.js'
+import { heroes } from '../../phase-shift/heroes.js'
+import { emblem, tint } from '../../phase-shift/ranks.js'
 import { Move, Text, turn, world } from './page.js'
 import { heavy, rolled, textWidth } from './place.js'
 import { colour, extraRules, kinds, length, real, start, within } from './style.js'
 
 const sharp = 1
 const near = n => Math.round(n*100)/100, clear = c => c.endsWith('00') && c.length===9
-export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10}
+export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10,clay:11,portrait:12}
 
 // --- Drawings ------------------------------------------------------------------------------------------------
 
@@ -44,8 +48,14 @@ function write(o, s, words) {
   }
   return out+'>'+(o.childNodes.length ? within(o,() => o.childNodes.map(c => write(c,s,words)).join('')) : '')+`</${o.tag}>`
 }
+// How loud it is: a row of small rolls of clay
+function bars({o,w,h}, x, y, put) {
+  const [,,vw,vh] = o.get('viewBox').split(/[ ,]+/).map(Number), kx = w/vw, ky = h/vh
+  for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffc45e' : '#4a4289',0,0,2,1]) }
+}
 // Where a drawing goes: it may be larger than its box, because lines can stand over the edge
-function drawing(box, x, y, put) {
+// bare: something of real clay stands there. Of the tape only the words are left, of the ring only the lightning
+function drawing(box, x, y, put, bare) {
   const {o,s} = box, view = (o.get('viewBox') ?? `0 0 ${o.get('width') ?? 24} ${o.get('height') ?? 24}`).split(/[ ,]+/).map(Number), flat = o.get('preserveAspectRatio')==='none'
   const [,,vw,vh] = view, k = flat ? null : Math.min(box.w/vw,box.h/vh), kx = k ?? box.w/vw, ky = k ?? box.h/vh, x0 = x+(box.w-vw*kx)/2, y0 = y+(box.h-vh*ky)/2
   const over = s.overX==='visible' && !flat ? Math.max(vw,vh)*.22 : 0, words = []
@@ -53,18 +63,46 @@ function drawing(box, x, y, put) {
   if (o.drawn3!==key) {
     o.drawn3 = key
     start(o)
-    const inner = within(o,() => o.childNodes.map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
+    const inner = within(o,() => (bare==='ring' ? o.childNodes.slice(1) : o.childNodes).map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
     const text = `<svg xmlns="http://www.w3.org/2000/svg" width="${near(vw+2*over)}" height="${near(vh+2*over)}" viewBox="${near(view[0]-over)} ${near(view[1]-over)} ${near(vw+2*over)} ${near(vh+2*over)}"><g fill="${n(s.fill)}" stroke="${n(s.stroke)}" stroke-width="${s.strokeWidth}" stroke-linejoin="${s.strokeJoin}" stroke-linecap="${s.strokeCap}"${s.paintOrder==='normal' ? '' : ` paint-order="${s.paintOrder}"`}>${inner}</g></svg>`
     let id = art.all.get(text)
     if (!id) { art.all.set(text,id = art.all.size+1); art.fresh.push([id,text,near(vw+2*over),near(vh+2*over)]) }
     o.art3 = id; o.words3 = words
   }
-  put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
+  if (bare!=='tape') put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
   for (const w of o.words3) {
     const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
     const wide = textWidth(text,style), at = w.get('text-anchor')
     put([shapes.text,near(x0+(parseFloat(w.get('x'))-view[0])*kx-(at==='middle' ? wide/2 : at==='end' ? wide : 0)),near(y0+(parseFloat(w.get('y'))-view[1])*ky),text,near(size),heavy(weight),0,c,0])
   }
+}
+
+// --- Things of real clay -------------------------------------------------------------------------------------
+
+// Which body a drawing of the browser version shows, or nothing. Figures and enemies have their name in it,
+// the signs of the ranks have a colour that no other one has.
+const lastFill = text => [...text.matchAll(/fill="(#[^"]+)"/g)].at(-1)?.[1], ranked = new Map(tiers.map(([,name]) => [lastFill(emblem(name)),name]))
+const named = new Map([...heroes.map(h => 'hero:'+h.id),...Object.keys(foes)].map(id => [id.replace(':','-'),id]))
+function bodyOf(o) {
+  if (o.body3!==undefined && o.bodyStamp3===o.stamp3) return o.body3
+  o.bodyStamp3 = o.stamp3
+  if (o.classes().includes('phase-moon')) return o.body3 = 'moon:'+(o.querySelectorAll('path').length ? 'half' : o.querySelectorAll('circle')[1].get('fill')==='#ffe7ae' ? 'full' : 'new')
+  const name = o.querySelector('linearGradient')?.get('id')?.replace(/-[ab]$/,'').replace(/^scar-/,'')
+  if (name) return o.body3 = named.get(name) ?? null
+  if (o.get('viewBox')==='0 0 100 100' && !o.closest('.phase-ring')) return o.body3 = 'rank:'+(ranked.get([...o.querySelectorAll('path')].at(-1)?.get('fill')) ?? '')
+  return o.body3 = null
+}
+// What takes the place of a whole part of a page: the name of the game, the sign of your rank and the tape of the pause
+function prop(o) {
+  const c = o.classes()
+  if (o.tag==='h1' && o.querySelector('em')) return ['title',[0]]
+  if (c.includes('phase-crest')) {
+    const name = o.parentElement.querySelector('h2').textContent, at = tiers.findIndex(([,n]) => n===name), arcs = o.querySelectorAll('circle').map(q => parseFloat(q.get('stroke-dasharray')))
+    return ['medal',[name,at===tiers.length-1 ? 1 : arcs[2] ? near(arcs[2]/arcs[0]) : 0,tiers[at+1]?.[1] ?? '',tint(name)]]
+  }
+  if (o.tag==='svg' && o.parentElement?.classes().includes('phase-ring')) return ['ring',[colour('currentColor',o.box3.s.color).slice(0,7)]]
+  if (c.includes('phase-tape')) return ['tape',[near(1-(parseFloat(o.querySelector('circle').get('r'))**2-225)/864)]]
+  return null
 }
 
 // --- Boxes -------------------------------------------------------------------------------------------------------
@@ -109,8 +147,32 @@ function blend(g, w, h) {
   })
   return [g.round ? 1 : 0,...line.map(n => Math.round(n*1e4)/1e4),stops]
 }
+const ink = '#05050cff', deep = c => parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.55+parseInt(c.slice(5,7),16)*.15<38
+// Everything with a thick black line around it is a piece of clay in the 3D version. Answers if it was one.
+// [11, x, y, w, h, corners, colour, line, how thick, kind (0 on top, 1 pressed in, 2 a roll), which one]
+function knead(box, x, y, w, h, put) {
+  const {s,o} = box, list = s.shadow ?? [], rings = list.filter(([dx,dy,blur,,,inside]) => !inside && !dx && !dy && !blur).sort((a, b) => a[3]-b[3]), line = rings.at(-1)
+  if (s.clay==='flat') return false
+  if (s.clay==='table' && s.back) { put([shapes.clay,Math.round(x),Math.round(y),Math.round(w),Math.round(h),0,s.back.slice(0,7),0,0,3,0]); return true }
+  const own = s.back?.endsWith('ff') ? s.back : null, seed = (o?.id3 ?? 5)*7%31
+  const lay = (x, y, w, h, r, c, line, thick, kind) => put([shapes.clay,Math.round(x),Math.round(y),Math.round(x+w)-Math.round(x),Math.round(y+h)-Math.round(y),near(Math.min(127,Array.isArray(r) ? Math.max(...r) : r)),c.slice(0,7),line,thick,kind,seed])
+  if (s.clay==='roll' && own) { lay(x,y,w,h,corners(s,w,h),own,0,0,2); return true }
+  if (line?.[4]!==ink || line[3]<2) return false
+  const r = corners(s,w,h), bands = rings.slice(0,-1).filter(([,,,wide,c]) => c!==ink && wide>.5), frame = bands.at(-1), inner = frame?.[3] ?? 0, wide = Math.min(7.5,line[3]-inner)
+  const thick = Math.min(15,Math.max(0,...list.filter(([dx,dy,blur,,c,inside]) => !inside && !blur && !dx && dy>0 && c===ink).map(([,dy]) => dy))), chosen = list.find(([dx,dy,blur,wide,,inside]) => inside && !blur && !dx && !dy && wide)
+  if (!own && !frame) return false
+  const kind = s.clay==='dent' || own && !frame && deep(own) ? 1 : 0
+  if (frame) lay(x-inner,y-inner,w+2*inner,h+2*inner,wider(r,inner),frame[4],wide,thick,0)
+  if (own && chosen) { lay(x,y,w,h,r,chosen[4],frame ? 0 : wide,thick,0); const n = chosen[3]+.5; lay(x+n,y+n,w-2*n,h-2*n,wider(r,-n),own,0,0,1) }
+  else if (own) lay(x,y,w,h,r,own,frame ? 0 : wide,frame ? 0 : thick,kind)
+  return true
+}
 function decorate(box, x, y, w, h, put) {
   const {s} = box, r = corners(s,w,h), solid = !!(s.back || s.backImage)
+  if (!globalThis.plain3 && knead(box,x,y,w,h,put)) {
+    if (s.outline?.[0]) { const [wide,off,c] = s.outline, n = wide+off; put([shapes.ring,near(x-n),near(y-n),near(w+2*n),near(h+2*n),wider(r,n),near(wide),c]) }
+    return
+  }
   for (const [dx,dy,blur,wide,c,inside] of [...s.shadow ?? []].reverse()) {
     if (inside || clear(c)) continue
     if (blur) put([shapes.haze,near(x+dx-wide),near(y+dy-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),near(blur),c,0])
@@ -159,7 +221,8 @@ export function paint(root, first) {
     if (own) later = []
     const x = box.ax-x0, y = box.ay-y0
     let now = '[]', set = JSON.stringify(clips)
-    const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } return r }
+    const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r) || r.at(-1)?.[0]===shapes.spot && r.at(-1)[5]!=='figure') { // what comes after something of clay lies on top of it
+      g.parts.push(r = []); r.clip = '[]' } return r }
     const put = c => { const r = run(), want = JSON.stringify(clips); if (r.clip!==want && c[0]!==shapes.text) { r.clip = want; r.push([shapes.clip,clips]) } r.push(c) }
     if (s.clip) clips = [...clips,Array.isArray(s.clip) ? s.clip.map(([px,py]) => [near(x+px*box.w),near(y+py*box.h)]) : [near(x+s.clip.inset.at(3 % s.clip.inset.length)*box.w),near(y+s.clip.inset[0]*box.h),near(box.w*(1-s.clip.inset.at(3 % s.clip.inset.length)-s.clip.inset.at(1 % s.clip.inset.length))),near(box.h*(1-s.clip.inset[0]-s.clip.inset.at(2 % s.clip.inset.length))),0]]
     if (s.seen) {
@@ -169,8 +232,12 @@ export function paint(root, first) {
       if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
       if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
       const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
-      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0])
+      const real3 = o && !globalThis.plain3 ? prop(o) : null, body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
+      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.color.slice(0,7)])
+      else if (real3) { put([shapes.spot,near(x),near(y),near(box.w),near(box.h),real3[0],0,real3[1]]); if (real3[0]==='tape' || real3[0]==='ring') drawing(box,x,y,put,real3[0]); else return }
+      else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0]) }
       else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
+      else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)
       else if (o?.tag==='svg') drawing(box,x,y,put)
       else if (o?.tag==='img') { const name = /items\/([\w-]+)\.webp/.exec(o.get('src') ?? '')?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
       else if (o?.styles.backgroundImage) { const name = /items\/([\w-]+)\.webp/.exec(o.styles.backgroundImage)?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
@@ -230,6 +297,11 @@ function input(o, s, x, y, box, put) {
   const type = o.get('type')
   if (type==='checkbox') {
     const on = o.checked
+    if (!globalThis.plain3) {
+      put([shapes.clay,Math.round(x-1),Math.round(y-1),20,20,7,on ? '#78f6df' : '#1c1940',2.5,0,on ? 0 : 1,3])
+      if (on) put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#0d2422ff'])
+      return
+    }
     put([shapes.box,near(x),near(y),18,18,4,on ? '#c9affeff' : '#8f86bdff'])
     if (!on) put([shapes.box,near(x+1.5),near(y+1.5),15,15,3,'#17152fff'])
     else put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#17152fff'])

@@ -18,6 +18,7 @@ var floor_of := MeshInstance3D.new()
 var sun := DirectionalLight3D.new()
 var things := Node3D.new()
 var weather := Weather.new()
+var sky := Sky3.new()
 var contact := Contact.new()
 var lamps: Array[OmniLight3D] = []
 static var _lands := {}
@@ -44,6 +45,18 @@ func _init() -> void:
 	add_child(things)
 	add_child(contact)
 	add_child(weather)
+	sky.visible = false
+	add_child(sky)
+
+## In the menus you see the sky, and what is far away gets its colour
+func show_sky(yes: bool) -> void:
+	if sky.visible != yes:
+		sky.visible = yes
+		_far()
+
+func _far() -> void:
+	if place:
+		ground.material_override.set_shader_parameter("far", Color(Sky3.TONES[place][1] as String).darkened(0.35) if sky.visible else Color(LOOKS[place].far as String))
 
 static func _paint(file: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -72,7 +85,9 @@ func go(to: String) -> void:
 		_lands = JSON.parse_string(FileAccess.get_file_as_string("res://models/lands.json"))
 	var look: Dictionary = LOOKS[place]
 	var land: Dictionary = _lands[place + (":wide" if half.x > half.y else ":tall")]
-	for k: String in ["low", "high", "deep", "shallow", "shore", "far"]:
+	sky.go(place, half)
+	_far()
+	for k: String in ["low", "high", "deep", "shallow", "shore"]:
 		ground.material_override.set_shader_parameter(k, Color(look[k] as String))
 	for k: String in ["bright", "edge"]:
 		floor_of.material_override.set_shader_parameter(k, Color(look[k] as String))

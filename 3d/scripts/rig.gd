@@ -11,6 +11,7 @@ var far_off := 30.0
 var lean := Vector2.ZERO
 var shake := 0.0
 var time := 0.0
+var low := 1.0 ## 0: the view of the game from above · 1: low in front of the field, for the menus
 
 func _init() -> void:
 	fov = 24
@@ -56,8 +57,10 @@ func frame(window: Vector2) -> void:
 	far_off = high
 
 ## view: where the game wants to look, {x, y, k} in points of the rules, or nothing
-func follow(view: Variant, size: Vector2, dt: float, drift: Vector2) -> void:
+## menu: the camera goes down and looks over the field into the land
+func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool, calm: bool) -> void:
 	time += dt
+	low = float(menu) if calm else move_toward(low, float(menu), dt / (0.7 if menu else 0.4))
 	lean = lean.lerp(drift, 1 - exp(-dt * 2.2))
 	var at := home
 	var d := far_off
@@ -74,6 +77,14 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2) -> void:
 		at += Vector3(sin(time * 71), 0, cos(time * 63)) * shake * 0.35
 	position = at + Vector3(0, sin(TILT), cos(TILT)) * d
 	rotation = Vector3(-TILT, 0, 0)
+	fov = 24
+	if low > 0:
+		var k := smoothstep(0.0, 1.0, low)
+		var eye := Vector3(sin(time * 0.11) * 0.25, 3.4, half.y + 6.9)
+		var to := eye.direction_to(Vector3(0, 1.5, -half.y + 1.1))
+		position = position.lerp(eye, k)
+		quaternion = quaternion.slerp(Quaternion(Basis.looking_at(to)), k)
+		fov = lerpf(24, 34, k)
 
 ## Where something of the world is in the window
 func spot(p: Vector3) -> Vector2:

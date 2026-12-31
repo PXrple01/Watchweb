@@ -4,6 +4,7 @@ extends Control
 
 var back := ColorRect.new()
 var front := ColorRect.new()
+var stage := ColorRect.new() ## the whole picture, behind the menus
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -15,8 +16,19 @@ func _init() -> void:
 		paint.set_shader_parameter("way", 1.0 if o == back else -1.0)
 		o.material = paint
 		add_child(o)
+	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.material = ShaderMaterial.new()
+	stage.material.shader = load("res://shaders/stage.gdshader")
+	add_child(stage)
 
 func look(rig: Rig, haze: Color) -> void:
+	stage.visible = rig.low > 0
+	back.visible = rig.low == 0
+	front.visible = back.visible
+	if stage.visible:
+		stage.material.set_shader_parameter("much", smoothstep(0.0, 1.0, rig.low))
+		return
 	var window := get_viewport().get_visible_rect().size
 	var top := minf(rig.spot(Vector3(-rig.half.x, 0.5, -rig.half.y - 0.6)).y, rig.spot(Vector3(rig.half.x, 0.5, -rig.half.y - 0.6)).y)
 	var low := rig.spot(Vector3(0, -0.6, rig.half.y + 0.7)).y

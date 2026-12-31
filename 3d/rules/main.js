@@ -1,7 +1,8 @@
 // What Godot talks to. ask(name, values) answers with JSON, numbers holds the strokes of the picture.
 // The page of the browser version runs behind it without a change: index.js and everything it needs.
 import { openArena } from '../../phase-shift/index.js'
-import { places } from '../../phase-shift/places.js'
+import { moons } from '../../phase-shift/moons.js'
+import { placeOf, places } from '../../phase-shift/places.js'
 import { beat, body, document, fillStore, fire, window, world } from './page.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
@@ -31,6 +32,15 @@ function leaving() {
   o.onclick = () => { world.orders.push(['quit']) }
   bar.append(o)
 }
+// Where a menu takes place: the land of the run that waits, and the moon in the sky
+let seen = null
+function stage(now) {
+  if (!['start','pause','end'].includes(now)) return seen = null
+  if (seen && !world.dirty.size) return seen
+  const o = find('.phase-cover'), on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), text = o.querySelector('.phase-card>small')?.textContent.trim() ?? ''
+  const wave = +(/\d+/.exec(o.querySelector('[data-act=continue]')?.textContent ?? '')?.[0] ?? 0)
+  return seen = {moon:on>=0 ? on : Math.max(0,moons.findIndex(m => text===m.de || text===m.en)),place:now==='start' ? wave ? placeOf(wave).id : 'dusk' : null}
+}
 const acts = {
   // The first call: what has been saved, the language and how large the window is
   open({store = {}, lang = 'de', ...more}) {
@@ -55,8 +65,8 @@ const acts = {
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
     if (world.dirty.size) leaving()
-    const now = mode(), pages = update(now==='play'), orders = world.orders.splice(0)
-    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now}
+    const now = mode(), at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
+    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at}
   },
   size({width, height, touch, calm}) {
     Object.assign(world,{width,height,touch,calm})

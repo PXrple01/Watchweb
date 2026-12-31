@@ -24,6 +24,14 @@ static func paint(stamp := 0) -> ShaderMaterial:
 		_paints[stamp] = one
 	return _paints[stamp]
 
+## The same for something large that is shown small: its dents are wider
+static func calm(stamp: int, wide: float) -> ShaderMaterial:
+	var key := "calm%d:%s" % [stamp, wide]
+	if not _paints.has(key):
+		_paints[key] = paint(stamp).duplicate()
+		_paints[key].set_shader_parameter("dents", 1.0 / wide)
+	return _paints[key]
+
 ## For very small things: the same clay without a black line, or there would be more line than thing
 static func plain() -> ShaderMaterial:
 	if not _paints.has("plain"):

@@ -8,6 +8,7 @@ var actor: Actor
 var id := ""
 var time := 0.0
 var dim := false
+var plinth: Node3D
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -18,8 +19,8 @@ func _init() -> void:
 	stage.handle_input_locally = false
 	stage.gui_disable_input = true
 	add_child(stage)
-	eye.fov = 25.8 # 30 % higher than the place on the page, see live() in pages.gd
-	eye.v_offset = 0.233
+	eye.fov = 33.3 # 1.7 times as high as the place on the page, see live() in pages.gd
+	eye.v_offset = -0.078
 	stage.add_child(eye)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.6, 0)
@@ -31,10 +32,16 @@ func _init() -> void:
 	stage.add_child(sun)
 	eye.position = Vector3(0, 1.0, 4.4)
 	eye.rotation.x = -0.1
+	plinth = Bodies.make("plinth", "menus", 2)
+	plinth.scale = Vector3.ONE * Bodies.U
+	for part: MeshInstance3D in plinth.get_meta("parts").values():
+		part.set_instance_shader_parameter("rim", 0.03)
+	stage.add_child(plinth)
 
-func show_figure(name_of: String, faint: bool) -> void:
+## faint: it is still locked, so it is made of grey clay that nobody has painted yet · c: the colour of the figure
+func show_figure(name_of: String, faint: bool, c: String) -> void:
 	dim = faint
-	modulate.a = 0.42 if dim else 1.0
+	plinth.get_meta("parts").ring.set_instance_shader_parameter("tone", Color(Color(c), 1.0))
 	if name_of == id:
 		return
 	id = name_of
@@ -44,7 +51,9 @@ func show_figure(name_of: String, faint: bool) -> void:
 	stage.add_child(actor.node)
 	for part: MeshInstance3D in actor.node.get_meta("parts").values():
 		part.set_instance_shader_parameter("rim", 0.042)
-	actor.do_it("hello")
+	Field.dye(actor.node, Color(0.6, 0.58, 0.66, 0.92) if dim else Color(1, 1, 1, 0))
+	if not dim:
+		actor.do_it("hello")
 
 func _process(dt: float) -> void:
 	time += dt

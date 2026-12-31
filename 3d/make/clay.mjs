@@ -104,6 +104,7 @@ const cross3 = (t, o) => { const a = t[o+3]-t[o], b = t[o+4]-t[o+1], c = t[o+5]-
 // body: from kit.mjs · unit: how long one point of the drawings is here · round: how round edges may get at most
 // bump, wave: how high and how wide the bumps are · most: how many corners a part may have
 export function knead(body, {unit = 1, round = 1.6, bump = .2, wave = 9, most = 2600, rows = 30} = {}) {
+  if (body.mesh) return body
   if (body.raw) return smooth(body)
   const t = triangles(body.sides), low = [1e9,1e9,1e9], high = [-1e9,-1e9,-1e9]
   let area = 0, volume = 0
@@ -196,6 +197,27 @@ export function lump(list, color, {blend = .2, bump = .03, wave = .45, cells = 2
   const {pos,index} = skin(grid,n,from,c), at = i => [pos[i*3],pos[i*3+1],pos[i*3+2]], sides = []
   for (let i = 0; i<index.length; i += 6) sides.push([at(index[i]),at(index[i+1]),at(index[i+2]),at(index[i+5])])
   return {sides,color,glow,line:0,rim,smooth:true,crease:180,gloss,raw:true}
+}
+// A thick piece cut out of a slab, with holes, like a letter. rows: its outlines, holes run the other way round
+// fat: how much thicker it gets than its outline
+export function slab(rows, depth, color, {cells = 46, round = depth*.42, bump = .5, wave = 14, seed = 0, fat = 0, glow = 0, gloss = 0} = {}) {
+  const all = rows.flat(), low = [0,1].map(q => Math.min(...all.map(p => p[q]))), high = [0,1].map(q => Math.max(...all.map(p => p[q]))), c = Math.max(high[0]-low[0],high[1]-low[1])/cells, rim = 4+Math.ceil(fat/c)
+  const from = [low[0]-rim*c,low[1]-rim*c,-depth/2-rim*c], n = [high[0]-low[0],high[1]-low[1],depth].map(v => Math.ceil(v/c)+2*rim+1), grid = new Float32Array(n[0]*n[1]*n[2])
+  for (let j = 0; j<n[1]; j++) for (let i = 0; i<n[0]; i++) {
+    const px = from[0]+i*c, py = from[1]+j*c
+    let best = 1e9, yes = false
+    for (const row of rows) for (let a = 0, b = row.length-1; a<row.length; b = a++) {
+      const [ax,ay] = row[b], [bx,by] = row[a], ux = bx-ax, uy = by-ay, t = Math.max(0,Math.min(1,((px-ax)*ux+(py-ay)*uy)/(ux*ux+uy*uy || 1)))
+      best = Math.min(best,Math.hypot(px-ax-ux*t,py-ay-uy*t))
+      if ((by>py)!==(ay>py) && px<(ax-bx)*(py-by)/(ay-by)+bx) yes = !yes
+    }
+    const d = (yes ? best : -best)+fat
+    for (let k = 0; k<n[2]; k++) {
+      const z = from[2]+k*c, e = depth/2-Math.abs(z), a = Math.max(0,round-d), b = Math.max(0,round-e), v = a && b ? round-Math.hypot(a,b) : Math.min(d,e)
+      grid[i+n[0]*(j+n[1]*k)] = v-press(px+seed*31,py,z,wave,bump)
+    }
+  }
+  return {color,glow,gloss,rim:1,line:0,smooth:true,crease:180,mesh:skin(grid,n,from,c)}
 }
 // A brick: a block with round edges, for walls with many of them
 export function brick(w, h, d, color, {round = .3, n = 4, bump = 0, seed = 0, ...more} = {}) {

@@ -8,6 +8,8 @@ signal wrote(id: int, text: String)
 static var sharp := 1.0 ## how many real points one point of the pages has
 static var art := {} ## number: [drawing as text, width, height, picture, how large it was made]
 
+static var surface: ShaderMaterial ## what makes clay out of boxes
+
 var groups := {} ## name: Group
 var spots := {} ## what lives on the pages: small stages, the large figure, the search field
 var layers: Array[Control] = [] ## the bars, the shop, the menu
@@ -16,6 +18,7 @@ var strip := {} ## the boxes of the life bar
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(Portraits.new())
 	for i in 3:
 		var c := Control.new()
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,6 +78,8 @@ func live(leaf: Leaf, c: Array) -> void:
 		match what:
 			"figure":
 				node = Stand.new()
+			"title", "medal", "tape", "ring":
+				node = Prop.new(what)
 			"search":
 				node = _search(c)
 			_:
@@ -91,8 +96,13 @@ func live(leaf: Leaf, c: Array) -> void:
 	if node is Stand:
 		# Room above and beside it for hats, jumps and the thick line
 		node.position -= Vector2(0.2 * c[3], 0.3 * c[4])
-		node.size *= Vector2(1.4, 1.3)
-		node.show_figure(c[6], c[7] > 0)
+		node.size *= Vector2(1.4, 1.7)
+		node.show_figure(c[6], c[7] > 0, c[8])
+	elif node is Prop:
+		var room: Vector2 = {"title": Vector2(1.08, 2.2), "medal": Vector2(1.24, 1.24), "tape": Vector2(1.1, 1.34), "ring": Vector2(1.1, 1.1)}[what]
+		node.position -= node.size * (room - Vector2.ONE) / 2
+		node.size *= room
+		node.fill(room, c[7])
 	leaf.lives.append(id)
 
 func drop(leaf: Leaf) -> void:
@@ -227,6 +237,12 @@ class Leaf:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if not Pages.surface:
+			Pages.surface = ShaderMaterial.new()
+			Pages.surface.shader = load("res://shaders/clay.gdshader")
+			var bumps := Image.create_from_data(128, 128, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://models/dents.bin"))
+			Pages.surface.set_shader_parameter("dents", ImageTexture.create_from_image(bumps))
+		material = Pages.surface
 
 	func put(rows: Array, pages: Pages) -> void:
 		list = rows
@@ -260,6 +276,8 @@ class Leaf:
 						r = r.expand(Vector2(p[0], p[1]))
 				8, 9:
 					continue
+				11:
+					r = Rect2(c[1], c[2], c[3], c[4]).grow(c[7] + 40)
 				10:
 					r = Rect2(c[1], c[2], 0, 0).expand(Vector2(c[3], c[4])).grow(c[5])
 				_:
@@ -300,6 +318,11 @@ class Leaf:
 					draw_colored_polygon(points, Color(c[2] as String))
 				8:
 					clips = c[1]
+				11:
+					Draw.clay(self, c, clips)
+				12:
+					var from := Vector2(c[1], c[2])
+					draw_texture_rect(Portraits.picture(c[5], maxf(c[3], c[4]), c[6] > 0), Rect2(from, Vector2(c[3], c[4])), false)
 				10:
 					var a := Vector2(c[1], c[2])
 					var b := Vector2(c[3], c[4])

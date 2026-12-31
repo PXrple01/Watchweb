@@ -233,7 +233,7 @@ const zero = [0,0,0,0]
 const plain = {display:'inline',position:'static',top:'auto',right:'auto',bottom:'auto',left:'auto',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:zero,padding:zero,border:zero,borderColor:null,radius:null,
   back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,isolate:false,float:false,overX:'visible',overY:'visible',clip:null,ratio:null,turn:null,shift:null,origin:null,order:0,
   rowGap:0,columnGap:0,wrap:false,column:false,grow:0,shrink:1,basis:'auto',alignItems:'normal',safe:false,alignSelf:'auto',alignContent:'normal',justifyContent:'normal',justifyItems:'normal',justifySelf:'auto',
-  rows:null,columns:null,row:null,col:null,lift:0,strike:false,cover:false,ease:null,play:null,content:null}
+  rows:null,columns:null,row:null,col:null,lift:0,strike:false,cover:false,clay:null,ease:null,play:null,content:null}
 const root = {...plain,color:'#f6f7ffff',size:15,weight:700,italic:false,spacing:0,line:1.4,align:'left',upper:false,white:'normal',balance:false,bold:false,seen:true,pointer:true,fill:'#000000ff',stroke:'none',strokeWidth:'1',strokeCap:'butt',strokeJoin:'miter',paintOrder:'normal',cursor:'default',vars:{},parent:null}
 
 const fill = (v, vars) => { for (let n = 0; v.includes('var(') && n<9; n++) { const at = v.lastIndexOf('var('), end = v.indexOf(')',at), [name,...rest] = v.slice(at+4,end).split(','); v = v.slice(0,at)+(vars[name.trim()] ?? rest.join(',') ?? '')+v.slice(end+1) } return v }
@@ -293,6 +293,7 @@ function compute(lists, parent, tag) {
   take('grid-row','row',spot); take('grid-column','col',spot)
   take('vertical-align','lift',v => /^[-.\d]/.test(v) ? length(v).f(em,0) : 0)
   s.cover = d['object-fit']==='cover'
+  take('clay','clay') // only in extra.css: flat, dent or roll
   if (d.transition && d.transition!=='none') { const e = {}; for (const t of split(d.transition,',')) { const [name,time,...rest] = split(t); e[name] = [seconds(time),seconds(rest.find(r => /^[.\d]+m?s$/.test(r)) ?? '0s'),rest.find(r => /^(ease|linear|cubic)/.test(r))] } s.ease = e }
   if (d.animation && d.animation!=='none') { const p = split(d.animation); s.play = [p[0],seconds(p[1]),seconds(d['animation-delay'] ?? '0s')] }
   if (d.content!==undefined) s.content = d.content.slice(1,-1)
