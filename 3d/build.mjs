@@ -12,7 +12,7 @@ const here = path => fileURLToPath(new URL(path,import.meta.url))
 const write = (path, data) => { const to = here(path); let old; try { old = readFileSync(to) } catch {} if (!old || Buffer.compare(old,Buffer.from(data))) writeFileSync(to,data) }
 // The first four bytes say how long it is when it is open again
 const small = data => { const size = Buffer.alloc(4), out = gzipSync(data,{level:9}); size.writeUInt32LE(data.length); out[9] = 255; return Buffer.concat([size,out]) }
-write('models/figures.bin',small(pack({...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make()])),...foes})))
+write('models/figures.bin',small(pack({...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make()])),...foes},.24)))
 const rule = name => here('rules/'+name), game = name => here('../phase-shift/'+name)
 // The style sheet and the letters are part of the file, because the rules cannot read files
 const {extra,sheet,letters} = await import('./rules/texts.js')

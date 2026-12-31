@@ -28,7 +28,7 @@ function blossom(seed, pinks) {
 const lantern = (stone, light, glow = .9) => [
   shift(box(.62,.16,.62,mix(stone,'#000000',.2)),0,0,0),shift(drum(.17,.62,16,stone,{cut:.08}),0,.14,0),shift(box(.56,.12,.56,stone),0,.74,0),
   shift(box(.4,.36,.4,light,{cut:.03,glow,line:0,rim:.4}),0,.86,0),...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z]) => shift(box(.09,.38,.09,stone,{cut:.015}),x*.19,.85,z*.19)),
-  shift(lathe([[.52,0],[.46,.08],[.16,.34],[.07,.36]],4,mix(stone,'#000000',.12),{turn:.5}),0,1.21,0),shift(gem(.09,.2,6,stone),0,1.55,0)]
+  shift(lathe([[.4,0],[.52,.04],[.5,.11],[.33,.2],[.17,.33],[.07,.38],[0,.39]],20,mix(stone,'#000000',.2)),0,1.2,0),shift(ball(.09,mix(stone,'#000000',.1),{n:12,rows:8}),0,1.62,0)]
 function gate(red, black, gold) {
   const beam = (w, h, d, y, up, c) => shift(plate([...many(9,i => { const k = i/4-1; return [k*w,up*k*k] }),...many(9,i => { const k = 1-i/4; return [k*(w+.12),h+up*k*k*1.1] })],d,c,{cut:.03}),0,y,0)
   return [...[-1,1].flatMap(s => [shift(drum(.21,2.9,20,red,{top:.17,cut:.02}),s*1.35,0,0),shift(drum(.3,.4,20,black,{cut:.15}),s*1.35,-.05,0)]),
@@ -127,7 +127,7 @@ const stones = {
   ember:s => many(7,i => { const r = dice(s*9+i), a = i/6*TAU, h = i ? .42+r()*.32 : .84; return shift(lathe([[.37,0],[.37,h-.07],[.3,h]],6,r()<.4 ? '#7d5a66' : '#684853'),i ? Math.sin(a)*.62 : 0,0,i ? Math.cos(a)*.62 : 0) }),
   reef:s => { const r = dice(s); return [shift(chunk(.95,'#6c5cb0',r,{squash:.42,rough:.3,...clay}),0,.1,0),...many(5,i => { const a = i/5*TAU+r(), h = i ? .5+r()*.22 : .9; return shift(turnY(turnX(lathe([[.2,0],[.29,h*.3],[.22,h*.75],[0,h]],6,i%2 ? '#a784f0' : '#cbaeff',{glow:.2}),i ? .42 : .05),a),i ? Math.sin(a)*.35 : 0,.12,i ? Math.cos(a)*.35 : 0) })] }}
 
-const pinks = ['#d978a8','#ea93bb','#f7b3cd'], plum = ['#a771c9','#c08fdc','#d9b3ec']
+const pinks = ['#cf6a9d','#de82b0','#eb9cc0'], plum = ['#9a64bd','#b07dd0','#c79be0']
 export const models = {}
 const add = (id, bodies) => { models[id] = {body:fine(fix(bodies))} }
 for (const s of [1,2,3]) { add('blossom'+s,blossom(s,pinks)); for (const id in stones) add(`stone:${id}:${s-1}`,stones[id](s)) }

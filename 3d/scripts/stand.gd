@@ -18,7 +18,8 @@ func _init() -> void:
 	stage.handle_input_locally = false
 	stage.gui_disable_input = true
 	add_child(stage)
-	eye.fov = 20
+	eye.fov = 25.8 # 30 % higher than the place on the page, see live() in pages.gd
+	eye.v_offset = 0.233
 	stage.add_child(eye)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.6, 0)
@@ -41,6 +42,8 @@ func show_figure(name_of: String, faint: bool) -> void:
 		actor.node.queue_free()
 	actor = Actor.new(id)
 	stage.add_child(actor.node)
+	for part: MeshInstance3D in actor.node.get_meta("parts").values():
+		part.set_instance_shader_parameter("rim", 0.042)
 	actor.do_it("hello")
 
 func _process(dt: float) -> void:

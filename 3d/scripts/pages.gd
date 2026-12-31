@@ -89,6 +89,9 @@ func live(leaf: Leaf, c: Array) -> void:
 	node.position = Vector2(c[1], c[2])
 	node.size = Vector2(c[3], c[4])
 	if node is Stand:
+		# Room above and beside it for hats, jumps and the thick line
+		node.position -= Vector2(0.2 * c[3], 0.3 * c[4])
+		node.size *= Vector2(1.4, 1.3)
 		node.show_figure(c[6], c[7] > 0)
 	leaf.lives.append(id)
 

@@ -2,14 +2,16 @@
 import { bake, stride } from './kit.mjs'
 import { shadows } from './shade.mjs'
 
+// grow: how much thicker everything gets, so that tiny gaps between two parts close
 // models: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}. Answers with the bytes of one file.
-export function pack(models) {
+export function pack(models, grow = 0) {
   const list = {}, rows = []
   let at = 0
   for (const [id,{hold = {},on = {},...groups}] of Object.entries(models)) {
     list[id] = []
     const place = name => { const at = hold[name] ?? [0,0,0], up = on[name] ? place(on[name]) : [0,0,0]; return at.map((v, i) => v+up[i]) }
     const baked = Object.entries(groups).map(([name,bodies]) => ({name,all:bake(bodies),at:place(name)})), light = shadows(baked,stride)
+    if (grow) for (const {all} of baked) for (let i = 0; i<all.length; i += stride) for (let q = 0; q<3; q++) all[i+q] += all[i+10+q]*grow
     for (const [g,{name,all}] of baked.entries()) {
       const n = all.length/stride, seen = new Map(), order = new Uint32Array(n), kept = []
       // Corners that are the same are only kept once

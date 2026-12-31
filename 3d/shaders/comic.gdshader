@@ -56,7 +56,9 @@ void light() {
 		float lit = smoothstep(-0.45, 1.0, n) * mix(0.3, 1.0, ATTENUATION);
 		// Clay lets a little light in: the border between light and shadow is warm
 		vec3 warm = vec3(0.16, 0.05, 0.03) * smoothstep(-0.35, 0.1, n) * (1.0 - smoothstep(0.1, 0.6, n));
-		DIFFUSE_LIGHT += sun / PI * (mix(shade_tint.rgb * 0.86, vec3(1.2), lit) + warm);
+		// Dark colours get more light than bright ones, so that white keeps its form
+		float most = mix(1.2, 0.93, smoothstep(0.45, 0.95, dot(ALBEDO, vec3(0.34))));
+		DIFFUSE_LIGHT += sun / PI * (mix(shade_tint.rgb * 0.86, vec3(most), lit) + warm);
 		SPECULAR_LIGHT += sun / PI * ATTENUATION * light_and_gloss.x * (pow(shine, 12.0) * 0.1 + smoothstep(0.35, 0.9, pow(shine, 46.0)) * gloss * 0.9);
-	} else DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * (0.35 + 0.65 * smoothstep(-0.2, 0.7, n));
+	} else DIFFUSE_LIGHT += LIGHT_COLOR / PI * min(ATTENUATION, 0.3) * (0.35 + 0.65 * smoothstep(-0.2, 0.7, n));
 }
