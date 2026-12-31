@@ -794,6 +794,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       g.say('q')
     } else if (key==='r') {
       if (!g.ult || kit.ult.use(g,pos,a)===false) return false
+      g.shown = g.time // the page shows a strip with your eyes
       g.say(kit.ult.sound)
       g.spark(hero.x,hero.y,'#ffffff',150,.45)
       g.count('ults')

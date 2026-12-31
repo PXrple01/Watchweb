@@ -1,5 +1,6 @@
 // The camera of the field: it travels to a boss when it enters, and leans in on the last hit of a wave.
 // A view is {x, y, k}: what lies in the middle of the picture and how much larger everything is.
+import { figure } from './figures.js'
 import { clamp } from './math.js'
 
 const soft = k => { k = clamp(k,0,1); return k*k*(3-2*k) }
@@ -45,6 +46,38 @@ export function entrance(g, box, {calm = false, name, title, over, foe = false})
       if (calm) return closer(g,at,1,0)
       return closer(g,at,zoom,soft((time-film.go)/(film.there-film.go))*(1-soft((time-film.back)/(film.end-film.back))))
     }
+  }
+}
+
+// --- Your ultimate ability -----------------------------------------------------------------------------
+
+// How high the eyes are in the drawing of each figure
+const gaze = {hunter:20,bulwark:15,weaver:21.8,dancer:18.6,swarm:21,time:19.6}
+// Lines of speed: long wedges from both ends, always the same ones
+const rush = Array.from({length:22},(_, i) => {
+  const y = (i%11+.5)*10/11+Math.sin(i*5.3)*.35, w = .1+.32*Math.abs(Math.sin(i*2.9)), far = 26+17*Math.abs(Math.sin(i*1.7)), x = i<11 ? 0 : 100
+  return `<path d="M${x} ${(y-w).toFixed(2)}L${(i<11 ? far : 100-far).toFixed(1)} ${y.toFixed(2)}L${x} ${(y+w).toFixed(2)}z" fill="${i%3 ? '#fff' : '#05050c'}"/>`
+}).join('')
+// A strip as in a comic with the eyes of your figure. It lies ready in the box until R is pressed.
+export function strip(box, {id, c}) {
+  box.style.setProperty('--own',c)
+  box.innerHTML = `<div><div><svg viewBox="0 0 100 10" preserveAspectRatio="none">${rush}</svg><p>${figure('hero:'+id,`-6 ${gaze[id]-4.9} 60 9.8`,.9)}<svg viewBox="-10 -10 20 20"><path d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10z" fill="#fff"/></svg></p></div></div>`
+  const [band] = box.firstChild.children, [,face] = band.children, star = face.lastChild
+  let moves = []
+  // low: it comes in at the bottom, because the figure stands at the top. Answers how fast the fight runs meanwhile.
+  return low => {
+    for (const m of moves) m.cancel()
+    box.toggleAttribute('data-low',low)
+    box.toggleAttribute('data-on',true)
+    const time = {duration:1000,fill:'both'}, x = n => `translateX(${n}%)`
+    moves = [
+      band.animate([{transform:x(-103),easing:'cubic-bezier(.1,.7,.2,1)'},{transform:x(-.6),offset:.24},{transform:x(.6),offset:.72,easing:'cubic-bezier(.6,0,.9,.4)'},{transform:x(103)}],time),
+      face.animate([{transform:x(-54)},{transform:x(-47)}],time),
+      star.animate([{transform:'scale(0) rotate(-50deg)',offset:0},{transform:'scale(0) rotate(-50deg)',offset:.24,easing:'ease-out'},{transform:'scale(1)',offset:.42,easing:'ease-in'},{transform:'scale(0) rotate(50deg)',offset:.64},{transform:'scale(0) rotate(50deg)',offset:1}],time)
+    ]
+    moves[0].onfinish = () => box.toggleAttribute('data-on',false)
+    let t = 0
+    return dt => (t += dt)<.7 ? [.3+.7*soft((t-.3)/.4),null] : null
   }
 }
 
