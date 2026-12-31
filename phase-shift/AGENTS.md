@@ -20,8 +20,8 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 - **Figuren:** Knete mit dicker schwarzer Outline. Die Linie läuft nur außen herum, nie durch den Körper. Nichts ist eckig, nichts hat Knicke, alles hat einen weichen Schatten am Boden.
 - **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
 - **Menüs:** sauberes Dunkellila ohne Flecken, Tafeln aus Knete. Eigene Dinge der 3D-Fassung:
-  - **Hauptmenü mit sehr wenig Text:** Mond, Figur, vier Icons (Q, Stern, beide Ults), Startknopf. Lautstärke, Maus, Vollbild und Schließen liegen hinter dem Knopf oben rechts. Die Texte zu den Fähigkeiten stehen im Spind.
-  - **Spind** (`rules/locker.js`, `scripts/locker.gd`): alle sechs Figuren stehen auf Scheiben in einem Ring. Ein Klick auf eine Figur dreht den Ring den langen Weg herum, sodass die anderen vorbeifliegen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, neben der Karte 1,25, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
+  - **Hauptmenü mit sehr wenig Text:** in der Mitte drei große Tafeln für die Monde und der Startknopf, darunter klein vier Icons (Q, Stern, beide Ults). Links steht nur die gewählte Figur mit ihrem Namen, dort kann man **nicht** wechseln. Lautstärke, Maus, Vollbild und Schließen liegen hinter dem Knopf oben rechts.
+  - **Spind** (`rules/locker.js`, `scripts/locker.gd`): das Menü der Figuren. Hinein kommt man mit dem Knopf „Spind“, einem Klick auf die Figur oder auf die vier Icons. Es öffnet sich immer bei der gewählten Figur, die anderen fünf kommen hinter ihr hervor. Nur hier wechselt man, und nur hier stehen die Texte zu den Fähigkeiten. Ein Klick auf eine Figur dreht den Ring den langen Weg herum, sodass die anderen vorbeifliegen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Eine gesperrte Figur kann man ansehen, beim Verlassen steht aber wieder die letzte spielbare da. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
 
 ## Wo gearbeitet wird
 
@@ -140,6 +140,20 @@ Wunsch: Jede Ult hat ihr eigenes kleines Bild.
 - Zwölf Bilder in `ults/`, 224 × 224: `<figur>.webp` ist die erste Ult, `<figur>-2.webp` die zweite. Knete, dicke Outline, ein einziges Zeichen auf einer dunklen Farbe der Figur. `ult-icons.js` macht daraus Bild und Adresse.
 - Zu sehen auf der Taste R (das R steht dann klein in der Ecke), bei der Wahl mit Level 6, im Startmenü, im Shop bei den Werten, in der Pause und auf dem Übungsplatz.
 - Im Startmenü stehen beide Ults nebeneinander, darunter „Eine davon ab Level 6“.
+
+### [x] 7. Taumeln
+
+Wunsch: Ein sehr starker Treffer bringt den Gegner kurz aus dem Gleichgewicht, mit Effekten aus Knete.
+
+- Wann: Ein einzelner Treffer nimmt mindestens 40 % der ganzen Health, und der Gegner lebt noch (`tune.reel.share` = 0,4). Was ein Schild abfängt, zählt nicht.
+- Was passiert: Er taumelt 0,75 s, verliert den Angriff, den er gerade vorbereitet, und rutscht 46 Punkte von der Figur weg. Wer fest steht, taumelt am Platz.
+- Danach 3 s Pause: So lange kann derselbe Gegner nicht noch einmal taumeln. Nie bei Bossen, und nicht, solange er erstarrt ist.
+- Der Test-Spieler kommt damit ungefähr so weit wie vorher. Es passiert etwa dreimal pro Minute.
+- Aussehen: Der Gegner wird kurz flach gedrückt und schwankt wie weiche Knete. An der Stelle des Treffers eine helle runde Blume (0,22 s), sechs Brocken in seiner Farbe fliegen weg, hüpfen einmal, liegen flach da und werden kleiner. Drei kleine Knetsterne kreisen um seinen Kopf. Alles rund, mit dicker schwarzer Outline. Brocken von höchstens sieben Gegnern gleichzeitig.
+- Mit „weniger Bewegung“ stehen nur die Sterne still da.
+- Ein neuer weicher Ton: `wobble`.
+
+Code: `reel` und `sways` in `game.js`, wie es aussieht für beide Fassungen in `reel.js`, gezeichnet in `draw.js` und in 3D in `scene.js`, die Knetstücke in `3d/make/bits.mjs`. Tests: „makes an enemy reel“ und „how it looks to reel“.
 
 ### Als Nächstes, daran arbeitet gerade Claude
 

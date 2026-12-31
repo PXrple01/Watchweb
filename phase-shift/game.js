@@ -45,6 +45,9 @@ export const tune = {
   bossPar: w => 60+.5*w,
   drain: p => .07*p/(p+30), // the share of your life that p percent of your damage give you back in one second, at most
   fling: 1, // a hit that did this much more than an enemy's whole life sends it flying
+  // A hit that takes this share of an enemy's whole life at once, but not all of it, makes it reel for a moment.
+  // push: how far back it goes · rest: seconds until the next strong hit can do that to it again
+  reel: {share:.4,time:.75,push:46,rest:3},
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
   rage: late => 1+Math.max(0,late)*.012, // once the bar is empty every further second makes hits harder
@@ -401,6 +404,22 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     o.stun = Math.max(o.stun,time)
     halt(o)
   }
+  // Knocked off balance by a very strong hit: it loses its attack, goes back a bit and needs a moment. Never a boss.
+  function reel(o) {
+    const {time,push,rest} = tune.reel
+    if (o.boss || o.decoy || o.stun>0 || g.time-o.reeled<rest) return
+    halt(o)
+    o.reeled = g.time
+    o.reel = {a:angle(hero,o),far:o.still ? 0 : push,left:time,end:time,seed:random()}
+    if (g.fx.filter(f => f.kind==='crumbs').length<7) g.fx.push({kind:'crumbs',x:o.x,y:o.y,a:o.reel.a,up:o.fly ? o.high ? 34 : 16 : 0,r:o.r,c:o.c,seed:o.reel.seed,end:1.15,left:1.15})
+    g.say('wobble')
+  }
+  function sways(o, dt) {
+    const r = o.reel, way = () => { const s = Math.min(1,(r.end-r.left)/.32); return r.far*(1-(1-s)**2) }, was = way()
+    r.left -= dt
+    if (r.far) { const to = ahead(o,r.a,way()-was); Object.assign(o,to); settle(o,o.r) }
+    if (r.left<=0) o.reel = null
+  }
   // Runs away from you, or to a place, and does nothing else
   g.scare = (o, time, to = null) => {
     if (o.boss || o.still) return g.stun(o,time)
@@ -448,6 +467,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }
     o.hp -= n
     o.hit = .09
+    if (o.hp>0 && n>=o.max*tune.reel.share) reel(o)
     book.hit(Math.min(full,there),kind,boosts)
     number(o,full,crit,kind==='aa')
     if (kind==='aa' && g.v.ls) g.drain(full,g.v.ls,'aa','ls')
@@ -1030,6 +1050,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     o.rush = Math.max(0,o.rush-dt)
     dt *= pace(o)
     if (o.stun>0) { o.stun -= dt; return }
+    if (o.reel) return sways(o,dt)
     if (o.gone>0) o.gone -= dt
     const p = g.mark, speed = (kind.v ?? 67)*(1+Math.min(.45,g.wave*.006))*(1-(o.slowLeft>0 ? o.slow : 0))*(o.elite==='quick' ? 1.4 : 1)*(o.rush>0 ? 1.35 : 1)*g.mod('speed')
     o.speed = speed

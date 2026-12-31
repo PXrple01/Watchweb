@@ -8,6 +8,7 @@ import { bar, follow, lostPart, shake } from './life.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
 import { drawStone, placeOf } from './places.js'
 import { props } from './props.js'
+import { cream, crumbs, edge, flower, gold, stars, sway } from './reel.js'
 import { picture as address } from './view.js'
 
 const face = '#141330', white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
@@ -368,7 +369,19 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       const flare = clamp(1-(g.time-o.flare)/1.1,0,1), beat = calm ? .5 : .5+.5*Math.sin(g.time*2.2)
       oval(o.x,o.y+o.r*.9,o.r*(1.5+flare*1.6),o.r*(.68+flare*.7),shade('#ffb347',.12+.08*beat+.2*flare))
     }
-    image((o.nemesis ? 'scar:' : '')+o.id,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
+    const self = (o.nemesis ? 'scar:' : '')+o.id
+    if (o.reel) { // off balance: it sways on its feet, and stars go around its head
+      const {lean,tall,wide} = sway(o.reel,calm), side = Math.cos(o.reel.a), foot = size*.36
+      const around = front => { for (const {a,k} of stars(o.reel,calm)) if (Math.sin(a)>0===front) solid(edge(o.x+Math.cos(a)*size*.46,y-size*.2+Math.sin(a)*size*.1,(3.6+o.r*.13)*k,5,.24,Math.cos(a)*.5),gold,k) }
+      around(false)
+      c.save()
+      c.translate(o.x,y+foot)
+      c.rotate(lean*(side<0 ? -1 : 1)*Math.max(.6,Math.abs(side)))
+      c.scale(wide,tall)
+      image(self,0,-foot,size,hero.x<o.x,tone)
+      c.restore()
+      around(true)
+    } else image(self,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
     for (const q of o.parts ?? []) { // its reflection
       oval(q.x,q.y+o.r*.92,o.r*.7,o.r*.3,'#07081566')
       image(o.id,q.x,q.y-size*.1-up,size,hero.x<q.x,tone,.5*born)
@@ -512,6 +525,20 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       c.rotate(f.turn*(1-(1-s)**2))
       image(f.id,0,0,f.r*2.8,f.flip,s<.09 ? hitTone : '',a)
       c.restore()
+      continue
+    }
+    if (f.kind==='crumbs') { // clay that a very strong hit has knocked off
+      if (calm) continue
+      const s = flower(f)
+      if (s) solid(edge(s.x,s.y-f.r*.3-f.up,s.r,7,.16,f.seed),cream)
+      for (const p of crumbs(f)) {
+        if (p.r<1.3) continue
+        const w = p.r/Math.sqrt(p.flat), h = p.r*p.flat, rim = Math.min(2.4,p.r*.7), y = p.y+f.r*.8-p.up-h
+        oval(p.x,p.y+f.r*.8,w+1.5,(w+1.5)*.34,'#07081566')
+        oval(p.x,y,w+rim,h+rim,ink)
+        oval(p.x,y,w,h,f.c)
+        oval(p.x-w*.25,y-h*.35,w*.4,h*.3,'#ffffff8c')
+      }
       continue
     }
     if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stamp(f.id,hero.x,Math.max(26,hero.y-hero.r*3-44+(1-s)*10),24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }

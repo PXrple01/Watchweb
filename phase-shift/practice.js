@@ -76,7 +76,7 @@ export function yard(g, fight = false) {
       if (!fight) return
       if ((shot -= dt)<=0) {
         shot = .9
-        const o = g.pick(small.filter(o => g.ready(o) && !(o.stun>0)))
+        const o = g.pick(small.filter(o => g.ready(o) && !(o.stun>0) && !o.reel))
         if (o) g.fire({o,x:o.x,y:o.y,a:angle(o,g.hero),speed:220,hit:.6})
       }
       if ((blow -= dt)<=0) {
