@@ -2,6 +2,7 @@
 // to mouse, keys and fingers. openArena opens it.
 import { bolts } from './bolts.js'
 import { openBook } from './book-view.js'
+import { entrance, lastHit } from './cinema.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { outdated } from './fresh.js'
@@ -70,7 +71,8 @@ export function openArena(lang) {
       <span class="phase-pace"><small>Tempo</small><i><u></u></i><small data-hud="pace"></small></span>
       <span class="phase-rank"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button>
     </div>
-    <div class="phase-field"><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p></div>
+    <div class="phase-field"><div class="phase-ground"></div><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p>
+      <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div></div>
     <div class="phase-foot">
       <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><i><s></s><u></u><em></em></i><small></small></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
@@ -86,7 +88,7 @@ export function openArena(lang) {
   document.body.append(root)
   const find = s => root.querySelector(s)
   const canvas = find('canvas'), ctx = canvas.getContext('2d')
-  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note')
+  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film')
   const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
   const bars = {pace:find('.phase-pace u'),life:find('.phase-life u'),level:find('.phase-life small'),old:find('.phase-life s'),guard:find('.phase-life em')}
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
@@ -96,6 +98,7 @@ export function openArena(lang) {
   let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
+  let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
   let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero))})
@@ -105,7 +108,9 @@ export function openArena(lang) {
     gift = null
     game.calm = still.matches
     own = {old:1,pain:0,ult:game.ult}
-    seen = ending = saved = 0
+    seen = ending = saved = filmed = 0
+    film = film?.stop() ?? null
+    slow = final = view = null
     packed = ''
     aim = {x:width/2+170,y:height/2}
   }
@@ -200,15 +205,17 @@ export function openArena(lang) {
   }
   function paint() {
     const {hero} = game
-    draw(ctx,game,{aim:aiming?.to,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
+    draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
+    const shift = view && view.k!==1 ? `translate(${((game.width/2-view.x*view.k)*scale).toFixed(2)}px,${((game.height/2-view.y*view.k)*scale).toFixed(2)}px) scale(${view.k.toFixed(4)})` : ''
+    if (ground.style.transform!==shift) ground.style.transform = shift
     if (pending && locked()) {
       cursor.style.transform = `translate3d(${localX-2}px,${localY-2}px,0)`
       pending = false
     }
     if (game.wave!==seen) {
       seen = game.wave
-      const id = game.bossWave ? game.foes.find(o => o.boss)?.id : game.fresh
-      tip = game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 ? '' : game.bossWave ? name(id) : t('Neu: ','New: ')+name(id)
+      const id = game.fresh
+      tip = game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 || game.bossWave ? '' : t('Neu: ','New: ')+name(id)
       tipEnd = game.time+(game.twist ? 3.6 : 2.6)
       put(hud.wave,t('Welle ','Wave ')+seen)
     }
@@ -297,7 +304,28 @@ export function openArena(lang) {
     const dt = clamp((now-last)/1000,0,.2)
     last = now
     watch(dt)
-    acc += dt
+    if (game.wave!==filmed && game.state==='fight') {
+      filmed = game.wave
+      slow = view = null
+      const o = game.bossWave && game.clock<.1 && game.foes.find(o => o.boss)
+      if (o) film = entrance(game,screen,{calm:game.calm,over:`Boss \u00b7 ${t('Welle','Wave')} ${game.wave}`,name:name(o.id),title:t(...o.kind.title)})
+    }
+    if (film) {
+      for (const s of game.sounds.splice(0)) sound(s)
+      view = film.step(dt)
+      if (!view) film = null
+      paint()
+      frame = requestAnimationFrame(run)
+      return
+    }
+    if (game.final!==final) {
+      final = game.final
+      if (final && !game.calm && game.state==='fight') slow = lastHit(game,final)
+    }
+    const [speed,look] = slow?.(dt) ?? [1,null]
+    if (!look) slow = null
+    view = look
+    acc += dt*speed
     if (walk && now-walk.at>82) {
       game.stroll(aim)
       walk.at = now
@@ -563,6 +591,7 @@ export function openArena(lang) {
   on(root,'contextmenu',e => e.preventDefault())
   on(root,'pointerdown',e => {
     if (mode!=='play') return
+    if (film) { if (!e.target.closest?.('[data-act=pause]')) film.skip(); return }
     const button = (locked() ? document.elementFromPoint(localX,localY) : e.target)?.closest('button'), key = button?.dataset.skill
     if (locked() && e.button===0 && button) {
       if (button.dataset.act==='pause') pause()
@@ -611,6 +640,7 @@ export function openArena(lang) {
     e.preventDefault()
     e.stopImmediatePropagation()
     if (k==='escape') mode==='pause' ? resume() : mode==='book' ? find('[data-do=close]').click() : mode==='play' || mode==='shop' ? pause() : exit()
+    else if (film) film.skip()
     else if (mode==='play' && k==='x') {
       walk = null // a held right click does not take the order back
       game.hunt(aim)

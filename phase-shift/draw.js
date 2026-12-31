@@ -42,9 +42,11 @@ function picture(id, size, tone = '') {
 }
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
-export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, name = () => ''} = {}) {
+export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false, own = {}, name = () => ''} = {}) {
   const {hero} = g, self = 'hero:'+g.kit.id
   c.clearRect(0,0,g.width,g.height)
+  c.save()
+  if (view) { c.translate(g.width/2,g.height/2); c.scale(view.k,view.k); c.translate(-view.x,-view.y); scale *= view.k }
   c.lineCap = 'round'
   c.lineJoin = 'round'
   c.textAlign = 'center'
@@ -108,8 +110,10 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     part(1,dark,12*k,1.5)
     part(1,'#43305c',8*k)
     if (tag.old>left) part(tag.old,'#f4e9ff',8*k)
-    part(left,'#c93a52',8*k)
-    part(left,'#ff5f74',5.5*k,-1)
+    const two = o.phase===2
+    part(left,two ? '#b8691f' : '#c93a52',8*k)
+    part(left,two ? '#ffb347' : '#ff5f74',5.5*k,-1)
+    if (!two) for (const s of [-1,1]) line(x+s*(rx-5*k),y,x+s*(rx+5*k),y,dark,2.5) // here its second phase starts
     if (o.shield>0) part(clamp(o.shield/(o.max*.6),0,1),'#eef6ff',3*k,-1)
     c.lineCap = 'round'
     c.globalAlpha = 1
@@ -269,6 +273,10 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     if (g.focus===o) { c.beginPath(); c.ellipse(o.x,o.y+o.r*.9,o.r*1.45,o.r*.56,0,0,TAU); c.strokeStyle = white; c.lineWidth = 2; c.stroke() }
     if (o.gone>0) { if (o.kind.boss || o.id==='digger') arc(o.x,o.y,o.r*.8,shade(o.c,.5),2); return }
     const tone = o.hit>0 ? hitTone : o.stun>0 || o.slowLeft>0 && o.slow>.33 ? iceTone : ''
+    if (o.phase===2 && !up) { // it glows for the rest of the fight
+      const flare = clamp(1-(g.time-o.flare)/1.1,0,1), beat = calm ? .5 : .5+.5*Math.sin(g.time*2.2)
+      oval(o.x,o.y+o.r*.9,o.r*(1.5+flare*1.6),o.r*(.68+flare*.7),shade('#ffb347',.12+.08*beat+.2*flare))
+    }
     image(o.id,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
     if (o.id==='shield' || o.id==='beetle') { // the side that is protected
       const wide = o.id==='shield' ? 1.1 : 1.25
@@ -388,6 +396,7 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     line(hero.x,hero.y,aim.x,aim.y,'#ffffff55',1.5)
     arc(aim.x,aim.y,8,mint)
   }
+  c.restore()
   // A soft red edge when you are hit or almost out of life
   const low = hero.hp>0 && hero.hp<hero.max*.25 ? .3 : 0, red = Math.max(own.pain ?? 0,low)
   if (red>.02) {

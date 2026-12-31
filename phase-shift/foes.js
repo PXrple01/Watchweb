@@ -6,6 +6,8 @@
 // most: so many of them fight at the same time, the others wait
 // act answers with [seconds it is busy, seconds it rests after that]. If think returns true,
 // it moves and attacks on its own.
+// Bosses: title stands below the name when they enter · rage: a new attack from half of their life on,
+// every second time instead of act
 import { TAU, ahead, angle, clamp, dist, near, shuffle, wrap } from './math.js'
 
 // Level II comes 16 waves after the first meeting, level III after 44. So in every part of a run
@@ -519,7 +521,7 @@ juggler:{from:61,de:'Gaukler',en:'Trickster',c:'#ff7ad9',units:2,range:380,shy:1
 
 // --- Bosses -----------------------------------------------------------------------------------------
 
-nova:{boss:true,de:'Nova',en:'Nova',c:'#ff88bc',r:34,range:330,v:70,
+nova:{boss:true,de:'Nova',en:'Nova',title:['Der sterbende Stern','The Dying Star'],c:'#ff88bc',r:34,range:330,v:70,
   think(g, o, dt) { // with half of its life left it pulls you in, like a star
     if (o.hp>o.max*.5) return
     o.t = (o.t+dt)%9
@@ -536,9 +538,13 @@ nova:{boss:true,de:'Nova',en:'Nova',c:'#ff88bc',r:34,range:330,v:70,
     circle(g,o,n,{a})
     if (L>1) circle(g,o,n,{a:a+Math.PI/n,wait:1.14})
     return [L>1 ? 1.14 : .76,.5]
+  },
+  rage(g, o, L) { // a supernova runs over the whole field
+    slam(g,o,150,1.4,1.3,{done:() => { for (let i = 0; i<L; i++) g.after(o,i*.75,() => { g.ring({o,x:o.x,y:o.y,r:60,to:620,speed:205,hit:.9,gap:angle(o,g.mark)+(g.random()-.5)*1.8,wide:1.15}); g.say('drum') }) }})
+    return [1.5+.6*L,.7]
   }},
 
-crown:{boss:true,de:'Krone',en:'Crown',c:'#ffd68a',r:34,range:360,v:70,
+crown:{boss:true,de:'Krone',en:'Crown',title:['Macht ohne Reich','Power Without a Realm'],c:'#ffd68a',r:34,range:360,v:70,
   act(g, o, L) {
     const k = o.step++%5, a = angle(o,g.mark), p = g.point(g.mark.x,g.mark.y)
     if (k===0) { for (let i = -L; i<=L; i++) drop(g,o,{x:p.x+i*118*Math.sin(a),y:p.y-i*118*Math.cos(a)},66,1.03,1.1); return [1.03,.5] }
@@ -553,9 +559,15 @@ crown:{boss:true,de:'Krone',en:'Crown',c:'#ffd68a',r:34,range:360,v:70,
     // its spikes come off and hunt you
     for (let i = 0; i<2+L; i++) g.after(o,i*.36,() => { g.fire({o,x:o.x,y:o.y-26,a:-Math.PI/2+(i-1)*.7,speed:158,turn:2.3,r:11,hit:.8,left:5.5,c:o.c,look:'spike'}); g.say('foe') })
     return [.4+.36*(2+L),.9]
+  },
+  rage(g, o, L) { // the crown comes down around you. One side stays open, and the middle falls last.
+    const p = soon(g,.2), a = g.random()*TAU, n = 8
+    for (let i = 0; i<n-2; i++) drop(g,o,g.point(p.x+Math.cos(a+i/n*TAU)*106,p.y+Math.sin(a+i/n*TAU)*106),46,.72+i*.1,.95,{lob:true})
+    drop(g,o,p,86,1.6-.12*L,1.2)
+    return [1.6,.6]
   }},
 
-brood:{boss:true,de:'Brutmutter',en:'Broodmother',c:'#c4e06a',r:36,range:300,v:62,
+brood:{boss:true,de:'Brutmutter',en:'Broodmother',title:['Mutter der Tausend','Mother of Thousands'],c:'#c4e06a',r:36,range:300,v:62,
   act(g, o, L) {
     const k = o.step++%4
     if (k===0) { // destroy the eggs before they hatch
@@ -566,6 +578,12 @@ brood:{boss:true,de:'Brutmutter',en:'Broodmother',c:'#c4e06a',r:36,range:300,v:6
     if (k===2) { hop(g,o,92,1.16,1.1); return [1.16,.6] }
     for (let i = 0; i<2+L; i++) { const p = i ? ahead(g.mark,g.random()*TAU,120) : soon(g,.4); drop(g,o,g.point(p.x,p.y),58,.95+i*.12,.8,{lob:true,done:w => g.pool({x:w.tx,y:w.ty,r:58,hit:.2,slow:.3,left:5,c:o.c})}) }
     return [1.2,.7]
+  },
+  rage(g, o, L) { // jumps again and again, and every time some of her young ones fall off
+    const jump = () => hop(g,o,82,.95,1,{done:w => { for (let i = 0; i<L; i++) if (g.foes.length<26) g.call('swarm',{x:w.tx+(i ? -26 : 26),y:w.ty,helper:true,born:.4}) }})
+    jump()
+    for (let i = 1; i<=L; i++) g.after(o,i*1.08,jump)
+    return [1+1.08*L,.9]
   }},
 egg:{de:'Ei',en:'Egg',c:'#fff0b8',r:13,life:.8,still:true,
   think(g, o) {
@@ -573,7 +591,7 @@ egg:{de:'Ei',en:'Egg',c:'#fff0b8',r:13,life:.8,still:true,
     return true
   }},
 
-clock:{boss:true,de:'Uhrwerk',en:'Clockwork',c:'#e8ad4a',r:38,still:true,
+clock:{boss:true,de:'Uhrwerk',en:'Clockwork',title:['Die letzte Stunde','The Final Hour'],c:'#e8ad4a',r:38,still:true,
   start(g, o, L) {
     const a = angle({x:g.width/2,y:g.height/2},g.hero)
     Object.assign(o,{x:g.width/2,y:g.height/2,t:1.4,spin:1,turns:0,hands:[a+2.2,a+3.9,a+.9].slice(0,1+L)})
@@ -584,7 +602,11 @@ clock:{boss:true,de:'Uhrwerk',en:'Clockwork',c:'#e8ad4a',r:38,still:true,
       if (o.step===2) { o.spin *= -1; o.step = ++o.turns%2 ? 1 : 0; o.t = o.step ? .9 : 1.7 }
       else { o.step++; o.t = o.step===1 ? 1 : 6.5 }
     }
-    const pace = [.5,.3,.5].map(k => k*o.spin)
+    // Second half: one more hand, and all of them turn back on the way
+    if (o.phase && !o.step && o.hands.length<2+L) o.hands.push(o.hands[0]+Math.PI)
+    if (o.phase && o.step===2 && !o.back && o.t<3.1) { o.back = true; o.spin *= -1; g.say('drum') }
+    if (o.step!==2) o.back = false
+    const pace = [.5,.3,.5,.3].map(k => k*o.spin)
     if (o.step===2) o.hands = o.hands.map((a, i) => a+dt*pace[i])
     if (o.step) burnLines(g,o,o.hands.map((a, i) => ({...g.ray(o.x,o.y,a,long*(i===1 ? .6 : 1),true),omega:o.step===2 ? pace[i] : 0})),o.step===2,.95,9)
     else o.beams = null
@@ -596,12 +618,12 @@ clock:{boss:true,de:'Uhrwerk',en:'Clockwork',c:'#e8ad4a',r:38,still:true,
     return true
   }},
 
-drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',c:'#6fb6ff',r:36,fly:true,range:230,v:88,
+drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',title:['Flügel aus Gewitter','Wings of Thunder'],c:'#6fb6ff',r:36,fly:true,range:230,v:88,
   start(g, o) { o.t = 5 },
   meet:(g, o, n) => o.high ? n*.3 : n,
   think(g, o, dt, L) {
     if (!o.high) { // on the ground
-      if ((o.t -= dt)<=0 && !(o.busy>0)) { o.high = true; o.lanes = 2+L; o.goal = null }
+      if ((o.t -= dt)<=0 && !(o.busy>0)) { o.high = true; o.lanes = 2+L+(o.phase ? 1 : 0); o.goal = null }
       else return
     }
     if (o.wait>0) { o.wait -= dt; return true }
@@ -635,9 +657,17 @@ drake:{boss:true,de:'Sturmdrache',en:'Storm Drake',c:'#6fb6ff',r:36,fly:true,ran
     if (o.step++%2) { spray(g,o,{n:5+2*L,step:.21}); return [.76,.6] }
     g.warn({o,kind:'cone',a:angle(o,g.mark),r:275,wide:.42,end:1.15,hit:1.25})
     return [1.15,.7]
+  },
+  rage(g, o, L) { // two arms of lightning turn away from it
+    const a = angle(o,g.mark)
+    for (let i = 0; i<13; i++) for (let j = 0; j<1+L; j++) {
+      const p = ahead(o,a+j/(1+L)*TAU+i*.36,58+i*23)
+      if (p.x>0 && p.y>0 && p.x<g.width && p.y<g.height) drop(g,o,p,37,.62+i*.1,.9,{look:'bolt'})
+    }
+    return [2,.7]
   }},
 
-winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',c:'#a8e6ff',r:34,range:360,shy:150,v:66,
+winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',title:['Der endlose Frost','The Endless Frost'],c:'#a8e6ff',r:34,range:360,shy:150,v:66,
   act(g, o, L) {
     const k = o.step++%4, cold = () => g.slowHero(.35,1.6)
     if (k===0) { // a ring of ice closes in on you. There is one way out.
@@ -650,9 +680,14 @@ winter:{boss:true,de:'Winterkönigin',en:'Winter Queen',c:'#a8e6ff',r:34,range:3
     const a = g.random()*Math.PI // icy spikes in a star through your place
     for (let i = 0; i<2+L; i++) { const b = a+i/(2+L)*Math.PI, q = edge(g,g.mark,b+Math.PI); g.warn({o,kind:'line',x:q.x,y:q.y,a:b,r:19,end:1.15,hit:1,pass:true}) }
     return [1.15,.6]
+  },
+  rage(g, o, L) { // spears of ice run over the field, away from the side where you are
+    const n = Math.min(6+L,Math.floor(g.width/104)), wide = g.width/n, left = g.mark.x<g.width/2
+    for (let i = 0; i<n; i++) { const x = (i+.5)*wide; g.warn({o,kind:'line',x:left ? x : g.width-x,y:0,a:Math.PI/2,length:g.height,r:wide*.34,end:.85+i*.2,hit:1,pass:true}) }
+    return [.9+n*.2,.6]
   }},
 
-puppeteer:{boss:true,de:'Puppenspieler',en:'Puppeteer',c:'#d58cff',r:34,range:420,shy:220,v:60,life:.8,
+puppeteer:{boss:true,de:'Puppenspieler',en:'Puppeteer',title:['Hand an allen Fäden','A Hand on Every String'],c:'#d58cff',r:34,range:420,shy:220,v:60,life:.8,
   start(g, o, L) { this.dolls(g,o,L) },
   dolls(g, o, L) {
     o.links = Array.from({length:2+L},(_, i) => g.call('doll',{...g.free(o.x+Math.cos(i*2.1)*120,o.y+Math.sin(i*2.1)*90,17),helper:true,life:.055*o.max/g.unit,level:L,born:.6,extra:{role:i%3}}))
@@ -669,6 +704,18 @@ puppeteer:{boss:true,de:'Puppenspieler',en:'Puppeteer',c:'#d58cff',r:34,range:42
     if (o.step++%2) { circle(g,o,10+2*L,{hit:.6}); return [.76,1.4] }
     for (let i = 0; i<2+L; i++) { const x = g.mark.x+(i-(1+L)/2)*96; if (x>0 && x<g.width) g.warn({o,kind:'line',x,y:0,a:Math.PI/2,length:g.height,r:17,end:.95+i*.12,hit:.9,pass:true}) }
     return [1.4,1.3]
+  },
+  rage(g, o, L) { // a net of strings. The second one closes the gaps of the first.
+    const p = {x:g.mark.x,y:g.mark.y}, side = 112
+    const net = by => { for (let i = -2; i<=2; i++) {
+      const x = p.x+i*side+by, y = p.y+i*side+by
+      if (x>0 && x<g.width) g.warn({o,kind:'line',x,y:0,a:Math.PI/2,length:g.height,r:14,end:.95,hit:.85,pass:true})
+      if (y>0 && y<g.height) g.warn({o,kind:'line',x:0,y,a:0,length:g.width,r:14,end:.95,hit:.85,pass:true})
+    } }
+    net(0)
+    g.after(o,.8,() => net(side/2))
+    if (L>1) g.after(o,1.6,() => net(0))
+    return [1+.8*L,1.1]
   }},
 doll:{de:'Puppe',en:'Doll',c:'#f0c9ff',range:300,v:84,
   act(g, o) {
@@ -678,7 +725,7 @@ doll:{de:'Puppe',en:'Doll',c:'#f0c9ff',range:300,v:84,
     return [.76,1.9]
   }},
 
-kraken:{boss:true,de:'Krake',en:'Kraken',c:'#ff8f7a',r:38,range:380,v:50,
+kraken:{boss:true,de:'Krake',en:'Kraken',title:['Schrecken der Tiefe','Terror of the Deep'],c:'#ff8f7a',r:38,range:380,v:50,
   act(g, o, L) {
     const k = o.step++%4
     if (k===0) { // its arms come from the edge
@@ -698,9 +745,15 @@ kraken:{boss:true,de:'Krake',en:'Kraken',c:'#ff8f7a',r:38,range:380,v:50,
     for (const s of L>1 ? [-1,1] : [o.side]) circle(g,o,9+2*L,{curve:s*.55,left:4})
     o.side *= -1
     return [.76,.7]
+  },
+  rage(g, o, L) { // four arms lock you in, then it reaches for the middle
+    const p = {x:g.mark.x,y:g.mark.y}, a = g.random()*TAU/4
+    for (let i = 0; i<4; i++) { const b = a+i*TAU/4, q = ahead(p,b+TAU/4,74), s = edge(g,g.point(q.x,q.y,2),b+Math.PI); g.warn({o,kind:'line',x:s.x,y:s.y,a:b,r:21,end:1+i*.1,hit:1.1,pass:true,look:'arm'}) }
+    drop(g,o,p,50,2.1-.15*L,1.2)
+    return [2.1,.6]
   }},
 
-stone:{boss:true,de:'Steinriese',en:'Stone Giant',c:'#d8b48a',r:38,range:300,v:46,
+stone:{boss:true,de:'Steinriese',en:'Stone Giant',title:['Der wandelnde Berg','The Walking Mountain'],c:'#d8b48a',r:38,range:300,v:46,
   act(g, o, L) {
     const k = g.rocks.length<2 ? 3 : o.step++%4
     if (k===0) { // only a rock protects you from this look
@@ -716,15 +769,26 @@ stone:{boss:true,de:'Steinriese',en:'Stone Giant',c:'#d8b48a',r:38,range:300,v:4
       drop(g,o,p,50,1+i*.16,1,{lob:true,done:() => { if (i>1 && g.rocks.length<4 && g.rocks.every(q => dist(q,p)>q.r+70)) g.rocks.push({x:p.x,y:p.y,r:30,turn:g.random()}) }})
     }
     return [1.7,.6]
+  },
+  rage(g, o, L) { // every rock on the field answers its blow
+    const near = [...g.rocks].sort((a, b) => dist(a,g.mark)-dist(b,g.mark)).slice(0,1+L)
+    slam(g,o,86,.95,1.1,{done:() => near.forEach((k, i) => g.after(o,.1+i*.5,() => { g.ring({o,x:k.x,y:k.y,r:k.r,to:300,speed:165,hit:.8,gap:angle(k,g.mark)+(g.random()-.5)*1.8,wide:1.4}); g.say('thump') }))})
+    return [1.3+.5*near.length,.7]
   }},
 
-sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Sonne','Sun'],c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
-  start(g, o, L) { o.mate = g.call('moon',{x:g.width-o.x,y:g.height*(o.y>g.height/2 ? .3 : .7),level:L,born:1.1}); o.mate.mate = o },
+sun:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',title:['Zwischen Tag und Nacht','Between Day and Night'],tag:['Sonne','Sun'],c:'#ffc75e',r:31,range:340,shy:120,v:64,life:.55,worth:.5,
+  start(g, o, L) { o.x = g.width*(o.y>g.height/2 ? .74 : .26); o.mate = g.call('moon',{x:g.width-o.x,y:g.height*(o.y>g.height/2 ? .3 : .7),level:L,born:1.1}); o.mate.mate = o },
   think(g, o) { if (o.mate.hp<=0) o.rush = 1 },
   act(g, o, L) {
     if (o.step++%2) { circle(g,o,9+2*L,{hit:.6}); return [.76,.9] }
     for (let i = 0; i<1+L; i++) drop(g,o,i ? ahead(soon(g,.3),i*2.2,100) : soon(g,.3),54,.95+i*.15,.9,{lob:true,done:w => g.pool({x:w.tx,y:w.ty,r:50,hit:.26,left:4,c:o.c})})
     return [1.2,1]
+  },
+  rage(g, o, L) { // its rays, and then the gaps between them
+    const n = 5+L, a = angle(o,g.mark), star = by => { for (let i = 0; i<n; i++) g.warn({o,kind:'line',a:a+by+i/n*TAU,r:15,end:1,hit:1,pass:true}) }
+    star(0)
+    g.after(o,.8,() => star(Math.PI/n))
+    return [1.8,1]
   }},
 moon:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Mond','Moon'],c:'#b9c4ff',r:29,range:300,v:84,life:.55,worth:.5,
   think(g, o) { if (o.mate.hp<=0) o.rush = 1 },
@@ -734,10 +798,15 @@ moon:{boss:true,de:'Sonne und Mond',en:'Sun and Moon',tag:['Mond','Moon'],c:'#b9
     run()
     if (L>1 || o.rush) g.after(o,1,run)
     return [L>1 || o.rush ? 1.8 : .85,.9]
+  },
+  rage(g, o, L) { // a tide, and it comes along right behind it
+    slam(g,o,52,.6,.8,{done:() => g.ring({o,x:o.x,y:o.y,r:30,to:460,speed:215,hit:.8,gap:angle(o,g.mark)+(g.random()-.5)*2,wide:1.25})})
+    g.after(o,1.1,() => charge(g,o,{r:28,length:420,hit:1}))
+    return [1.95,1]
   }},
 
 // The end: it has your Q, your Flash and three of your items.
-shadow:{boss:true,de:'Dein Schatten',en:'Your Shadow',c:'#ff6d86',r:27,range:330,shy:110,v:120,
+shadow:{boss:true,de:'Dein Schatten',en:'Your Shadow',title:['Kennt jeden deiner Schritte','Knows Your Every Step'],c:'#ff6d86',r:27,range:330,shy:110,v:120,
   start(g, o) {
     o.items = shuffle(g.bag.map(b => b.id),g.random).slice(0,3)
     o.kit = o.items.map(id => g.groupOf(id))
@@ -777,6 +846,11 @@ shadow:{boss:true,de:'Dein Schatten',en:'Your Shadow',c:'#ff6d86',r:27,range:330
     if (k===5) { circle(g,o,14); circle(g,o,14,{wait:1.1,a:angle(o,g.mark)+Math.PI/14}); return [1.1,.5] }
     for (let i = 0; i<6; i++) g.after(o,i*.22,() => drop(g,o,soon(g,.35),50,.72,.9,{look:'bolt'}))
     return [1.9,.5]
+  },
+  rage(g, o) { // now it also has an ultimate ability
+    const turn = g.random()<.5 ? -1 : 1, a = angle(o,g.mark)-1.1*turn
+    for (let i = 0; i<14; i++) g.after(o,i*.12,() => g.warn({o,kind:'line',a:a+i*.17*turn,r:13,end:.66,hit:.85}))
+    return [2.3,.6]
   }},
 echo:{de:'Abbild',en:'Echo',c:'#ff6d86',r:15,life:4,range:360,shy:150,v:100,
   act(g, o) { g.warn({o,kind:'line',a:angle(o,soon(g,.3)),r:14,end:.68,hit:.7}); return [.68,1.8] }}
