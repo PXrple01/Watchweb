@@ -7,15 +7,16 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 | Fassung | Wo | Stand |
 | --- | --- | --- |
 | Classic, im Browser | `phase-shift/` | online, wird weiter ausgebaut |
-| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | baut **Claude**, nicht mehr Codex. Bis alles geprüft ist, liegt sie nur auf dem Zweig `claude/keen-einstein-vi2tgs` |
+| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Baut **Claude**, nicht mehr Codex |
 
 - Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
 - Classic gibt Regeln, Zahlen und Texte vor. Dateien der 3D-Fassung kommen nie in `phase-shift/`.
 
 ## So ist die 3D-Fassung gebaut
 
-- **Die Regeln werden nicht nachgebaut.** Godot führt den Code aus `phase-shift/` selbst aus, auch die Menüs. `3d/rules/page.js` ist dafür eine winzige Webseite ohne Browser. Alles Neue in Classic ist nach `node 3d/build.mjs` von selbst auch in 3D da. Nur neue Gegner, Geschosse und Bilder brauchen dort noch ein Aussehen.
-- `node build.mjs` in `3d/` schreibt `rules/all.js`, die Bilder und die Modelle. Diese Dateien gehören mit in den Commit.
+- **Die Regeln werden nicht nachgebaut.** Godot führt den Code aus `phase-shift/` selbst aus, auch die Menüs. `3d/rules/page.js` ist dafür eine winzige Webseite ohne Browser. Alles Neue in Classic ist nach `npm run build` von selbst auch in 3D da. Nur neue Gegner, Geschosse und Bilder brauchen dort noch ein Aussehen.
+- `npm run build` im Hauptordner oder `node build.mjs` in `3d/` schreibt `rules/all.js` und die Modelle. Diese Dateien gehören mit in den Commit, `three.test.js` passt darauf auf. `items/` und `fonts/` sind nur Kopien aus `phase-shift/`, Git beachtet sie nicht.
+- Im Browser teilen sich beide Fassungen denselben Spielstand. Die Windows-Version hat ihren eigenen.
 - `rules/`: Regeln, Seiten und Stil. Was nur in 3D anders aussieht, steht in `rules/extra.css`. `scripts/`: was Godot zeichnet. `make/`: die Modelle, sie entstehen aus Code. `tools/`: Prüfungen und Fotos.
 - **Figuren:** Knete mit dicker schwarzer Outline. Die Linie läuft nur außen herum, nie durch den Körper. Nichts ist eckig, nichts hat Knicke, alles hat einen weichen Schatten am Boden.
 - **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
@@ -175,9 +176,16 @@ Fehler behoben: Fünfzehn Stellen im Code rufen den Ton `boom`, zum Beispiel bei
 
 Code: `boom` in `sounds.js`, die Aufnahme für 3D in `3d/sounds/boom.wav`. Zwei Tests passen auf, dass es jeden gerufenen Ton gibt und dass jeder eine Aufnahme hat.
 
-### Als Nächstes, daran arbeitet gerade Claude
+### [x] 10. Boss-Auftritt in 3D
 
-Die 3D-Fassung fertig prüfen und veröffentlichen.
+- Ein einzelner Boss wird von vorne und von tief unten gezeigt und schaut dabei in die Kamera. Die eigene Figur steht sichtbar daneben. Zwei Bosse zeigt die Kamera weiter von oben.
+- Solange der Auftritt läuft, blendet die Anzeige aus dem Kampf aus, danach kommt sie weich zurück. Ablauf und Dauer sind in beiden Fassungen gleich.
+
+Code: `entrance` in `cinema.js` sagt mit `who`, wo der Boss steht und wie groß er ist. In 3D `_film` und `_beside` in `3d/scripts/rig.gd`, `field.gd`, `main.gd`, dazu `data-film` in `3d/rules/main.js`.
+
+### Als Nächstes
+
+Nichts Offenes. Erst wieder etwas bauen, wenn es gewünscht wird.
 
 ## Regeln und Zeichnung sind getrennt
 
@@ -205,4 +213,21 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 
 - `npm run build`, dann `node --test` im Hauptordner.
 - `node checks/phase.mjs 8 0.7` lässt einen Test-Spieler spielen und zeigt, ob das Spiel zu leicht oder zu schwer geworden ist.
+- `node 3d/make/check.mjs` probiert in den Regeln der 3D-Fassung jedes Item, jede Kombo, jede Fähigkeit, jeden Gegner, jeden Raum und jede besondere Welle aus. Mit einem Namen dahinter nur eine Gruppe, zum Beispiel `combos`. Dasselbe mit echtem Bild macht `3d/tools/all.tscn`.
+- `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht Teile an Figuren, die durch andere hindurchgehen.
 - Ansehen bei 1783 × 868, auf dem iPad und auf dem Handy, auf Deutsch und auf Englisch.
+
+## Die 3D-Fassung bauen und hochladen
+
+Dafür braucht es Godot 4.8 mit den Export-Vorlagen. In `3d/`:
+
+```sh
+node build.mjs
+godot --headless --path . --import
+godot --headless --path . --export-release Web
+godot --headless --path . --export-release Windows
+```
+
+- `export/web/` kommt nach `phase-shift-3d/` auf den Zweig `gh-pages`, nur dorthin und nicht nach `main`. Zusammen etwa 46 MB. Den Quellcode bekommt `main` wie immer.
+- `export/windows/` enthält `Phase Shift.exe` und eine kleine Datei mit den Regeln, beide müssen im selben Ordner liegen. Mit 118 MB ist das Spiel zu groß für GitHub, darum bekommt die Person, der es gehört, es als Zip.
+- Das Rechenwerk für die Regeln (`native/`, fertig in `bin/`) wird nur neu gebaut, wenn sich darin etwas ändert. Im Browser braucht es das nicht.

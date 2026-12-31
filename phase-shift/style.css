@@ -3,7 +3,7 @@
   /* The comic look: a thick black line around everything. --rim: around a box, --key: around a button, --bold: around large letters */
   --ink:#05050c;--rim:0 0 0 3px var(--ink);--key:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);
   --bold:.075em 0 var(--ink),.065em .037em var(--ink),.038em .065em var(--ink),0 .075em var(--ink),-.037em .065em var(--ink),-.065em .037em var(--ink),-.075em 0 var(--ink),-.065em -.037em var(--ink),-.038em -.065em var(--ink),0 -.075em var(--ink),.038em -.065em var(--ink),.065em -.038em var(--ink);
-  --bar:#262350;--mint:#78f6df;--lilac:#c6a9ff;--gold:#ffdc94;--soft:#d0cce8;--card:#302b60;--ground:#211f42;--deep:#17152f;
+  --bar:#262350;--mint:#78f6df;--lilac:#cdb4ff;--gold:#ffdc94;--soft:#d0cce8;--card:#302b60;--ground:#211f42;--deep:#17152f;
   position:fixed;inset:0;z-index:10;isolation:isolate;overflow:hidden;outline:0;
   color:#f6f7ff;background:var(--bar);font:700 15px/1.4 Manrope,"Segoe UI",system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;
   user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent
