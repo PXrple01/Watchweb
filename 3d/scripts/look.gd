@@ -21,6 +21,10 @@ static func font(weight := 700, italic := false) -> Font:
 		file.hinting = TextServer.HINTING_NONE # every letter exactly where it belongs, also small ones
 		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 		f.base_font = file
+		var signs: FontFile = load("res://fonts/signs.ttf") # star, dice and a few more that these letters do not have
+		signs.hinting = TextServer.HINTING_NONE
+		signs.allow_system_fallback = false
+		f.fallbacks = [signs]
 		var tag := TextServerManager.get_primary_interface()
 		f.variation_opentype = {tag.name_to_tag("wght"): weight}
 		f.opentype_features = {tag.name_to_tag("tnum"): 1}

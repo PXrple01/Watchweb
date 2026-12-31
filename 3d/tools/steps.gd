@@ -76,6 +76,7 @@ func _process(dt: float) -> void:
 				RenderingServer.render_loop_enabled = false # every second picture is not needed
 				Rules.ask("clock", {"by": 1000.0 / 60})
 				await get_tree().process_frame
+				await get_tree().process_frame
 				RenderingServer.render_loop_enabled = true
 				Rules.ask("clock", {"by": 1000.0 / 60})
 				await RenderingServer.frame_post_draw

@@ -20,7 +20,7 @@ func _process(_dt: float) -> void:
 		var m: Array = making[key]
 		if Engine.get_frames_drawn() < m[2] + 2:
 			continue
-		var image: Image = m[0].get_texture().get_image()
+		var image := _cut(m[0].get_texture().get_image(), m[1])
 		image.generate_mipmaps()
 		all[key] = [ImageTexture.create_from_image(image), m[1]]
 		m[0].queue_free()
@@ -31,11 +31,20 @@ func _process(_dt: float) -> void:
 				o.queue_redraw()
 		waiting.clear()
 
+## Drawn far too large, put exactly into the middle and then made smaller: that gives soft edges everywhere
+static func _cut(image: Image, want: int) -> Image:
+	var used := image.get_used_rect()
+	var side := maxi(8, ceili(maxi(used.size.x, used.size.y) * 1.13))
+	var out := Image.create_empty(side, side, false, image.get_format())
+	out.blit_rect(image, used, (Vector2i(side, side) - used.size) / 2)
+	out.resize(want, want, Image.INTERPOLATE_LANCZOS)
+	return out
+
 ## id: hero:hunter, runner, rank:Iron, moon:half, world:blossom1 · grey: clay that nobody has painted yet
 ## Gives nothing for the first moment. The page is drawn again when the picture is finished.
 static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Texture2D:
 	var key := id + ("*" if grey else "")
-	var want := clampi(int(ceilf(size * Pages.sharp * 2 / 32.0)) * 32, 64, 640)
+	var want := clampi(int(ceilf(size * Pages.sharp / 8.0)) * 8, 32, 420)
 	var there: bool = all.has(key)
 	if there and all[key][1] >= want:
 		return all[key][0]
@@ -57,7 +66,7 @@ static func light(stage: SubViewport, much := 1.0) -> void:
 
 static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	var stage := SubViewport.new()
-	stage.size = Vector2i(want, want)
+	stage.size = Vector2i.ONE * mini(want * 4, 1200)
 	stage.transparent_bg = true
 	stage.own_world_3d = true
 	stage.gui_disable_input = true
@@ -95,7 +104,7 @@ static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	stage.add_child(turn)
 	var eye := Camera3D.new()
 	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
-	eye.size = large * 1.2
+	eye.size = large * 1.5
 	eye.near = 0.01
 	eye.far = large * 8
 	eye.position.z = large * 4

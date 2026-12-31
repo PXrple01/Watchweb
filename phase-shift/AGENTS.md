@@ -21,7 +21,7 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 - **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
 - **Menüs:** sauberes Dunkellila ohne Flecken, Tafeln aus Knete. Eigene Dinge der 3D-Fassung:
   - **Hauptmenü mit sehr wenig Text:** Mond, Figur, vier Icons (Q, Stern, beide Ults), Startknopf. Lautstärke, Maus, Vollbild und Schließen liegen hinter dem Knopf oben rechts. Die Texte zu den Fähigkeiten stehen im Spind.
-  - **Spind** (`rules/locker.js`, `scripts/locker.gd`): alle sechs Figuren stehen auf Scheiben in einem Ring. Ein Klick auf eine Figur dreht den Ring den langen Weg herum, sodass die anderen vorbeifliegen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, neben der Karte 1,25, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
+  - **Spind** (`rules/locker.js`, `scripts/locker.gd`): alle sechs Figuren stehen auf Scheiben in einem Ring. Ein Klick auf eine Figur dreht den Ring im Spind den langen Weg herum, sodass die anderen vorbeifliegen, im Hauptmenü den kurzen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, neben der Karte 1,25, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
 
 ## Wo gearbeitet wird
 

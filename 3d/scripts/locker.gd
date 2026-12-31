@@ -97,7 +97,7 @@ func show_team(team: Variant, dt: float, calm: bool) -> void:
 		var k := 1 - exp(-dt * 9)
 		box = Rect2(box.position.lerp(here.position, k), box.size.lerp(here.size, k))
 		wide = move_toward(wide, float(team.open), dt / 0.55)
-	_choose(team.who if team.who else riders[0].id, int(team.laps), fresh or calm)
+	_choose(team.who if team.who else riders[0].id, int(team.laps), team.open, fresh or calm)
 	# A soft pull to the goal that never swings over and never gets too fast
 	var a := 2.0 / LONG
 	var x := a * dt
@@ -123,13 +123,13 @@ func show_team(team: Variant, dt: float, calm: bool) -> void:
 func _front() -> Rider:
 	return riders[posmod(roundi(goal), riders.size())]
 
-func _choose(id: String, now: int, still: bool) -> void:
+func _choose(id: String, now: int, open: bool, still: bool) -> void:
 	var n := riders.size()
 	var i := 0
 	for k in n:
 		if riders[k].id == id:
 			i = k
-	var whole := laps >= 0 and now != laps # a click: everyone flies by once
+	var whole := open and laps >= 0 and now != laps # a click in the locker: everyone flies by once. The start menu takes the short way
 	laps = now
 	if id == who and not whole:
 		return
