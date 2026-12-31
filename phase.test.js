@@ -474,7 +474,7 @@ test('every map is a place of its own with its own stones and readable text', ()
     assert.ok(place.de && place.en)
     for (const ground of [place.glow,place.edge,place.map]) for (const text of ['#ffffff','#d0cce8','#78f6df','#c6a9ff','#ffdc94']) assert.ok(contrast(ground,text)>=6,`${place.id} ${ground} ${text}`)
     for (const turn of [0,.3,.5,.99]) {
-      const points = [], c = {beginPath() {},closePath() {},fill() {},ellipse() {},moveTo:(...p) => points.push(p),lineTo:(...p) => points.push(p)}
+      const points = [], c = {beginPath() {},closePath() {},fill() {},stroke() {},ellipse() {},moveTo:(...p) => points.push(p),lineTo:(...p) => points.push(p)}
       drawStone(c,{x:100,y:100,r:30,turn},place)
       assert.ok(points.length>20 && points.flat().every(Number.isFinite),place.id)
       // What you see is as wide as what stops you
@@ -726,8 +726,8 @@ test('the menu shows the rank, the points and the way to the next rank', () => {
   assert.match(plain(show(7817,'de')),/Silver 7817 noch 5183 bis Gold more/)
   assert.match(plain(show(0,'en')),/Iron 0 2500 to Bronze/)
   assert.match(plain(show(200000,'de')),/Challenger 200000 Höchster Rang/)
-  // The arc grows from one rank to the next and then starts again
-  const part = n => +(show(n,'de').match(/stroke-dasharray="([\d.]+) 400"/g)[1]?.match(/[\d.]+/)[0] ?? 0)
+  // The arc grows from one rank to the next and then starts again. Below it lie its outline and its empty track.
+  const part = n => +(show(n,'de').match(/stroke-dasharray="([\d.]+) 400"/g)[2]?.match(/[\d.]+/)[0] ?? 0)
   assert.ok(part(0)===0 && part(8000)>part(7000) && part(12900)>part(13100))
   for (const h of heroes) assert.match(h.c,/^#[0-9a-f]{6}$/)
 })
