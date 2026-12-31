@@ -65,43 +65,41 @@ export const sellPrice = (b, g) => {
 }
 export const shardPrice = g => 750+250*g.shards
 
-// Six cards: always something for attacks, for defence and for magic, and something that fits your parts
+// Six cards, also together with gifts and with what the last boss has left behind. What matters most comes
+// first: something that fits your parts, something small for the first shops, when you can not pay for much
+// else, and something for attacks, for defence and for magic.
 function deal(g) {
-  const cards = [], n = g.wave/5, {random} = g, gifts = g.shop.gifts.splice(0)
-  const size = g.shop.perk?.cards ?? 6
+  const cards = [], n = g.wave/5, {random} = g, small = i => i.k==='klein'
+  const gifts = [...g.shop.cards.filter(c => c.free && !c.sold),...g.shop.gifts.splice(0).map(x => ({...x,free:true}))] // a gift waits until you take it
   const open = i => !g.locked.has('item:'+i.id) && common(i) && !cards.includes(i.id) && !gifts.some(x => x.id===i.id) && (i.k==='teil' || !has(g,i.id) && !has(g,i.seed)) && !['boot','keys'].includes(block(g,i.id))
-  const add = test => { const list = items.filter(i => open(i) && test(i)); if (list.length) cards.push(g.pick(list).id) }
-  if (g.bag.some(b => ['teil','klein','mittel'].includes(byId[b.id].k))) add(i => i.b.some(p => has(g,p)))
-  // Now and then a card belongs to something you carry. The shop does not say so.
-  if (g.bag.length && random()<.6) {
-    const near = new Set(combos.flatMap(c => { const rest = c.need.filter(id => !has(g,id)); return rest.length===1 ? rest : [] }))
-    add(i => near.has(i.id))
+  if (g.shop.perk?.item) { // a present from the way
+    const gift = g.pick(items.filter(i => i.p>=1500 && i.p<=2800 && open(i)))
+    if (gift) gifts.push({id:gift.id,free:true})
+    g.shop.perk.item = false
   }
+  const trophy = items.filter(i => i.trophy && i.trophy===g.shop.trophy && !g.locked.has('item:'+i.id) && !has(g,i.id)).map(i => ({id:i.id}))
+  const size = Math.max(4,(g.shop.perk?.cards ?? 6)-gifts.length-trophy.length)
+  // Now and then one of the cards makes a combo with something you carry
+  const near = new Set(random()<.6 ? combos.flatMap(c => { const rest = c.need.filter(id => !has(g,id)); return rest.length===1 && c.need.length>1 ? rest : [] }) : [])
+  const add = test => {
+    const list = cards.length<size ? items.filter(i => open(i) && test(i)) : [], fit = cards.some(id => near.has(id)) ? [] : list.filter(i => near.has(i.id))
+    if (list.length) cards.push(g.pick(fit.length ? fit : list).id)
+  }
+  if (g.bag.some(b => ['teil','klein','mittel'].includes(byId[b.id].k))) add(i => i.b.some(p => has(g,p)))
+  if (n<=3) add(small)
+  if (n<=3 && random()<(n<2 ? 1 : .6)) add(random()<.45 ? i => i.k==='mittel' : small)
   // From wave 10 on something cursed lies between them now and then
-  if (g.wave>=10 && random()<.35) {
+  if (g.wave>=10 && random()<.35 && cards.length<size) {
     const list = items.filter(i => i.k==='fluch' && !g.locked.has('item:'+i.id) && !has(g,i.id))
     if (list.length) cards.push(g.pick(list).id)
   }
-  // Something small for the first shops, when you can not pay for much else
-  if (n<=3) { add(i => i.k==='klein'); if (random()<(n<2 ? 1 : .6)) add(i => i.k===(random()<.45 ? 'mittel' : 'klein')) }
-  add(i => i.k==='angriff')
-  add(i => i.k==='tank')
-  add(i => i.k==='magie' || i.k==='koennen')
+  for (const kinds of shuffle([['angriff'],['tank'],['magie','koennen']],random)) add(i => kinds.includes(i.k))
   for (let i = 0; cards.length<size && i<60; i++) {
     const x = random(), parts = n<2 ? .45 : n<6 ? .2 : .06, little = n<6 ? .16 : .05, medium = n<6 ? .1 : .04, rest = parts+little+medium
     const k = x<parts ? 'teil' : x<parts+little ? 'klein' : x<rest ? 'mittel' : ['extra','koennen','angriff','tank','magie'][Math.floor((x-rest)/(1-rest)*5)]
     add(i => i.k===k)
   }
-  g.shop.cards = shuffle(cards,random).map(id => ({id}))
-  // What the last boss has left behind. It takes the place of another card.
-  const trophy = items.find(i => i.trophy && i.trophy===g.shop.trophy)
-  if (trophy && !g.locked.has('item:'+trophy.id) && !has(g,trophy.id)) g.shop.cards = [{id:trophy.id},...g.shop.cards.slice(0,size-1)]
-  for (const x of gifts) g.shop.cards.unshift({...x,free:true})
-  if (g.shop.perk?.item) { // a present from the way
-    const gift = g.pick(items.filter(i => i.p>=1500 && i.p<=2800 && open(i)))
-    if (gift) g.shop.cards.unshift({id:gift.id,free:true})
-    g.shop.perk.item = false
-  }
+  g.shop.cards = [...gifts,...trophy,...shuffle(cards,random).map(id => ({id}))]
   g.shop.sale = has(g,'stammkarte') ? g.pick(cards) : ''
 }
 // small: a merchant on the way. There your juices keep working.

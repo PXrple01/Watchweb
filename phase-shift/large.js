@@ -242,9 +242,9 @@ export const large = [
     'Er frisst sich durch deine Akte: {1+0.1} Ability Power für jede Kombo, die du je gefunden hast, bis zu {90+8}.','It eats its way through your file: {} Ability Power for every combo you have ever found, up to {}.',
     {stat:(v, b, g) => { v.ap += Math.min(val(b,1),g.known.size*val(b)) }}],
   ['thermoschock','Thermoschock','Thermal Shock',3000,{ap:50},'ap ap',
-    'Deine Fähigkeiten brennen und frieren abwechselnd. Wer beides abbekommt, verliert {9+0.8} % Health, ein Boss {2.5+0.2} %.','Your abilities burn and freeze in turn. Whoever gets both loses {}% Health, a boss {}%.',
+    'Deine Fähigkeiten brennen und frieren abwechselnd. Wer beides abbekommt, verliert {6+0.6} % Health, ein Boss {1.8+0.2} %.','Your abilities burn and freeze in turn. Whoever gets both loses {}% Health, a boss {}%.',
     {cast:(g, b) => { b.k = !b.k },skill:(g, o, b) => {
-      if (b.k) { o.iced = g.time+4; g.chill(o,.3,1.5) } else { o.lit = g.time+4; g.burn(o,.015,2) }
+      if (b.k) { o.iced = g.time+4; g.chill(o,.3,1.5) } else { o.lit = g.time+4; g.burn(o,.01,2) }
       if (!(o.iced>g.time && o.lit>g.time) || o.hp<=0) return
       o.iced = o.lit = 0
       g.spark(o.x,o.y,'#ffffff',o.r*2.6,.3,'burst')

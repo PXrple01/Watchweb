@@ -168,6 +168,17 @@ test('small items are cheap, six cost 1800, and the first shops always have some
     shop.openShop(g)
     assert.equal(g.shop.cards.length,6)
     assert.ok(g.shop.cards.some(c => byId[c.id].k==='klein'),'nothing small in shop '+g.wave/5)
+    // Together with a gift and with what the boss has left behind they are still six, and the small one stays
+    const h = newGame(960,570,dice(seed)), gift = () => h.shop.cards.find(c => c.free)?.id
+    h.wave = g.wave
+    h.trophy = 'crown'
+    h.will = {id:'donnerfeder',up:1}
+    h.purse = 9000
+    h.state = 'shop'
+    shop.openShop(h)
+    assert.ok(h.shop.cards.length===6 && h.shop.cards.some(c => byId[c.id].k==='klein') && gift()==='donnerfeder')
+    assert.ok(shop.roll(h) && gift()==='donnerfeder' && h.shop.cards.length===6,'a gift waits')
+    assert.ok(shop.buy(h,h.shop.cards.findIndex(c => c.free)) && shop.roll(h) && !gift() && h.shop.cards.length===6)
     assert.ok(g.shop.cards.every(c => !byId[c.id].grown && !byId[c.id].trophy),'these are not for sale')
   }
 })

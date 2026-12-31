@@ -63,11 +63,11 @@ export function shelves(root, g, {t, number, sound, done}) {
   const below = (id, own) => byId[id].b.map(x => { const n = own.indexOf(x); if (n<0) return below(x,own); own.splice(n,1); return `<img src="${picture(x)}" width="224" height="224" decoding="sync" alt="${name(x)}${t(', hast du schon',', you own it')}" title="${name(x)}" data-on>` }).join('')
   function card(c, at) {
     if (c.sold) return `<article class="sold" style="min-height:${tall[at] ?? 0}px"><p>${t('Gekauft','Bought')}</p></article>`
-    const i = byId[c.id], {price,use} = cost(g,c.id,c.free), no = block(g,c.id,c.free), own = use.map(n => g.bag[n].id)
-    // What it is made of. Of a part that you do not have yet, the pieces for it that you do have come right after it.
-    const parts = i.b.map(id => { const n = own.indexOf(id); if (n>=0) own.splice(n,1); return `<img src="${picture(id)}" width="224" height="224" decoding="sync" alt="${name(id)}${n>=0 ? t(', hast du schon',', you own it') : ''}" title="${name(id)}" ${n>=0 ? 'data-on' : ''}>`+(n>=0 ? '' : below(id,own)) }).join('')
-    const text = about(i) || (i.k==='teil' ? t('Teil für größere Items.','Part of bigger items.') : '')
-    return `<article class="${i.k}"><span class="phase-shot">${image(c.id)}${bolts(g,c.id,luck(c.id).full)}</span><div><h3>${name(c.id)}</h3><p class="phase-values">${pieces(i.s)}</p></div>
+    const i = byId[c.id], {price,use} = cost(g,c.id,c.free), no = block(g,c.id,c.free), own = use.map(n => g.bag[n].id), gift = {id:c.id,up:c.up || 0}
+    // What it is made of, a gift needs nothing. Of a part that you do not have yet, the pieces for it that you do have come right after it.
+    const parts = c.free ? '' : i.b.map(id => { const n = own.indexOf(id); if (n>=0) own.splice(n,1); return `<img src="${picture(id)}" width="224" height="224" decoding="sync" alt="${name(id)}${n>=0 ? t(', hast du schon',', you own it') : ''}" title="${name(id)}" ${n>=0 ? 'data-on' : ''}>`+(n>=0 ? '' : below(id,own)) }).join('')
+    const text = about(i,gift) || (i.k==='teil' ? t('Teil für größere Items.','Part of bigger items.') : '')
+    return `<article class="${i.k}"><span class="phase-shot">${image(c.id)}${bolts(g,c.id,luck(c.id).full)}</span><div><h3>${name(c.id)}${c.up ? ` +${c.up}` : ''}</h3><p class="phase-values">${pieces(yields(gift,gift.up))}</p></div>
       <p>${text}</p>${fits(c.id)}
       <footer>${parts}${no && no!=='poor' ? `<span>${why[no]}</span>` : price<i.p ? `<s>${number(i.p)}</s>` : ''}${button('buy',at,c.free ? t('Geschenk','Gift') : number(price),{off:!!no,more:`class="phase-price" aria-label="${name(c.id)}, ${points(price)}: ${t('Kaufen','Buy')}"`})}</footer></article>`
   }

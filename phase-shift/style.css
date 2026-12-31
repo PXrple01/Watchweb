@@ -232,7 +232,7 @@
 #phase .phase-own p[data-on]{color:var(--gold)}
 #phase .phase-acts{grid-column:1/-1;display:grid;gap:13px;padding:0 3px 5px}
 
-#phase .phase-store aside{scroll-margin-bottom:84px;padding:16px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
+#phase .phase-store aside{scroll-margin-block:66px 84px;padding:16px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
 #phase .phase-store aside.phase-goods{display:grid;grid-template-columns:minmax(0,1fr);padding:0}
 #phase .phase-store aside article{height:100%}
 #phase .phase-hero{height:128px;display:grid;place-items:end center;background:radial-gradient(ellipse 74px 13px at 50% calc(100% - 8px),#1f1c40 98%,#0000)}
@@ -268,6 +268,7 @@
 @media (max-width:999px){
   #phase .phase-store>header{gap:8px 10px}
   #phase .phase-store>header button{padding-inline:13px}
+  #phase .phase-store aside{scroll-margin-top:112px}
   #phase .phase-side{display:contents}
   #phase :is(.phase-juices,.phase-shard){order:1}
   #phase .phase-own{order:2}
@@ -710,6 +711,8 @@
   #phase .phase-book aside{position:sticky;bottom:0;max-height:46dvh;overflow:auto}
 }
 @media (max-width:560px){
+  #phase .phase-store>header::before{content:'';flex-basis:100%;margin-top:-8px;order:1} /* both buttons go to the next line together */
+  #phase .phase-store>header button{order:2}
   #phase .phase-store h2 span{display:none}
   #phase .phase-own p{margin-top:18px}
   #phase .phase-chart>header h2{flex-basis:100%}
@@ -755,6 +758,8 @@
 @media (min-width:640px) and (max-width:999px) and (max-height:510px){
   #phase .phase-store{grid-template-columns:minmax(0,1fr) 150px}
   #phase .phase-store h2,#phase .phase-store>header strong{font-size:18px}
+  #phase .phase-store h2 span{display:none}
+  #phase .phase-store aside{scroll-margin-block:66px 10px}
   #phase .phase-store>header{gap:8px 12px}
   #phase .phase-store>header button{padding-inline:12px}
   #phase .phase-store>*,#phase .phase-side>*{grid-column:1/-1}
