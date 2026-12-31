@@ -1,4 +1,5 @@
 // The page of the practice yard: your figure with everything it carries, and next to it all there is to pick from.
+import { formOf, offers } from './awake.js'
 import { tints } from './bolts.js'
 import { groups } from './book-view.js'
 import { combos, fitting, force, inside, placesOf } from './combos.js'
@@ -91,7 +92,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     aside.hidden = page==='q' && !i && !knot
     aside.innerHTML = i ? `<div class="phase-goods"><article class="${i.k}">${image(i.id)}<div><h3>${name(i.id)}</h3><p class="phase-values">${talk.pieces(yields(b ?? {id:i.id}))}</p></div><p>${talk.about(i,b) || t('Teil für größere Items.','Part of bigger items.')}</p></article></div>
         ${note ? `<p class="phase-full" role="status">${note}</p>` : ''}
-        ${b ? `<div class="phase-tune">${canUpgrade(g,place) || up ? dial('up',`+${up}`,!up,up>=top) : ''}<button data-do="item" data-at="${i.id}">${t('Zurücklegen','Put back')}</button></div>` : ''}${mates(i.id)}`
+        ${b ? `<div class="phase-tune">${canUpgrade(g,place) || up ? dial('up',`+${up}`,!up,up>=top) : ''}<button data-do="item" data-at="${i.id}">${t('Zurücklegen','Put back')}</button></div>${up>=top ? `<ul>${offers(g.bag.find(x => inside([x]).some(x => x.id===at))).map(id => `<li><button data-do="form" data-at="${id}" aria-pressed="${b.form===id}"><b>${t('Erwacht','Awake')}: ${t(formOf[id].de,formOf[id].en)}</b><span>${talk.say(t(formOf[id].text.de,formOf[id].text.en))}</span></button></li>`).join('')}</ul>` : ''}` : ''}${mates(i.id)}`
       : knot ? `<h3>${t(knot.link.de,knot.link.en)}</h3>${pair(knot.link)}<p>${talk.say(t(knot.link.text.de,knot.link.text.en))}</p>`
       : `<p>${t('Tippe auf Items, um sie mitzunehmen. Ein Blitz zeigt, womit eine Kombo entsteht.','Tap items to take them with you. A bolt shows what would make a combo.')}</p>`
   }
@@ -114,7 +115,8 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
       show()
     },
     level(_, by) { plan.level = Math.min(highest,Math.max(1,plan.level+by)); show() },
-    up(_, by) { const b = own(picked); if (b) b.up = Math.min(top,Math.max(0,b.up+by)); show() },
+    up(_, by) { const b = own(picked); if (b) b.up = Math.min(top,Math.max(0,b.up+by)); if (b?.up<top) delete b.form; show() },
+    form(at) { const b = own(picked), on = b.form===at; for (const x of plan.bag) delete x.form; if (!on) b.form = at; show() },
     clear() { plan.bag = []; plan.talents = []; picked = ''; show() },
     item(at) { picked = at; if (own(at)) plan.bag = plan.bag.filter(b => b.id!==at); else add(at); show() },
     tie(at) { picked = 'tie:'+at; tell() },

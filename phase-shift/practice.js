@@ -1,12 +1,12 @@
 // The practice yard: every figure, every item and every combo against dummies, as often as you like. It is
 // the real game, only that no waves come and nothing you do there counts.
 //
-// plan: what you have put together: {hero, level, bag:[{id, up}], talents:[an id for every step, or nothing], fight}
+// plan: what you have put together: {hero, level, bag:[{id, up, form}], talents:[an id for every step, or nothing], fight}
 import { combos } from './combos.js'
 import { newGame, tune } from './game.js'
 import { need } from './levels.js'
 import { angle } from './math.js'
-import { put } from './shop.js'
+import { put, top } from './shop.js'
 import { talentOf } from './talents.js'
 
 export const newPlan = hero => ({hero,level:11,bag:[],talents:[],fight:false})
@@ -22,9 +22,11 @@ const all = new Set(combos.map(c => c.id)) // none of them is a surprise here
 // The game with everything from the plan
 export function build(plan, {width = 960, height = 570, random = Math.random, mastered = false, moon = 2} = {}) {
   const g = newGame(width,height,random,{hero:plan.hero,practice:waveOf(plan.level),known:all,mastered,moon})
-  for (const {id,up} of plan.bag) {
+  for (const {id,up,form} of plan.bag) {
     const places = g.bag.length, b = put(g,id)
     if (g.bag.length>places) b.up = up // in a backpack it is as strong as the backpack
+    const at = g.bag.find(x => x===b || x.mate===b)
+    if (form && at.up>=top && !g.woken) { at.live = {form}; g.woken = id }
   }
   g.talents = plan.talents.filter(Boolean).map(id => ({id}))
   g.refresh()
