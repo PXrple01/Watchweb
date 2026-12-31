@@ -78,14 +78,14 @@ export function openFile(storage = () => window.localStorage, before = null) {
     g.closed = over
     const news = look()
     g.locked = locked()
-    g.ult = opened.has('ult:'+g.kit.id)
+    g.mastered = opened.has('ult:'+g.kit.id)
     write()
     return news
   }
-  // Has this run just earned the ultimate ability of its figure?
+  // Has this run just finished the trial of its figure?
   function earned(g) {
     const u = lockOf['ult:'+g.kit.id]
-    return !g.ult && ((file.tally[u.key] || 0)+(g.tally[u.key] || 0)>=u.n || file.sum+Math.max(0,g.score-g.counted)>=u.sum)
+    return !g.mastered && ((file.tally[u.key] || 0)+(g.tally[u.key] || 0)>=u.n || file.sum+Math.max(0,g.score-g.counted)>=u.sum)
   }
   return {file,value,earned,locked,take,write,sync,open:id => opened.has(id) || !unlocks.some(u => u.id===id),drop:() => { file.run = null; write() }}
 }

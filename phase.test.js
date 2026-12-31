@@ -40,6 +40,8 @@ function field(wave = 10, seed = 5, width = 960, height = 570) {
   g.warns = []
   return g
 }
+// The ultimate ability needs level 6, so this wave is late enough for it
+const ripe = (g, wave = 15) => { g.wave = wave; g.refresh(); g.hero.hp = g.hero.max; return g }
 const play = (g, seconds, each) => { for (let i = 0; i<seconds*60 && g.state==='fight'; i++) { each?.(g,i/60); g.tick(1/60); g.sounds.length = 0 } }
 const healthy = (g, name) => {
   for (const [what,list] of Object.entries({foes:g.foes,shots:g.shots,hero:[g.hero]})) for (const o of list) assert.ok(Number.isFinite(o.x+o.y) && !(o.hp!==o.hp),`${name}: ${what} got lost`)
@@ -405,7 +407,7 @@ test('the pause shows the run as a tape that goes from one reel to the other', (
 test('every figure grows in several ways, and the shop shows them', () => {
   const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), values = {ad:300,ap:400,as:180,cr:90,hp:4000,ar:240,ms:60,ha:120}
   for (const h of heroes) {
-    const g = newGame(960,570,dice(6),{hero:h.id}), all = [...Object.values(h.scales.q),...Object.values(h.scales.r)], by = new Set(all.flatMap(s => Object.keys(s.by)))
+    const g = ripe(newGame(960,570,dice(6),{hero:h.id})), all = [...Object.values(h.scales.q),...Object.values(h.scales.r)], by = new Set(all.flatMap(s => Object.keys(s.by)))
     assert.ok(by.size>=3,h.id+' has only one way')
     for (const s of all) for (const k in s.by) {
       const more = {...g.plain,[k==='cdr' ? 'ha' : k]:values[k==='cdr' ? 'ha' : k]}
@@ -416,7 +418,7 @@ test('every figure grows in several ways, and the shop shows them', () => {
       const t = (de, en) => lang==='de' ? de : en, text = plain(scaling(g,t,n => n.toLocaleString(lang)))
       for (const s of all) assert.ok(text.includes(t(s.de,s.en)),`${h.id}: ${s.en} is missing`)
       assert.ok(!/undefined|NaN|Infinity/.test(text),text)
-      assert.ok(text.includes(t('gesperrt','locked'))===false && plain(scaling({...g,ult:false},t,String)).includes(t('gesperrt','locked')))
+      assert.ok(text.includes(t('Stufe 1','Rank 1')) && plain(scaling({...g,ult:0},t,String)).includes(t('ab Level 6','from Level 6')))
     }
     // The strongest values still run without trouble
     Object.assign(g.extra,values)
@@ -426,7 +428,7 @@ test('every figure grows in several ways, and the shop shows them', () => {
   }
   // The Phase Hunter: more Attack Speed, more beams
   const beams = as => {
-    const g = newGame(960,570,dice(6))
+    const g = ripe(newGame(960,570,dice(6)))
     g.extra.as = as
     g.refresh()
     g.foes = []
@@ -437,7 +439,7 @@ test('every figure grows in several ways, and the shop shows them', () => {
     for (let i = 0; i<60*5; i++) { g.tick(1/60); for (const b of g.bolts) if (b.key==='r') met.add(b) }
     return met.size
   }
-  assert.ok(Math.abs(beams(0)-25)<2 && Math.abs(beams(120)-45)<2,`${beams(0)} and ${beams(120)} beams`)
+  assert.ok(beams(0)>=25 && Math.abs(beams(120)-beams(0)-20)<2,`${beams(0)} and ${beams(120)} beams`)
 })
 
 test('an attack move goes to the enemy closest to the mouse', () => {
@@ -491,7 +493,7 @@ test('values have their League names in both languages', () => {
 test('all six figures can use their Q and their ult', () => {
   assert.equal(heroes.length,6)
   for (const h of heroes) {
-    const g = newGame(960,570,dice(8),{hero:h.id})
+    const g = ripe(newGame(960,570,dice(8),{hero:h.id}))
     assert.match(figure('hero:'+h.id),/^<svg .+<\/svg>$/s)
     for (const id of ['jumper','fan','shield']) g.call(id,{x:g.hero.x+120,y:g.hero.y,born:0})
     play(g,1)
@@ -500,9 +502,22 @@ test('all six figures can use their Q and their ult', () => {
     assert.ok(g.hero.cd.r>0,h.id+' has no ult')
     play(g,12,(g, t) => { g.hero.hp = g.hero.max; if (t%.5<.02) g.cast('q',g.foes[0] ?? {x:500,y:200}) })
     healthy(g,h.id)
-    const locked = newGame(960,570,dice(8),{hero:h.id,ult:false})
+    const locked = newGame(960,570,dice(8),{hero:h.id,mastered:true})
     locked.cast('r',{x:500,y:200})
-    assert.ok(!(locked.hero.cd.r>0),h.id+' uses a locked ult')
+    assert.ok(!(locked.hero.cd.r>0),h.id+' uses its ult before level 6')
+  }
+})
+
+test('the ult comes at level 6 and is stronger at 11 and 16, and after the trial', () => {
+  for (const h of heroes) {
+    const key = Object.keys(h.scales.r).find(k => h.scales.r[k].ult), at = (level, mastered) => {
+      const g = ripe(newGame(960,570,dice(8),{hero:h.id,mastered}),1+need(level)), one = grown({...h.scales.r[key],ult:false},g.v,g.wave)
+      assert.equal(g.hero.level,level)
+      return [g.ult,Math.round(g.by('r',key)/one*100)/100,Math.round(g.pause('r')/h.ult.cd/g.v.cool*100)/100]
+    }
+    assert.deepEqual([5,6,10,11,15,16,18].map(n => at(n)[0]),[0,1,1,2,2,3,3],h.id)
+    assert.deepEqual([at(6),at(11),at(16)],[[1,1,1],[2,1.25,.9],[3,1.5,.8]],h.id)
+    assert.deepEqual([at(6,true),at(16,true)],[[1,1.2,1],[3,1.8,.8]],h.id)
   }
 })
 
@@ -545,9 +560,9 @@ test('goals are reachable and what is locked stays out of the shop', () => {
   }
 })
 
-test('a trial opens the ult of its own figure in the middle of a run', () => {
+test('a trial makes the ult of its own figure stronger in the middle of a run', () => {
   const count = (hero, act) => {
-    const g = newGame(960,570,dice(5),{hero,ult:false})
+    const g = newGame(960,570,dice(5),{hero})
     g.queue = []; g.foes = []; g.rocks = []
     for (const [x,hp] of [[60,1],[95,1],[130,1]]) Object.assign(g.call('jumper',{x:g.hero.x+x,y:g.hero.y,born:0}),{hp,ar:0,cd:99})
     act(g)
@@ -562,12 +577,12 @@ test('a trial opens the ult of its own figure in the middle of a run', () => {
   assert.ok(count('swarm',g => { g.v.ad = 60; q(g); for (let i = 0; i<200; i++) g.tick(1/120) })>=1)
   assert.equal(count('bulwark',g => { g.hero.hp = g.hero.max*.4; g.tick(1/120); for (const o of g.foes) g.harm(o,99,'q'); for (let i = 0; i<20; i++) g.tick(1/120) }),1)
 
-  const file = openFile(() => memory()), g = newGame(960,570,dice(6),{ult:false})
+  const file = openFile(() => memory()), g = newGame(960,570,dice(6))
   g.tally['trial:time'] = 999
   assert.ok(!file.earned(g),'another figure does not help')
   g.tally['trial:hunter'] = lockOf['ult:hunter'].n
   assert.ok(file.earned(g))
-  assert.ok(file.take(g).some(u => u.id==='ult:hunter') && g.ult && !file.earned(g))
+  assert.ok(file.take(g).some(u => u.id==='ult:hunter') && g.mastered && !file.earned(g))
   assert.ok(!file.open('ult:bulwark'))
 })
 

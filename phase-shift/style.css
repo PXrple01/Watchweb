@@ -59,6 +59,14 @@
 #phase .phase-keys span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
 #phase .phase-keys button:has(span:not(:empty)) kbd{opacity:.001}
 #phase .phase-keys button:active{transform:scale(.95)}
+/* The three steps of the ultimate ability, as in League. Before the first one it is grey. */
+#phase .phase-keys em{position:absolute;inset:auto 0 5px;display:flex;justify-content:center;gap:3px}
+#phase .phase-keys em b{width:6px;height:6px;border-radius:50%;background:#54497f}
+#phase .phase-keys [data-rank="1"] b:first-child,#phase .phase-keys [data-rank="2"] b:not(:last-child),#phase .phase-keys [data-rank="3"] b{background:var(--gold)}
+#phase .phase-keys [data-rank="0"]{color:#b7b2d2;background-color:#1a1930}
+#phase .phase-keys [data-rank="0"] em{display:none}
+#phase .phase-keys button[data-skill][data-rank="0"] kbd{inset:-14px 0 0;opacity:1}
+#phase .phase-keys [data-rank="0"] span{inset:auto 0 5px;font-size:12px;color:inherit}
 
 /* --- The field: plain on purpose --- */
 #phase .phase-field{position:relative;background-color:#101226;background-image:linear-gradient(#8db5fc0c 1px,transparent 1px),linear-gradient(90deg,#8db5fc0c 1px,transparent 1px),radial-gradient(ellipse at center,#262343,#101226);background-size:var(--cell) var(--cell),var(--cell) var(--cell),100% 100%}
@@ -75,7 +83,9 @@
 #phase h1{font-size:clamp(34px,8.5vw,50px);font-weight:800;font-style:italic;letter-spacing:-.06em;line-height:1.25}
 #phase .phase-card p{font-size:15px;line-height:1.55;font-weight:600;color:#dcdaf0;margin:10px auto 0;max-width:360px}
 #phase .phase-legend kbd{display:inline-block;padding:6px 9px;margin-right:4px;border-radius:7px;border:1px solid;color:#83ffe5;background:#162631}
-#phase .phase-legend kbd+kbd{margin-left:14px;color:var(--gold);background:#2c2420}
+#phase .phase-legend kbd+kbd{margin-left:14px}
+#phase .phase-legend :is(kbd+kbd,span+span kbd){color:var(--gold);background:#2c2420}
+#phase .phase-legend span{display:inline-block;margin:0 7px}
 #phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}
 #phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
 /* Volume: the bars of an old television */
@@ -382,14 +392,16 @@
 #phase .phase-row [data-locked] svg{opacity:.32}
 #phase .phase-row button:hover svg{transform:translateY(-3px)}
 #phase .phase-row svg{transition:transform .2s}
-#phase .phase-pick{min-height:292px}
+#phase .phase-pick{min-height:371px} /* the longest text fits, so nothing jumps between the figures */
+@media (max-height:800px){#phase .phase-pick{min-height:292px}}
 #phase .phase-pick h2{font-size:20px}
 #phase .phase-pick dl{gap:9px;text-align:left;margin:12px auto 0;max-width:460px}
 #phase .phase-pick dl div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
 #phase .phase-pick dd{font-weight:600;line-height:1.45;color:#e8e6f6}
 #phase .phase-pick dd b{color:var(--gold);margin-right:4px}
 #phase .phase-pick kbd{display:grid;place-items:center;width:30px;height:28px;border-radius:7px;background:#162631;color:#83ffe5}
-#phase .phase-pick div:last-child>dt kbd{background:#2c2420;color:var(--gold)}
+#phase .phase-pick kbd[data-r]{background:#2c2420;color:var(--gold)}
+#phase .phase-pick dt svg{display:block;width:20px;height:20px;margin:4px 5px;color:var(--gold)}
 #phase .phase-meter{display:block;height:6px;margin-top:8px;border-radius:3px;background:#37345a;overflow:hidden}
 #phase .phase-meter u{display:block;height:100%;background:var(--lilac);transform-origin:0 50%}
 #phase .phase-list>.phase-meter{margin-bottom:14px}
