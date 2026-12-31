@@ -17,7 +17,10 @@ static func font(weight := 700, italic := false) -> Font:
 	var key := weight * 2 + int(italic)
 	if not _fonts.has(key):
 		var f := FontVariation.new()
-		f.base_font = load("res://fonts/manrope.woff2")
+		var file: FontFile = load("res://fonts/manrope.woff2")
+		file.hinting = TextServer.HINTING_NONE # every letter exactly where it belongs, also small ones
+		file.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
+		f.base_font = file
 		var tag := TextServerManager.get_primary_interface()
 		f.variation_opentype = {tag.name_to_tag("wght"): weight}
 		f.opentype_features = {tag.name_to_tag("tnum"): 1}

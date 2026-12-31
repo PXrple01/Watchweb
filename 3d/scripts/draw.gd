@@ -287,6 +287,25 @@ static func haze(on: CanvasItem, c: Array) -> void:
 	s.shadow_color = Color(tone.r, tone.g, tone.b, tone.a * 0.55)
 	on.draw_style_box(s, Rect2(c[1], c[2], c[3], c[4]))
 
+## Where every letter of a line stands, for size 1. Godot itself puts small letters on whole points, which looks uneven.
+static var _rows := {}
+static func _letters(font: Font, words: String) -> Array:
+	var key := str(font.get_instance_id()) + words
+	if not _rows.has(key):
+		if _rows.size() > 6000:
+			_rows.clear()
+		var line := TextLine.new()
+		line.add_string(words, font, 200)
+		var out: Array = []
+		var x := 0.0
+		for g: Dictionary in TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid()):
+			for i: int in g.repeat:
+				if g.index > 0:
+					out.append([g.font_rid, g.index, (x + g.offset.x) / 200, g.start])
+				x += g.advance
+		_rows[key] = out
+	return _rows[key]
+
 ## [4, x, y, text, size, weight, slanted, colour, black line, places of the letters]
 static func text(on: CanvasItem, c: Array) -> void:
 	var font := Look.font(int(c[5]), c[6] > 0)
@@ -298,21 +317,21 @@ static func text(on: CanvasItem, c: Array) -> void:
 	var k := size / whole
 	var fine := k * Pages.sharp
 	var tone := Color(c[7] as String)
-	var words: String = c[3]
 	on.draw_set_transform(Vector2(c[1], c[2]), 0, Vector2(k, k))
 	var ink := Look.INK
 	ink.a = tone.a
 	var line := maxi(1, roundi(whole * 0.3)) # Godot counts four for one point on each side
-	var parts: Array = [[Vector2.ZERO, words]]
-	if c.size() > 9:
-		parts = []
-		for i in words.length():
-			parts.append([Vector2(c[9][i] / k, 0), words[i]])
-	if c[8] > 0:
-		for p: Array in parts:
-			on.draw_string_outline(font, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, whole, line, ink, 3, 0, 0, fine)
-	for p: Array in parts:
-		on.draw_string(font, p[0], p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, whole, tone, 3, 0, 0, fine)
+	var ts := TextServerManager.get_primary_interface()
+	var here := on.get_canvas_item()
+	var row := _letters(font, c[3])
+	var far: Array = c[9] if c.size() > 9 else []
+	for black: bool in [true, false] if c[8] > 0 else [false]:
+		for g: Array in row:
+			var at := Vector2(far[g[3]] / k if far else g[2] * whole, 0)
+			if black:
+				ts.font_draw_glyph_outline(g[0], here, whole, line, at, g[1], ink, fine)
+			else:
+				ts.font_draw_glyph(g[0], here, whole, at, g[1], tone, fine)
 	on.draw_set_transform(Vector2.ZERO)
 
 ## A drawing as a picture, sharp enough for how large it is shown
