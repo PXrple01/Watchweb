@@ -188,7 +188,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const two = o.phase===2
     part(left,two ? '#b8691f' : '#c93a52',8*k)
     part(left,two ? '#ffb347' : '#ff5f74',5.5*k,-1)
-    if (!two) for (const s of [-1,1]) line(x+s*(rx-5*k),y,x+s*(rx+5*k),y,ink,3) // here its second phase starts
+    if (!o.phase) for (const s of [-1,1]) line(x+s*(rx-5*k),y,x+s*(rx+5*k),y,ink,3) // here its second phase starts
     if (o.shield>0) part(clamp(o.shield/(o.max*.6),0,1),'#eef6ff',3*k,-1)
     c.lineCap = 'round'
     c.globalAlpha = 1

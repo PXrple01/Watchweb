@@ -31,6 +31,8 @@ import { shelves, standOf } from './shop-view.js'
 import { play as sound, quiet, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
 import { picture, sheet, shot, speaker, symbol, yields } from './view.js'
+import { build, change, newPlan, yard } from './practice.js'
+import { openBench } from './practice-view.js'
 import { sample, slider, wire } from './volume.js'
 
 // Three numbers. Points count differently since there
@@ -109,14 +111,18 @@ export function openArena(lang) {
   let news = [], phase = '', reflow = null // what has been unlocked, and the moment that was stored last
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
+  let plan = null, drill = null // the practice yard: what you have put together, and the dummies while you are with them
   let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
   let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis,will:profile.file.will,moon,gift:true})
     if (game.nemesis) prepare([game.nemesis.id,'moon'].map(id => 'scar:'+id))
-    phase = ''
     idle = true
     news = []
+    begin()
+  }
+  function begin() { // nothing on the screen is from the game before
+    phase = ''
     gift = null
     game.calm = still.matches
     own = {pain:0,ult:game.ult}
@@ -124,7 +130,7 @@ export function openArena(lang) {
     film = film?.stop() ?? null
     slow = final = view = null
     packed = ''
-    aim = {x:width/2+170,y:height/2}
+    aim = {x:game.width/2+170,y:game.height/2}
   }
   fresh()
   const on = (obj, name, fn, capture = false) => obj.addEventListener(name,fn,capture)
@@ -149,6 +155,7 @@ export function openArena(lang) {
   }
   function lockError() {
     if (mode!=='play' || locked()) return
+    if (drill) { lockWanted = false; return } // you can practice just as well without it
     denied = true
     pause()
   }
@@ -256,11 +263,11 @@ export function openArena(lang) {
     if (game.wave!==seen) {
       seen = game.wave
       const id = game.fresh
-      tip = game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 || game.bossWave ? '' : t('Neu: ','New: ')+name(id)
+      tip = drill ? '' : game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 || game.bossWave ? '' : t('Neu: ','New: ')+name(id)
       tipEnd = game.time+(game.twist ? 3.6 : 2.6)
-      put(hud.wave,t('Welle ','Wave ')+seen)
+      put(hud.wave,drill ? t('Übungsplatz','Practice yard') : t('Welle ','Wave ')+seen)
     }
-    put(hud.score,number(game.score))
+    put(hud.score,drill ? `${number(drill.rate())} ${t('Schaden/s','damage/s')}` : number(game.score))
     if (tier!==rank(game.score)) {
       tier = rank(game.score)
       find('.phase-rank').innerHTML = `<span>${tier}</span>${emblem(tier)}`
@@ -335,7 +342,7 @@ export function openArena(lang) {
 
   // all: also what has happened in the middle of a wave, for a pause or when the page closes
   function keep(now = performance.now(), all = false) {
-    if (mode==='start' || idle) return
+    if (mode==='start' || idle || drill) return
     // The file and the run are stored at every new moment: a wave starts, a room or the shop opens.
     const moment = game.state+game.wave+(game.board?.at ?? '')
     if (all || moment!==phase) { phase = moment; news.push(...profile.take(game)) }
@@ -374,8 +381,8 @@ export function openArena(lang) {
       game.stroll(aim)
       walk.at = now
     }
-    while (acc>=step) { game.tick(step); acc -= step }
-    if (profile.earned(game)) rise(true)
+    while (acc>=step) { game.tick(step); drill?.step(step); acc -= step }
+    if (!drill && profile.earned(game)) rise(true)
     if (game.ult>own.ult) rise()
     for (const s of game.sounds.splice(0)) sound(s)
     own.pain = game.pain ? 1 : Math.max(0,own.pain-dt*2.2)
@@ -391,6 +398,7 @@ export function openArena(lang) {
     veil.hidden = store.hidden = true
     wrap.inert = false
     wrap.toggleAttribute('data-away',false)
+    root.toggleAttribute('data-drill',!!drill)
     root.focus({preventScroll:true})
     last = performance.now()
     acc = 0
@@ -485,7 +493,7 @@ export function openArena(lang) {
     ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}`
     const score = first ? record.best ?? 0 : game.score, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
     card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${row('renew','again',t('Neue Version laden','Load new version'),'hidden')}${row('fullscreen','screen','','hidden')}</div>
-      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur & Mond','Figure & moon')) : ''}</section>`)
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${first ? row('yard','target',t('Üben','Practice')) : ''}${end ? row('lobby','person',t('Figur & Mond','Figure & moon')) : ''}</section>`)
     card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:!first ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
       <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
     if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
@@ -574,6 +582,35 @@ export function openArena(lang) {
     openBook(store,profile,{t,lang,number,done:() => { store.hidden = true; menu(from); find('[data-act=book]').focus({preventScroll:true}) }})
     fade(store)
   }
+  // The practice yard: a page where you put everything together, and behind it a field with dummies.
+  function bench() {
+    if (mode==='start') {
+      const at = shown || hero
+      plan ??= newPlan(at)
+      change(plan,at)
+      lockWanted = !!find('[data-option=lock]')?.checked
+    }
+    halt('bench')
+    quiet()
+    drill = null
+    veil.hidden = true
+    wrap.toggleAttribute('data-away',true)
+    store.hidden = store.inert = false
+    openBench(store,profile,{t,lang,number,plan,go:() => {
+      wake()
+      game = build(plan,{width:game.width,height:game.height,mastered:profile.open('ult:'+plan.hero),moon})
+      drill = yard(game,plan.fight)
+      begin()
+      go()
+    },done:() => {
+      shown = plan.hero
+      fresh(game.width,game.height)
+      store.hidden = true
+      menu('start')
+      find('[data-act=yard]').focus({preventScroll:true})
+    }})
+    fade(store)
+  }
   function fullscreenLabel() {
     const button = find('[data-act=fullscreen]')
     if (!button || !document.fullscreenEnabled || !root.requestFullscreen) return
@@ -607,6 +644,7 @@ export function openArena(lang) {
     menu('start')
   }
   function pause() {
+    if (drill) return bench()
     if (mode==='play' || mode==='shop') menu('pause')
   }
 
@@ -628,6 +666,7 @@ export function openArena(lang) {
     else if (end?.hasAttribute('data-sure')) quit(end)
     if (a==='continue') { hero = heroOf[profile.file.run.kit] ? profile.file.run.kit : hero; resume(profile.file.run) }
     if (a==='book') book()
+    if (a==='yard') bench()
     if (a==='lobby') menu('start')
     const who = e.target.closest('button')?.dataset.hero, up = e.target.closest('button')?.dataset.moon
     if (who) lobby(who)
@@ -703,12 +742,13 @@ export function openArena(lang) {
   })
   on(window,'keydown',e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return
+    if (e.target.matches?.('[type=search]') && e.key!=='Escape') return
     // Digits by their place, so that they also work where they need Shift.
     const k = /^(Digit|Numpad)[1-3]$/.test(e.code) ? e.code.at(-1) : e.key.toLowerCase()
     if (k!=='escape' && k!=='x' && !(k in keys)) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if (k==='escape') mode==='pause' ? resume() : mode==='book' ? find('[data-do=close]').click() : mode==='play' || mode==='shop' ? pause() : exit()
+    if (k==='escape') mode==='pause' ? resume() : mode==='book' || mode==='bench' ? find('[data-do=close]').click() : mode==='play' || mode==='shop' ? pause() : exit()
     else if (film) film.skip()
     else if (mode==='play' && k==='x') {
       walk = null // a held right click does not take the order back
