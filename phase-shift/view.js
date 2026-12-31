@@ -1,5 +1,5 @@
 // Small helpers for all pages of the game: map, rooms, shop and the file.
-import { byId, gifts } from './items.js'
+import { byId, gifts, pow, val, waits } from './items.js'
 import { cooldown } from './math.js'
 
 export const picture = id => new URL('items/'+id+'.webp',import.meta.url).href
@@ -14,11 +14,21 @@ export const names = {
 export function speaker(t, number) {
   const percent = t('\u00a0%','%')
   const say = text => text.replaceAll(' %','\u00a0%').replaceAll('-mal','\u2011mal')
-  const plus = values => Object.entries(values).filter(([,n]) => n).map(([k,n]) => `+${number(k==='ha' ? cooldown(n) : n)}${names[k][2] ? percent : ''}\u00a0${t(names[k][0],names[k][1])}`).join(', ')
+  const fine = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:2})
+  // next: what comes after the next upgrade
+  const step = (now, next) => next===undefined || next===now ? now : `${now}\u00a0→\u00a0${next}`
+  const plus = (values, next) => Object.entries(values).filter(([,n]) => n).map(([k,n]) => { const show = n => number(k==='ha' ? cooldown(n) : n); return `+${step(show(n),next && show(next[k]))}${names[k][2] ? percent : ''}\u00a0${t(names[k][0],names[k][1])}` }).join(', ')
   // the same with every value in a piece of its own, so that a narrow card breaks between them
-  const pieces = values => plus(values).split(', ').map((s, at, all) => `<span>${s}${at<all.length-1 ? ',' : ''}</span>`).join(' ')
-  const keyLine = i => i.key ? `<em>${t(`Aktiv, alle ${i.cd} Sekunden`,`Active, every ${i.cd} seconds`)}</em>` : ''
-  return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about:i => `${keyLine(i)}${say(t(i.text.de,i.text.en))}`}
+  const pieces = (values, next) => plus(values,next).split(', ').map((s, at, all) => `<span>${s}${at<all.length-1 ? ',' : ''}</span>`).join(' ')
+  // What an item does, with the numbers it has now. b: the item in your bag · more: also show the next upgrade
+  function about(i, b = {id:i.id}, more = false) {
+    const up = b.up || 0, better = {...b,up:up+1}
+    const mark = of => { const text = step(fine(of(b)),more ? fine(of(better)) : undefined); return up || more ? `<b>${text}</b>` : text }
+    const text = t(i.text.de,i.text.en).split('|').slice(0,up || more ? 2 : 1).join('').replace(/\{(\d)\}/g,(_, k) => mark(b => val(b,+k)))
+    const wait = i.key ? mark(b => waits(i,b)) : ''
+    return (i.key ? `<em>${t(`Aktiv, alle ${wait} Sekunden`,`Active, every ${wait} seconds`)}</em>` : '')+say(text)+(i.power && (up || more) ? ` <em>${t('Stärke','Strength')} ${mark(b => Math.round(100*pow(b)))}${percent}</em>` : '')
+  }
+  return {percent,say,plus,pieces,name:id => t(byId[id].de,byId[id].en),about}
 }
 
 // Values of an item with its upgrades
@@ -51,7 +61,7 @@ const signs = {
   person:'M12 2a4.7 4.7 0 110 9.4A4.7 4.7 0 0112 2zM3 21.5c0-5.2 3.7-8.5 9-8.5s9 3.3 9 8.5z',
   screen:'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z',
   cup:'M6 2.5h12V5h3.5c0 4.5-1.8 7-4.7 7.5-.8 1.6-1.9 2.6-3.3 3v3H17v3H7v-3h3.5v-3c-1.4-.4-2.5-1.4-3.3-3C4.3 12 2.5 9.5 2.5 5H6zM4.8 7c.2 1.4.7 2.4 1.5 3-.2-.9-.3-1.9-.3-3zM18 7c0 1.1-.1 2.1-.3 3 .8-.6 1.3-1.6 1.5-3z',
-  back:'M11 3.5v5h10v7H11v5L2.5 12z',
+  again:'M12 3a9 9 0 018.5 6H22l-3.5 5L14.8 9h2.4A6 6 0 006 11.5H3A9 9 0 0112 3zM5.5 10l3.7 5H6.8A6 6 0 0018 12.5h3A9 9 0 013.5 15H2z',
   ask:'M7 8.5C7 4.5 9.5 2.5 12.3 2.5 15.5 2.5 18 4.5 18 7.6c0 3-2 4.2-3.2 5.2-.8.7-1 1.2-1 2.7h-3.6c0-2.7.5-3.8 2-5.1 1.2-1 2-1.5 2-2.7 0-1-.7-1.7-1.9-1.7-1.3 0-2 .9-2 2.5zM10.2 17.7h3.6v3.8h-3.6z'
 }
 export const symbol = name => sign(signs[name] ?? signs.ask)

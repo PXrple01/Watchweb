@@ -42,6 +42,12 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 - `gh-pages` enthält mehr als `main`, zum Beispiel `city/`. Deshalb dort zusammenführen und nichts davon ersetzen oder löschen.
 - Vorher `git fetch` und den neuesten Stand von `main` übernehmen, dort kann inzwischen Neues liegen. Nie mit `--force` überschreiben.
 
+## Phase Shift
+
+- Das Spiel liegt in `phase-shift/` und ist eine eigene Seite: `https://pxrple01.github.io/Watchweb/phase-shift/`. In PurpleOS kommt es nicht mehr vor, und es benutzt nichts aus den anderen Ordnern.
+- Alle Regeln oben gelten auch hier. Hochgeladen wird schon nach jeder fertigen Änderung, nicht erst am Ende der Sitzung.
+- `npm run build` schreibt für das Spiel `phase-shift/files.json` neu. Auch diese Datei gehört mit in den Commit.
+
 ## Landkarten neu zeichnen
 
 Zu jeder Serie gibt es in `maps/` eine große gezeichnete Landkarte. Alle neun sollen neu gezeichnet werden. Sobald es in einem Auftrag um eine Karte geht, lies **vor der ersten Änderung**:

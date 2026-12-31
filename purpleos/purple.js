@@ -1,6 +1,6 @@
 // PurpleOS lives in the same document as the room. Keep one audio element
 // alive when the desktop closes and never send local tracks to a server.
-import { hear, horn, level, loud, sample, slider, strength, wire } from '../phase-shift/volume.js'
+import { hear, horn, level, loud, slider, strength, wire } from './volume.js'
 
 const glyphs = {
   files: 'M3 19V5q0-1 1-1h6l2 3h8q1 0 1 1v11q0 1-1 1H4q-1 0-1-1zM4 10h16',
@@ -293,7 +293,7 @@ function spotify(t, notify) {
   }
 }
 
-export function createDesktop(root, { lang, back, project, record, play }) {
+export function createDesktop(root, { lang, back, project, record }) {
   const en = lang === 'en',
     t = (de, english) => (en ? english : de)
   const labels = {
@@ -336,9 +336,9 @@ export function createDesktop(root, { lang, back, project, record, play }) {
   const deaf = audio.volume !== 0.5
   let mixer, gain
   async function tune() {
-    audio.volume = strength('music')
-    audio.muted = !level('music')
-    if (!deaf || (!mixer && (level('music') === 100 || audio.paused))) return
+    audio.volume = strength()
+    audio.muted = !level()
+    if (!deaf || (!mixer && (level() === 100 || audio.paused))) return
     try {
       mixer ??= new (window.AudioContext || window.webkitAudioContext)()
       await mixer.resume()
@@ -346,7 +346,7 @@ export function createDesktop(root, { lang, back, project, record, play }) {
         gain = mixer.createGain()
         mixer.createMediaElementSource(audio).connect(gain).connect(mixer.destination)
       }
-      gain.gain.value = strength('music')
+      gain.gain.value = strength()
     } catch {}
   }
   tune()
@@ -439,22 +439,21 @@ export function createDesktop(root, { lang, back, project, record, play }) {
      <div class="shortcuts">${shortcuts}</div>
      <div class="os-start" hidden><input type="search" placeholder="${t('Apps suchen', 'Search apps')}"><h3>${t('Angeheftet', 'Pinned')}</h3><div>${shortcuts}</div><footer>Purple <button data-cmd="exit">${icon('power')} ${t('Zum Zimmer', 'Back to room')}</button></footer></div>
      <header>${ctl('exit', t('Zurück ins Zimmer', 'Back to the room'), 'back')}<strong>PurpleOS</strong><span class="os-date"></span><span class="os-tray">${icon('wifi')}<button data-cmd="volume" aria-expanded="false" title="${t('Lautstärke', 'Volume')}" aria-label="${t('Lautstärke', 'Volume')}">${horn}</button><time></time></span></header>
-     <div class="os-volume" hidden>${slider('music', lang, true)}${slider('game', lang, true)}</div>
+     <div class="os-volume" hidden>${slider(lang)}</div>
      <button hidden class="os-cat" aria-label="Miso" data-cmd="meow">ฅ^•ﻌ•^ฅ</button>
      <section class="os-window" hidden tabindex="-1" aria-labelledby="os-title"><div class="os-bar"><strong id="os-title"></strong>${ctl('min', t('Minimieren', 'Minimize'), 'down')}${ctl('max', t('Größe ändern', 'Resize'), 'expand')}${ctl('close', t('Schließen', 'Close'), 'close')}</div><div class="os-body"></div></section>
      <nav aria-label="Taskbar"><button data-cmd="start" aria-label="Start"><span class="win-icon"></span></button><button data-cmd="search">${icon('web')}${t('Suche', 'Search')}</button>${dock}</nav>`
     root.append(query('header'))
     draw()
     const speaker = query('[data-cmd=volume]')
-    const show = () => (speaker.dataset.loud = loud(Math.max(level('music'), level('game'))))
+    const show = () => (speaker.dataset.loud = loud(level()))
     show()
     hear(show)
     hear(tune)
     wire(root, {
-      done(which) {
-        if (which === 'game') sample()
+      done() {
         // Spotify plays somewhere else. Not every device lets others change its volume.
-        else if (remote.linked) remote.command('volume?volume_percent=' + level('music')).catch(() => {})
+        if (remote.linked) remote.command('volume?volume_percent=' + level()).catch(() => {})
       }
     })
     query('.os-cat').hidden = !read('miso', false)
@@ -586,7 +585,6 @@ export function createDesktop(root, { lang, back, project, record, play }) {
             .join('') + line('web', 'plus', t('Eigene Seite speichern', 'Save a website'))
       } else if (name === 'games') {
         panel.innerHTML =
-          line('arena', 'play', 'Phase Shift · MOBA Trainer') +
           line('steam', 'games', 'Steam') +
           '<a class="os-row" href="https://discord.com/app" target="_blank" rel="noopener noreferrer">' +
           icon('games') +
@@ -628,8 +626,7 @@ export function createDesktop(root, { lang, back, project, record, play }) {
             )
             .join('') +
           '</div>' +
-          slider('music', lang, true) +
-          slider('game', lang, true)
+          slider(lang)
         for (const which of ['reading', 'lantern', 'drapes', 'clock']) {
           const target = document.querySelector('#objects .' + which)
           panel.insertAdjacentHTML(
@@ -683,7 +680,6 @@ export function createDesktop(root, { lang, back, project, record, play }) {
     const a = button.dataset.cmd,
       k = button.dataset.app
     if (k) return opened === k && button.closest('nav') ? close(true) : open(k)
-    if (a === 'arena') return play()
     if (a === 'exit') return back()
     if (a === 'max') query('.os-window').classList.toggle('large')
     if (a === 'min' || a === 'close') close(a === 'min')

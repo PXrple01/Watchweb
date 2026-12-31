@@ -1,16 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { alike, bossOrder, kinds, levelOf, roster } from './phase-shift/foes.js'
 import { finale, newGame, rank, tiers, tune } from './phase-shift/game.js'
-import { byId, items, values } from './phase-shift/items.js'
+import { byId, items, val, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { bolts } from './phase-shift/bolts.js'
-import { combos, comboOf, force } from './phase-shift/combos.js'
+import { chances, combos, comboOf, force } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
+import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues } from './phase-shift/lore.js'
 import { choices, drawMap, lanes, rows, sight } from './phase-shift/map.js'
 import { openFile } from './phase-shift/profile.js'
@@ -22,7 +24,8 @@ import { emblem } from './phase-shift/ranks.js'
 import { grown, scaling } from './phase-shift/scales.js'
 import { crest, tape } from './phase-shift/stage.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
-import { hear, level, load, setLevel, slider, strength, toggle } from './phase-shift/volume.js'
+import * as gameVolume from './phase-shift/volume.js'
+import * as musicVolume from './purpleos/volume.js'
 import { dice, run } from './checks/phase.mjs'
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
@@ -347,8 +350,9 @@ test('the life of a boss lies on the ground with its name and hides nothing', ()
     g.fx = []
     const p = pen(g)
     draw(p.c,g,{calm:true,name})
-    assert.equal(p.texts.map(t => t.text).join(''),tag?.[0] ?? de)
-    assert.ok(p.texts.every(t => t.after===0),id+' is written over something')
+    const words = p.texts.filter(t => t.text!==g.hero.level) // the level next to your own life
+    assert.equal(words.map(t => t.text).join(''),tag?.[0] ?? de)
+    assert.ok(words.every(t => t.after===0),id+' is written over something')
   }
 })
 
@@ -651,6 +655,61 @@ test('cores make an item stronger, at most five times', () => {
   assert.ok(!shop.upgrade(g,0) && g.cores<1000)
 })
 
+test('cores also make the ability of every item stronger, and the text says so', () => {
+  const fixed = []
+  for (const lang of ['de','en']) {
+    const talk = speaker((de, en) => lang==='de' ? de : en,String)
+    for (const i of items.filter(i => i.de && !['saft','teil'].includes(i.k))) {
+      const now = talk.about(i,{id:i.id}), best = talk.about(i,{id:i.id,up:shop.top})
+      assert.doesNotMatch(now+best,/[{}]|NaN|undefined/,i.id)
+      if (now===best) fixed.push(i.id)
+    }
+  }
+  // Two pairs of shoes only have values, and what the grab bag does is to give you values. Those grow.
+  assert.deepEqual([...new Set(fixed)].sort(),['funkenschuhe','kampfschuhe','wundertuete'])
+  assert.deepEqual([0,1,5].map(up => val({id:'blutmond',up})),[25,27,35])
+})
+
+test('every figure gets stronger with its level, also without items', () => {
+  for (let n = 2; n<=highest; n++) assert.ok(need(n)>need(n-1) && levelAt(need(n))===n && levelAt(need(n)-.01)===n-1,'level '+n)
+  assert.ok(need(highest)<finale)
+  for (const waves of [0,3.3,20,60,99]) assert.ok(share(waves)>=0 && share(waves)<=1 && Math.floor(between(waves)+1e-9)===levelAt(waves))
+  for (const h of heroes) {
+    const at = wave => { const g = newGame(960,570,dice(4),{hero:h.id}); g.wave = wave-1; g.next(); g.refresh(); return g }
+    const early = at(1), late = at(80)
+    assert.equal(early.hero.level,1)
+    assert.ok(late.hero.level>10 && late.v.hp>early.v.hp*2 && late.v.ad>early.v.ad && late.v.ar>early.v.ar,h.id)
+  }
+  // The hits grow with it. Without Health and Armor a normal one is a mistake, not the end.
+  for (const w of [1,10,20,40,60,80,100]) assert.ok(tune.hit(w)<=.5*bare({hp:600},{hp:104,ar:4.2},between(w-1))+1e-9,'wave '+w)
+})
+
+test('all shields together are never bigger than your life', () => {
+  const g = field(20)
+  for (let i = 0; i<30; i++) g.guard(.2*g.hero.max,5)
+  assert.equal(g.hero.guard,g.hero.max)
+})
+
+test('the last enemy of a level brings the next one at once', () => {
+  const g = field(2)
+  g.part = .1
+  g.refresh()
+  assert.equal(g.hero.level,1)
+  const life = g.v.hp
+  g.plans = []
+  for (let i = 0; i<60 && g.state==='fight'; i++) g.tick(1/60)
+  assert.equal(g.hero.level,2)
+  assert.ok(g.v.hp>life && g.hero.hp<=g.v.hp)
+})
+
+test('the shop knows which item makes a combo with yours', () => {
+  const two = combos.find(c => c.need.length===2), three = combos.find(c => c.need.length===3), bag = (...ids) => ids.map(id => ({id}))
+  assert.ok(chances(bag(two.need[0]),two.need[1]).full.includes(two))
+  assert.ok(chances(bag(three.need[0]),three.need[1]).part.includes(three))
+  assert.ok(chances(bag(three.need[0],three.need[1]),three.need[2]).full.includes(three))
+  for (const none of [chances([],two.need[0]),chances(bag(...two.need),two.need[1])]) assert.deepEqual(none,{full:[],part:[]})
+})
+
 test('the best score stays, also without a working memory', () => {
   const box = new Map([['phase-shift.scores.v1','{"last":9,"best":99}']]), storage = {getItem:k => box.get(k) ?? null,setItem:(k, v) => box.set(k,v)}
   const book = scoreBook(() => storage)
@@ -665,50 +724,69 @@ test('the best score stays, also without a working memory', () => {
   assert.equal(closed.read().best,70)
 })
 
-test('the own page and PurpleOS use the same game', () => {
-  assert.match(readFileSync('purpleos/lobby.js','utf8'),/import\('\.\.\/phase-shift\/index\.js'\)/)
-  assert.match(readFileSync('purpleos/index.html','utf8'),/href="\.\.\/phase-shift\/style\.css"/)
-  assert.match(readFileSync('phase-shift/index.html','utf8'),/from '\.\/index\.js'/)
-  assert.ok(!existsSync('purpleos/arena.js'))
-  // Nothing in the style may reach the desktop around it.
+test('the game is a page of its own and needs nothing from the rest of the site', () => {
+  const page = readFileSync('phase-shift/index.html','utf8')
+  assert.match(page,/import\('\.\/index\.js'\)/)
+  for (const name of readdirSync('phase-shift').filter(n => /\.(js|css|html|webmanifest)$/.test(n))) assert.doesNotMatch(readFileSync('phase-shift/'+name,'utf8'),/['"(]\.\.\//,name)
+  for (const name of readdirSync('purpleos').filter(n => /\.(js|css|html)$/.test(n))) assert.doesNotMatch(readFileSync('purpleos/'+name,'utf8'),/phase-shift/,name)
+  // Every rule is only for the game.
   const css = readFileSync('phase-shift/style.css','utf8').replace(/\/\*[^]*?\*\//g,'').replace(/@keyframes phase-[^]*?\}\}/g,'').replace(/@media[^{]+\{/g,'')
   for (const [,selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const one of selector.split(/,(?![^(]*\))/)) assert.match(one.trim(),/^#phase/,one)
 })
 
-test('the slider sets music and game on their own and comes back after mute', () => {
-  assert.deepEqual([level('music'),level('game')],[100,100])
-  const told = [], stop = new AbortController()
-  hear(which => told.push(which),stop.signal)
-  setLevel('game',50)
-  assert.deepEqual([level('music'),level('game'),strength('music'),strength('game')],[100,50,1,.25])
-  toggle('game')
-  assert.deepEqual([level('game'),strength('game')],[0,0])
-  toggle('game')
-  assert.equal(level('game'),50)
-  setLevel('game',5)
-  setLevel('game',-20)
-  assert.equal(level('game'),0)
-  toggle('game')
-  assert.equal(level('game'),25,'comes back so loud that you hear it')
-  setLevel('game',400)
-  assert.equal(level('game'),100)
-  setLevel('game',100)
-  assert.deepEqual(told,Array(7).fill('game'),'only tells when something changed')
-  stop.abort()
-  setLevel('music',50)
-  assert.equal(told.length,7)
-  for (const [lang,name] of [['de','Lautstärke: Musik'],['en','Volume: Music']]) {
-    const html = slider('music',lang)
-    assert.ok(html.includes(`aria-label="${name}"`))
-    assert.equal(html.match(/data-on/g).length,10,'half of the bars')
-  }
-  setLevel('music',100)
+test('the list of files is up to date, so nobody plays an old version', () => {
+  const list = JSON.parse(readFileSync('phase-shift/files.json','utf8')), print = name => createHash('sha256').update(readFileSync('phase-shift/'+name)).digest('hex').slice(0,10)
+  assert.deepEqual(list,Object.fromEntries(readdirSync('phase-shift').filter(name => /\.(js|css)$/.test(name)).sort().map(name => [name,print(name)])),'run npm run build')
 })
-test('the slider remembers, also the old switch for sounds, and survives damaged data', () => {
-  const from = box => load(() => ({getItem:k => box[k] ?? null})), full = {n:100,off:false}
-  assert.deepEqual(from({}),{music:full,game:full})
-  assert.deepEqual(from({'phase-shift.sound':'off'}),{music:full,game:{n:100,off:true}})
-  assert.deepEqual(from({'phase-shift.sound':'off','purpleos.volume':'{"music":{"n":35,"off":true},"game":{"n":60,"off":false}}'}),{music:{n:35,off:true},game:{n:60,off:false}})
-  for (const bad of ['oops','[]','7','{"music":null,"game":{"n":"9e9","off":1}}']) assert.deepEqual(from({'purpleos.volume':bad}),{music:full,game:full},bad)
-  assert.deepEqual(load(() => { throw new Error('blocked') }),{music:full,game:full})
+
+test('the own page can be put on the home screen', () => {
+  const app = JSON.parse(readFileSync('phase-shift/manifest.webmanifest','utf8')), page = readFileSync('phase-shift/index.html','utf8')
+  assert.equal(app.start_url,'./')
+  for (const path of [...app.icons.map(i => i.src),...[...page.matchAll(/href="(icons\/[^"]+)"/g)].map(m => m[1])]) assert.ok(existsSync('phase-shift/'+path),path)
+  assert.match(page,/rel="manifest" href="manifest\.webmanifest"/)
+})
+
+test('the sliders of the game and of PurpleOS work on their own and come back after mute', () => {
+  for (const [v,words] of [[gameVolume,['Lautstärke: Spiel','Volume: Game']],[musicVolume,['Lautstärke: Musik','Volume: Music']]]) {
+    assert.equal(v.level(),100)
+    let told = 0
+    const stop = new AbortController()
+    v.hear(() => told++,stop.signal)
+    v.setLevel(50)
+    assert.deepEqual([v.level(),v.strength()],[50,.25])
+    v.toggle()
+    assert.deepEqual([v.level(),v.strength()],[0,0])
+    v.toggle()
+    assert.equal(v.level(),50)
+    v.setLevel(5)
+    v.setLevel(-20)
+    assert.equal(v.level(),0)
+    v.toggle()
+    assert.equal(v.level(),25,'comes back so loud that you hear it')
+    v.setLevel(400)
+    assert.equal(v.level(),100)
+    v.setLevel(100)
+    assert.equal(told,7,'only tells when something changed')
+    stop.abort()
+    v.setLevel(50)
+    assert.equal(told,7)
+    for (const [i,lang] of ['de','en'].entries()) {
+      const html = v.slider(lang)
+      assert.ok(html.includes(`aria-label="${words[i]}"`))
+      assert.equal(html.match(/data-on/g).length,10,'half of the bars')
+    }
+    v.setLevel(100)
+  }
+})
+test('the sliders remember, also what was set before there were two, and survive damaged data', () => {
+  const from = (v, box) => v.load(() => ({getItem:k => box[k] ?? null})), full = {n:100,off:false}, old = '{"music":{"n":35,"off":true},"game":{"n":60,"off":false}}'
+  for (const v of [gameVolume,musicVolume]) {
+    assert.deepEqual(from(v,{}),full)
+    assert.deepEqual(v.load(() => { throw new Error('blocked') }),full)
+    for (const bad of ['oops','[]','7','{"music":null,"game":{"n":"9e9","off":1}}']) assert.deepEqual(from(v,{'purpleos.volume':bad}),full,bad)
+  }
+  assert.deepEqual(from(musicVolume,{'purpleos.volume':old}),{n:35,off:true})
+  assert.deepEqual(from(gameVolume,{'phase-shift.sound':'off'}),{n:100,off:true})
+  assert.deepEqual(from(gameVolume,{'phase-shift.sound':'off','purpleos.volume':old}),{n:60,off:false})
+  assert.deepEqual(from(gameVolume,{'phase-shift.volume':'{"n":20,"off":false}','purpleos.volume':old}),{n:20,off:false})
 })

@@ -183,12 +183,9 @@ for (let i = 0; i < 30; i++) {
     (170 + ((i * 37) % 175))
   $('.night').append(star)
 }
-// Phase Shift has its own folder. It loads when the browser is idle, so the room opens as fast as before.
-const game = () => import('../phase-shift/index.js')
 const desktop = createDesktop($('#desktop'), {
   lang,
   back: () => home(true),
-  play: async () => (await game()).openArena(lang),
   project: (choice) => {
     home()
     lastButton = $('[data-go=' + choice + ']')
@@ -754,7 +751,6 @@ async function init() {
 if (window.roomFiles) still.src = asset('room.webp')
 home()
 idleWork(stageLocal)
-idleWork(() => game().catch(() => {}))
 try {
   const hint = sessionStorage.getItem('room01-playback')
   if (hint === '1' || hint === '2') profile = Math.max(profile, Number(hint))

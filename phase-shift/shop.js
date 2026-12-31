@@ -1,7 +1,7 @@
 // The shop after every fifth wave and the choice after every 20th, without their looks.
 // A place in the bag is {id, key, ...counters of the item}.
 import { combos } from './combos.js'
-import { byId, items } from './items.js'
+import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
 
 export const slots = 7
@@ -24,7 +24,7 @@ export function cost(g, id, free = false) {
     const at = g.bag.findIndex((b, n) => b.id===part && !use.includes(n))
     if (at>=0) { use.push(at); price -= byId[part].p }
   }
-  if (g.shop?.sale===id) price = Math.round(price*.075)*10
+  if (g.shop?.sale===id) price = Math.round(price*(100-(worthOf(g,'stammkarte',1) || 25))/1000)*10
   if (g.shop?.perk?.off) price = Math.round(price*(1-g.shop.perk.off)/10)*10
   return {price,use}
 }
@@ -37,8 +37,8 @@ export function block(g, id, free) {
   if (price>g.purse) return 'poor'
 }
 // Free rerolls come first, after that every one costs more than the last
-const freeRolls = g => (has(g,'wuerfelbecher') ? 2 : 0)+(g.shop.perk?.free || 0)
-export const rollPrice = g => g.shop.rolls<freeRolls(g) ? 0 : (200+200*(g.shop.rolls-freeRolls(g)))*(has(g,'stammkarte') ? .5 : 1)
+const freeRolls = g => worthOf(g,'wuerfelbecher')+(g.shop.perk?.free || 0)
+export const rollPrice = g => g.shop.rolls<freeRolls(g) ? 0 : Math.round((20+20*(g.shop.rolls-freeRolls(g)))*(1-worthOf(g,'stammkarte')/100))*10
 export const sellPrice = (b, g) => Math.round(byId[b.id].p*(byId[b.id].k==='prisma' ? .5 : g?.shop?.perk?.full ? 1 : .7)/10)*10
 export const shardPrice = g => 750+250*g.shards
 
@@ -75,7 +75,7 @@ export function openShop(g, small = false) {
   if (!small) g.juice = {}
   const {prize,rival,...perk} = g.perk ?? {} // these two are for the next boss
   g.perk = prize || rival ? {prize,rival} : null
-  g.shop = {rolls:0,cards:[],sale:'',past:[],swapped:false,shard:null,perk}
+  g.shop = {rolls:0,cards:[],sale:'',past:[],swapped:0,shard:null,perk}
   if (perk.shard) { g.shop.shard = offer(g); perk.shard = false }
   if (perk.anvil) {
     const list = g.bag.map((b, at) => at).filter(at => canUpgrade(g,at))
@@ -164,13 +164,14 @@ export function choose(g, at) {
   g.refresh()
   return true
 }
-// Trade coin: another item of about the same price, once per shop
+// Trade coin: another item of about the same price
+export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && i.k!=='prisma' && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
 export function swap(g, at) {
-  const b = g.bag[at], i = b && byId[b.id]
-  if (!i || i.k==='prisma' || g.shop.swapped || !has(g,'tauschmuenze') || i.id==='tauschmuenze') return false
+  if (!canSwap(g,at)) return false
+  const b = g.bag[at], i = byId[b.id]
   const list = items.filter(x => !g.locked.has('item:'+x.id) && x.k!=='saft' && x.k!=='prisma' && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
   if (!list.length) return false
-  g.shop.swapped = true
+  g.shop.swapped++
   g.shop.past = []
   g.bag.splice(at,1)
   const next = put(g,g.pick(list).id)
@@ -182,7 +183,7 @@ export function swap(g, at) {
 // Cores make an item better, up to five times. Parts are not worth it.
 export const top = 5
 const steps = [4,7,11,16,22]
-export const upgradePrice = (g, b) => Math.ceil(steps[b.up || 0]*(has(g,'werkzeugtasche') ? .75 : 1))
+export const upgradePrice = (g, b) => Math.ceil(steps[b.up || 0]*(1-worthOf(g,'werkzeugtasche')/100))
 export const canUpgrade = (g, at) => !!g.bag[at] && !['teil','saft'].includes(byId[g.bag[at].id].k) && (g.bag[at].up || 0)<top
 const spent = b => steps.slice(0,b.up || 0).reduce((n, x) => n+x,0)
 export function upgrade(g, at, free = false) {
