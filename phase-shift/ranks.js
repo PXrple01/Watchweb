@@ -27,7 +27,7 @@ const crown = (n, c, foot, high) => Array.from({length:n},(_, i) => i).sort((a, 
 }).join('')
 
 // metal: the frame · gem: the stone in it · n: its corners · more: what lies behind it
-const looks = {
+export const looks = {
   Iron:{metal:'#84818f',gem:'#55526a',n:4},
   Bronze:{metal:'#b9764a',gem:'#8a4c2c',n:5},
   Silver:{metal:'#a9b6c9',gem:'#7589a8',n:6,more:c => wings(1,c,46,.62)},

@@ -4,6 +4,7 @@ import { play, stage } from './demo.js'
 import { ultAt } from './levels.js'
 import { placeOf } from './places.js'
 import { growsWith } from './scales.js'
+import { ultIcon } from './ult-icons.js'
 import { stepName, talentAt, talentOf } from './talents.js'
 import { speaker } from './view.js'
 
@@ -12,7 +13,7 @@ export function ultimate(root, g, {t, number, sound, done}) {
   const {say} = speaker(t,number), place = placeOf(g.wave), still = matchMedia('(prefers-reduced-motion:reduce)').matches, both = [g.kit.ult,g.kit.other]
   root.innerHTML = `<div class="phase-prize phase-learn" data-two style="--glow:${place.glow};--edge:${place.edge}">
     <header><small>Level ${ultAt[0]}</small><h2 id="phase-title" tabindex="-1">${t('Wähle deine Ult','Choose your ultimate')}</h2></header>
-    <div class="phase-goods">${both.map((u, at) => `<article><canvas aria-hidden="true"></canvas><h3>${t(u.de,u.en)}</h3><p>${say(t(u.tde,u.ten))}</p>
+    <div class="phase-goods">${both.map((u, at) => `<article><canvas aria-hidden="true"></canvas><h3>${ultIcon(g.kit.id,at)}${t(u.de,u.en)}</h3><p>${say(t(u.tde,u.ten))}</p>
       <p class="phase-soft">${t('Stärker mit','Stronger with')} ${growsWith(at ? u.scales : g.kit.scales.r)}</p>
       <button data-at="${at}" aria-label="${t(u.de,u.en)}: ${t('Nehmen','Take')}">${t('Nehmen','Take')}</button></article>`).join('')}</div></div>`
   play(root,[...root.querySelectorAll('canvas')].map((o, i) => stage(o,{hero:g.kit.id,wave:g.wave,talents:g.talents.map(b => b.id),ult:i,calm:still})),still)
