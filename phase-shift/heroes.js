@@ -12,9 +12,10 @@
 //   ult: this number gets bigger with the steps of the ultimate ability and with the trial
 //   crit in q: all abilities of this figure can land critical hits, and this is how hard they are
 // on: works like the effect of an item, b is g.self and keeps the counters
-// ult: its name, what it does, seconds until it is ready again
+// ult: its name, what it does, seconds until it is ready again · other: the second one, see ults.js
 import { TAU, ahead, angle, dist } from './math.js'
 import { grow } from './scales.js'
+import { seconds } from './ults.js'
 
 const pale = '#5af4e1'
 // The trial of a figure makes its ultimate ability stronger. Something counts once when a Q has reached n enemies.
@@ -175,4 +176,5 @@ export const heroes = [
       tde:'Mindestens dreieinhalb Sekunden lang steht alles still, nur du nicht. Alles ist sofort bereit, lädt dreimal so schnell und trifft mindestens 50 % härter.',ten:'For at least three and a half seconds everything stands still except you. All is ready at once, recharges three times as fast and hits at least 50% harder.',
       use:g => { g.pets.push({kind:'stop',loop:true,x:0,y:0,left:g.by('r','time')}); for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}
 ]
+for (const h of heroes) h.other = seconds[h.id]
 export const heroOf = Object.fromEntries(heroes.map(h => [h.id,h]))

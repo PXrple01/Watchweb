@@ -75,6 +75,7 @@ export function shopper(g, style) {
 }
 // Chooses the way and what to do in the rooms, like someone who looks at the map for a moment
 export function walker(g, random = g.random) {
+  if (g.state==='ult') return void g.choose(Math.floor(random()*2))
   if (g.state==='talent') return void g.learn(g.offer[Math.floor(random()*3)])
   if (g.state==='map') {
     const tired = g.hero.hp<g.hero.max*.55
@@ -213,7 +214,7 @@ export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0
     if (g.state==='dead' || g.state==='won' || g.wave>=to) break
     log.push([g.wave,g.time-start])
     start = g.time
-    if (['map','room','talent'].includes(g.state)) walker(g,dice(seed+g.wave)); else shopper(g,style)
+    if (['map','room','talent','ult'].includes(g.state)) walker(g,dice(seed+g.wave)); else shopper(g,style)
   }
   return {g,log}
 }

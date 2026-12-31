@@ -1,7 +1,7 @@
 // The practice yard: every figure, every item and every combo against dummies, as often as you like. It is
 // the real game, only that no waves come and nothing you do there counts.
 //
-// plan: what you have put together: {hero, level, bag:[{id, up, form}], talents:[an id for every step, or nothing], fight}
+// plan: what you have put together: {hero, level, bag:[{id, up, form}], talents:[an id for every step, or nothing], ult:0 or 1, fight}
 import { combos } from './combos.js'
 import { newGame, tune } from './game.js'
 import { need } from './levels.js'
@@ -9,10 +9,11 @@ import { angle } from './math.js'
 import { put, top } from './shop.js'
 import { talentOf } from './talents.js'
 
-export const newPlan = hero => ({hero,level:11,bag:[],talents:[],fight:false})
+export const newPlan = hero => ({hero,level:11,bag:[],talents:[],ult:0,fight:false})
 export function change(plan, hero) {
   if (plan.hero===hero) return
   plan.hero = hero
+  plan.ult = 0
   plan.talents = plan.talents.map(id => talentOf[id]?.who ? undefined : id) // what only the other figure can do
 }
 // The wave in which you reach a level
@@ -29,6 +30,7 @@ export function build(plan, {width = 960, height = 570, random = Math.random, ma
     if (form && at.up>=top && !g.woken) { at.live = {form}; g.woken = id }
   }
   g.talents = plan.talents.filter(Boolean).map(id => ({id}))
+  g.equip(plan.ult ?? 0)
   g.refresh()
   g.hero.hp = g.hero.max
   return g

@@ -17,7 +17,7 @@ import { chances, combos, comboOf, force, inside, linksOf, placesOf } from './ph
 import { draw } from './phase-shift/draw.js'
 import { ink } from './phase-shift/ink.js'
 import { bar, follow, lostPart } from './phase-shift/life.js'
-import { heroes } from './phase-shift/heroes.js'
+import { heroes, heroOf } from './phase-shift/heroes.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
@@ -858,6 +858,7 @@ test('the secret boss comes once in a run, stands in two places and leaves its o
   for (const x of [...g.foes]) if (x.boss) g.harm(x,1e9,'item')
   play(g,4)
   while (g.state==='talent') g.learn(g.offer[0])
+  assert.ok(g.state==='ult' && g.choose(0))
   assert.equal(g.state,'prize')
   shop.openPrize(g)
   assert.ok(g.prize.length===3 && g.prize.includes('gegenbild') && new Set(g.prize).size===3)
@@ -1266,16 +1267,19 @@ test('the pause shows all values and marks only the changed ones', () => {
 test('values have their League names in both languages', () => {
   const old = /Fähigkeitsstärke|Fähigkeitstempo|Angriffsschaden|Angriffstempo|Lebensraub|Lauftempo|Rüstung|Krit-|Reichweite|\bLebens?\b(?!- und)|ability haste|armour|lifesteal|walking speed|your life\b/
   for (const o of [...items,...combos,...twists,...ways]) assert.ok(!old.test(`${o.text?.de} ${o.text?.en}`),o.id)
-  for (const h of heroes) assert.ok(!old.test([h.pde,h.pen,h.qde,h.qen,h.ult.tde,h.ult.ten].join()),h.id)
+  for (const h of heroes) assert.ok(!old.test([h.pde,h.pen,h.qde,h.qen,h.ult.tde,h.ult.ten,h.other.tde,h.other.ten].join()),h.id)
   assert.ok(!old.test(readFileSync('phase-shift/rooms.js','utf8')))
   const plus = speaker(de => de,String).plus
   assert.deepEqual([plus({ha:20}),plus({ap:40,ar:20})].map(s => s.replaceAll('\u00a0',' ')),['+17 % Cooldown Reduction','+40 Ability Power, +20 Armor'])
 })
 
-test('all six figures can use their Q and their ult', () => {
+test('all six figures can use their Q and both ults', () => {
   assert.equal(heroes.length,6)
-  for (const h of heroes) {
+  for (const h of heroes) for (const second of [0,1]) {
     const g = ripe(newGame(960,570,dice(8),{hero:h.id}))
+    g.equip(second)
+    g.refresh()
+    assert.equal(g.kit.ult,second ? h.other : h.ult)
     assert.match(figure('hero:'+h.id),/^<svg .+<\/svg>$/s)
     for (const id of ['jumper','fan','shield']) g.call(id,{x:g.hero.x+120,y:g.hero.y,born:0})
     play(g,1)
@@ -1291,16 +1295,101 @@ test('all six figures can use their Q and their ult', () => {
 })
 
 test('the ult comes at level 6 and is stronger at 11 and 16, and after the trial', () => {
-  for (const h of heroes) {
-    const key = Object.keys(h.scales.r).find(k => h.scales.r[k].ult), at = (level, mastered) => {
-      const g = ripe(newGame(960,570,dice(8),{hero:h.id,mastered}),1+need(level)), one = grown({...h.scales.r[key],ult:false},g.v,g.wave)
+  for (const h of heroes) for (const second of [0,1]) {
+    const u = second ? h.other : h.ult, list = second ? u.scales : h.scales.r, key = Object.keys(list).find(k => list[k].ult), at = (level, mastered) => {
+      const g = ripe(newGame(960,570,dice(8),{hero:h.id,mastered}),1+need(level))
+      g.equip(second)
+      g.refresh()
+      const one = grown({...list[key],ult:false},g.v,g.wave)
       assert.equal(g.hero.level,level)
-      return [g.ult,Math.round(g.by('r',key)/one*100)/100,Math.round(g.pause('r')/h.ult.cd/g.v.cool*100)/100]
+      return [g.ult,Math.round(g.by('r',key)/one*100)/100,Math.round(g.pause('r')/u.cd/g.v.cool*100)/100]
     }
     assert.deepEqual([5,6,10,11,15,16,18].map(n => at(n)[0]),[0,1,1,2,2,3,3],h.id)
     assert.deepEqual([at(6),at(11),at(16)],[[1,1,1],[2,1.25,.9],[3,1.5,.8]],h.id)
     assert.deepEqual([at(6,true),at(16,true)],[[1,1.2,1],[3,1.8,.8]],h.id)
   }
+})
+
+test('at level 6 you choose one of two ults, and the run remembers it', () => {
+  const names = heroes.flatMap(h => [h.ult,h.other])
+  for (const lang of ['de','en']) assert.equal(new Set(names.map(u => u[lang])).size,12,lang)
+  const numbers = s => (s.match(/\d+/g) ?? []).join()
+  for (const u of names) { assert.ok(u.cd>=30 && u.tde && u.ten); assert.equal(numbers(u.tde),numbers(u.ten),u.en) }
+  const g = newGame(960,570,dice(4),{map:true,hero:'weaver'})
+  assert.equal(g.second,null)
+  g.wave = 13
+  g.refresh()
+  assert.ok(g.hero.level>=6 && g.ult===0,'nothing on R before you have chosen')
+  assert.equal(g.choose(1),false,'only on its page')
+  g.state = 'talent'
+  g.offer = [talents.find(i => i.step===1 && i.who==='weaver').id]
+  g.learn(g.offer[0])
+  assert.equal(g.state,'ult')
+  const waiting = newGame(960,570,dice(4),{map:true,load:g.pack()})
+  assert.ok(waiting.state==='ult' && waiting.choose(0) && waiting.ult===1 && waiting.kit.ult===heroOf.weaver.ult)
+  assert.ok(g.choose(1))
+  assert.ok(g.ult===1 && g.kit.ult===heroOf.weaver.other && g.state!=='ult')
+  assert.equal(newGame(960,570,dice(4),{map:true,load:g.pack()}).kit.ult,heroOf.weaver.other)
+  const old = g.pack()
+  delete old.second // a run from before there was a choice keeps what it had
+  const back = newGame(960,570,dice(4),{map:true,load:old})
+  assert.ok(back.second===0 && back.ult===1)
+})
+
+test('the second ults do what they say', () => {
+  const at = (hero, crowd = 1) => {
+    const g = ripe(newGame(960,570,dice(8),{hero}))
+    g.equip(1)
+    g.refresh()
+    g.foes = []
+    g.queue = []
+    const list = Array.from({length:crowd},(_, i) => { const o = g.call('dummy',{x:g.hero.x+90,y:g.hero.y+(i-(crowd-1)/2)*60,born:0,elite:''}); o.hp = o.max = 1e6; return o })
+    return [g,list,() => list.map(o => Math.round(1e6-o.hp))]
+  }
+  let [g,list,lost] = at('hunter')
+  g.v.cr = 0
+  g.cast('r',list[0])
+  play(g,.5)
+  assert.equal(lost()[0],0,'you aim first')
+  play(g,.6)
+  assert.ok(lost()[0]>1.8*g.by('r','dmg')*100/(100+list[0].ar),'always a critical hit')
+  ;[g,list,lost] = at('bulwark')
+  g.cast('r',list[0])
+  const life = g.hero.hp, one = at('bulwark')
+  for (let i = 0; i<4; i++) { g.hero.safe = 0; g.hurt(.3,null); play(g,.35) }
+  assert.equal(g.hero.hp,life,'nothing gets through')
+  play(g,4)
+  one[0].cast('r',one[1][0])
+  play(one[0],5)
+  assert.ok(lost()[0]>1.4*one[2]()[0],'and every hit makes the answer harder')
+  ;[g,list,lost] = at('weaver')
+  g.cast('r',list[0])
+  g.hero.cd.q = 99
+  play(g,.5)
+  assert.equal(lost()[0],0,'the runes wait for your Q')
+  g.hero.cd.q = 0
+  g.cast('q',{x:g.hero.x-200,y:g.hero.y})
+  play(g,1)
+  assert.ok(lost()[0]>0,'and find the enemies on their own')
+  ;[g,list,lost] = at('dancer',2)
+  g.cast('r',list[0])
+  g.harm(list[0],1000,'item')
+  const first = lost()[0]
+  g.hero.cd.q = 99
+  g.chase = false
+  play(g,4.2)
+  assert.ok(lost()[0]>first*1.6 && lost()[1]===0,'only who has been hit gets it again')
+  ;[g,list,lost] = at('swarm',3)
+  g.cast('r',list[0])
+  play(g,2.4)
+  assert.ok(lost().every(n => n>0) && g.pets.filter(p => p.kind==='bug').length>=8,'an egg for everyone, a beetle from each')
+  ;[g,list,lost] = at('time',2)
+  g.cast('r',list[0])
+  play(g,3.6)
+  const hands = lost()
+  assert.ok(hands.every(n => n>0) && list.every(o => o.slowLeft>0),'the hand has met everyone')
+  play(g,.8)
+  assert.ok(lost().every((n, i) => n>2.5*hands[i]),'and at twelve it hits twice as hard')
 })
 
 test('every upgrade for Q is complete in both languages and has a name of its own', () => {

@@ -4,13 +4,14 @@ import { tints } from './bolts.js'
 import { groups } from './book-view.js'
 import { combos, fitting, force, inside, placesOf } from './combos.js'
 import { figure } from './figures.js'
-import { heroes } from './heroes.js'
+import { heroOf, heroes } from './heroes.js'
 import { byId, items } from './items.js'
 import { highest } from './levels.js'
 import { build, change } from './practice.js'
 import { canUpgrade, fits, full, places, top } from './shop.js'
 import { enter, ring } from './stage.js'
 import { stepName, talentAt, talents } from './talents.js'
+import { ultAt } from './levels.js'
 import { image, picture, sheet, shot, speaker, symbol, yields } from './view.js'
 
 // plan: what you have put together, see practice.js. It stays as it is until you change it.
@@ -24,7 +25,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
   const dial = (what, text, low, high) => `<div class="phase-dial"><button data-do="${what}" data-by="-1" ${low ? 'disabled' : ''} aria-label="${text} \u2212">\u2212</button><b>${text}</b><button data-do="${what}" data-by="1" ${high ? 'disabled' : ''} aria-label="${text} +">+</button></div>`
 
   root.innerHTML = `<div class="phase-book phase-yard"><header><h2 id="phase-title" tabindex="-1">${t('Übungsplatz','Practice yard')}</h2>
-      <nav><button data-do="page" data-at="items">Items</button><button data-do="page" data-at="q">${t('Q-Ausbau','Q upgrades')}</button></nav>
+      <nav><button data-do="page" data-at="items">Items</button><button data-do="page" data-at="q">${t('Q und Ult','Q and ult')}</button></nav>
       <input type="search" placeholder="${t('Suchen','Search')}" aria-label="${t('Item suchen','Search for an item')}" autocomplete="off" spellcheck="false">
       <button data-do="close">${t('Schließen','Close')}</button><button class="phase-start" data-do="go">${t('Los','Go')} →</button></header>
     <section><div class="phase-doll"><div class="phase-stand"></div><button data-do="clear" aria-label="${t('Alles zurücklegen','Put everything back')}" title="${t('Alles zurücklegen','Put everything back')}">${symbol('again')}</button></div><div class="phase-ties"></div>
@@ -40,13 +41,15 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     : `<button data-do="item" data-at="${i.id}" class="${i.k}" aria-label="${name(i.id)}"><img src="${picture(i.id)}" width="224" height="224" alt="" loading="lazy" draggable="false"></button>`
   function fill() {
     list.innerHTML = page==='items' ? groups.map(([k,de,en]) => `<div><h3>${t(de,en)}</h3><div class="phase-tiles">${items.filter(i => i.k===k).map(tile).join('')}</div></div>`).join('')
-      : stepName.map(([de,en], step) => `<h3>${t(de,en)} <small>${t('ab','from')} Level ${talentAt[step]}</small></h3><ul>${talents.filter(x => x.step===step+1 && [plan.hero,''].includes(x.who)).sort((a, b) => !a.who-!b.who)
+      : ultRow()+stepName.map(([de,en], step) => `<h3>${t(de,en)} <small>${t('ab','from')} Level ${talentAt[step]}</small></h3><ul>${talents.filter(x => x.step===step+1 && [plan.hero,''].includes(x.who)).sort((a, b) => !a.who-!b.who)
         .map(x => `<li><button data-do="talent" data-at="${x.id}" data-step="${step}"><b>${t(x.de,x.en)}</b><span>${talk.say(t(x.text.de,x.text.en))}</span></button></li>`).join('')}</ul>`).join('')
     field.hidden = page!=='items'
     list.scrollTop = 0
     for (const o of root.querySelectorAll('nav button')) o.setAttribute('aria-pressed',o.dataset.at===page)
     sift()
   }
+  const ultRow = () => `<h3>Ult <small>${t('ab','from')} Level ${ultAt[0]}</small></h3><ul>${[heroOf[plan.hero].ult,heroOf[plan.hero].other]
+    .map((u, i) => `<li><button data-do="ult" data-at="${i}"><b>${t(u.de,u.en)}</b><span>${talk.say(t(u.tde,u.ten))}</span></button></li>`).join('')}</ul>`
   function sift() { // only what fits to the words you are looking for
     if (page!=='items') return
     const words = field.value.trim().toLocaleLowerCase(lang)
@@ -73,6 +76,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     find('.phase-stats').innerHTML = sheet(g,t,number,true)
     for (const o of root.querySelectorAll('[data-do=hero]')) o.setAttribute('aria-pressed',o.dataset.at===plan.hero)
     for (const o of list.querySelectorAll('[data-do=item]')) { o.setAttribute('aria-pressed',!!own(o.dataset.at)); o.toggleAttribute('data-near',near.has(o.dataset.at)) }
+    for (const o of list.querySelectorAll('[data-do=ult]')) o.setAttribute('aria-pressed',+o.dataset.at===(plan.ult ?? 0))
     for (const o of list.querySelectorAll('[data-do=talent]')) o.setAttribute('aria-pressed',plan.talents.includes(o.dataset.at))
     tell()
   }
@@ -117,7 +121,8 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     level(_, by) { plan.level = Math.min(highest,Math.max(1,plan.level+by)); show() },
     up(_, by) { const b = own(picked); if (b) b.up = Math.min(top,Math.max(0,b.up+by)); if (b?.up<top) delete b.form; show() },
     form(at) { const b = own(picked), on = b.form===at; for (const x of plan.bag) delete x.form; if (!on) b.form = at; show() },
-    clear() { plan.bag = []; plan.talents = []; picked = ''; show() },
+    ult(at) { plan.ult = +at; show() },
+    clear() { plan.bag = []; plan.talents = []; plan.ult = 0; picked = ''; show() },
     item(at) { picked = at; if (own(at)) plan.bag = plan.bag.filter(b => b.id!==at); else add(at); show() },
     tie(at) { picked = 'tie:'+at; tell() },
     combo(at) { for (const id of combos.find(c => c.id===at).need) if (!add(id)) break; show() },
