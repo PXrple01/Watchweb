@@ -16,6 +16,7 @@ func _ready() -> void:
 	add_child(main)
 
 func _process(dt: float) -> void:
+	Rules.ask("clock", {"by": dt * 1000})
 	if busy:
 		return
 	wait -= dt

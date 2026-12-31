@@ -56,7 +56,7 @@ func show_sky(yes: bool) -> void:
 
 func _far() -> void:
 	if place:
-		ground.material_override.set_shader_parameter("far", Color(Sky3.TONES[place][1] as String).darkened(0.3) if sky.visible else Color(LOOKS[place].far as String))
+		ground.material_override.set_shader_parameter("far", Color(Sky3.TONES[place][1] as String).darkened(0.45) if sky.visible else Color(LOOKS[place].far as String))
 
 static func _paint(file: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()

@@ -72,6 +72,8 @@ const acts = {
     Object.assign(world,{width,height,touch,calm})
     fire('resize',window)
   },
+  // Only for checks: from now on time passes in steps, no matter how fast the pictures are
+  clock({by}) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 },
   // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
   aim({fx, fy}) { fire('pointermove',canvas(),{clientX:fx,clientY:fy}) },
   point(e) {

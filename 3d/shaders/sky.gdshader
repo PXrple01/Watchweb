@@ -57,7 +57,7 @@ void fragment() {
 		}
 		vec2 bump = vec2(hills(m * 3.0 + 0.1) - hills(m * 3.0 - 0.1), hills(m * 3.0 + 7.1) - hills(m * 3.0 + 6.9)) * 1.6;
 		n = normalize(n + vec3(-lean - bump, 0.0) * 0.8);
-		vec3 bright = vec3(1.0, 0.9, 0.66), night = vec3(0.6, 0.5, 0.88);
+		vec3 bright = vec3(1.0, 0.9, 0.66), night = vec3(0.4, 0.34, 0.7);
 		float day = smoothstep(-0.03, 0.03, m.x + 0.03 * sin(m.y * 5.0) - (1.0 - phase) * 1.15); // the light comes from the right
 		vec3 tone = mix(night, bright, day);
 		tone = mix(tone, tone * vec3(0.8, 0.68, 0.72), dent);
@@ -71,9 +71,9 @@ void fragment() {
 	vec2 n1, n2;
 	float a = heaps(vec2(p.x + TIME * 0.02, p.y - 2.7), 5.4, 3.0, n1), b = heaps(vec2(p.x - TIME * 0.03, p.y - 0.3), 4.0, 8.0, n2);
 	float wa = fwidth(p.y) * 1.2;
-	vec3 far = mix(low, cloud, 0.45) * (0.9 + 0.12 * smoothstep(-0.2, 1.0, n1.y - n1.x * 0.45));
+	vec3 far = mix(low, cloud, 0.3) * (0.88 + 0.12 * smoothstep(-0.2, 1.0, n1.y - n1.x * 0.45));
 	c = mix(c, mix(low, far, smoothstep(0.05, 0.3, up)), smoothstep(-wa, wa, a));
-	vec3 near = mix(low, cloud, 0.8) * (0.9 + 0.12 * smoothstep(-0.2, 1.0, n2.y - n2.x * 0.45));
+	vec3 near = mix(low, cloud, 0.6) * (0.9 + 0.12 * smoothstep(-0.2, 1.0, n2.y - n2.x * 0.45));
 	c = mix(c, mix(low, near, smoothstep(0.0, 0.2, up)), smoothstep(-wa, wa, b));
 	ALBEDO = c;
 	ALPHA = smoothstep(foot, foot + 1.3, p.y);

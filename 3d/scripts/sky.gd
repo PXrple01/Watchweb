@@ -3,8 +3,8 @@ extends MeshInstance3D
 ## What is behind the land when the camera stands low, in the menus. In the game it cannot be seen.
 
 const TONES := {
-	"dusk": ["#a996ee", "#ffcbd9", "#fff0ef"], "frost": ["#8fc4f2", "#d8f0ff", "#ffffff"], "moss": ["#8fd6cf", "#e6f8d4", "#ffffff"],
-	"ember": ["#ffa58c", "#ffe0b8", "#fff3e2"], "reef": ["#9a8bee", "#f0ccff", "#fff0ff"]}
+	"dusk": ["#1f1950", "#8a5bc4", "#b98ae6"], "frost": ["#14305c", "#5f93cc", "#a9cdf0"], "moss": ["#0f2c3c", "#3f8f86", "#86cfb4"],
+	"ember": ["#34123a", "#c0543f", "#ea9058"], "reef": ["#120c3a", "#5b3bb0", "#9a72e4"]}
 
 func _init() -> void:
 	mesh = QuadMesh.new()

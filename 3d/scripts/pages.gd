@@ -335,12 +335,37 @@ class Leaf:
 					draw_circle(a, c[5] / 2, Color(c[6] as String), true, -1, true)
 					draw_circle(b, c[5] / 2, Color(c[6] as String), true, -1, true)
 
-## The life bar below the field: the browser version says which boxes it is made of
+## The life bar below the field: the browser version says which boxes it is made of. Here it is a tray of clay
+## with a roll in it, and a thin one for the way to the next level.
 class Gauge:
 	extends Control
+	const K := 1.18 ## a bit larger than in the browser
 	var pages: Pages
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _ready() -> void:
+		material = Pages.surface
+	func _roll(r: Array, tone: String, line: float, kind: int) -> void:
+		Draw.clay(self, [11, roundf(r[0]), roundf(r[1] * K), roundf(r[2]), roundf(r[3] * K), 30, tone, line, 0, kind, 5], [])
 	func _draw() -> void:
-		for r: Array in pages.strip.get("rects", []):
-			draw_rect(Rect2(r[0], r[1], r[2], r[3]), Draw.colour(r[4]))
+		var all: Array = pages.strip.get("rects", [])
+		if all.size() < 3:
+			return
+		var tray: Array = all[1]
+		for n in range(1, all.size()):
+			var r: Array = all[n]
+			var tone := Draw.colour(r[4])
+			if n == 1:
+				_roll(r, "#221b47", 3.5, 1)
+			elif r[1] > 22: # the way to the next level
+				if r[3] > 5:
+					_roll([r[0] + 2, r[1] + 1, r[2] - 4, r[3] - 1], "#221b47", 2.5, 1)
+				elif r[2] > 3:
+					_roll([r[0], r[1], r[2], r[3] + 1], "#ffc65c", 0, 2)
+			elif r[4] == "#ffffff4d" or tone.a < 0.02: # clay shines by itself
+				continue
+			elif r[3] > tray[3] - 1 and tone.a > 0.99 and r[2] > 3 and r[0] <= tray[0] + 3 and tone.v > 0.3:
+				_roll(r, "#" + tone.to_html(false), 0, 2)
+			else:
+				var from := maxf(r[0], tray[0] + 2)
+				draw_rect(Rect2(from, r[1] * K, minf(r[0] + r[2], tray[0] + tray[2] - 2) - from, r[3] * K), tone)

@@ -5,7 +5,6 @@ import { kinds as foes } from '../../phase-shift/foes.js'
 import { heroes } from '../../phase-shift/heroes.js'
 import { places } from '../../phase-shift/places.js'
 import { emblem, tint } from '../../phase-shift/ranks.js'
-import { inked } from './style.js'
 import { Move, Text, turn, world } from './page.js'
 import { heavy, rolled, textWidth } from './place.js'
 import { colour, extraRules, kinds, length, real, start, within } from './style.js'
@@ -53,7 +52,7 @@ function write(o, s, words) {
 // How loud it is: a row of small rolls of clay
 function bars({o,w,h}, x, y, put) {
   const [,,vw,vh] = o.get('viewBox').split(/[ ,]+/).map(Number), kx = w/vw, ky = h/vh
-  for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffb83d' : '#b8a8e0',0,0,2,1]) }
+  for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffb83d' : '#4a3d87',0,0,2,1]) }
 }
 // Where a drawing goes: it may be larger than its box, because lines can stand over the edge
 // bare: something of real clay stands there. Of the tape only the words are left, of the ring only the lightning
@@ -73,7 +72,7 @@ function drawing(box, x, y, put, bare) {
   }
   if (bare!=='tape') put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
   for (const w of o.words3) {
-    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : bare==='tape' ? inked(colour(w.get('fill') ?? '#fff')) : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
+    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
     const wide = textWidth(text,style), at = w.get('text-anchor')
     put([shapes.text,near(x0+(parseFloat(w.get('x'))-view[0])*kx-(at==='middle' ? wide/2 : at==='end' ? wide : 0)),near(y0+(parseFloat(w.get('y'))-view[1])*ky),text,near(size),heavy(weight),0,c,0])
   }
@@ -100,11 +99,11 @@ function bodyOf(o) {
 // What grows beside the ways of the map: small bodies of the land you are in, away from everything you can press.
 // Each place has its own colour of the ground and its own things: [name, how large]
 const lands = {
-  dusk:['#cbbcf2',['blossom1',92],['blossom2',84],['bush1',50],['blossom4',88],['stone1',44],['lantern',60],['bush2',48]],
-  frost:['#bcdcf3',['fir1',92],['fir2',84],['ice1',58],['fir3',88],['cliff1',62],['heap1',46],['hut',74]],
-  moss:['#bfe5cc',['mushroom1',80],['fern1',56],['mushroom2',72],['pillar1',74],['mossrock1',50],['mushroom3',66],['root1',58]],
-  ember:['#f6cdb9',['columns1',74],['burnt1',84],['lavarock1',54],['columns2',68],['brazier',56],['burnt2',78],['vent',56]],
-  reef:['#d6c2f6',['crystal1',72],['coral',64],['starstone',58],['crystal2',68],['arch',82],['crystal3',62],['beacon',62]]}
+  dusk:['#2a2157',['blossom1',92],['blossom2',84],['bush1',50],['blossom4',88],['stone1',44],['lantern',60],['bush2',48]],
+  frost:['#1f3560',['fir1',92],['fir2',84],['ice1',58],['fir3',88],['cliff1',62],['heap1',46],['hut',74]],
+  moss:['#1c3f4a',['mushroom1',80],['fern1',56],['mushroom2',72],['pillar1',74],['mossrock1',50],['mushroom3',66],['root1',58]],
+  ember:['#45233f',['columns1',74],['burnt1',84],['lavarock1',54],['columns2',68],['brazier',56],['burnt2',78],['vent',56]],
+  reef:['#30205f',['crystal1',72],['coral',64],['starstone',58],['crystal2',68],['arch',82],['crystal3',62],['beacon',62]]}
 const placeAt = o => places.find(p => p.map===o.styles['--ground'])?.id ?? 'dusk'
 function scenery(plan) {
   if (plan.land3 && plan.landStamp3===plan.stamp3) return plan.land3
@@ -265,7 +264,7 @@ export function paint(root, first) {
       if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
       const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
       if (!globalThis.plain3 && o?.classes().includes('phase-plan')) for (const [name,px,py,size] of scenery(o)) {
-        put([shapes.blend,near(px-size*.4),near(py-size*.13),near(size*.8),near(size*.24),0,[1,.5,.5,.5,.5,[[0,'#3c2a6e80'],[.45,'#3c2a6e50'],[1,'#3c2a6e00']]]])
+        put([shapes.blend,near(px-size*.4),near(py-size*.13),near(size*.8),near(size*.24),0,[1,.5,.5,.5,.5,[[0,'#0d082a90'],[.45,'#0d082a58'],[1,'#0d082a00']]]])
         put([shapes.portrait,near(px-size/2),near(py-size*.88),near(size),near(size),'world:'+name,0,'#ffffff'])
       }
       const real3 = o && !globalThis.plain3 ? prop(o) : null, body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
@@ -334,7 +333,7 @@ function input(o, s, x, y, box, put) {
   if (type==='checkbox') {
     const on = o.checked
     if (!globalThis.plain3) {
-      put([shapes.clay,Math.round(x-1),Math.round(y-1),20,20,7,on ? '#78e9cd' : '#fffaf2',2.5,0,on ? 0 : 1,3])
+      put([shapes.clay,Math.round(x-1),Math.round(y-1),20,20,7,on ? '#78e9cd' : '#1d173e',2.5,0,on ? 0 : 1,3])
       if (on) put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#0d2422ff'])
       return
     }

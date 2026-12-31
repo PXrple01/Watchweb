@@ -1,4 +1,4 @@
-// Behind the menus: the land gets soft the further it is away, and everything turns bright and pastel like a morning.
+// Behind the menus: the land gets soft the further it is away, and it is evening: a little darker and more violet than in the game, and just as clean.
 shader_type canvas_item;
 render_mode unshaded;
 
@@ -15,10 +15,6 @@ void fragment() {
 		c += textureLod(screen, SCREEN_UV + vec2(cos(a), sin(a)) * step_of, level).rgb;
 	}
 	c /= 8.0;
-	// Dark colours are lifted, bright ones stay: like a thin white glaze over the clay
-	vec3 day = pow(c, vec3(0.62));
-	day = 1.0 - (1.0 - day) * (1.0 - vec3(0.36, 0.3, 0.42) * 0.62);
-	day = mix(vec3(dot(day, vec3(0.3, 0.55, 0.15))), day, 1.08);
-	c = mix(c, clamp(day, 0.0, 1.0), much);
+	c = mix(c, c * vec3(0.78, 0.72, 0.92) + vec3(0.02, 0.012, 0.04), much);
 	COLOR = vec4(c, 1.0);
 }

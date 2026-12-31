@@ -4,7 +4,7 @@ extends Node
 ## Each one is drawn once and then stays as a picture.
 
 static var all := {} ## name: [picture, how large]
-static var making := {} ## name: [stage, how large, since which frame]
+static var making := {} ## name: [stage, how large, after how many drawn frames]
 static var home: Portraits
 static var waiting: Array[CanvasItem] = [] ## drawn again as soon as their pictures are there
 
@@ -18,7 +18,7 @@ func _process(_dt: float) -> void:
 		return
 	for key: String in making.keys():
 		var m: Array = making[key]
-		if Engine.get_process_frames() < m[2] + 2:
+		if Engine.get_frames_drawn() < m[2] + 2:
 			continue
 		var image: Image = m[0].get_texture().get_image()
 		image.generate_mipmaps()
@@ -42,7 +42,7 @@ static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Te
 	if not making.has(key) or making[key][1] < want:
 		if making.has(key):
 			making[key][0].queue_free()
-		making[key] = [_stage(id, want, grey), want, Engine.get_process_frames()]
+		making[key] = [_stage(id, want, grey), want, Engine.get_frames_drawn()]
 	if not page in waiting:
 		waiting.append(page)
 	return all[key][0] if there else null
