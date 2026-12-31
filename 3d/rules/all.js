@@ -7032,11 +7032,12 @@ const heroes = [
       use:g => {
         const pause = 4/Math.floor(g.by('r','count'))
         let wait = 0
-        g.pets.push({kind:'fury',c:pale,x:0,y:0,left:4,tick:(g, p, dt) => {
+        g.pets.push({kind:'fury',c:pale,x:0,y:0,left:4,gap:pause,n:0,tick:(g, p, dt) => {
           p.x = g.hero.x; p.y = g.hero.y
           if ((wait -= dt)>0) return
           wait += pause
           const o = g.pick(g.near(g.hero,760).slice(0,4)), a = o ? angle(g.hero,o) : g.random()*6.28
+          Object.assign(p,{a,shot:g.time,n:p.n+1}) // for pose.js
           g.shoot(a+(g.random()-.5)*.08,{n:g.by('r','dmg'),key:'r',r:.8*g.by('q','wide')})
         }})
       }}},
@@ -7054,7 +7055,7 @@ const heroes = [
       tde:'Mindestens drei Beben betäuben alles um dich. Sechs Sekunden lang nimmst du nur halben Schaden.',ten:'At least three quakes stun everything around you. For six seconds you take only half the damage.',
       use:g => {
         g.guard(.25*g.might()*g.hero.max,6)
-        g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
+        g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,n:Math.floor(g.by('r','count')),tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
         for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
@@ -7102,7 +7103,7 @@ const heroes = [
         if (!g.near(g.hero,620).length) return false
         const count = Math.floor(g.by('r','count')), pause = 1.56/count
         let wait = 0, n = 0
-        g.pets.push({kind:'cuts',x:0,y:0,left:1.7,tick:(g, p, dt) => {
+        g.pets.push({kind:'cuts',x:0,y:0,left:1.7,gap:pause,n:0,tick:(g, p, dt) => {
           g.hero.safe = Math.max(g.hero.safe,.35)
           if ((wait -= dt)>0) return
           wait += pause
@@ -7110,6 +7111,7 @@ const heroes = [
           if (!o || n++>=count) { p.left = 0; return }
           const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,g.random()*6.28,o.r+g.hero.r+6)
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
+          Object.assign(p,{a:angle(g.hero,o),shot:g.time,n}) // for pose.js
           g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
           g.say('hit')
           g.spell(o,g.by('r','dmg'),'r')
@@ -8988,6 +8990,84 @@ function bar(c, s, {x, y, w, h, hp, max, guard = 0, col, line = 2, marks = false
 
 Object.assign($out,{follow,shake,lostPart,bar})
 })
+define('phase-shift/pose.js',($need, $out) => {
+// Where your figure looks and how far it is with an attack or an ability. It only reads the rules and changes nothing
+// in them. The flat drawing and the 3D version both ask here, so that a figure looks to the same side in both.
+//
+// As in League: it turns to what it shoots at and stays like that until it walks again, then it looks where it walks.
+// All moments come from how long the rules still wait, so an attack always fits between two shots, however fast they are.
+let angle,clamp,dist,wrap; $need('phase-shift/math.js',m => { angle = m.angle; clamp = m.clamp; dist = m.dist; wrap = m.wrap })
+
+const quick = .07 // a shot out of nothing: for so long the figure still has to get ready, the shot shows itself after that
+const quake = .6 // the time between two quakes of the landslide, see heroes.js
+// How long before a shot it begins to get ready, how long after a cast the body belongs to it
+const windup = gap => Math.min(.26,gap*.55)
+const casting = (key, pause) => clamp(pause*.8,.16,key==='r' ? .85 : key==='d' ? .3 : .5)
+
+const seen = new WeakMap()
+const abilities = ['fury','scope','cuts','oath','fort']
+
+function pose(g) {
+  const {hero} = g, now = g.time, cd = hero.cd ?? {}
+  let s = seen.get(g)
+  if (!s) seen.set(g,s = {at:now,x:hero.x,y:hero.y,cd:{...cd},aim:hero.look ?? Math.PI/2,way:0,wx:0,wy:0,left:false,shots:0,shot:-9,gap:1,late:0,ready:0,acts:0,act:'',cast:-9,long:.5,hold:'',slam:-9})
+  const past = now-s.at
+
+  // What it has just done: the rules only count down how long something takes to be ready again
+  for (const [k,v] of Object.entries(cd)) {
+    if (!(v>(s.cd[k] ?? 0)+.02)) continue
+    if (k==='aa') Object.assign(s,{shots:s.shots+1,shot:now,gap:v,late:s.ready>.6 ? 0 : quick})
+    else Object.assign(s,{acts:s.acts+1,act:'qrd'.includes(k) ? k : 'skill',cast:now,long:casting(k,v)})
+  }
+  s.cd = {...cd}
+
+  // Where it walks. Only its own steps count, not when enemies push it around.
+  const o = g.focus && g.ready(g.focus) ? g.focus : null, far = o ? dist(o,hero)-g.v.range-o.r : 0
+  const steps = !!g.goal || !!o && far>0 && !!g.chase, free = !(hero.stun>0) && !(hero.gone>0) && !hero.pull && !hero.dash
+  if (past>0) {
+    const dx = (hero.x-s.x)/past, dy = (hero.y-s.y)/past, fast = Math.hypot(dx,dy), k = 1-Math.exp(-past*22)
+    if (steps && free && fast>12 && fast<1200) { s.wx += (dx/fast-s.wx)*k; s.wy += (dy/fast-s.wy)*k; if (Math.hypot(s.wx,s.wy)>.3) s.way = Math.atan2(s.wy,s.wx) }
+    else if (!steps) s.wx = s.wy = 0
+  }
+  Object.assign(s,{at:now,x:hero.x,y:hero.y})
+
+  // How long until the next shot. Who walks up to an enemy is ready when it comes into range.
+  const soon = !o || !free || g.goal && !g.v.run ? 99 : far<=0 ? 0 : g.chase && !g.goal ? far/(155*(1+g.v.ms/100)) : 99
+  let left = Math.max(cd.aa ?? 0,soon), since = now-s.shot, gap = 1/g.v.rate, shots = s.shots, big = 0
+  const cast = now-s.cast
+
+  // Some ultimate abilities keep it busy for a while
+  const p = g.pets.find(p => p.left>0 && abilities.includes(p.kind)), hold = p?.kind ?? ''
+  if (s.hold==='scope' && hold!=='scope') Object.assign(s,{big:now,aim:s.aim}) // the great arrow has left the bow
+  if (s.hold==='oath' && hold!=='oath') s.slam = now // everything he has blocked comes back
+  s.hold = hold
+  if (hold==='fury' || hold==='cuts') { shots = p.n ?? 0; gap = p.gap; since = now-(p.shot ?? -9); left = Math.max(0,gap-since) }
+  if (hold==='scope') { left = p.left; since = 9; gap = 1 }
+  if (now-(s.big ?? -9)<.5) { since = now-s.big; gap = 1.1; big = 1; left = 9 }
+  let slam = now-s.slam
+  if (hold==='fort') { const e = 6-p.left-.05, i = clamp(Math.round(e/quake),0,(p.n ?? 1)-1); slam = e-i*quake }
+
+  const late = since<s.late && !hold && !big ? s.late : 0, before = hold==='scope' ? .7 : windup(gap)
+  const draw = late ? since/late : clamp(1-left/before,0,1)
+  s.ready = draw
+
+  // Where it looks. Whatever came last counts: a shot, an ability, or a step.
+  const fights = soon<.35, casts = cast<Math.min(.26,s.long*.6) && !(since<cast && cast>.1)
+  if (p?.a!==undefined && hold!=='fort') s.aim = p.a
+  else if (big) s.aim = s.aim
+  else if (casts) s.aim = hero.look ?? s.aim
+  else if (fights) s.aim = angle(hero,o)
+  else if (since<Math.min(.17,gap*.6)) s.aim = hero.look ?? s.aim
+  else if (steps && free) s.aim = s.way
+  s.aim = wrap(s.aim)
+  if (Math.abs(Math.cos(s.aim))>.12) s.left = Math.cos(s.aim)<0
+  // on: it stands ready to attack. since: how long ago the shot has left its hands
+  const on = !!hold && hold!=='fort' || !!big || fights || since<(steps ? .17 : .7)
+  return {aim:s.aim,left:s.left,on,draw,since:late ? 9 : since-(since<2 && !hold && !big ? s.late : 0),gap,shots,big,late:s.late,shot:s.shot,acts:s.acts,act:s.act,cast,long:s.long,hold,slam}
+}
+
+Object.assign($out,{quick,windup,casting,pose})
+})
 define('phase-shift/props.js',($need, $out) => {
 // What items put on the field: companions, things that fall or fly, and marks on enemies.
 // draw.js hands over its brushes, so everything here has the same thick black outline.
@@ -9757,6 +9837,7 @@ let ink; $need('phase-shift/ink.js',m => { ink = m.ink })
 let follow,lostPart,shake; $need('phase-shift/life.js',m => { follow = m.follow; lostPart = m.lostPart; shake = m.shake })
 let TAU,ahead,angle,clamp,dist; $need('phase-shift/math.js',m => { TAU = m.TAU; ahead = m.ahead; angle = m.angle; clamp = m.clamp; dist = m.dist })
 let placeOf; $need('phase-shift/places.js',m => { placeOf = m.placeOf })
+let pose; $need('phase-shift/pose.js',m => { pose = m.pose })
 let props; $need('phase-shift/props.js',m => { props = m.props })
 let crumbs,flower,stars,sway; $need('phase-shift/reel.js',m => { crumbs = m.crumbs; flower = m.flower; stars = m.stars; sway = m.sway })
 let ARC,U,brushes,layer; $need('rules/brush.js',m => { ARC = m.ARC; U = m.U; brushes = m.brushes; layer = m.layer })
@@ -10032,14 +10113,11 @@ function stage(tilt, most) {
     if (hero.guard>0) { disc(hero.x,chestY,hero.r*2.55,'#d9ecff22'); hoop(hero.x,chestY,hero.r*2.55,'#d9ecff',2.5) }
     else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
-    const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:hero.look ?? Math.PI/2,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
-    // What your figure has just done. The rules only count down how long something takes to be ready again, so it shows there.
-    const cd = own.cd ?? {}
-    for (const [k,v] of Object.entries(hero.cd ?? {})) if (v>(cd[k] ?? 0)+.02) { own.acts = (own.acts ?? 0)+1; own.act = k==='aa' || k==='q' || k==='r' || k==='d' ? k : 'skill' }
-    own.cd = {...hero.cd}
+    const how = pose(g)
+    const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:how.aim,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
     if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
     own.hp = hero.hp
-    Object.assign(me,{act:own.act ?? '',acts:own.acts ?? 0,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
+    Object.assign(me,{do:how,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
     if (!bare) bars.push({me:1,p:b.spot(hero.x+8,hero.y-58),w:62+hero.r,h:8,life:lifeOf(hero,.15),hp:hero.hp,max:hero.max,guard:hero.guard,c:hero.hp<hero.max*.3 ? '#ff6f80' : mint,level:hero.level,slow:hero.slowLeft>0 ? clamp(hero.slowLeft/1.6,0,1) : 0})
 
     // Who stands further away comes first
@@ -10098,8 +10176,9 @@ function stage(tilt, most) {
 
     // --- In the air -----------------------------------------------------------------------------------
 
+    const bolts = own.bolts ??= new WeakMap() // when and where a shot of yours has begun
     for (const s of g.bolts) {
-      const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? s.speed*.05 : 17
+      const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? Math.min(s.speed*.05,Math.max(2,(s.way ?? 99)-16)) : 17 // a beam begins at the weapon, not behind the back
       fly()
       if (extra.flying[s.look]) { if (['pin','dove','letter','corn'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
       const q = ahead(s,a,-k)
@@ -10108,6 +10187,26 @@ function stage(tilt, most) {
       if (s.look==='spike') { solid([0,2.5,-2.5].map((c, i) => { const q = ahead(s,a+c,i ? 9 : 15); return [q.x,q.y] }),s.c); continue }
       if (s.look==='wave') { // a wide front that rolls ahead
         for (const [d,w,f] of [[-24,6,.14],[-12,8,.3],[0,5.5,1]]) { const m = ahead(s,a,d-s.r*1.1), from = a-.12*TAU; d ? arc(m.x,m.y,s.r*1.45,shade(s.c,f),w,.24,from) : hoop(m.x,m.y,s.r*1.45,white,w,.24,from) }
+        continue
+      }
+      // The attacks of your figure begin at its weapon. When it had to get ready first, they catch up.
+      const mine = s.first && s.o, at = {x:s.x,y:s.y}
+      if (mine) {
+        const from = bolts.get(s) ?? {t:g.time,late:how.shot===g.time ? how.late : 0,x:hero.x,y:hero.y}, age = g.time-from.t
+        bolts.set(s,from)
+        if (age<from.late) continue
+        const k = clamp((age-from.late)/.1,0,1), near = ahead(from,angle(from,s.o),20)
+        if (from.late) Object.assign(at,{x:near.x+(s.x-near.x)*k,y:near.y+(s.y-near.y)*k})
+        if (dist(at,from)<19) continue
+        if (self==='hero:hunter') { glow(at.x,at.y,s.r*3.4,shade(s.c,.32)); lie(); under(at.x,at.y,7,.3); bodies.push({id:'arrow',x:wx(at.x),z:wz(at.y),y:chest*U,k:1.05,yaw:a,roll:0,a:1,flat:1,tone:s.c==='#ffdc94' ? golden : none}); continue }
+        const crit = s.c==='#ffdc94', wide = {bulwark:16,dancer:14}[g.kit.id]
+        // Who fights from close by sends no shot, only the gust of the stroke
+        if (wide) { const m = ahead(at,a,-wide); glow(at.x,at.y,wide,shade(s.c,.3)); hoop(m.x,m.y,wide,crit ? s.c : '#eef4ff',crit ? 6 : 4.5,.26,a-.13*TAU); continue }
+        // The others throw the light they had in their hand
+        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6, end = ahead(at,a,-15)
+        glow(at.x,at.y,r*3.2,shade(c,.45))
+        line(at.x,at.y,end.x,end.y,shade(c,.55),r*1.1)
+        ball(at.x,at.y,r,c)
         continue
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))

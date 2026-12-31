@@ -12,7 +12,8 @@ const heroes = ['hunter','bulwark','weaver','dancer','swarm','time'].map(h => 'h
 const ids = only ? only.split(',') : [...heroes,...Object.keys(kinds)]
 const small = 24 // a black place inside with fewer points than this is a speck, a larger one is a real gap between two parts
 // Small gaps that belong there: a bow and its string, a ring on a sword, an arm away from the body. More than that is a fault.
-const known = {'hero:hunter':8,'hero:bulwark':4,'hero:dancer':3,'hero:weaver':2,'hero:swarm':3,'hero:time':12,'doll':4,'shadow':1,'echo':1,'kraken':2,'puppeteer':1,'zero':2,'crown':1,'warden':3,'grabber':1}
+// The six figures are looked at in 64 moments each, everyone else in 8.
+const known = {'hero:hunter':18,'hero:bulwark':4,'hero:dancer':5,'hero:weaver':8,'hero:swarm':13,'hero:time':14,'doll':4,'shadow':1,'echo':1,'kraken':2,'puppeteer':1,'zero':2,'crown':1,'warden':3,'grabber':1}
 const place = mkdtempSync(tmpdir()+'/clean-')
 
 const godot = list => new Promise((done, no) => execFile(process.env.GODOT ?? 'godot',['--path',root,'--rendering-driver','opengl3','--audio-driver','Dummy','--resolution','1920x360','res://tools/clean.tscn','--',place,list.join()],{maxBuffer:1e8},(e, out, err) => e ? no(e) : done(out+err)))

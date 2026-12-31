@@ -3,6 +3,7 @@ extends Node3D
 ## and where you can look into a body because a side is missing (blue). Everything around it is green.
 ## godot --path 3d res://tools/clean.tscn -- folder id,id,…
 const VIEWS := 8
+const MOVES := preload("res://tools/moves.gd")
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -25,7 +26,7 @@ void fragment() { ALBEDO = FRONT_FACING ? vec3(1.0) : vec3(0.0, 0.0, 1.0); }"""
 	RenderingServer.set_default_clear_color(Color(0, 1, 0))
 	for id: String in a[1].split(","):
 		var hero := id.begins_with("hero:")
-		var rows: Array = ["stand", "run", "aa", "q", "r"] if hero else ["stand"]
+		var rows: Array = ["stand", "run", "aa", "fast", "chase", "q", "r", "skill"] if hero else ["stand"]
 		var made: Array[Node3D] = []
 		for z in rows.size():
 			for i in VIEWS:
@@ -34,15 +35,15 @@ void fragment() { ALBEDO = FRONT_FACING ? vec3(1.0) : vec3(0.0, 0.0, 1.0); }"""
 				var node: Node3D
 				if hero:
 					var actor := Actor.new(id.substr(5))
+					actor.large = 1.28
 					node = actor.node
 					add_child(node)
-					var way := Vector2(sin(yaw), cos(yaw)) if rows[z] == "run" else Vector2.ZERO
+					var way := Vector2(sin(yaw), cos(yaw)) if rows[z] == "run" else Vector2(1, 0) if rows[z] == "chase" else Vector2.ZERO
 					for k in 40 + i * 3:
 						actor.move(1.0 / 60, way, yaw)
 					if z > 1:
-						actor.do_it(rows[z])
 						for k in 3 + i * 3:
-							actor.move(1.0 / 60, way, yaw)
+							actor.move(1.0 / 60, way, yaw, 0.0, MOVES.say(rows[z], k / 60.0))
 					actor.stand(at, yaw, 1.0, -0.42)
 				else:
 					node = Bodies.make(id, "figures", 1)

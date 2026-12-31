@@ -4,7 +4,7 @@
 // Two times: far around for the soft shadow, and very close for the dark line where two parts touch.
 const ways = Array.from({length:48},(_, i) => { const y = 1-(i+.5)/48*2, r = Math.sqrt(1-y*y), a = i*2.399963; return [Math.cos(a)*r,y,Math.sin(a)*r] })
 // What moves a lot throws less shadow on the others, what circles around throws none
-const loose = {left:.6,right:.6,legL:.7,legR:.7,wingL:.7,wingR:.7,tail:.7,tail2:.7,orbit:0,pet:0,wheel:.4}
+const loose = {left:.5,right:.5,toolL:.4,toolR:.4,string1:0,string2:0,arrow:0,spell:0,legL:.7,legR:.7,wingL:.7,wingR:.7,tail:.7,tail2:.7,orbit:0,pet:0,wheel:.4}
 
 // groups: [{name, at: [x, y, z], pos, nor, index}]. floor: the height of the ground, it takes light from below. Gives every group its light, 1 is bright.
 export function shadows(groups, floor) {

@@ -23,6 +23,8 @@ import { bare, between, highest, levelAt, need, share } from './phase-shift/leve
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
 import { moonSign, moons } from './phase-shift/moons.js'
+import { angle, wrap } from './phase-shift/math.js'
+import { casting, pose, quick, windup } from './phase-shift/pose.js'
 import { build, change, newPlan, waveOf, yard } from './phase-shift/practice.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
@@ -46,8 +48,8 @@ const whole = existsSync('purpleos/volume.js'), musicVolume = whole ? await impo
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
 // An empty field. No wave starts or ends on its own there.
 const pass = (g, seconds) => { for (let i = 0; i<seconds*60; i++) g.tick(1/60) }
-function field(wave = 10, seed = 5, width = 960, height = 570) {
-  const g = newGame(width,height,dice(seed))
+function field(wave = 10, seed = 5, width = 960, height = 570, more) {
+  const g = newGame(width,height,dice(seed),more)
   g.wave = wave-1
   g.next()
   g.foes = []
@@ -1937,6 +1939,51 @@ test('a very strong hit makes an enemy reel, but not a boss and not again and ag
   assert.ok(post.reel && !boss.reel && !dead.reel)
   pass(g,.3)
   assert.ok(Math.abs(post.x-there)<1,'what stands fast is not pushed')
+})
+
+test('your figure looks to what it shoots at until it walks, however fast it attacks', () => {
+  for (const {id} of heroes) for (const rate of [.8,2.4,7]) {
+    const g = field(5,4,960,570,{hero:id}), {hero} = g, o = Object.assign(g.call('dummy',{x:hero.x-60,y:hero.y-70,born:0}),{hp:1e9,max:1e9}), off = a => Math.abs(wrap(pose(g).aim-a))
+    const step = () => { g.v.rate = rate; o.x = Math.min(o.x,hero.x-40); g.tick(1/60); return pose(g) }
+    g.focus = o; g.chase = true; g.goal = null
+    let last = step(), shots = 0, jumps = 0
+    assert.ok(last.on && last.left,id+' turns to the enemy at once')
+    for (let i = 0; i<240; i++) {
+      const p = step()
+      assert.ok(off(angle(hero,o))<.05,id+' keeps looking at it')
+      for (const k of ['draw','since','gap','cast']) assert.ok(Number.isFinite(p[k]),k)
+      assert.ok(p.draw>=0 && p.draw<=1)
+      if (p.shots>last.shots) { shots++; if (shots>1 && last.draw<.75) jumps++; assert.ok(p.since<.03 || p.late) }
+      else assert.ok(p.draw>=last.draw-1e-6 || p.late || last.late,'it never lets go halfway')
+      last = p
+    }
+    assert.ok(Math.abs(shots-4*rate)<=2,`${id}: one stroke for every shot, ${shots}`)
+    assert.equal(jumps,0,'it is ready before every shot')
+    // Then it walks away: it looks where it walks and no longer stands as if it attacks
+    g.focus = null; g.goal = {x:hero.x+150,y:hero.y}
+    for (let i = 0; i<20; i++) last = step()
+    assert.ok(off(0)<.3 && !last.on && !last.left && last.draw===0,id+' looks where it walks')
+  }
+})
+
+test('a stroke always fits between two shots, a cast into its cooldown', () => {
+  for (const gap of [1.5,.42,.2,1/7,.05]) assert.ok(windup(gap)<gap*.6 && windup(gap)<=.26)
+  for (const key of ['q','r','d','w']) for (const pause of [60,2,.5,.25]) assert.ok(casting(key,pause)<=pause && casting(key,pause)>=.16)
+  // The first shot comes out of nothing. It waits a moment on the picture, the rules do not.
+  const g = field(5,4), o = Object.assign(g.call('dummy',{x:g.hero.x+90,y:g.hero.y,born:0}),{hp:1e9,max:1e9})
+  g.hero.cd.aa = 0; pose(g)
+  g.focus = o; g.tick(1/60)
+  const p = pose(g)
+  assert.ok(g.bolts.length && p.late===quick && p.shot===g.time && p.draw<1)
+  assert.ok(Math.abs(wrap(p.aim))<.2)
+  // While it walks and attacks at the same time it looks at the enemy, its steps go somewhere else
+  g.v.run = true; g.goal = {x:g.hero.x,y:g.hero.y+200}
+  for (let i = 0; i<20; i++) { g.v.run = true; g.focus = o; g.tick(1/60); pose(g) }
+  assert.ok(Math.abs(wrap(pose(g).aim-angle(g.hero,o)))<.05 && g.hero.vy>40)
+  // Nobody turns around because enemies push them
+  g.focus = null; g.goal = null; g.v.run = false; pass(g,1)
+  const {aim} = pose(g); g.hero.x -= 3; g.tick(1/60)
+  assert.equal(pose(g).aim,aim)
 })
 
 test('how it looks to reel: round, soft and gone at the end', () => {

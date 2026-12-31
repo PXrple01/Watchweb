@@ -1,7 +1,7 @@
 extends Node
 ## The big test in Godot: plays every item, combo, upgrade, ultimate ability, enemy, boss, wave, room and place once.
 ## node make/check.mjs write /folder/test.js
-## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1] [film=how many pictures]
+## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1] [film=the last picture] [from=the first picture] [near=how wide around your figure]
 const HERE := 0.5 ## the picture is taken after this share of the time
 
 var main: Node
@@ -55,10 +55,15 @@ func _process(_dt: float) -> void:
 		steps += stride
 		if s.has("foes"):
 			_show(s, stride / 60.0)
-			if args.has("film") and steps / stride <= int(args.film):
+			if args.has("film") and steps / stride <= int(args.film) and steps / stride >= int(args.get("from", "0")):
 				RenderingServer.render_loop_enabled = true
 				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_jpg("%s/%s.%03d.jpg" % [args.out, cases[n].id, steps / stride], 0.92)
+				var image := get_viewport().get_texture().get_image()
+				if args.has("near"):
+					var part := Vector2i(int(args.near), int(args.near))
+					var spot := Vector2i(main.rig.unproject_position(Vector3(s.me.x, 0.6, s.me.z)) * main.scale_now)
+					image = image.get_region(Rect2i((spot - part / 2).clamp(Vector2i.ZERO, image.get_size() - part), part))
+				image.save_jpg("%s/%s.%03d.jpg" % [args.out, cases[n].id, steps / stride], 0.92)
 				RenderingServer.render_loop_enabled = false
 			if not shown and steps >= all * HERE:
 				shown = true
@@ -72,7 +77,7 @@ func _process(_dt: float) -> void:
 					var part := Vector2i(image.get_size().x / 2, image.get_size().y / 2)
 					image = image.get_region(Rect2i((Vector2i(spot) - part / 2).clamp(Vector2i.ZERO, image.get_size() - part), part))
 					image.save_jpg("%s/%s.%s.jpg" % [args.out, cases[n].group, str(cases[n].id).replace(":", "_")], 0.86)
-		if s.done:
+		if s.done or args.has("film") and steps / stride >= int(args.film):
 			break
 	var r: Variant = Rules.ask("end")
 	if r is Dictionary:

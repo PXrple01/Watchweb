@@ -7,6 +7,7 @@ import { ink } from '../../phase-shift/ink.js'
 import { follow, lostPart, shake } from '../../phase-shift/life.js'
 import { TAU, ahead, angle, clamp, dist } from '../../phase-shift/math.js'
 import { placeOf } from '../../phase-shift/places.js'
+import { pose } from '../../phase-shift/pose.js'
 import { props } from '../../phase-shift/props.js'
 import { crumbs, flower, stars, sway } from '../../phase-shift/reel.js'
 import { ARC, U, brushes, layer } from './brush.js'
@@ -282,14 +283,11 @@ export function stage(tilt, most) {
     if (hero.guard>0) { disc(hero.x,chestY,hero.r*2.55,'#d9ecff22'); hoop(hero.x,chestY,hero.r*2.55,'#d9ecff',2.5) }
     else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
-    const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:hero.look ?? Math.PI/2,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
-    // What your figure has just done. The rules only count down how long something takes to be ready again, so it shows there.
-    const cd = own.cd ?? {}
-    for (const [k,v] of Object.entries(hero.cd ?? {})) if (v>(cd[k] ?? 0)+.02) { own.acts = (own.acts ?? 0)+1; own.act = k==='aa' || k==='q' || k==='r' || k==='d' ? k : 'skill' }
-    own.cd = {...hero.cd}
+    const how = pose(g)
+    const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:how.aim,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
     if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
     own.hp = hero.hp
-    Object.assign(me,{act:own.act ?? '',acts:own.acts ?? 0,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
+    Object.assign(me,{do:how,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
     if (!bare) bars.push({me:1,p:b.spot(hero.x+8,hero.y-58),w:62+hero.r,h:8,life:lifeOf(hero,.15),hp:hero.hp,max:hero.max,guard:hero.guard,c:hero.hp<hero.max*.3 ? '#ff6f80' : mint,level:hero.level,slow:hero.slowLeft>0 ? clamp(hero.slowLeft/1.6,0,1) : 0})
 
     // Who stands further away comes first
@@ -348,8 +346,9 @@ export function stage(tilt, most) {
 
     // --- In the air -----------------------------------------------------------------------------------
 
+    const bolts = own.bolts ??= new WeakMap() // when and where a shot of yours has begun
     for (const s of g.bolts) {
-      const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? s.speed*.05 : 17
+      const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? Math.min(s.speed*.05,Math.max(2,(s.way ?? 99)-16)) : 17 // a beam begins at the weapon, not behind the back
       fly()
       if (extra.flying[s.look]) { if (['pin','dove','letter','corn'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
       const q = ahead(s,a,-k)
@@ -358,6 +357,26 @@ export function stage(tilt, most) {
       if (s.look==='spike') { solid([0,2.5,-2.5].map((c, i) => { const q = ahead(s,a+c,i ? 9 : 15); return [q.x,q.y] }),s.c); continue }
       if (s.look==='wave') { // a wide front that rolls ahead
         for (const [d,w,f] of [[-24,6,.14],[-12,8,.3],[0,5.5,1]]) { const m = ahead(s,a,d-s.r*1.1), from = a-.12*TAU; d ? arc(m.x,m.y,s.r*1.45,shade(s.c,f),w,.24,from) : hoop(m.x,m.y,s.r*1.45,white,w,.24,from) }
+        continue
+      }
+      // The attacks of your figure begin at its weapon. When it had to get ready first, they catch up.
+      const mine = s.first && s.o, at = {x:s.x,y:s.y}
+      if (mine) {
+        const from = bolts.get(s) ?? {t:g.time,late:how.shot===g.time ? how.late : 0,x:hero.x,y:hero.y}, age = g.time-from.t
+        bolts.set(s,from)
+        if (age<from.late) continue
+        const k = clamp((age-from.late)/.1,0,1), near = ahead(from,angle(from,s.o),20)
+        if (from.late) Object.assign(at,{x:near.x+(s.x-near.x)*k,y:near.y+(s.y-near.y)*k})
+        if (dist(at,from)<19) continue
+        if (self==='hero:hunter') { glow(at.x,at.y,s.r*3.4,shade(s.c,.32)); lie(); under(at.x,at.y,7,.3); bodies.push({id:'arrow',x:wx(at.x),z:wz(at.y),y:chest*U,k:1.05,yaw:a,roll:0,a:1,flat:1,tone:s.c==='#ffdc94' ? golden : none}); continue }
+        const crit = s.c==='#ffdc94', wide = {bulwark:16,dancer:14}[g.kit.id]
+        // Who fights from close by sends no shot, only the gust of the stroke
+        if (wide) { const m = ahead(at,a,-wide); glow(at.x,at.y,wide,shade(s.c,.3)); hoop(m.x,m.y,wide,crit ? s.c : '#eef4ff',crit ? 6 : 4.5,.26,a-.13*TAU); continue }
+        // The others throw the light they had in their hand
+        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6, end = ahead(at,a,-15)
+        glow(at.x,at.y,r*3.2,shade(c,.45))
+        line(at.x,at.y,end.x,end.y,shade(c,.55),r*1.1)
+        ball(at.x,at.y,r,c)
         continue
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))

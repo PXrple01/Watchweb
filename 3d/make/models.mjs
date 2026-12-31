@@ -6,7 +6,8 @@ import { rgb } from './kit.mjs'
 import { shadows } from './shade.mjs'
 import { thin } from './thin.mjs'
 
-// The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}
+// The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on},
+// turn: {group: how it is turned while the body rests}}}
 const files = {
   async figures() { const [{heroes},{foes},{bits}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs'),import('./bits.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes,...bits} },
   async menus() { return (await import('./menus.mjs')).models },
@@ -16,9 +17,9 @@ const clay = {menus:id => ({round:2.4,bump:.3,wave:12,most:1200,rows:26,far:id==
   figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
   worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500,far:.006} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15,far:.012}}
 
-// One model: [[name, corners, index entries, x, y, z, parent?], …] and its numbers
+// One model: [[name, corners, index entries, x, y, z, parent?, the nine numbers of its turn?], …] and its numbers
 function make(model, how, land) {
-  const {hold = {},on = {},...groups} = typeof model==='function' ? model() : model, out = [], rows = []
+  const {hold = {},on = {},turn = {},...groups} = typeof model==='function' ? model() : model, out = [], rows = []
   const place = name => { const at = hold[name] ?? [0,0,0], up = on[name] ? place(on[name]) : [0,0,0]; return at.map((v, i) => v+up[i]) }
   let list = Object.entries(groups).map(([name,bodies]) => {
     const all = [bodies].flat(9).map(b => { const m = knead(b,how); return m.mesh.pos.length ? m : smooth(b) }), n = all.reduce((a, b) => a+b.mesh.pos.length/3,0), o = {name,at:place(name),pos:new Float32Array(n*3),nor:new Float32Array(n*3),index:[],color:new Float32Array(n*4),gloss:new Float32Array(n)}
@@ -32,15 +33,20 @@ function make(model, how, land) {
     }
     return o
   })
+  // The light is worked out for the body at rest. After that a turned group goes back upright, bodies.gd turns it again.
+  const frame = Object.fromEntries(Object.entries(turn).map(([k,f]) => [k,f([{sides:[[[1,0,0],[0,1,0],[0,0,1]]]}])[0].sides[0]]))
+  const turned = back => { for (const {name,pos,nor} of list) if (frame[name]) for (const row of [pos,nor]) for (let i = 0; i<row.length; i += 3) { const p = [row[i],row[i+1],row[i+2]], f = frame[name]; for (let q = 0; q<3; q++) row[i+q] = back ? p[0]*f[q][0]+p[1]*f[q][1]+p[2]*f[q][2] : p[0]*f[0][q]+p[1]*f[1][q]+p[2]*f[2][q] } }
+  turned()
   shadows(list,land ? .02 : undefined)
+  turned(true)
   list = list.map(g => thin(g,how.far))
   const even = (from, k) => from.map(v => Math.round(v*k)/k)
   for (const {name,pos,nor,color,gloss,light,index} of list) {
-    const n = pos.length/3, uv = new Float32Array(n*2), turned = new Uint32Array(index.length)
+    const n = pos.length/3, uv = new Float32Array(n*2), round = new Uint32Array(index.length)
     for (let i = 0; i<n; i++) { uv[i*2] = gloss[i]; uv[i*2+1] = Math.round(light[i]*128)/128 }
-    for (let i = 0; i<index.length; i += 3) { turned[i] = index[i]; turned[i+1] = index[i+2]; turned[i+2] = index[i+1] } // the renderer wants the corners the other way round
-    out.push([name,n,turned.length,...(hold[name] ?? [0,0,0]),...on[name] ? [on[name]] : []])
-    rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,turned)
+    for (let i = 0; i<index.length; i += 3) { round[i] = index[i]; round[i+1] = index[i+2]; round[i+2] = index[i+1] } // the renderer wants the corners the other way round
+    out.push([name,n,round.length,...(hold[name] ?? [0,0,0]),...on[name] || frame[name] ? [on[name] ?? ''] : [],...(frame[name]?.flat() ?? []).map(v => Math.round(v*1e5)/1e5)])
+    rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,round)
   }
   // Where it touches the ground: middle and half width, for the soft shadow below it
   const foot = [1e9,-1e9,1e9,-1e9]

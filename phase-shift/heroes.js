@@ -54,11 +54,12 @@ export const heroes = [
       use:g => {
         const pause = 4/Math.floor(g.by('r','count'))
         let wait = 0
-        g.pets.push({kind:'fury',c:pale,x:0,y:0,left:4,tick:(g, p, dt) => {
+        g.pets.push({kind:'fury',c:pale,x:0,y:0,left:4,gap:pause,n:0,tick:(g, p, dt) => {
           p.x = g.hero.x; p.y = g.hero.y
           if ((wait -= dt)>0) return
           wait += pause
           const o = g.pick(g.near(g.hero,760).slice(0,4)), a = o ? angle(g.hero,o) : g.random()*6.28
+          Object.assign(p,{a,shot:g.time,n:p.n+1}) // for pose.js
           g.shoot(a+(g.random()-.5)*.08,{n:g.by('r','dmg'),key:'r',r:.8*g.by('q','wide')})
         }})
       }}},
@@ -76,7 +77,7 @@ export const heroes = [
       tde:'Mindestens drei Beben betäuben alles um dich. Sechs Sekunden lang nimmst du nur halben Schaden.',ten:'At least three quakes stun everything around you. For six seconds you take only half the damage.',
       use:g => {
         g.guard(.25*g.might()*g.hero.max,6)
-        g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
+        g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,n:Math.floor(g.by('r','count')),tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
         for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
@@ -124,7 +125,7 @@ export const heroes = [
         if (!g.near(g.hero,620).length) return false
         const count = Math.floor(g.by('r','count')), pause = 1.56/count
         let wait = 0, n = 0
-        g.pets.push({kind:'cuts',x:0,y:0,left:1.7,tick:(g, p, dt) => {
+        g.pets.push({kind:'cuts',x:0,y:0,left:1.7,gap:pause,n:0,tick:(g, p, dt) => {
           g.hero.safe = Math.max(g.hero.safe,.35)
           if ((wait -= dt)>0) return
           wait += pause
@@ -132,6 +133,7 @@ export const heroes = [
           if (!o || n++>=count) { p.left = 0; return }
           const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,g.random()*6.28,o.r+g.hero.r+6)
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
+          Object.assign(p,{a:angle(g.hero,o),shot:g.time,n}) // for pose.js
           g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
           g.say('hit')
           g.spell(o,g.by('r','dmg'),'r')

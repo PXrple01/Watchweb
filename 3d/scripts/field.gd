@@ -69,19 +69,16 @@ func _show_hero(me: Dictionary, dt: float) -> void:
 		if actor:
 			actor.node.queue_free()
 		actor = Actor.new(id)
+		actor.large = 1.28
 		add_child(actor.node)
 		facing = me.yaw
 	var before := facing
-	facing = lerp_angle(facing, me.yaw, 1 - exp(-dt * 16))
-	if me.acts != actor.seen_acts:
-		if actor.seen_acts >= 0:
-			actor.do_it(me.act)
-		actor.seen_acts = me.acts
+	facing = lerp_angle(facing, me.yaw, 1 - exp(-dt * (34 if me.do.on or me.do.cast < 0.2 else 17))) # faster to an enemy than into a new direction
 	if me.hurts != actor.seen_hurts:
 		if actor.seen_hurts >= 0:
 			actor.hurt = 1.0
 		actor.seen_hurts = me.hurts
-	actor.move(dt, Vector2(me.vx, me.vz), turned(facing), angle_difference(before, facing))
+	actor.move(dt, Vector2(me.vx, me.vz), turned(facing), angle_difference(before, facing), me.do)
 	actor.stand(Vector3(me.x, me.y, me.z), turned(facing), 0.8 * U)
 	dye(actor.node, tone_of(me.tone))
 
@@ -146,6 +143,8 @@ func _show_loose(list: Array) -> void:
 		var grown: float = b.k * U * (1.0 if b.id in ["core", "heart"] else maxf(0.02, b.a if b.a < 0.5 else 1.0))
 		node.position = Vector3(b.x, b.y, b.z)
 		node.basis = Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.UP, b.yaw if b.id in ["core", "heart"] else turned(b.yaw)) * Basis(Vector3.BACK, -b.roll)
+		if b.id == "arrow": # points to where it flies
+			node.basis = Basis(Vector3.UP, turned(b.yaw))
 		if b.id in FLAT:
 			node.basis = Basis(Vector3.RIGHT, -Rig.TILT) * Basis(Vector3.BACK, -b.roll)
 		node.scale = Vector3.ONE * grown

@@ -7,6 +7,7 @@ static var _files := {}
 static var feet := {} ## where a thing of the land touches the ground: middle and half width, [x, z, x, z]
 static var _paints := {}
 static var _next := 0
+const LATER := ["arrow", "spell"] ## these only show while a figure needs them
 const FOES := 9 ## that many numbers go around between the enemies
 
 ## The two paints: flat colours, and after them the thick black line.
@@ -49,7 +50,7 @@ static func _stamped(name: String, stamp: int) -> Shader:
 	own.code = shader.code.replace("compare_always, 0", "compare_always, %d" % stamp).replace("compare_not_equal, 0", "compare_not_equal, %d" % stamp)
 	return own
 
-## All meshes of a file: {name: [[group, mesh, place], ...]}
+## All meshes of a file: {name: [[group, mesh, place, parent, turn], ...]}
 static func open(file: String) -> Dictionary:
 	if _files.has(file):
 		return _files[file]
@@ -81,7 +82,8 @@ static func open(file: String) -> Dictionary:
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows)
 			mesh.surface_set_material(0, paint())
-			out[id].append([g[0], mesh, Vector3(g[4], g[5], g[6]), g[7] if g.size() > 7 else ""])
+			var turned := Basis(Vector3(g[8], g[9], g[10]), Vector3(g[11], g[12], g[13]), Vector3(g[14], g[15], g[16])) if g.size() > 8 else Basis.IDENTITY
+			out[id].append([g[0], mesh, Vector3(g[4], g[5], g[6]), g[7] if g.size() > 7 else "", turned])
 	_files[file] = out
 	return out
 
@@ -99,7 +101,9 @@ static func make(id: String, file := "figures", stamp := -1) -> Node3D:
 		part.mesh = g[1]
 		part.material_override = paint(stamp)
 		part.position = g[2]
+		part.basis = g[4]
 		part.set_meta("home", g[2])
+		part.visible = g[0] not in LATER
 		parts[g[0]] = part
 		(parts[g[3]] if g[3] else node).add_child(part)
 	node.set_meta("parts", parts)

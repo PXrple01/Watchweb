@@ -13,6 +13,8 @@ import { toolKeys, top } from '../../phase-shift/shop.js'
 import { talents } from '../../phase-shift/talents.js'
 import { twists } from '../../phase-shift/twists.js'
 import { ways } from '../../phase-shift/ways.js'
+import { angle, wrap } from '../../phase-shift/math.js'
+import { pose } from '../../phase-shift/pose.js'
 import { main, shown } from './picture.js'
 
 const dice = seed => () => { seed = seed*16807%2147483647; return (seed-1)/2147483646 }
@@ -52,6 +54,27 @@ add('hits','reel','Taumeln',6,() => {
   g.step2 = () => { g.focus = null; list.forEach((o, i) => { if (g.at60%220!==12+i*22) return; o.hp = o.max; g.harm(o,o.max*.5,'pure'); if (!o.reel) faults.add(o.id+' does not reel') }) }
   return g
 })
+// Every figure stands, attacks, walks and casts, slow and as fast as it can. tools/all.gd makes a film of it.
+for (const h of heroes) add('moves','moves-'+h.id,h.de,13,() => {
+  const g = drill({hero:h.id,ult:0}), o = (g.foes = [],g.call('dummy',{x:480,y:290,born:0})), {hero} = g, far = Math.min(230,g.v.range*.8), at = (a, d = far) => ({x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d})
+  g.step2 = null
+  Object.assign(hero,at(2.6))
+  g.alone = t => {
+    const s = t/60, walk = a => { g.focus = null; g.goal = at(a) }, hit = () => { g.focus = o; g.chase = true; g.goal = null }
+    o.hp = o.max; hero.hp = hero.max; o.x = 480; o.y = 290
+    g.v.rate = s<4.6 ? 2.4 : 7; g.v.run = s>7 // twice as fast as it is in League, and after that also while it walks
+    if (s<1.5 || s>=4.6 && s<5.8) hit()
+    else if (s<3.4) t%34<18 ? walk(2.6+s*1.3) : hit() // walks, shoots, walks
+    else if (s<4.6) { hit(); if (t%40===10) { hero.cd.q = 0; g.cast('q',o) } }
+    else if (s<7) { hit(); if (t%16===10) { hero.cd.q = 0; g.cast('q',o) } } // almost no cooldown
+    else if (s<9) { g.goal = at(.6+(s-7)*2.4); g.focus = o }
+    else if (hero.cd.r<=0) { hit(); g.cast('r',o) }
+    const p = pose(g), off = Math.abs(wrap(p.aim-angle(hero,o)))
+    if (t>6 && s<9 && now.shot!==p.shot && p.shot>0) { now.shot = p.shot; if (off>.2 && !(p.cast<.3)) faults.add('looks away while it shoots') }
+    if (s>2.5 && s<3.4 && t%34===12 && Math.abs(wrap(p.aim-Math.atan2(hero.vy,hero.vx)))>.8) faults.add('does not look where it walks')
+  }
+  return g
+})
 places.forEach((p, i) => add('places',p.id,p.de,2,() => fight(i*20+3)))
 
 let g, now, own, faults, bag, result
@@ -80,13 +103,16 @@ const acts = {
     let s
     for (let i = 0; i<steps; i++) {
       const t = g.at60++, o = g.near(g.hero,900).sort((a, b) => !!a.boss-!!b.boss)[0]
+      if (g.alone) g.alone(t)
       if (g.hero.hp<g.hero.max*.35) g.hero.hp = g.hero.max*.5
-      if (o && t%4===0) g.focus = o
-      if (o && t%15===0) for (const k of ['q','r',...toolKeys]) if (!(g.hero.cd[k]>0)) { g.cast(k,o); if (g.hero.cd[k]>0) result.pressed.add(k) }
-      if (t%130===60) g.cast('d',{x:300+t%400,y:150+t%250})
-      if (t%90===30) { g.focus = null; g.goal = {x:200+(t*37)%560,y:120+(t*53)%330} }
-      if (g.seen?.boss && t===300) g.seen.hp = Math.min(g.seen.hp,g.seen.max*.49)
-      if (g.seen && !g.seen.boss && t===280) g.harm(g.seen,g.seen.max*2,'item')
+      if (!g.alone) {
+        if (o && t%4===0) g.focus = o
+        if (o && t%15===0) for (const k of ['q','r',...toolKeys]) if (!(g.hero.cd[k]>0)) { g.cast(k,o); if (g.hero.cd[k]>0) result.pressed.add(k) }
+        if (t%130===60) g.cast('d',{x:300+t%400,y:150+t%250})
+        if (t%90===30) { g.focus = null; g.goal = {x:200+(t*37)%560,y:120+(t*53)%330} }
+        if (g.seen?.boss && t===300) g.seen.hp = Math.min(g.seen.hp,g.seen.max*.49)
+        if (g.seen && !g.seen.boss && t===280) g.harm(g.seen,g.seen.max*2,'item')
+      }
       g.tick(1/60)
       g.step2?.(1/60)
       for (const x of g.sounds) result.sounds.add(x)
