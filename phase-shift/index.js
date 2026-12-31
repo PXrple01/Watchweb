@@ -2,6 +2,7 @@
 // to mouse, keys and fingers. openArena opens it.
 import { bolts } from './bolts.js'
 import { openBook } from './book-view.js'
+import { placeOf } from './places.js'
 import { entrance, lastHit } from './cinema.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
@@ -208,6 +209,11 @@ export function openArena(lang) {
     draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
     const shift = view && view.k!==1 ? `translate(${((game.width/2-view.x*view.k)*scale).toFixed(2)}px,${((game.height/2-view.y*view.k)*scale).toFixed(2)}px) scale(${view.k.toFixed(4)})` : ''
     if (ground.style.transform!==shift) ground.style.transform = shift
+    const place = placeOf(game.wave)
+    if (ground.dataset.place!==place.id) {
+      ground.dataset.place = place.id
+      for (const k of ['glow','edge','grid']) ground.style.setProperty('--'+k,place[k])
+    }
     if (pending && locked()) {
       cursor.style.transform = `translate3d(${localX-2}px,${localY-2}px,0)`
       pending = false

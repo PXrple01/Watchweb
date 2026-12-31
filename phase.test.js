@@ -10,6 +10,8 @@ import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { bolts } from './phase-shift/bolts.js'
 import { closer, lastHit } from './phase-shift/cinema.js'
+import { drawStone, placeOf, places } from './phase-shift/places.js'
+import { contrast } from './colors.js'
 import { chances, combos, comboOf, force } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
@@ -278,6 +280,25 @@ test('every boss has a title and fights in another way once half of its life is 
       else assert.equal(o.hands.length,2+level)
     }
   }
+})
+test('every map is a place of its own with its own stones and readable text', () => {
+  assert.equal(places.length,5)
+  assert.deepEqual([0,1,20,21,40,41,60,61,80,81,100,140].map(w => placeOf(w).id),['dusk','dusk','dusk','frost','frost','moss','moss','ember','ember','reef','reef','reef'])
+  const looks = new Set()
+  for (const place of places) {
+    assert.ok(place.de && place.en)
+    for (const ground of [place.glow,place.edge,place.map]) for (const text of ['#ffffff','#d0cce8','#78f6df','#c6a9ff','#ffdc94']) assert.ok(contrast(ground,text)>=6,`${place.id} ${ground} ${text}`)
+    for (const turn of [0,.3,.5,.99]) {
+      const points = [], c = {beginPath() {},closePath() {},fill() {},ellipse() {},moveTo:(...p) => points.push(p),lineTo:(...p) => points.push(p)}
+      drawStone(c,{x:100,y:100,r:30,turn},place)
+      assert.ok(points.length>20 && points.flat().every(Number.isFinite),place.id)
+      // What you see is as wide as what stops you
+      const wide = points.map(p => p[0])
+      assert.ok(Math.min(...wide)<78 && Math.min(...wide)>62 && Math.max(...wide)>122 && Math.max(...wide)<138,place.id+[Math.min(...wide),Math.max(...wide)])
+      looks.add(points.join())
+    }
+  }
+  assert.ok(looks.size>=10)
 })
 test('the camera never shows anything beside the field and comes back to where it was', () => {
   const g = {width:960,height:570}
