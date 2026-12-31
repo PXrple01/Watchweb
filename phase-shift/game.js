@@ -57,7 +57,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
-    foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[]}
+    foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[],final:null}
   g.mark = hero // who the enemies aim at
   g.order1 = bossOrder(random)
 
@@ -443,6 +443,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       g.shots = []; g.pools = []; g.mines = []; g.rings = []; g.plans = []
       g.warns = []
     }
+    // The last one of the wave: the page shows this moment slowly.
+    if (!o.silent && !g.queue.length && !g.foes.some(x => x.hp>0) && !g.plans.some(p => p.waits)) { g.final = {x:o.x,y:o.y-o.r,boss:!!o.boss}; g.stop = 0 }
   }
   // Leaves the field without being defeated: no points for that.
   g.vanish = o => { o.hp = 0; o.dead = true; if (g.focus===o) g.focus = null; g.warns = g.warns.filter(w => w.o!==o) }
@@ -752,7 +754,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.top('wave',g.wave)
     g.zone = null
     g.shots = []; g.warns = []; g.pools = []; g.mines = []; g.rings = []; g.plans = []; g.focus = null
-    g.wait = 1.48
+    g.wait = g.bossWave ? 1.48 : 1.25
     if (g.wave%2===0) g.heal(hero.max/6)
     for (const [b,on] of g.on) on.clear?.(g,b)
     g.say('clear')
@@ -830,6 +832,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       if (dist(o,d)<3 || (d.left -= dt)<=0) o.dash = null
     }
     if (o.elite==='charged' && (o.volt = (o.volt ?? 3)-dt)<=0) { o.volt = 4; for (let i = 0; i<6; i++) g.fire({o,x:o.x,y:o.y,a:i/6*TAU+o.age,speed:190,r:6,hit:.5,c:'#fff06b',left:3}) }
+    if (o.boss && !o.phase && o.hp<o.max*.5 && !(o.busy>0) && !(o.gone>0) && !(o.air>0) && !o.high) half(o)
     if (acting(o,() => kind.think?.(g,o,dt,L,speed))===true || o.hp<=0) return
     o.cd -= dt*(o.rush>0 ? 1.35 : 1)
     if (o.busy>0) { o.busy -= dt; return }
@@ -839,11 +842,23 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       else if (kind.shy && d<kind.shy) { const a = angle(p,o); walk(o,g.point(o.x+Math.cos(a)*60,o.y+Math.sin(a)*60,o.r),speed*.8*dt) }
       else if (o.cd>0 && range>120) { const a = angle(p,o)+o.side*.5; walk(o,ahead(p,a,d),speed*.4*dt) } // walks around you while it waits
       if (d<=range && o.cd<=0) {
-        const [busy,rest] = acting(o,() => kind.act(g,o,L))
+        const angry = o.phase && kind.rage && o.turn++%2===0
+        const [busy,rest] = acting(o,() => angry ? kind.rage(g,o,L) : kind.act(g,o,L))
         o.busy = busy*g.quick
         o.cd = o.busy+rest*Math.max(.55,1-g.wave*.005)*(o.elite==='quick' ? .75 : 1)*(.9+random()*.2)
       }
     }
+  }
+  // Half of its life is gone: a boss takes a breath and starts to fight in another way.
+  function half(o) {
+    o.phase = 2
+    o.turn = 0
+    o.cd = 1.1
+    o.flare = g.time
+    g.spark(o.x,o.y,o.c,250,.9)
+    g.spark(o.x,o.y,'#ffffff',120,.5)
+    g.hint = {de:'Zweite Phase',en:'Second phase',to:g.time+2}
+    g.say('phase')
   }
   function spread(dt) {
     const list = g.foes, free = o => !o.still && !o.dash && !o.high && !(o.gone>0) && !(o.air>0) && !(o.busy>0)

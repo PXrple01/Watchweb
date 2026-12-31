@@ -9,6 +9,7 @@ import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { bolts } from './phase-shift/bolts.js'
+import { closer, lastHit } from './phase-shift/cinema.js'
 import { chances, combos, comboOf, force } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
@@ -256,6 +257,45 @@ test('ranks rise with the points', () => {
   tiers.forEach(([min,name], i) => { assert.equal(rank(min),name); if (i) assert.ok(min>tiers[i-1][0] && rank(min-1)===tiers[i-1][1]) })
 })
 
+test('every boss has a title and fights in another way once half of its life is gone', () => {
+  for (const kind of bosses) {
+    assert.ok(kind.title.length===2 && kind.title.every(s => s.length>5),kind.en)
+    if (kind.id!=='clock') assert.equal(typeof kind.rage,'function',kind.en) // the clock gets one more hand
+    for (const [w,h] of [[960,570],[460,820]]) for (const level of [1,2]) {
+      const g = field(level>1 ? 70 : 20,11,w,h), {hero} = g, o = g.call(kind.id,{x:w/2,y:h*.25,level,born:0})
+      let raged = 0
+      const old = kind.rage
+      if (old) kind.rage = (...a) => { raged++; return old.apply(kind,a) }
+      hero.max = hero.hp = 1e9
+      play(g,6)
+      assert.ok(!o.phase,'too early')
+      o.hp = o.max*.4
+      play(g,26,() => { hero.hp = hero.max; o.hp = o.max*.4 })
+      kind.rage = old
+      healthy(g,kind.en)
+      assert.equal(o.phase,2,kind.en)
+      if (old) assert.ok(raged>=2,`${kind.en} used its new attack ${raged} times`)
+      else assert.equal(o.hands.length,2+level)
+    }
+  }
+})
+test('the camera never shows anything beside the field and comes back to where it was', () => {
+  const g = {width:960,height:570}
+  for (const at of [{x:0,y:0},{x:950,y:300},{x:480,y:560}]) for (const zoom of [1,1.1,1.75]) for (let p = 0; p<=1.001; p += .1) {
+    const v = closer(g,at,zoom,p), w = 480/v.k, h = 285/v.k
+    assert.ok(v.x-w>-.01 && v.x+w<960.01 && v.y-h>-.01 && v.y+h<570.01,JSON.stringify([at,zoom,p,v]))
+  }
+  assert.deepEqual(closer(g,{x:9,y:9},1.75,0),{x:480,y:285,k:1})
+  // The last hit of a wave is slow at first, then time runs as before.
+  const f = field(12), o = f.call('jumper',{x:300,y:300,born:0})
+  f.plans = []
+  f.harm(o,1e9,'item')
+  assert.ok(f.final && !f.final.boss && f.stop===0)
+  const step = lastHit(f,f.final)
+  let last = 0, time = 0
+  for (let r; (r = step(1/60)); time += 1/60) { assert.ok(r[0]>=last-1e-9 && r[0]<=1); last = r[0] }
+  assert.ok(last>.95 && time<1)
+})
 test('the test player gets through the first waves on its own', () => {
   const ends = [3,11,27].map(seed => run({seed,skill:1,to:15}).g)
   for (const g of ends) { healthy(g,'run'); assert.ok(g.wave>=5 && g.score>1500,`ended in wave ${g.wave} with ${g.score} points`) }

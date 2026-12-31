@@ -69,11 +69,24 @@
 #phase .phase-keys [data-rank="0"] span{inset:auto 0 5px;font-size:12px;color:inherit}
 
 /* --- The field: plain on purpose --- */
-#phase .phase-field{position:relative;background-color:#101226;background-image:linear-gradient(#8db5fc0c 1px,transparent 1px),linear-gradient(90deg,#8db5fc0c 1px,transparent 1px),radial-gradient(ellipse at center,#262343,#101226);background-size:var(--cell) var(--cell),var(--cell) var(--cell),100% 100%}
+#phase .phase-field{position:relative;overflow:hidden;background:#101226}
+#phase .phase-ground{position:absolute;inset:0;transform-origin:0 0;background-image:linear-gradient(#8db5fc0c 1px,transparent 1px),linear-gradient(90deg,#8db5fc0c 1px,transparent 1px),radial-gradient(ellipse at center,#262343,#101226);background-size:var(--cell) var(--cell),var(--cell) var(--cell),100% 100%}
 #phase canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 #phase .phase-note{position:absolute;top:14px;width:100%;pointer-events:none;text-align:center;font-weight:800;font-size:clamp(18px,1.9vw,25px);letter-spacing:-.02em;text-shadow:0 2px 10px #0b0c1c;opacity:0;transition:opacity .25s}
 #phase .phase-note[data-on]{opacity:1}
 #phase .phase-note[data-gift]{color:var(--gold)}
+/* A boss enters: two bars and its name, as in a film */
+#phase .phase-film{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#phase .phase-film i{position:absolute;left:0;right:0;top:0;height:11%;background:#07070f;transform:scaleY(0);transform-origin:50% 0;transition:transform .8s cubic-bezier(.3,.1,.2,1)}
+#phase .phase-film i+i{top:auto;bottom:0;transform-origin:50% 100%}
+#phase .phase-film[data-on] i{transform:none}
+#phase .phase-film p{position:absolute;left:clamp(20px,6vw,96px);right:20px;bottom:calc(11% + clamp(14px,3.5vh,34px));display:grid;gap:2px;opacity:0;transform:translateX(-22px);transition:opacity .45s,transform .7s cubic-bezier(.2,.7,.2,1);text-shadow:0 2px 18px #07070f}
+#phase .phase-film[data-on] p{opacity:1;transform:none;transition:opacity .8s .55s,transform 1.4s .55s cubic-bezier(.2,.7,.2,1)}
+#phase .phase-film[data-two] p{right:44%}
+#phase .phase-film small{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+#phase .phase-film b{font-size:clamp(40px,7vw,92px);line-height:1.05;font-style:italic;font-weight:800;letter-spacing:-.05em}
+#phase .phase-film em{font-size:clamp(17px,2vw,24px);font-weight:600;color:#e6e0fb}
+@media (prefers-reduced-motion:reduce){#phase .phase-film :is(i,p){transform:none!important;transition:opacity .3s!important}#phase .phase-film:not([data-on]) i{opacity:0}}
 #phase .phase-pointer{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;will-change:transform}
 
 /* --- Start, pause and end --- */
