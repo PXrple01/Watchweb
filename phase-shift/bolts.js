@@ -9,9 +9,11 @@ const shapes = 3, period = 3.6 // three pictures that take turns, in seconds. st
 
 // A combo keeps its colour as long as you carry it.
 const seen = new WeakMap()
-function coloursOf(g) {
-  const old = seen.get(g) ?? new Map(), now = new Map(g.pairs.filter(c => old.has(c.id)).map(c => [c.id,old.get(c.id)]))
-  for (const c of g.pairs) if (!now.has(c.id)) { const used = [...now.values()], free = colours.findIndex((_, i) => !used.includes(i)); now.set(c.id,free<0 ? now.size%colours.length : free) }
+// more: combos that you could have with something from the shop. They keep their colour if you buy it.
+function coloursOf(g, more = []) {
+  const all = [...g.pairs,...more]
+  const old = seen.get(g) ?? new Map(), now = new Map(all.filter(c => old.has(c.id)).map(c => [c.id,old.get(c.id)]))
+  for (const c of all) if (!now.has(c.id)) { const used = [...now.values()], free = colours.findIndex((_, i) => !used.includes(i)); now.set(c.id,free<0 ? now.size%colours.length : free) }
   seen.set(g,now)
   return now
 }
@@ -59,11 +61,15 @@ function bolt(random, from, long, look) {
   return [line(points),arms.join('')]
 }
 
-// The lightning for the item at this place in the bag, or nothing
-export function bolts(g, id) {
-  const mine = g.pairs.filter(c => c.need.includes(id))
+export const tints = (g, more) => { const all = coloursOf(g,more); return c => colours[all.get(c.id)] }
+
+// The lightning for an item in the bag, or nothing. more: the combos a card in the shop would complete
+export function bolts(g, id, more) {
+  const mine = more ?? g.pairs.filter(c => c.need.includes(id))
   if (!mine.length) return ''
-  const tint = coloursOf(g), now = performance.now()/1000, late = row(id)()*period
+  let tint = seen.get(g)
+  if (!tint || mine.some(c => !tint.has(c.id))) tint = coloursOf(g)
+  const now = performance.now()/1000, late = row(id)()*period
   const pictures = Array.from({length:shapes},(_, shape) => {
     const parts = mine.map((c, i) => {
       const look = looks[force(c)], random = row(c.id+id+shape), share = mine.length>1 ? .5+.5/mine.length : 1

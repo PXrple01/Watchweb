@@ -5,7 +5,7 @@
 import { openRoom } from './rooms.js'
 import { newTwist } from './twists.js'
 import { wayOf, ways } from './ways.js'
-import { has } from './shop.js'
+import { worthOf } from './items.js'
 
 export const lanes = 5, rows = 20
 const last = 100
@@ -73,7 +73,8 @@ export function choices(g) {
   const {at,nodes} = g.board
   if (at<0) return nodes.map((n, i) => i).filter(i => nodes[i].row===1)
   const here = nodes[at], next = [...here.to]
-  if (has(g,'kompass')) nodes.forEach((n, i) => { if (n.row===here.row+1 && Math.abs(n.lane-here.lane)<2 && !next.includes(i)) next.push(i) })
+  const wide = worthOf(g,'kompass')
+  if (wide) nodes.forEach((n, i) => { if (n.row===here.row+1 && Math.abs(n.lane-here.lane)<=wide && !next.includes(i)) next.push(i) })
   return next.sort((a, b) => nodes[a].lane-nodes[b].lane)
 }
 // Enter a room: a fight starts, a stop opens.

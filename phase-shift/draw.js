@@ -304,6 +304,13 @@ export function draw(c, g, {aim, scale = 1, zoom = 1, calm = false, own = {}, na
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,hero.y-hero.r*.6,hero.r*2.75,'#bfe9ff66',1.5)
     const w = 52+hero.r, y = Math.max(8,hero.y-size*.72-8)
     bar(hero.x,y,w,6,hero.hp/hero.max,hero.hp<hero.max*.3 ? '#ff6f80' : mint,own.old,hero.guard/hero.max)
+    // your level, left of the bar
+    c.fillStyle = dark
+    c.fillRect(hero.x-w/2-18.5,y-4,16,14)
+    c.font = '800 11px Manrope,sans-serif'
+    c.textAlign = 'center'
+    c.fillStyle = '#ffdc94'
+    c.fillText(hero.level,hero.x-w/2-10.5,y+3.5)
     if (hero.slowLeft>0) { c.fillStyle = '#9deeff'; c.fillRect(hero.x-w/2,y+8,w*clamp(hero.slowLeft/1.6,0,1),2) }
   }
   const all = [...g.rocks.map(k => [k.y,() => rock(k)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y,me]]

@@ -1,5 +1,5 @@
-// Items that belong together. While you carry all of them they do something extra. Nobody tells you
-// which ones fit: the file in the lobby only gives a hint, a much better one for the last of three.
+// Items that belong together. While you carry all of them they do something extra. The file in the lobby
+// gives hints, and the shop marks an item that fits to what you carry.
 //
 // One row: the items, German name, English name, then one or more effects. An effect knows what it
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
@@ -351,3 +351,8 @@ export const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
 export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes(id)))
 export const fitting = id => combos.filter(c => c.need.includes(id))
+// What this item would do for you: the combos it completes, and sets of three that it brings to two
+export function chances(bag, id) {
+  const own = bag.map(b => b.id), list = own.includes(id) ? [] : fitting(id), missing = c => c.need.filter(x => x!==id && !own.includes(x)).length
+  return {full:list.filter(c => !missing(c)),part:list.filter(c => c.need.length===3 && missing(c)===1)}
+}

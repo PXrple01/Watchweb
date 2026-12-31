@@ -5,11 +5,11 @@ import { hear, level, strength } from './volume.js'
 let ac, out, all, hiss, nap
 const last = {}
 
-hear(() => { if (ac) all.gain.setTargetAtTime(strength('game'),ac.currentTime,.02) })
+hear(() => { if (ac) all.gain.setTargetAtTime(strength(),ac.currentTime,.02) })
 // Has to be called in a click
 export function wake() {
   clearTimeout(nap)
-  if (!level('game')) return
+  if (!level()) return
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)()
@@ -20,7 +20,7 @@ export function wake() {
       out = ac.createGain()
       out.gain.value = 1.15
       all = ac.createGain() // the slider comes last, so it changes nothing but how loud it is
-      all.gain.value = strength('game')
+      all.gain.value = strength()
       out.connect(soft).connect(all).connect(ac.destination)
       hiss = ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
       const data = hiss.getChannelData(0)
@@ -86,6 +86,7 @@ const sounds = {
   charge:() => { tone(165,440,1.1,.1,'triangle'); noise(300,1100,1.1,.14) },
   boss:() => { tone(73,50,1.3,.34); tone(147,100,1.3,.2,'triangle'); noise(320,90,1.2,.36) },
   wave:() => tone(392,523,.2,.17,'triangle'),
+  level:() => { tone(523,526,.3,.13,'triangle'); tone(784,790,.5,.14,'triangle',.1) },
   clear:() => [523,659,784].forEach((f, i) => tone(f,f*1.003,.28,.11,'triangle',i*.08)),
   rise:() => [392,523,784,1047].forEach((f, i) => tone(f,f*1.004,.5,.14,'triangle',i*.09)),
   dead:() => { tone(330,82,1,.26,'triangle'); noise(600,90,.9,.5) },
@@ -97,7 +98,7 @@ const sounds = {
 }
 // The same sound never plays twice within a moment, even if ten enemies are hit at once.
 export function play(name) {
-  if (!level('game') || !ac || ac.state!=='running' || !sounds[name]) return
+  if (!level() || !ac || ac.state!=='running' || !sounds[name]) return
   if (ac.currentTime-(last[name] ?? -1)<.045) return
   last[name] = ac.currentTime
   try { sounds[name]() } catch {}
