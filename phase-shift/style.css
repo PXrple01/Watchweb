@@ -45,6 +45,8 @@
 #phase .phase-bag{position:relative;display:flex;gap:9px;margin-left:auto}
 #phase .phase-bag span{width:36px;height:36px;border-radius:7px;background:var(--deep);box-shadow:var(--rim);position:relative}
 #phase .phase-bag img{display:block;width:100%;height:100%;border-radius:7px;clip-path:inset(0 round 7px)}
+#phase .phase-fill{position:absolute;left:4px;right:4px;bottom:3px;height:4px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink);overflow:hidden}
+#phase .phase-fill u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
 #phase .phase-keys{display:flex;gap:11px}
 #phase .phase-keys button{position:relative;width:46px;height:46px;border-radius:10px;overflow:hidden;background:#17474a center/cover;color:#83ffe5;box-shadow:var(--rim);touch-action:none}
 #phase .phase-keys button:after{content:"";position:absolute;inset:0;border:2px solid;border-radius:inherit;pointer-events:none}
@@ -150,6 +152,10 @@
 /* --- Pictures of items --- */
 #phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}
 #phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 2px #a19cc9,0 0 0 5px var(--ink)}
+/* bronze for small ones, silver for those in between, green for what a boss left behind */
+#phase :is(.phase-goods .klein>img,.klein>.phase-shot img,.phase-slots .klein>img,.phase-build .klein>img){box-shadow:0 0 0 2px #d0885a,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .mittel>img,.mittel>.phase-shot img,.phase-slots .mittel>img,.phase-build .mittel>img,.phase-pot .mittel>img){box-shadow:0 0 0 2px #dfe5f6,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .trophaee>img,.trophaee>.phase-shot img,.phase-slots .trophaee>img,.phase-build .trophaee>img,.phase-pot .trophaee>img){box-shadow:0 0 0 2px #63e2a4,0 0 0 5px var(--ink)}
 #phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
 
 /* --- Shop --- */

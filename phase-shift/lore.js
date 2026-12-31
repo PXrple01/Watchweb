@@ -197,6 +197,60 @@ uhrwerkherz|Zahnräder statt Adern|Cogs instead of veins
 schattenkrone|Die Besiegten gehorchen ihr|The defeated obey it
 waage|Zwei Schalen, die sich einigen|Two pans that agree with each other
 gegenbild|Hebst du links die Hand, hebt es sie rechts|You raise your left hand, it raises its right
+kieselstein|Er passt genau in die Hand und nervt im Schuh|It fits right in your hand and annoys you in a shoe
+gummiband|Zieh daran, und es will sofort zurück|Pull it and it wants to go right back
+murmel|Rund, bunt und immer unterwegs|Round, colourful and always on the move
+papierflieger|Ein gefaltetes Blatt mit großen Plänen|A folded sheet with big plans
+briefmarke|Klein, gezackt, und Sammler werden nervös|Small, jagged, and collectors get nervous
+streichholz|Einmal reiben, dann wird es hell|One strike and it gets bright
+kaugummi|Süß im Mund, lästig am Schuh|Sweet in your mouth, annoying on your shoe
+kreide|Weiß an den Fingern, weiß am Boden|White on your fingers, white on the ground
+trillerpfeife|Ein Ton, und alle bleiben stehen|One sound and everyone stands still
+regenschirm|Er mag nur schlechtes Wetter|It only likes bad weather
+windrad|Ohne Brise steht es still|Without a breeze it stands still
+wuerfelzucker|Weiß, eckig und macht munter|White, square and it keeps you awake
+kerzenstummel|Fast heruntergebrannt, aber noch hell|Almost burned down but still bright
+seifenblase|Sie schillert, schwebt und platzt|It shimmers, floats and pops
+stecknadel|Ein winziger Piks an der richtigen Stelle|A tiny prick in the right place
+aufziehmaus|Ein Schlüssel im Rücken, und sie flitzt los|A key in its back and off it goes
+zahnrad|Eins greift ins andere|One bites into the next
+gluehwuermchen|Ein kleines Licht, das im Juni tanzt|A little light that dances in June
+angelhaken|Krumm und sehr geduldig|Bent and very patient
+wollknaeuel|Katzen lieben es, Füße nicht|Cats love it, feet do not
+pflaster|Es klebt auf jedem aufgeschürften Knie|It sticks to every scraped knee
+geflecktes-ei|Warm halten und abwarten|Keep it warm and wait
+kohlestueck|Schwarz und unscheinbar, aber es hält viel aus|Black and plain, but it can take a lot
+raupe|Sie frisst, kriecht und träumt vom Fliegen|It eats, crawls and dreams of flying
+knospe|Noch ist sie zu|It is still closed
+sandkorn|Eines von unendlich vielen|One of countless many
+stempelkarte|Vier Abdrücke, und der fünfte lohnt sich|Four marks, and the fifth is worth it
+abholschein|Bitte vorzeigen, liegt hinten bereit|Please show this, it is ready in the back
+zwiebel|Wer sie aufschneidet, weint|Whoever cuts it open cries
+eieruhr|Sie klingelt, wenn das Frühstück fertig ist|It rings when breakfast is ready
+sandburg|Gebaut für einen Nachmittag, bis die Flut kommt|Built for one afternoon, until the tide comes
+luftballon|Bloß nicht loslassen|Just do not let go
+rubbellos|Mit einer Münze findest du es heraus|A coin will tell you
+wetzstein|Er macht Stumpfes wieder gefährlich|It makes blunt things dangerous again
+dampfkessel|Je länger man wartet, desto mehr zischt es|The longer you wait, the more it hisses
+kettenhemd|Tausend Ringe auf den Schultern|A thousand rings on your shoulders
+reiseapotheke|Eine kleine Tasche für große Wehwehchen|A small bag for big aches
+rennfahne|Wenn sie fällt, treten alle aufs Gas|When it drops, everyone hits the gas
+zielwasser|Ein Schluck, und die Hand zittert nicht mehr|One sip and your hand no longer shakes
+sternenkern|Das Herz von etwas, das am Himmel verglüht ist|The heart of something that burned out in the sky
+kronzacken|Drei Spitzen, die niemandem mehr gehören|Three points that belong to nobody any more
+brutei|Es pocht darin, und nicht nur einmal|Something knocks inside, and more than once
+stundenzeiger|Er geht immer im Kreis und kommt nie an|It always goes in circles and never arrives
+drachenfluegel|Ein einziger Schlag, und der Himmel grollt|A single beat and the sky rumbles
+eisblume|Sie wächst nur an kalten Fenstern|It only grows on cold windows
+marionettenkreuz|Wer daran zieht, lässt andere tanzen|Whoever pulls it makes others dance
+krakenarm|Acht davon hatte er, einer reicht|There were eight of them, one is enough
+steinauge|Wer hineinblickt, rührt sich nicht mehr|Whoever looks into it does not move again
+sonnenfinsternis|Mittags wird es plötzlich Nacht|At noon it suddenly turns to night
+jungdrache|Noch klein, aber er hustet schon Rauch|Still small, but it already coughs smoke
+druckdiamant|Das Härteste, was aus Dunkelheit werden kann|The hardest thing that darkness can become
+kaiserfalter|Früher konnte er nur kriechen|It used to only crawl
+vollbluete|Der Frühling in seiner ganzen Pracht|Spring in all its glory
+perle|Geduld, Schicht um Schicht|Patience, layer by layer
 `)
 
 export const about = rows(`

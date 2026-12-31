@@ -7,6 +7,7 @@ import { ink } from './ink.js'
 import { bar, follow, lostPart, shake } from './life.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
 import { drawStone, placeOf } from './places.js'
+import { picture as address } from './view.js'
 
 const face = '#141330', white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
 const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
@@ -48,6 +49,23 @@ function picture(id, size, tone = '') {
   }
   if (pictures.size>420) pictures.clear()
   pictures.set(key,canvas)
+  return canvas
+}
+// The picture of an item as a round sticker with a thick outline
+const stickers = new Map()
+function sticker(id) {
+  if (stickers.has(id)) return stickers.get(id)
+  const canvas = document.createElement('canvas'), art = new Image(), size = canvas.width = canvas.height = 128
+  stickers.set(id,canvas)
+  art.onload = () => {
+    const pen = canvas.getContext('2d'), m = size/2, cut = art.width*.09 // without the frame of the picture
+    pen.imageSmoothingQuality = 'high'
+    pen.beginPath(); pen.arc(m,m,m-1,0,TAU); pen.fillStyle = ink; pen.fill()
+    pen.beginPath(); pen.arc(m,m,m-10,0,TAU); pen.fillStyle = '#f4f1ff'; pen.fill()
+    pen.beginPath(); pen.arc(m,m,m-14,0,TAU); pen.clip()
+    pen.drawImage(art,cut,cut,art.width-2*cut,art.height-2*cut,14,14,size-28,size-28)
+  }
+  art.src = address(id)
   return canvas
 }
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
@@ -102,6 +120,30 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     c.strokeStyle = col
     c.lineWidth = w
     c.stroke()
+  }
+
+  const stamp = (id, x, y, r, a = 1) => { c.globalAlpha = a; c.drawImage(sticker(id),x-r,y-r,r*2,r*2); c.globalAlpha = 1 }
+  // A sticker that lies or stands on the field, or floats above it. It grows softly when it comes.
+  function token(p, a = Math.min(1,p.left/.35)) {
+    const up = p.high ?? 0, age = (p.life ?? 9)-p.left, k = calm || p.of ? 1 : Math.min(1,.4+age/.3), r = (p.r+2)*k
+    if (p.string) { c.beginPath(); c.moveTo(hero.x+4,hero.y-hero.r); c.quadraticCurveTo(hero.x+9,p.y+30,p.x,p.y+r-1); c.strokeStyle = ink; c.lineWidth = 2; c.stroke() }
+    else oval(p.x,p.y+(p.flat ? 3 : p.r*.8),p.r*.95,p.r*.34,'#07081599')
+    stamp(p.id,p.x,p.y-up-(p.flat ? 0 : p.r*.2),r,a)
+  }
+  function chalk(p, a) { // a circle drawn by hand, stroke by stroke
+    const done = calm ? 1 : clamp((g.time-p.at)/.5,0,1), n = 40
+    for (const [r,w,f] of [[p.r,3,.85],[p.r-7,1.5,.45]]) {
+      c.beginPath()
+      for (let i = 0; i<=n*done; i++) { const b = i/n*TAU-1.2, k = r+Math.sin(b*3+r)*1.6; c.lineTo(p.x+Math.cos(b)*k,p.y+Math.sin(b)*k) }
+      c.strokeStyle = shade('#f4f1ff',f*a)
+      c.lineWidth = w
+      c.stroke()
+    }
+  }
+  function heart(x, y, col, a = 1) {
+    const draw = () => { c.beginPath(); c.moveTo(x,y+9); c.bezierCurveTo(x-15,y-1,x-9,y-12,x,y-5); c.bezierCurveTo(x+9,y-12,x+15,y-1,x,y+9); c.closePath() }
+    draw(); c.strokeStyle = shade(ink,a); c.lineWidth = 5.4; c.stroke(); c.fillStyle = col; c.fill()
+    disc(x-4,y-4,2.2,shade(white,.75*a))
   }
 
   // --- On the ground ------------------------------------------------------------------------------
@@ -162,6 +204,22 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
     if (p.kind==='rune') { disc(p.x,p.y,p.r*.62,shade(p.c,.12*a)); arc(p.x,p.y,p.r*.62,shade(p.c,.8*a),2); shape([0,1,2].map(i => { const q = ahead(p,i/3*TAU+p.left*.8,p.r*.4); return [q.x,q.y] }),shade(p.c,.55*a)) }
     if (p.kind==='counter') line(hero.x,hero.y,p.x,p.y,shade('#eceeff',.17),3)
+    if (p.kind==='thing' && p.flat) token(p,a)
+    if (p.kind==='chalk') chalk(p,a)
+    if (p.kind==='hand') { // the hand of a clock
+      const q = ahead(p,p.a,p.r), n = ahead(p,p.a+Math.PI,16)
+      arc(p.x,p.y,p.r,shade('#ffdc94',.13),1.5)
+      stick(n.x,n.y,q.x,q.y,shade('#ffdc94',.9),3.5)
+      ball(q.x,q.y,5,'#fff3d6')
+    }
+    if (p.kind==='arm') {
+      const grow = Math.min(1,(p.life-p.left)/.35,p.left/.35), hit = clamp(1-(g.time-p.hit)/.3,0,1), sway = calm ? 0 : Math.sin(g.time*2.6+p.x)*9
+      const to = p.to && hit ? p.to : {x:p.x+sway,y:p.y-52}, k = p.to && hit ? .55+.45*Math.sin(hit*Math.PI) : 1, tip = {x:p.x+(to.x-p.x)*k*grow,y:p.y+(to.y-p.y)*k*grow}, bend = {x:(p.x+tip.x)/2-sway*1.6,y:Math.min(p.y,tip.y)-26*grow}
+      oval(p.x,p.y+3,15,6,'#07081599')
+      for (const [col,w] of [[ink,17],['#4fa3a5',12]]) { c.beginPath(); c.moveTo(p.x,p.y); c.quadraticCurveTo(bend.x,bend.y,tip.x,tip.y); c.strokeStyle = col; c.lineWidth = w*grow; c.stroke() }
+      for (const s of [.35,.6,.85]) { const u = 1-s, x = u*u*p.x+2*u*s*bend.x+s*s*tip.x, y = u*u*p.y+2*u*s*bend.y+s*s*tip.y; disc(x,y,2.6*grow,'#bdf0e6') }
+      ball(tip.x,tip.y,5.5*grow,'#7fd0c9')
+    }
     if (p.kind==='trail') { line(p.x,p.y,p.tx,p.ty,shade(p.c,.16*a),p.r*2); line(p.x,p.y,p.tx,p.ty,shade(p.c,.5*a),3) }
     if (p.kind==='hole') { disc(p.x,p.y,p.r,shade('#7a4fd0',.2*a)); for (let i = 1; i<4; i++) arc(p.x,p.y,p.r*((i/3+p.left*.8)%1),shade('#d6b8ff',.5*a),2); hoop(p.x,p.y,24*a,'#d6b8ff',2.5); disc(p.x,p.y,23*a,ink) }
     if (p.kind==='trap') { hoop(p.x,p.y,13,'#ffdc94',3.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU,12), k = ahead(p,i/6*TAU,5); line(q.x,q.y,k.x,k.y,'#ffdc94',2) } }
@@ -174,9 +232,11 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     disc(m.x,m.y,4,shade(m.c,a))
   }
 
-  for (const p of g.gems) { // cores that lie around
+  for (const p of g.gems) { // cores, hearts and items that lie around
     const a = Math.min(1,p.left/.6), y = p.y-3+(calm ? 0 : Math.sin(p.left*2.4)*2)
     oval(p.x,p.y+11,8,3,'#07081599')
+    if (p.kind==='item') { stamp(p.id,p.x,y-6,17); continue }
+    if (p.kind==='heart') { heart(p.x,y,shade('#ff6f8b',a),a); if (p.left<3) arc(p.x,p.y,16,shade('#ff9daa',.7),2,p.left/3); continue }
     solid([[p.x,y-11],[p.x+8,y],[p.x,y+11],[p.x-8,y]],shade('#c6a9ff',a),a)
     shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
     if (p.left<3) arc(p.x,p.y,16,shade('#c6a9ff',.7),2,p.left/3)
@@ -287,6 +347,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   }
 
   function foe(o) {
+    if (o.away) return
     const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0)
     const size = o.r*2.8*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1), y = o.y-size*.1-up
     oval(o.x,o.y+o.r*.92,o.r*(up ? .7 : .95),o.r*.3,'#07081599')
@@ -309,10 +370,12 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     }
     if (o.spin>0) for (let i = 0; i<2; i++) { const q = ahead(o,o.age*7+i*Math.PI,o.r+16); hoop(q.x,q.y,7,'#ffd68a',4,.5,o.age*7) }
     if (o.burnLeft>0) for (let i = 0; i<3; i++) ball(o.x+(i-1)*o.r*.6,y+size*.3-(o.age*1.7+i*.33)%1*13,2.6,'#ffb36b')
+    if (o.stone>g.time) hoop(o.x,o.y,o.r*1.35,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
     if (o.boss) return
     const w = clamp(o.r*2.1,22,60), by = Math.max(10,y-size/2-8), life = lifeOf(o,.34)
     if (born<1 || o.decoy) return
     bar(c,life,{x:o.x,y:by,w,h:5,hp:o.hp,max:o.max,guard:Math.max(0,o.shield || 0),col:o.elite ? '#ffb45c' : '#ff5f74',calm})
+    if (o.carry) stamp(o.carry,o.x,Math.max(16,by-20),13) // it carries something for you
     for (let i = 0; i<o.level-1; i++) { disc(o.x-w/2+3+i*8,by-6.5,4,ink); disc(o.x-w/2+3+i*8,by-6.5,2.5,'#ffdc94') }
   }
 
@@ -349,7 +412,18 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     c.fillText(hero.level,x-w/2-10,y+h/2+.8)
     if (hero.slowLeft>0) { c.fillStyle = ink; c.fillRect(x-w/2-3,y+h+2,w+6,5); c.fillStyle = '#9deeff'; c.fillRect(x-w/2,y+h+3,w*clamp(hero.slowLeft/1.6,0,1),2) }
   }
-  const all = [...g.rocks.map(k => [k.y,() => drawStone(c,k,place)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y,me]]
+  // An enemy on strings that fights for you
+  function puppet(p) {
+    const up = calm ? 0 : Math.abs(Math.sin(g.time*7))*3, y = p.y-p.r*.28-up, top = y-p.r*1.4-34, lean = clamp(1-(g.time-(p.hit ?? -9))/.2,0,1)*8, x = p.x+Math.cos(p.a ?? 0)*lean
+    oval(p.x,p.y+p.r*.92,p.r*.95,p.r*.3,'#07081599')
+    for (const s of [-1,0,1]) line(x+s*p.r*.8,y-p.r*(s ? .1 : 1),x+s*11,top,'#ffdc94b0',1.5)
+    image(p.id,x,y,p.r*2.8,Math.cos(p.a ?? 0)<0,goldTone,Math.min(1,p.left/.3))
+    stick(x-14,top,x+14,top,'#e8b659',4)
+    stick(x,top-7,x,top+7,'#e8b659',4)
+  }
+  const all = [...g.rocks.map(k => [k.y,() => drawStone(c,k,place)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y+(hero.fly ? 46 : 0),me]]
+  for (const p of g.pets) if (p.kind==='thing' && !p.flat && !p.high) all.push([p.y,() => token(p)])
+  for (const p of g.pets) if (p.kind==='puppet') all.push([p.y,() => puppet(p)])
   for (const p of g.pets) if (p.kind==='double') all.push([p.y,() => { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,false,'',.6); arc(p.x,p.y-6,26,'#eafffb88',1.5) }])
   for (const [,show] of all.sort((a, b) => a[0]-b[0])) show()
   for (const p of g.pets) {
@@ -358,6 +432,13 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (p.kind==='fury') hoop(hero.x,hero.y-hero.r*.6,hero.r*2.9,mint,2.5,p.left/4)
     if (p.kind==='gun') { oval(p.x,p.y+10,13,5,'#07081599'); for (const s of [-1,0,1]) stick(p.x,p.y,p.x+s*9,p.y+10,'#a08cd8',3); const q = ahead(p,p.a ?? 0,16); stick(p.x,p.y-3,q.x,q.y-3,'#ffdc94',6); ball(p.x,p.y-3,7,'#efe4ff') }
     if (p.kind==='storm') for (let i = 0; i<5; i++) { const b = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,b+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,b+r+.6) } }
+    if (p.kind==='thing' && p.high) token(p)
+    if (p.kind==='firefly') { disc(p.x,p.y,13,'#ffe89a26'); ball(p.x,p.y,4.5,'#ffe89a'); const q = ahead(p,p.a-TAU/4,8), f = calm ? 1 : Math.sin(g.time*34); for (const s of [-1,1]) line(p.x,p.y-2,p.x+s*(5+f),p.y-8,'#f4f1ff',2.2); disc(q.x,q.y,2.6,ink) }
+    if (p.kind==='spikes') p.k.forEach((t, i) => {
+      if (t>0) return
+      const b = p.a+i*TAU/3, m = ahead(p,b,p.r), k = calm ? 1 : clamp(-t/.25,.2,1)
+      solid([0,2.45,-2.45].map((s, i) => { const q = ahead(m,b+s,(i ? 8 : 15)*k); return [q.x,q.y] }),'#ffdc94')
+    })
     if (p.kind==='counter') { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,Math.cos(hero.look ?? 0)>0,'',.5) }
     if (p.kind==='mirror') { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,Math.cos(p.a ?? 0)<0,'',.55) }
     if (p.kind==='queen') {
@@ -382,6 +463,9 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
 
   for (const b of g.bolts) {
     const a = b.q ? Math.atan2(b.vy,b.vx) : angle(b,b.o), k = b.q ? b.speed*.05 : 17, q = ahead(b,a,-k)
+    if (b.look==='marble') { ball(b.x,b.y,b.r,b.c); const r = b.way/b.r; oval(b.x+Math.cos(r)*b.r*.3,b.y+Math.sin(r)*b.r*.3,b.r*.5,b.r*.28,'#2f6fc4'); disc(b.x-b.r*.3,b.y-b.r*.35,b.r*.26,white); continue }
+    if (b.look==='plane') { const n = ahead(b,a,13), l = ahead(b,a+2.5,11), r = ahead(b,a-2.5,11), m = ahead(b,a,-5); solid([[n.x,n.y],[l.x,l.y],[m.x,m.y],[r.x,r.y]],b.c); line(n.x,n.y,m.x,m.y,'#a9a4d6',1.6); continue }
+    if (b.look==='spike') { solid([0,2.5,-2.5].map((s, i) => { const q = ahead(b,a+s,i ? 9 : 15); return [q.x,q.y] }),b.c); continue }
     if (b.look==='wave') { // a wide front that rolls ahead
       for (const [d,w,f] of [[-24,6,.14],[-12,8,.3],[0,5.5,1]]) { const m = ahead(b,a,d-b.r*1.1), from = a-.12*TAU; d ? arc(m.x,m.y,b.r*1.45,shade(b.c,f),w,.24,from) : hoop(m.x,m.y,b.r*1.45,white,w,.24,from) }
       continue
@@ -402,6 +486,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   for (const f of g.fx) {
     const t = clamp(f.left/f.end,0,1)
     if (f.kind==='strike') continue
+    if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stamp(f.id,hero.x,Math.max(26,hero.y-hero.r*3-44+(1-s)*10),24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }
     if (f.kind==='word') {
       const pop = calm ? 1 : f.crit ? 1+.35*Math.max(0,t-.72)/.28 : 1, x = f.x, y = f.y-(calm ? 0 : (f.end-f.left)*rise)
       c.globalAlpha = Math.min(1,t*2.4)

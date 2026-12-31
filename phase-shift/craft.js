@@ -1,0 +1,97 @@
+// How an item is written down, and small helpers for what it does. The items are in items.js, small.js
+// and large.js.
+//
+// One row: id, German name, English name, price, values, what it is made of (short names of parts or the
+// ids of other items), German text, English text, what it does. In there b is the item in your bag. It
+// keeps its own counters, mostly b.n and b.t. Everything in b is stored with the run, so never put an
+// enemy in there.
+//
+// When game.js calls them:
+// stat, more, turn: when the values are added up · tick: always · wave, clear: start and end of a wave
+// aim: more chance for a crit · shot: an attack flies off · strong: factor for it · hit: it has landed
+// cast: Q, W, E or R was used · skill: such an ability has landed · flash: after D · mul: factor for all damage
+// round: the last word about a number · dealt: any damage · after: the same if the enemy still stands
+// kill: an enemy is gone · hurt: a hit comes in, answers with what is left of it · wounded: after that
+// close: a hit has just missed you · healed: you got life back · spill: more healing than you needed
+// born: an enemy appears · low: under 30 % Health · save: at 0 life · walk: distance walked
+// get: just bought · shop: the shop opens · sold: you sell another item · use: its own key
+//
+// Cores make everything an item does stronger. A number such as {25+2} in the German text is 25 at first
+// and 2 more with every upgrade. {} in the English text stands for the same number, {1} for the second.
+// The rules read them with val(b) and val(b,1), so text and game always say the same. Damage, healing
+// and shields without a number in the text take pow(b). What follows a | is only shown after an upgrade.
+//
+// Cursed items are the group fluch. What follows a ^ in the text is the price you pay. Every one of them has
+// a combo that breaks the curse: then b.free is set and only the good half is left.
+//
+// What else a row can say at its end:
+// key, cd, sound: it is used with a key · boot: shoes · secret: nobody sells it · trophy: only the shop
+// after this boss has it · grown: something else becomes this item · count: how far it is, [now, goal]
+// price: what it is worth more when you sell it · lends: another item sits in it that is not yours
+import { TAU, ahead, clamp } from './math.js'
+
+export const byId = {} // every item, filled by items.js
+
+const part = {ad:'kurzklinge',ap:'funkenstein',as:'flinkdolch',cr:'zielauge',ls:'blutzahn',hp:'rotglas',ar:'blechweste',rg:'moosperle',ha:'taktkugel',ms:'wanderschuhe'}
+
+// Adds to a counter of the item. The values are added up again if it has changed.
+export const grow = (g, b, n = 1, max = Infinity) => {
+  const now = clamp((b.n || 0)+n,0,max)
+  if (now!==b.n) { b.n = now; g.dirty = true }
+}
+// True once every few seconds
+export const every = (b, dt, wait) => {
+  b.t = (b.t ?? wait)-dt
+  if (b.t>0) return false
+  b.t += wait
+  return true
+}
+export const again = (o, name, time, wait) => { if (o[name]>time) return false; o[name] = time+wait; return true }
+// True with every nth time
+export const nth = (b, n) => { b.n = ((b.n || 0)+1)%n; return !b.n }
+
+// What an item does grows with its upgrades
+export const val = (b, k = 0) => { const [n,step] = byId[b.id].grows[k]; return n+step*(b.up || 0) }
+export const pow = b => 1+.08*(b.up || 0)
+export const waits = (i, b) => i.cd*(1-.05*(b.up || 0)) // seconds until an active item is ready again
+export const about = (g, n) => Math.floor(n)+(g.chance(n%1) ? 1 : 0) // 1.4 is one, and sometimes two
+
+export const row = (k, list) => list.map(([id,de,en,p,s,b,tde = '',ten = '',on = {},more]) => {
+  const grows = [], mark = /\{([\d.]+)([+-][\d.]+)\}/g
+  let at = 0
+  const text = {de:tde.replace(mark,(_, n, step) => `{${grows.push([+n,+step])-1}}`),en:ten.replaceAll('{}',() => `{${at++}}`)}
+  // power: there is something in it that has no number of its own in the text
+  return {id,k,de,en,p,s,b:b ? b.split(' ').map(x => part[x] ?? x) : [],grows,power:Object.values(on).some(f => /\bpow\(/.test(f)),text,on,...more}
+})
+export const none = ['','']
+// What every upgrade adds on top, so that it is always worth something
+export const gifts = {mittel:{ad:2,ap:3,hp:15},angriff:{ad:4},magie:{ap:7},tank:{hp:45},extra:{hp:30,ms:1},koennen:{ha:4},trophaee:{dmg:.02},prisma:{dmg:.03},fluch:{dmg:.03}}
+
+// --- Things on the field ----------------------------------------------------------------------------------
+
+// Something that is with you as long as you carry the item. It is there again when it is missing.
+export function mate(g, b, make) {
+  if (g.pets.some(p => p.of===b)) return
+  g.pets.push({of:b,stays:true,x:g.hero.x,y:g.hero.y,left:9,...make,tick:(g, p, dt) => { if (g.on.some(([x]) => x===b)) { p.left = 9; make.tick(g,p,dt) } else p.left = 0 }})
+}
+// A thing with the picture of an item: a round sticker with a thick outline
+export const thing = (g, id, at, left, more) => { const p = {kind:'thing',id,x:at.x,y:at.y,r:15,left,life:left,...more}; g.pets.push(p); return p }
+// Follows you a little behind
+export function follow(g, p, dt, way = 2.6, far = 44, pull = 5) {
+  const to = ahead(g.hero,(g.hero.look ?? 0)+way,far+g.hero.r), k = Math.min(1,dt*pull)
+  p.x += (to.x-p.x)*k
+  p.y += (to.y-p.y)*k
+}
+export const speed = g => Math.hypot(g.hero.vx,g.hero.vy)
+export const still = g => speed(g)<25
+// Pushes someone away from a place, or pulls towards it
+export const shove = (g, o, a, way, fast = 560) => { if (!o.boss && !o.still && o.hp>0 && !o.dash) o.dash = {...ahead(o,a,way),speed:fast,left:way/fast+.1} }
+// What a small thing does, and what a big one does
+export const bite = g => 12+.7*g.wave+.28*g.v.ad+.32*g.v.ap
+export const smash = g => 55+2.2*g.wave+1*g.v.ad+1.05*g.v.ap
+export const life = g => g.hero.hp/g.hero.max
+// What may turn up anywhere: in every shop, in chests and as a present
+export const common = i => !['saft','prisma','fluch'].includes(i.k) && !i.secret && !i.grown && !i.trophy
+// Enemies that are really there, without those that stand by for a moment
+export const alive = g => g.foes.filter(g.ready)
+export const ring = (n, run) => { for (let i = 0; i<n; i++) run(i/n*TAU,i) }

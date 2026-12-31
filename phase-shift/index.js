@@ -26,7 +26,7 @@ import { crest, enter, ring, runOut, tape } from './stage.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
 import { meltAt, slots, toolKeys } from './shop.js'
-import { shelves } from './shop-view.js'
+import { shelves, standOf } from './shop-view.js'
 import { play as sound, quiet, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
 import { picture, sheet, shot, speaker, symbol, yields } from './view.js'
@@ -175,11 +175,21 @@ export function openArena(lang) {
   const put = (o, text) => { if (o.textContent!==text) o.textContent = text }
   const size = (o, share, axis = 'X') => { const s = `scale${axis}(${clamp(share,0,1).toFixed(3)})`; if (o.style.transform!==s) o.style.transform = s }
   const name = id => t(kinds[id].de,kinds[id].en), tag = o => t(...kinds[o.id].tag ?? [kinds[o.id].de,kinds[o.id].en])
+  // How far an item is that waits for something: a thin bar in its picture
+  const waiting = b => inside([b]).find(b => byId[b.id].count)
+  function fill() {
+    for (const o of root.querySelectorAll('.phase-fill u')) {
+      const b = game.bag[o.dataset.at] && waiting(game.bag[o.dataset.at])
+      if (b) { const [n,all] = byId[b.id].count(b); size(o,n/all) }
+    }
+  }
   function bag() { // pictures of your items, only after something has changed
+    fill()
     const now = inside(game.bag).map(b => b.id+(b.key ?? '')).join()+game.bag.length+game.ult
     if (now===packed) return
     packed = now
-    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? shot(b)+boltsOf(game,b) : ''; o.className = b ? byId[b.id].k : '' })
+    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? shot(b)+boltsOf(game,b)+(waiting(b) ? `<i class="phase-fill"><u data-at="${i}"></u></i>` : '') : ''; o.className = b ? byId[b.id].k : '' })
+    fill()
     keys.r.o.hidden = false
     keys.r.o.dataset.rank = game.ult
     keys.r.o.setAttribute('aria-label',`R ${t(game.kit.ult.de,game.kit.ult.en)}, ${stage()}`)
@@ -502,7 +512,7 @@ export function openArena(lang) {
     for (const x of veil.querySelectorAll('[data-item]')) x.toggleAttribute('data-on',x.dataset.item===item || !!tie && mine[0].at.includes(Number(x.dataset.item)))
     for (const x of veil.querySelectorAll('[data-tie]')) x.toggleAttribute('data-on',mine.includes(knots[x.dataset.tie]))
     find('.phase-ring').toggleAttribute('data-tied',mine.length>0)
-    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}</p>${bonds(game,b,talk)}`
+    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}${inside([b]).map(b => standOf(b,talk)).filter(Boolean).map(s => `<br><em>${s}</em>`).join('')}</p>${bonds(game,b,talk)}`
       : link ? `<h2>${t(link.de,link.en)}</h2><p class="phase-values">${link.need.map(talk.name).join(' + ')}</p><p>${talk.say(t(link.text.de,link.text.en))}</p>`
       : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`

@@ -1,59 +1,13 @@
-// All items: what they cost, what they add and what they do. The pictures are items/<id>.webp.
-//
-// One row: id, German name, English name, price, values, the two parts, German text, English text,
-// what it does. In there b is the item in your bag. It keeps its own counters, mostly b.n and b.t.
-//
-// When game.js calls them:
-// stat, more, turn: when the values are added up · tick: always · wave, clear: start and end of a wave
-// shot: an attack flies off · strong: factor for it · hit: it has landed · cast: Q, W, E or R was used
-// skill: such an ability has landed · flash: after D · mul: factor for all damage · after: any damage
-// kill: an enemy is gone · hurt: a hit comes in, answers with what is left of it · wounded: after that
-// healed: you got life back · born: an enemy appears
-// low: under 30 % Health · save: at 0 life · walk: distance walked · get: just bought · use: its own key
-//
-// Cores make everything an item does stronger. A number such as {25+2} in the German text is 25 at first
-// and 2 more with every upgrade. {} in the English text stands for the same number, {1} for the second.
-// The rules read them with val(b) and val(b,1), so text and game always say the same. Damage, healing
-// and shields without a number in the text take pow(b). What follows a | is only shown after an upgrade.
-//
-// Cursed items are the group fluch. What follows a ^ in the text is the price you pay. Every one of them has
-// a combo that breaks the curse: then b.free is set and only the good half is left.
+// The first items: what they cost, what they add and what they do. The pictures are items/<id>.webp.
+// How a row is written and when game.js calls what is in it stands in craft.js.
 import { inside } from './combos.js'
+import { about, again, byId, every, grow, none, pow, row, val } from './craft.js'
+import { large } from './large.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
+import { small } from './small.js'
 import { gems } from './twists.js'
 
-const part = {ad:'kurzklinge',ap:'funkenstein',as:'flinkdolch',cr:'zielauge',ls:'blutzahn',hp:'rotglas',ar:'blechweste',rg:'moosperle',ha:'taktkugel',ms:'wanderschuhe'}
-
-// Adds to a counter of the item. The values are added up again if it has changed.
-const grow = (g, b, n = 1, max = Infinity) => {
-  const now = clamp((b.n || 0)+n,0,max)
-  if (now!==b.n) { b.n = now; g.dirty = true }
-}
-// True once every few seconds
-const every = (b, dt, wait) => {
-  b.t = (b.t ?? wait)-dt
-  if (b.t>0) return false
-  b.t += wait
-  return true
-}
-const again = (o, name, time, wait) => { if (o[name]>time) return false; o[name] = time+wait; return true }
-
-// What an item does grows with its upgrades
-export const val = (b, k = 0) => { const [n,step] = byId[b.id].grows[k]; return n+step*(b.up || 0) }
-export const pow = b => 1+.08*(b.up || 0)
-export const waits = (i, b) => i.cd*(1-.05*(b.up || 0)) // seconds until an active item is ready again
-const about = (g, n) => Math.floor(n)+(g.chance(n%1) ? 1 : 0) // 1.4 is one, and sometimes two
-
-const row = (k, list) => list.map(([id,de,en,p,s,b,tde = '',ten = '',on = {},more]) => {
-  const grows = [], mark = /\{([\d.]+)([+-][\d.]+)\}/g
-  let at = 0
-  const text = {de:tde.replace(mark,(_, n, step) => `{${grows.push([+n,+step])-1}}`),en:ten.replaceAll('{}',() => `{${at++}}`)}
-  // power: there is something in it that has no number of its own in the text
-  return {id,k,de,en,p,s,b:b ? b.split(' ').map(x => part[x]) : [],grows,power:Object.values(on).some(f => /\bpow\(/.test(f)),text,on,...more}
-})
-const none = ['','']
-// What every upgrade adds on top, so that it is always worth something
-export const gifts = {angriff:{ad:4},magie:{ap:7},tank:{hp:45},extra:{hp:30,ms:1},koennen:{ha:4},prisma:{dmg:.03},fluch:{dmg:.03}}
+export { byId, gifts, pow, val, waits } from './craft.js'
 
 export const items = [
 ...row('teil',[
@@ -835,9 +789,11 @@ export const items = [
   ['lebenssaft','Lebenssaft','Life Juice',500,{},'','+25 % Health für 5 Wellen','+25% Health for 5 waves',{drink:g => { g.juice.life = true }}],
   ['temposaft','Temposaft','Haste Juice',500,{},'','Mehr Tempo für 5 Wellen','More speed for 5 waves',{drink:g => { g.juice.tempo = true }}],
   ['wertesplitter','Wertesplitter','Stat Shard',750,{},'','Ein Bonus für den ganzen Lauf','A bonus for the whole run']
-])
+]),
+...small,
+...large
 ]
-export const byId = Object.fromEntries(items.map(i => [i.id,i]))
+for (const i of items) byId[i.id] = i
 // The same for the shop and the map: 0 if you do not own the item
 export const worthOf = (g, id, k = 0) => { const b = inside(g.bag).find(b => b.id===id); return b ? val(b,k) : 0 }
 

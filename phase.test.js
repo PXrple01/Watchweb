@@ -124,13 +124,14 @@ test('every item is complete in both languages and has its picture', () => {
     assert.ok(existsSync(`phase-shift/items/${i.id}.webp`),i.id+' has no picture')
     assert.ok(i.de && i.en,i.id)
     assert.ok(i.text.de && i.text.en || !Object.keys(i.on).length && Object.keys(i.s).length,i.id+' does not say what it does')
-    assert.ok(i.k==='prisma' ? i.p>0 : i.p>=300 && i.p<=3600,i.id+' costs '+i.p)
+    const [least,most] = {teil:[300,500],saft:[300,800],klein:[500,799],mittel:[1800,1800],extra:[300,3000],fluch:[1500,3600],trophaee:[2000,2600],prisma:[1,9999]}[i.k] ?? [2400,3600]
+    assert.ok(i.p>=least && i.p<=most,i.id+' costs '+i.p)
     for (const k in i.s) assert.ok(k in values && i.s[k]>0,`${i.id} has an unknown value ${k}`)
     // The same numbers in both languages
     const digits = s => (s.replace(/(\d),(\d)/g,'$1.$2').match(/\d+(\.\d+)?/g) ?? []).sort().join()
     assert.equal(digits(i.text.de),digits(i.text.en),i.id)
     const parts = i.b.map(id => byId[id])
-    assert.ok(parts.every(p => p?.k==='teil') && parts.reduce((n, p) => n+p.p,0)<i.p || !parts.length,i.id+' costs less than its parts')
+    assert.ok(parts.every(p => ['teil','klein','mittel'].includes(p?.k)) && parts.reduce((n, p) => n+p.p,0)<i.p || !parts.length,i.id+' costs less than its parts')
     if (i.key) assert.ok(['we','r'].includes(i.key) && i.cd>0 && i.on.use,i.id+' needs an effect for its key')
   }
 })
@@ -155,6 +156,127 @@ for (const [name,test1] of [['attack and part',i => ['teil','angriff'].includes(
     })
     healthy(g,i.id)
   }
+})
+
+test('small items are cheap, six cost 1800, and the first shops always have something small', () => {
+  const of = k => items.filter(i => i.k===k)
+  assert.ok(of('klein').length>=30 && of('mittel').length===6 && of('trophaee').every(i => kinds[i.trophy]?.boss))
+  for (let seed = 1; seed<40; seed++) {
+    const g = newGame(960,570,dice(seed)), late = seed%2
+    g.wave = late ? 5 : 15
+    g.state = 'shop'
+    shop.openShop(g)
+    assert.equal(g.shop.cards.length,6)
+    assert.ok(g.shop.cards.some(c => byId[c.id].k==='klein'),'nothing small in shop '+g.wave/5)
+    assert.ok(g.shop.cards.every(c => !byId[c.id].grown && !byId[c.id].trophy),'these are not for sale')
+  }
+})
+
+test('the shop after a boss has what the boss has left behind, and only that one', () => {
+  for (const i of items.filter(i => i.trophy)) {
+    const g = newGame(960,570,dice(4)), there = () => g.shop.cards.some(c => c.id===i.id)
+    g.wave = 5
+    g.bossWave = true
+    g.state = 'fight'
+    g.foes = []
+    g.harm(g.call(i.trophy,{born:0}),1e9,'item')
+    for (const o of [...g.foes]) g.harm(o,1e9,'item')
+    assert.equal(g.trophy,i.trophy)
+    g.state = 'shop'
+    g.purse = 1e5
+    shop.openShop(g)
+    assert.ok(there(),i.id)
+    assert.ok(shop.roll(g) && there(),i.id+' stays when the cards are new')
+    shop.openShop(g)
+    assert.ok(!there(),i.id+' is gone in the next shop')
+  }
+})
+
+test('some small items grow into something that nobody sells', () => {
+  const seeds = items.filter(i => i.seed)
+  assert.equal(seeds.length,items.filter(i => i.grown).length)
+  for (const i of seeds) {
+    const g = field(10), b = shop.put(g,i.id), [now,goal] = i.count(b)
+    assert.ok(now===0 && goal>1 && byId[i.seed].grown,i.id)
+    for (let n = 0; n<goal; n++) {
+      assert.equal(b.id,i.id)
+      for (const [k,...rest] of [['clear'],['wounded'],['flash'],['healed',1],['core',1]]) i.on[k]?.(g,b,...rest)
+    }
+    assert.equal(b.id,i.seed)
+    play(g,3)
+    healthy(g,i.seed)
+    assert.ok(g.on.some(([x]) => x===b) && !('t' in b && b.n>goal))
+    assert.equal(shop.sellPrice(b),byId[i.seed].p/2)
+  }
+})
+
+test('in the first acts someone carries a small item, and you get it when it falls', () => {
+  let found = 0
+  for (let seed = 1; seed<9; seed++) {
+    const g = newGame(960,570,dice(seed)), id = g.parcel?.id
+    assert.ok(byId[id].k==='klein' && g.parcel.wave>1 && g.parcel.wave<5)
+    for (let i = 0; i<400 && g.wave<5; i++) {
+      if (g.foes.some(o => o.carry)) assert.ok(g.foes.filter(o => o.carry).length===1 && g.wave>=g.parcel.wave)
+      for (const o of [...g.foes]) { o.born = 0; g.harm(o,1e9,'item') }
+      play(g,.5,() => { g.hero.hp = g.hero.max })
+      if (shop.has(g,id)) { found++; break }
+    }
+    assert.ok(!g.parcel)
+  }
+  assert.equal(found,8)
+  // A full bag: points instead
+  const g = field(3)
+  for (const i of items.filter(i => i.k==='teil').slice(0,7)) shop.put(g,i.id)
+  const {purse} = g
+  g.gems.push({kind:'item',id:'murmel',x:g.hero.x,y:g.hero.y,left:9})
+  play(g,.1)
+  assert.ok(g.bag.length===7 && g.purse===purse+Math.round(byId.murmel.p*.7) && !g.gems.length)
+})
+
+test('with a balloon you walk over rocks, but shots still reach you there', () => {
+  for (const id of ['luftballon','kieselstein']) {
+    const g = field(8), {hero} = g
+    shop.put(g,id)
+    g.rocks = [{x:480,y:285,r:34,turn:0}]
+    Object.assign(hero,{x:480,y:285})
+    play(g,.2)
+    const over = Math.hypot(hero.x-480,hero.y-285)<1
+    assert.equal(over,id==='luftballon')
+    if (!over) continue
+    g.fire({x:300,y:285,a:0,hit:.2})
+    play(g,1)
+    assert.ok(hero.hp<hero.max,'a shot ends at the rock below you')
+  }
+})
+
+test('enemies can run away from you or be gone for a moment', () => {
+  const g = field(8), {hero} = g, o = g.call('brawler',{x:hero.x+80,y:hero.y,born:0}), far = () => Math.hypot(o.x-hero.x,o.y-hero.y), before = far()
+  g.scare(o,1)
+  play(g,.9)
+  assert.ok(far()>before+20 && !g.warns.length)
+  let back = 0
+  g.away(o,1,x => { assert.equal(x,o); back++ })
+  assert.ok(!g.ready(o) && !g.harm(o,50,'item'))
+  play(g,1.2)
+  assert.ok(back===1 && g.ready(o) && g.harm(o,1,'item')>0)
+  g.defeat(o)
+  assert.ok(o.dead)
+})
+
+test('the punch card makes the fifth purchase cheaper, also after taking one back', () => {
+  const g = newGame(960,570,dice(4))
+  g.state = 'shop'
+  shop.openShop(g)
+  g.purse = 1e5
+  const card = shop.put(g,'stempelkarte'), some = items.filter(i => i.k==='teil').slice(0,4), big = items.find(i => i.p>2000 && !i.key && !i.boot && !some.some(x => i.b.includes(x.id)))
+  g.shop.cards = [...some,big].map(i => ({id:i.id}))
+  some.forEach((i, at) => { assert.equal(shop.cost(g,big.id).price,big.p); assert.ok(shop.buy(g,at)) })
+  assert.equal(shop.cost(g,big.id).price,big.p-800)
+  const {purse} = g
+  assert.ok(shop.buy(g,4) && g.purse===purse-big.p+800)
+  assert.equal(shop.cost(g,'rotglas').price,byId.rotglas.p)
+  assert.ok(shop.undo(g) && g.purse===purse && shop.stamped(g))
+  assert.ok(card)
 })
 
 test('100 waves: a shop after every fifth, one of three prismatic items after every 20th', () => {
@@ -1142,7 +1264,7 @@ test('cores also make the ability of every item stronger, and the text says so',
   const fixed = []
   for (const lang of ['de','en']) {
     const talk = speaker((de, en) => lang==='de' ? de : en,String)
-    for (const i of items.filter(i => i.de && !['saft','teil'].includes(i.k))) {
+    for (const i of items.filter(i => i.de && !['saft','teil','klein'].includes(i.k))) {
       const now = talk.about(i,{id:i.id}), best = talk.about(i,{id:i.id,up:shop.top})
       assert.doesNotMatch(now+best,/[{}]|NaN|undefined/,i.id)
       if (now===best) fixed.push(i.id)

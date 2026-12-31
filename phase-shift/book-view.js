@@ -11,8 +11,8 @@ import { lockOf, other, task, title, unlocks } from './unlocks.js'
 import { image, speaker, symbol } from './view.js'
 import { ways } from './ways.js'
 
-const groups = [['teil','Teile','Parts'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['prisma','Prismatisch','Prismatic'],['fluch','Verflucht','Cursed']]
-const family = {teil:['ein Teil','a part'],angriff:['ein Angriffs-Item','an attack item'],magie:['ein Magie-Item','a magic item'],tank:['ein Schutz-Item','a defence item'],extra:['ein Extra','an extra'],koennen:['eine Fähigkeit','an ability'],prisma:['ein prismatisches Item','a prismatic item'],fluch:['ein verfluchtes Item','a cursed item']}
+const groups = [['teil','Teile','Parts'],['klein','Kleine Items','Small items'],['mittel','Mittlere Items','Medium items'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['trophaee','Trophäen','Trophies'],['prisma','Prismatisch','Prismatic'],['fluch','Verflucht','Cursed']]
+const family = {teil:['ein Teil','a part'],klein:['ein kleines Item','a small item'],mittel:['ein mittleres Item','a medium item'],trophaee:['eine Trophäe','a trophy'],angriff:['ein Angriffs-Item','an attack item'],magie:['ein Magie-Item','a magic item'],tank:['ein Schutz-Item','a defence item'],extra:['ein Extra','an extra'],koennen:['eine Fähigkeit','an ability'],prisma:['ein prismatisches Item','a prismatic item'],fluch:['ein verfluchtes Item','a cursed item']}
 const pages = [['items','Items','Items'],['combos','Kombos','Combos'],['foes','Gegner','Enemies'],['world','Räume & Wellen','Rooms & waves'],['open','Freischalten','Unlocks']]
 
 export function openBook(root, profile, {t, lang, number, done}) {
@@ -39,7 +39,7 @@ export function openBook(root, profile, {t, lang, number, done}) {
     if (!i) return `<p>${t('Tippe auf ein Item. Dort steht auch, was dazu passt.','Tap an item. It also tells you what goes with it.')}</p>`
     if (!seen(picked)) {
       const lock = lockOf['item:'+picked]
-      return `<h3>${t('Noch nicht getragen','Not carried yet')}</h3><p>${lock && !profile.open(lock.id) ? task(lock,lang)+'.' : i.secret ? t('Das verkauft niemand. Jemand trägt es bei sich.','Nobody sells this. Someone carries it.') : t('Kauf es einmal, dann steht hier alles.','Buy it once and everything is written here.')}</p>`
+      return `<h3>${t('Noch nicht getragen','Not carried yet')}</h3><p>${lock && !profile.open(lock.id) ? task(lock,lang)+'.' : i.secret ? t('Das verkauft niemand. Jemand trägt es bei sich.','Nobody sells this. Someone carries it.') : i.grown ? t('Das verkauft niemand. Es wächst aus etwas Kleinem.','Nobody sells this. It grows out of something small.') : i.trophy ? t('Ein Boss lässt es zurück. Nur der nächste Shop hat es dann.','A boss leaves it behind. Only the next shop has it then.') : t('Kauf es einmal, dann steht hier alles.','Buy it once and everything is written here.')}</p>`
     }
     const list = hints(picked)
     return `<div class="phase-goods"><article class="${i.k}">${image(i.id)}<div><h3>${name(i.id)}</h3><p class="phase-values">${talk.pieces(i.s)}</p></div><p>${talk.about(i) || t('Teil für größere Items.','Part of bigger items.')}</p></article></div>${list ? `<ul>${list}</ul>` : ''}`

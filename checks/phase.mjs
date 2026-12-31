@@ -19,11 +19,12 @@ const styles = {
   tank:{hp:1.1,ar:1.1,rg:1,ad:.8,as:.7,cr:.3,ls:.8,ap:.2,ha:.4,ms:.4,angriff:.9,magie:.4,tank:2.4,koennen:1,extra:.5},
   mix:{ad:.8,as:.8,cr:.7,ls:.9,hp:.8,ar:.8,ap:.6,ha:.6,rg:.6,ms:.5,angriff:1.5,magie:1.3,tank:1.5,koennen:1.5,extra:.7}
 }
+const plain = {teil:0,klein:.6,mittel:1.4,trophaee:2.6,prisma:6,fluch:3} // the same for every style
 const unit = {ad:12,ap:20,as:12,cr:10,ls:4,hp:150,ar:20,rg:3,ha:10,ms:8}
 
 export function shopper(g, style) {
   const like = styles[style]
-  const worth = id => { const i = byId[id]; return Object.entries(i.s).reduce((n, [k,v]) => n+v/unit[k]*like[k],0)+(i.k==='teil' ? 0 : i.k==='prisma' ? 6 : i.k==='fluch' ? 3 : like[i.k]*(i.p>2000 ? 1.6 : 1)) }
+  const worth = id => { const i = byId[id]; return Object.entries(i.s).reduce((n, [k,v]) => n+v/unit[k]*like[k],0)+(plain[i.k] ?? like[i.k]*(i.p>2000 ? 1.6 : 1)) }
   if (g.state==='melt') { // the two weakest ones make room together
     const list = g.bag.map((b, at) => at).filter(at => shop.canMelt(g.bag[at])).sort((a, b) => worth(g.bag[a].id)-worth(g.bag[b].id))
     if (!shop.melt(g,list[0],list[1])) throw new Error('Could not melt')

@@ -4,6 +4,7 @@
 // g.room: {id, more, said}. A choice is {de, en, item, off, run}. run answers with what happened,
 // in both languages, or with nothing if it opens something else.
 import { combos, inside } from './combos.js'
+import { common } from './craft.js'
 import { byId, items } from './items.js'
 import { shuffle } from './math.js'
 import { canUpgrade, freeKey, has, openShop, put, slots, upgrade } from './shop.js'
@@ -15,9 +16,10 @@ const worth = g => Math.round((200+45*g.wave)/50)*50 // about the points of one 
 const best = g => g.bag.map((b, at) => ({b,at,i:byId[b.id]})).filter(q => q.i.k!=='prisma' && !q.b.mate).sort((a, b) => b.i.p-a.i.p)[0]
 const name = (id, lang) => byId[id][lang]
 const row = (id, de, en, tde, ten, options, setup) => ({id,de,en,text:{de:tde,en:ten},options,setup})
-const open = (g, test) => items.filter(i => i.k!=='saft' && !i.secret && !g.locked.has('item:'+i.id) && !has(g,i.id) && test(i))
+const open = (g, test) => items.filter(i => (common(i) || i.k==='prisma' && !i.secret) && !g.locked.has('item:'+i.id) && !has(g,i.id) && !has(g,i.seed) && test(i))
 const fits = (g, i) => !(i.boot && inside(g.bag).some(b => byId[b.id].boot)) && !(i.key && !freeKey(g.bag))
-const present = (g, from, to) => g.pick(open(g,i => !['prisma','teil','fluch'].includes(i.k) && i.p>=from && i.p<=to && fits(g,i)))?.id
+// Any item of about this price
+export const present = (g, from, to) => g.pick(open(g,i => !['prisma','teil'].includes(i.k) && i.p>=from && i.p<=to && fits(g,i)))?.id
 const got = id => [`${name(id,'de')} gehört dir.`,`${name(id,'en')} is yours.`]
 const gone = ['Du gehst weiter.','You move on.']
 const pass = {de:'Weitergehen',en:'Move on',run:() => gone}

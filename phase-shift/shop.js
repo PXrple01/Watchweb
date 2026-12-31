@@ -1,6 +1,7 @@
 // The shop after every fifth wave and the choice after every 20th, without their looks.
 // A place in the bag is {id, key, ...counters of the item}.
 import { combos, inside } from './combos.js'
+import { common } from './craft.js'
 import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
 
@@ -20,14 +21,20 @@ export function cost(g, id, free = false) {
   const i = byId[id], use = []
   if (free) return {price:0,use}
   let price = i.p
-  for (const part of i.b) {
-    const at = g.bag.findIndex((b, n) => b.id===part && !use.includes(n))
-    if (at>=0) { use.push(at); price -= byId[part].p }
+  // A part you do not have can still be made of parts that you do have
+  const find = part => {
+    const at = g.bag.findIndex((b, n) => b.id===part && !b.mate && !use.includes(n))
+    if (at>=0) { use.push(at); price -= byId[part].p } else byId[part].b.forEach(find)
   }
+  i.b.forEach(find)
   if (g.shop?.sale===id) price = Math.round(price*(100-(worthOf(g,'stammkarte',1) || 25))/1000)*10
+  if (stamped(g)) price = Math.max(0,price-byId.stempelkarte.grows[1][0])
   if (g.shop?.perk?.off) price = Math.round(price*(1-g.shop.perk.off)/10)*10
   return {price,use}
 }
+// The punch card is full: the next one is cheaper
+const punch = g => inside(g.bag).find(b => b.id==='stempelkarte')
+export const stamped = g => punch(g)?.n>=byId.stempelkarte.grows[0][0]
 // How your values would be with it
 export const trying = (g, id, use = cost(g,id).use) => g.values([...g.bag.filter((_, n) => !use.includes(n)),{id}])
 // Why it can not be bought, or nothing
@@ -41,16 +48,19 @@ export function block(g, id, free) {
 // Free rerolls come first, after that every one costs more than the last
 const freeRolls = g => worthOf(g,'wuerfelbecher')+(g.shop.perk?.free || 0)
 export const rollPrice = g => g.shop.rolls<freeRolls(g) ? 0 : Math.round((20+20*(g.shop.rolls-freeRolls(g)))*(1-worthOf(g,'stammkarte')/100))*10
-export const sellPrice = (b, g) => (b.mate ? sellPrice(b.mate,g) : 0)+Math.round(byId[b.id].p*(byId[b.id].k==='prisma' ? .5 : g?.shop?.perk?.full ? 1 : .7)/10)*10
+export const sellPrice = (b, g) => {
+  const i = byId[b.id], part = i.k==='prisma' || i.grown ? .5 : g?.shop?.perk?.full ? 1 : .7
+  return (b.mate && !b.mate.lent ? sellPrice(b.mate,g) : 0)+Math.round((i.p*part+(i.price?.(b) ?? 0))/10)*10
+}
 export const shardPrice = g => 750+250*g.shards
 
 // Six cards: always something for attacks, for defence and for magic, and something that fits your parts
 function deal(g) {
   const cards = [], n = g.wave/5, {random} = g
   const size = g.shop.perk?.cards ?? 6
-  const open = i => !g.locked.has('item:'+i.id) && !['saft','prisma','fluch'].includes(i.k) && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id)) && !['boot','keys'].includes(block(g,i.id))
+  const open = i => !g.locked.has('item:'+i.id) && common(i) && !cards.includes(i.id) && (i.k==='teil' || !has(g,i.id) && !has(g,i.seed)) && !['boot','keys'].includes(block(g,i.id))
   const add = test => { const list = items.filter(i => open(i) && test(i)); if (list.length) cards.push(g.pick(list).id) }
-  if (g.bag.some(b => byId[b.id].k==='teil')) add(i => i.b.some(p => has(g,p)))
+  if (g.bag.some(b => ['teil','klein','mittel'].includes(byId[b.id].k))) add(i => i.b.some(p => has(g,p)))
   // Now and then a card belongs to something you carry. The shop does not say so.
   if (g.bag.length && random()<.6) {
     const near = new Set(combos.flatMap(c => { const rest = c.need.filter(id => !has(g,id)); return rest.length===1 ? rest : [] }))
@@ -61,15 +71,21 @@ function deal(g) {
     const list = items.filter(i => i.k==='fluch' && !g.locked.has('item:'+i.id) && !has(g,i.id))
     if (list.length) cards.push(g.pick(list).id)
   }
+  // Something small for the first shops, when you can not pay for much else
+  if (n<=3) { add(i => i.k==='klein'); if (random()<(n<2 ? 1 : .6)) add(i => i.k===(random()<.45 ? 'mittel' : 'klein')) }
   add(i => i.k==='angriff')
   add(i => i.k==='tank')
   add(i => i.k==='magie' || i.k==='koennen')
   for (let i = 0; cards.length<size && i<60; i++) {
-    const x = random(), parts = n<2 ? .45 : n<6 ? .2 : .06
-    const k = x<parts ? 'teil' : ['extra','koennen','angriff','tank','magie'][Math.floor((x-parts)/(1-parts)*5)]
+    const x = random(), parts = n<2 ? .45 : n<6 ? .2 : .06, little = n<6 ? .16 : .05, medium = n<6 ? .1 : .04, rest = parts+little+medium
+    const k = x<parts ? 'teil' : x<parts+little ? 'klein' : x<rest ? 'mittel' : ['extra','koennen','angriff','tank','magie'][Math.floor((x-rest)/(1-rest)*5)]
     add(i => i.k===k)
   }
   g.shop.cards = shuffle(cards,random).map(id => ({id}))
+  // What the last boss has left behind. It takes the place of another card.
+  const trophy = items.find(i => i.trophy && i.trophy===g.shop.trophy)
+  if (trophy && !g.locked.has('item:'+trophy.id) && !has(g,trophy.id)) g.shop.cards = [{id:trophy.id},...g.shop.cards.slice(0,size-1)]
+  for (const id of g.shop.gifts.splice(0)) g.shop.cards.unshift({id,free:true})
   if (g.shop.perk?.item) { // a present from the way
     const gift = g.pick(items.filter(i => i.p>=1500 && i.p<=2800 && open(i)))
     if (gift) g.shop.cards.unshift({id:gift.id,free:true})
@@ -82,21 +98,23 @@ export function openShop(g, small = false) {
   if (!small) g.juice = {}
   const {prize,rival,...perk} = g.perk ?? {} // these two are for the next boss
   g.perk = prize || rival ? {prize,rival} : null
-  g.shop = {rolls:0,cards:[],sale:'',past:[],swapped:0,shard:null,perk}
+  g.shop = {rolls:0,cards:[],sale:'',past:[],swapped:0,shard:null,perk,trophy:small ? '' : g.trophy,gifts:[],news:[]}
+  if (!small) g.trophy = ''
   if (perk.shard) { g.shop.shard = offer(g); perk.shard = false }
   if (perk.anvil) {
     const list = g.bag.map((b, at) => at).filter(at => canUpgrade(g,at))
     if (list.length) { const at = g.pick(list); upgrade(g,at,true); g.shop.anvil = g.bag[at].id } else g.cores += 4
   }
-  for (const b of inside(g.bag)) { byId[b.id].on.shop?.(g,b); b.rolled = false }
+  for (const b of inside(g.bag)) { byId[b.id].on.shop?.(g,b,small); b.rolled = false }
   deal(g)
   g.refresh()
 }
 
 const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
 export function put(g, id, use = []) {
+  const up = Math.max(0,...use.map(n => g.bag[n].up || 0))
   g.bag = g.bag.filter((_, n) => !use.includes(n))
-  const i = byId[id], b = {id}
+  const i = byId[id], b = up ? {id,up} : {id} // what you had improved stays improved
   if (i.key) b.key = freeKey(g.bag)
   g.bag.push(b)
   i.on.get?.(g,b)
@@ -110,6 +128,8 @@ export function buy(g, at) {
   save(g)
   const {price,use} = cost(g,card.id,card.free)
   g.purse -= price
+  const b = punch(g)
+  if (b && !card.free) b.n = stamped(g) ? 0 : (b.n || 0)+1
   put(g,card.id,use)
   card.sold = true
   return true
@@ -119,7 +139,8 @@ export function sell(g, at) {
   save(g)
   g.purse += sellPrice(g.bag[at],g)
   g.cores += Math.floor(spent(g.bag[at])/2)
-  g.bag.splice(at,1)
+  const [gone] = g.bag.splice(at,1)
+  for (const b of inside(g.bag)) byId[b.id].on.sold?.(g,b,gone)
   g.refresh()
   return true
 }
@@ -172,11 +193,11 @@ export function choose(g, at) {
   return true
 }
 // Trade coin: another item of about the same price
-export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && !['prisma','fluch'].includes(i.k) && !g.bag[at].mate && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
+export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && common(i) && !g.bag[at].mate && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
 export function swap(g, at) {
   if (!canSwap(g,at)) return false
   const b = g.bag[at], i = byId[b.id]
-  const list = items.filter(x => !g.locked.has('item:'+x.id) && !['saft','prisma','fluch'].includes(x.k) && !has(g,x.id) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
+  const list = items.filter(x => !g.locked.has('item:'+x.id) && common(x) && !has(g,x.id) && !has(g,x.seed) && Math.abs(x.p-i.p)<=200 && !x.boot===!i.boot && (!x.key || i.key || freeKey(g.bag)))
   if (!list.length) return false
   g.shop.swapped++
   g.shop.past = []
@@ -187,11 +208,12 @@ export function swap(g, at) {
   g.refresh()
   return next.id
 }
-// Cores make an item better, up to five times. Parts are not worth it.
+// Cores make an item better, up to five times. Parts and small items are not worth it.
+const simple = ['teil','klein','saft']
 export const top = 5
 const steps = [4,7,11,16,22]
 export const upgradePrice = (g, b) => Math.ceil(steps[b.up || 0]*(1-worthOf(g,'werkzeugtasche')/100))
-export const canUpgrade = (g, at) => !!g.bag[at] && !['teil','saft'].includes(byId[g.bag[at].id].k) && (g.bag[at].up || 0)<top
+export const canUpgrade = (g, at) => !!g.bag[at] && !simple.includes(byId[g.bag[at].id].k) && (g.bag[at].up || 0)<top
 const spent = b => steps.slice(0,b.up || 0).reduce((n, x) => n+x,0)
 export function upgrade(g, at, free = false) {
   const b = g.bag[at], price = canUpgrade(g,at) && upgradePrice(g,b)
@@ -218,7 +240,7 @@ export function again(g, at) {
 
 // Once in a run two items become one. It can do what both could, needs one place, and cores make both better.
 export const meltAt = 30
-export const canMelt = b => !!b && !b.mate && !['teil','saft'].includes(byId[b.id].k)
+export const canMelt = b => !!b && !b.mate && !simple.includes(byId[b.id].k)
 // What would come out
 export const alloy = (a, b) => ({...a,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1),mate:{...b,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1)}})
 export function melt(g, one, two) {
