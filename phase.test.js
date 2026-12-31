@@ -1703,6 +1703,20 @@ test('every item has three ways to wake up, and all of them work in a fight', ()
   assert.ok(g.hero.cd[b.key]>2)
 })
 
+test('the strip with your eyes only comes when the ultimate ability really starts', () => {
+  const g = field(5,4), at = {x:g.hero.x+100,y:g.hero.y}
+  g.ult = 0
+  g.cast('r',at)
+  assert.equal(g.shown,undefined,'not before level 6')
+  g.ult = 1
+  assert.ok(g.cast('r',at))
+  const first = g.shown
+  assert.equal(first,g.time)
+  run(g,.5)
+  assert.equal(g.cast('r',at),false)
+  assert.equal(g.shown,first,'and not while it has to wait')
+})
+
 test('a hit that is far too strong sends an enemy flying, but only for the eyes', () => {
   const g = field(5,4), hit = (much, more = {}) => {
     g.fx = []

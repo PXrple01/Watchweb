@@ -6,7 +6,7 @@ import { placeOf } from './places.js'
 import { choice } from './talent-view.js'
 import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
-import { entrance, lastHit } from './cinema.js'
+import { entrance, lastHit, strip } from './cinema.js'
 import { force, inside, placesOf } from './combos.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
@@ -82,7 +82,7 @@ export function openArena(lang) {
       <span class="phase-rank"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button>
     </div>
     <div class="phase-field"><div class="phase-ground"></div><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p>
-      <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div></div>
+      <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div><div class="phase-strip" aria-hidden="true"></div></div>
     <div class="phase-foot">
       <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><canvas aria-hidden="true"></canvas></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots+1)}</div>
@@ -112,7 +112,7 @@ export function openArena(lang) {
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let plan = null, drill = null // the practice yard: what you have put together, and the dummies while you are with them
-  let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
+  let film = null, filmed = 0, slow = null, final = null, view = null, eyes = null // the camera and the strip with your eyes, see cinema.js
   let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis,will:profile.file.will,moon,gift:true})
@@ -125,7 +125,8 @@ export function openArena(lang) {
     phase = ''
     gift = null
     game.calm = still.matches
-    own = {pain:0,ult:game.ult}
+    own = {pain:0,ult:game.ult,shown:game.shown}
+    eyes = strip(find('.phase-strip'),game.kit)
     seen = ending = saved = filmed = 0
     film = film?.stop() ?? null
     slow = final = view = null
@@ -373,8 +374,12 @@ export function openArena(lang) {
       final = game.final
       if (final && !game.calm && game.state==='fight') slow = lastHit(game,final)
     }
-    const [speed,look] = slow?.(dt) ?? [1,null]
-    if (!look) slow = null
+    if (game.shown!==own.shown) {
+      own.shown = game.shown
+      if (!game.calm) { const pace = eyes(game.hero.y<game.height/2); slow ??= pace }
+    }
+    const shot = slow?.(dt), [speed,look] = shot ?? [1,null]
+    if (!shot) slow = null
     view = look
     acc += dt*speed
     if (walk && now-walk.at>82) {

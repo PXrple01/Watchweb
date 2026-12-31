@@ -89,6 +89,17 @@
 #phase .phase-film b{font-size:clamp(40px,7vw,92px);line-height:1.05;font-style:italic;font-weight:800;letter-spacing:-.05em}
 #phase .phase-film em{font-size:clamp(17px,2vw,24px);font-weight:600;color:#e6e0fb}
 @media (prefers-reduced-motion:reduce){#phase .phase-film :is(i,p){transform:none!important;transition:opacity .3s!important}#phase .phase-film:not([data-on]) i{opacity:0}}
+/* The ultimate ability: a strip as in a comic with the eyes of your figure. It keeps away from where you stand. */
+#phase .phase-strip{position:absolute;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}
+#phase .phase-strip[data-on]{visibility:visible}
+#phase .phase-strip>div{position:absolute;left:-3%;width:106%;top:9%;height:clamp(78px,19%,158px);transform:rotate(-2deg)}
+#phase .phase-strip[data-low]>div{top:auto;bottom:9%}
+#phase .phase-strip>div>div{position:relative;height:100%;overflow:hidden;background:linear-gradient(var(--own) 50%,color-mix(in srgb,var(--own) 78%,#1b1740) 50%);border-block:7px solid var(--ink)}
+#phase .phase-strip svg{display:block;height:100%}
+#phase .phase-strip>div>div>svg{position:absolute;inset:0;width:100%}
+#phase .phase-strip p{position:absolute;left:50%;height:100%;aspect-ratio:60/9.8;margin:0}
+#phase .phase-strip p>svg{width:100%}
+#phase .phase-strip p>svg+svg{position:absolute;left:59%;top:18%;width:7.5%;height:46%}
 #phase .phase-pointer{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;will-change:transform}
 
 /* --- Start, pause and end --- */

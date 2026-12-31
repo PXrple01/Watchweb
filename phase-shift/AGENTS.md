@@ -7,7 +7,7 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 | Fassung | Wo | Stand |
 | --- | --- | --- |
 | Classic, im Browser | dieser Ordner | online, wird weiter ausgebaut |
-| Phase Shift 3D, Godot 4, zuerst für Windows | eigenes Repo `Phase-Shift-` | geplant, am 31.12.2026 noch leer |
+| Phase Shift 3D, Godot 4, zuerst für Windows | eigenes Repo `Phase-Shift-` | in Arbeit bei Codex, am 31.12.2026 war dort noch nichts hochgeladen |
 
 - Vor der 3D-Fassung kommt ein kleiner Prototyp: Phasenjäger, eine Arena, einige Gegner. Erst danach wird entschieden, ob das ganze Spiel umzieht.
 - Classic bleibt spielbar und gibt Regeln, Zahlen und Texte vor.
@@ -18,7 +18,71 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 - Vor jeder Arbeit `git fetch` und den neuesten Stand von `main` übernehmen. Kleine Commits, bald hochladen.
 - Jeder arbeitet auf seinem eigenen Zweig. Nie mit `--force` und nie auf dem Zweig des anderen.
 - Eine Aufgabe hat immer nur einer. Was der andere angefangen hat, bleibt liegen, bis es hochgeladen ist.
-- Ändert sich hier eine Regel, zeigt `git log -- phase-shift` der 3D-Fassung, was sie nachziehen muss.
+- Alles Neue in Classic steht in der Liste unten. Wer hier etwas ändert, trägt es im selben Commit dort ein.
+
+## Was die 3D-Fassung nachholen muss
+
+**Stand von Codex: Commit `e5425dc`** (31.12.2026). Alles bis dahin ist bekannt. Was danach dazukam, steht hier in der Reihenfolge, in der es gebaut wird. Hak einen Punkt ab, wenn er in der 3D-Fassung fertig ist. Steht hier etwas anderes als im Code, gilt der Code.
+
+### [ ] 1. Erwachtes Item
+
+Wunsch: Ein Item auf +5 kann erwachen, und das gibt ebenfalls den zusätzlichen Platz.
+
+- Einmal im Lauf, für 60 Kerne, im Shop. Es geht mit jedem Item auf +5, nur nicht mit Bauteilen, kleinen Items und Tränken (`canWake` in `shop.js`).
+- Man wählt eine von drei Fähigkeiten. Welche drei das sind, ist für jedes Item fest (`offers` in `awake.js`).
+- Danach hat man acht Plätze. Es gibt zwei Wege zum achten Platz: ein erwachtes Item, oder alle sieben Items auf +5. Mehr als acht werden es nie (`g.wide` in `game.js`).
+- Ein erwachtes Item behält alles, was es kann, und lässt sich nicht mehr tauschen. Beim Verschmelzen bleibt es erwacht. „Rückgängig“ im Shop gibt Kerne und Zustand zurück.
+- Es schwebt als Aufkleber mit goldenem Ring neben der Figur. Im Beutel glimmt sein Rand golden.
+- Schaden rechnet mit `pace(g)`, das ist ungefähr der Schaden der Figur in einer Sekunde. So bleibt es bis Welle 100 stark.
+
+| `form` | Name | Was es tut |
+| --- | --- | --- |
+| `carousel` | Karussell | kreist um die Figur, jede Berührung 0,5 × `pace`, je Gegner alle 0,45 s |
+| `boomerang` | Bumerang | alle 2 s durch die Gegner und zurück, je 0,45 × `pace` |
+| `hand` | Zweite Hand | zu jedem Angriff kommt einer dazu, 0,42 × `pace` geteilt durch Angriffe pro Sekunde |
+| `blade` | Fallbeil | alle 4 s auf den Gegner mit der meisten Health, 1,7 × `pace`, daneben 0,6 ×. Stirbt er, springt es gleich weiter |
+| `cloud` | Wetterwolke | jede Sekunde ein Blitz auf bis zu 4 Gegner, 0,23 × `pace` |
+| `meteor` | Sternschauer | jedes Q lässt 3 Abbilder fallen, je 0,25 × `pace` × Wartezeit von Q (0,5 bis 2,4 s) |
+| `whirl` | Strudel | alle 7 s zusammenziehen, dann 1,45 × `pace` |
+| `guard` | Leibwache | alle 5 s ein Treffer ganz abgefangen, zurück 1,1 × `pace` + 12 % Health |
+| `heart` | Zweites Herz | alle 3 s heilt es 3 % Health und trifft mit 0,6 × `pace` + 6 % Health |
+| `cocoon` | Schutzhülle | alle 8 s ein Schild von 18 % Health, mit Schild 25 % mehr Schaden |
+| `nose` | Goldnase | 30 % mehr Punkte, 1 Kern pro Welle |
+| `button` | Pausentaste | alle 12 s stehen Gegner 1,5 s still, Bosse werden nur langsamer |
+| `forward` | Vorspulen | jeder Kill macht Q, Ult und Items 0,25 s früher bereit |
+| `load` | Doppelt geladen | nur aktive Items: zweimal direkt nacheinander |
+| `twin` | Zwilling | was das Item von selbst tut, wirkt doppelt |
+
+Code: `awake.js` (alles über das Erwachen), `wake` in `shop.js`, `rouse` in `shop-view.js`. Tests: „wakes up“ und „ways to wake up“ in `phase.test.js`.
+
+### [ ] 2. Wucht
+
+Wunsch: Ein viel zu starker Treffer schleudert den Gegner weg, statt ihn nur verschwinden zu lassen.
+
+- Nur fürs Auge, an den Regeln ändert sich nichts. Der Gegner ist sofort besiegt.
+- Wann: Der Schaden, der übrig bleibt, ist mindestens so groß wie die ganze Health des Gegners (`tune.fling` = 1). Nie bei Bossen, höchstens sieben gleichzeitig, nie mit „weniger Bewegung“.
+- Weg von der Figur, 150 bis 430 Punkte weit, je stärker der Treffer, desto weiter: `150 + 95 × log2(1 + übrig / Health)`. Er dreht sich, hüpft, prallt am Rand ab und verblasst nach gut einer Sekunde. Am Anfang ein kurzer Comic-Stern und drei Striche dahinter.
+- In 3D passt dafür eine Ragdoll oder eine einfache Flugbahn, mit denselben Grenzen.
+
+Code: `fling` in `game.js`, `flung` in `draw.js`. Test: „sends an enemy flying“.
+
+### [ ] 3. Ult-Auftritt
+
+Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur auf, wie im Anime.
+
+- Ein schräger Streifen quer über das Feld, in der Farbe der Figur, mit dicken schwarzen Linien, Tempostrichen von beiden Seiten und den Augen groß in der Mitte. An einem Auge blitzt kurz ein Stern.
+- Eine Sekunde lang: Er kommt schnell von links, steht fast still und fährt rechts hinaus. In den ersten 0,7 s läuft der Kampf langsamer, erst mit 30 %, dann weich zurück auf 100 %.
+- Er verdeckt nie die Figur: Steht sie oben, kommt er unten, sonst oben. Er ist höchstens 158 Punkte hoch.
+- Nur wenn die Ult wirklich losgeht, und nie mit „weniger Bewegung“.
+
+Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`.
+
+### Als Nächstes, daran arbeitet gerade Claude
+
+Bitte nicht gleichzeitig anfangen. Sobald es fertig ist, steht es oben mit allen Zahlen.
+
+- **Zweite Ult:** Jede Figur bekommt eine zweite Ult. Mit Level 6 wählt man, welche man nimmt.
+- **Schaden pro Item:** In der Pause und am Ende sieht man, wie viel jedes Item gemacht hat.
 
 ## Regeln und Zeichnung sind getrennt
 
