@@ -3,6 +3,7 @@ import { figure } from './figures.js'
 import { kinds } from './foes.js'
 import { choices, lanes, rows, sight } from './map.js'
 import { clamp } from './math.js'
+import { placeOf } from './places.js'
 import { image, symbol } from './view.js'
 import { twistOf } from './twists.js'
 import { wayOf } from './ways.js'
@@ -26,7 +27,7 @@ const tone = {rest:'warm',chest:'gold',trader:'gold',smith:'lilac',ask:'soft',wi
 
 const glide = 'cubic-bezier(.6,0,.2,1)'
 export function chart(root, g, {t, number, sound, done}) {
-  let picked = -1, flight = null, close = null, mute = null // the camera on its way, the room the hint is about
+  let picked = -1, flight = null, close = null, mute = null, trip = null // the camera on its way, the room the hint is about, you on your way
   const {board} = g, open = choices(g), view = sight(board), still = matchMedia('(prefers-reduced-motion:reduce)').matches
   const ahead = new Set(open) // every room you can still reach before the next shop
   for (const i of ahead) if (board.nodes[i].row<view.to) for (const k of board.nodes[i].to) ahead.add(k)
@@ -40,8 +41,9 @@ export function chart(root, g, {t, number, sound, done}) {
     return `<div><h3>${of(n).name}</h3>${text ? `<p>${twist ? `<b>${t(twist.de,twist.en)}.</b> ` : ''}${text}</p>` : ''}${list.length ? `<p class="phase-values">${list.join(', ')}</p>` : ''}</div>
       ${open.includes(picked) ? `<button data-do="enter" class="phase-start">${t('Betreten','Enter')} →</button>` : ''}`
   }
-  root.innerHTML = `<div class="phase-chart">
-    <header><h2 id="phase-title" tabindex="-1">${t('Karte','Map')} ${board.act} ${t('von','of')} 5</h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
+  const place = placeOf(board.act*rows)
+  root.innerHTML = `<div class="phase-chart" style="--ground:${place.map}">
+    <header><h2 id="phase-title" tabindex="-1">${t(place.de,place.en)} <small>${t('Karte','Map')} ${board.act} ${t('von','of')} 5</small></h2><span>${t('Health','Health')} <b>${number(g.hero.hp)}</b> / ${number(g.hero.max)}</span><span><b>${number(g.purse)}</b> ${t('Punkte','points')}</span><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span></header>
     <div class="phase-road"><div class="phase-plan"></div><div class="phase-hint" aria-hidden="true"></div></div>
     <footer></footer></div>`
   const find = s => root.querySelector(s), road = find('.phase-road'), plan = find('.phase-plan'), hint = find('.phase-hint'), foot = find('footer')
@@ -65,6 +67,7 @@ export function chart(root, g, {t, number, sound, done}) {
     return {x:stop(x,xs,edge,road.clientWidth-edge),y:stop(y,ys,roof+edge,road.clientHeight-low-edge),s}
   }
   const css = c => `translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) scale(${c.s.toFixed(3)})`
+  const stand = ([x,y]) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
   function build() {
     low = Math.max(road.clientHeight<430 ? 64 : 92,foot.childElementCount ? foot.offsetHeight+22 : 0)
     const w = road.clientWidth, h = road.clientHeight-low
@@ -83,7 +86,8 @@ export function chart(root, g, {t, number, sound, done}) {
     plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines.join('')}</svg>${shown.map(([n,i]) => {
       const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : ahead.has(i) ? 'far' : 'off'
       return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(n.boss) : symbol(icon)}</button>`
-    }).join('')}`
+    }).join('')}<div class="phase-walker" ${here ? '' : 'hidden'}>${figure('hero:'+g.kit.id)}</div>`
+    if (here) plan.lastChild.style.transform = stand(at(here))
     cam = rest()
     plan.style.transform = css(cam)
   }
@@ -142,15 +146,41 @@ export function chart(root, g, {t, number, sound, done}) {
     plan.style.transform = css(cam)
     if (!still) plan.animate([{transform:from},{transform:css(cam)}],{duration:420,easing:glide})
   }
+  // You walk to the room, and the camera comes along until you are there. A tap ends it at once.
   function enter() {
-    root.onclick = root.onpointerdown = null
+    if (trip) return
+    const to = board.nodes[picked], [x,y] = at(to), [u,v] = here ? at(here) : wide ? [x-along*.8,y] : [x,y+along*.8]
+    const arrive = () => {
+      if (!plan.isConnected) return
+      if (root.inert) { // paused on the way: you stand where you were
+        for (const a of moves) a.cancel()
+        root.firstChild.removeAttribute('data-trip')
+        walker.hidden = !here
+        trip = null
+        return
+      }
+      root.onclick = root.onpointerdown = null
+      g.go(picked)
+      done()
+    }
     sound('skill')
-    g.go(picked)
-    done()
+    if (still) return arrive()
+    tell(null)
+    if (flight) land()
+    const walker = plan.lastChild, s = Math.max(cam.s*1.5,1.7), w = road.clientWidth, h = road.clientHeight, time = 900
+    const near = {x:w/2-x*s,y:h/2-y*s,s}, hop = 5
+    walker.hidden = false
+    root.firstChild.setAttribute('data-trip','')
+    const moves = [walker.animate([{transform:stand([u,v])},{transform:stand([x,y])}],{duration:time,easing:'cubic-bezier(.4,.1,.5,1)',fill:'forwards'}),
+      walker.firstChild.animate(Array.from({length:hop*2+1},(_, i) => ({transform:i%2 ? `translateY(-7px) rotate(${i%4>2 ? -5 : 5}deg)` : 'none'})),{duration:time,easing:'linear'}),
+      foot.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px)'}],{duration:220,easing:'ease-in',fill:'forwards'}),
+      trip = plan.animate([{transform:css(cam),opacity:1},{opacity:1,offset:.86},{transform:css(near),opacity:0}],{duration:time+240,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'})]
+    trip.finished.then(arrive,() => {})
   }
   let hurry = false
-  root.onpointerdown = () => { hurry = root.firstChild.hasAttribute('data-flight'); if (hurry) land() }
+  root.onpointerdown = () => { if (trip) return trip.finish(); hurry = root.firstChild.hasAttribute('data-flight'); if (hurry) land() }
   root.onclick = e => {
+    if (trip) return trip.finish()
     if (hurry) { hurry = false; return } // this tap only ended the long flight
     const b = e.target.closest('button')
     if (!b) return
@@ -163,7 +193,7 @@ export function chart(root, g, {t, number, sound, done}) {
   build()
   find('h2').focus({preventScroll:true})
   fly()
-  return () => { if (!plan.isConnected) return; if (flight) land(); tell(null); build() } // after the window has changed
+  return () => { if (!plan.isConnected || trip) return; if (flight) land(); tell(null); build() } // after the window has changed
 }
 
 // --- A stop -----------------------------------------------------------------------------------------------

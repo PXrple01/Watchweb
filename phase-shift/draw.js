@@ -4,6 +4,7 @@ import { figure } from './figures.js'
 import { marks } from './foes.js'
 import { rise } from './game.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
+import { drawStone, placeOf } from './places.js'
 
 const face = '#141330', white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
 const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
@@ -43,7 +44,7 @@ function picture(id, size, tone = '') {
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
 export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false, own = {}, name = () => ''} = {}) {
-  const {hero} = g, self = 'hero:'+g.kit.id
+  const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave)
   c.clearRect(0,0,g.width,g.height)
   c.save()
   if (view) { c.translate(g.width/2,g.height/2); c.scale(view.k,view.k); c.translate(-view.x,-view.y); scale *= view.k }
@@ -177,7 +178,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     for (const k of g.rocks) {
       const a = angle(w,k), d = dist(w,k), s = Math.asin(Math.min(.98,k.r*.95/d)), near = Math.sqrt(Math.max(1,d*d-k.r*k.r))
       const p = [ahead(w,a-s,near),ahead(w,a+s,near),ahead(w,a+s,1600),ahead(w,a-s,1600)].map(q => [q.x,q.y])
-      shape(p,'#101226')
+      shape(p,place.edge)
       shape(p,shade(mint,.2))
       line(...p[0],...p[3],shade(mint,.8),2)
       line(...p[1],...p[2],shade(mint,.8),2)
@@ -234,14 +235,6 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
 
   // --- Everyone who stands on it --------------------------------------------------------------------
 
-  function rock(k) {
-    const {x} = k, r = k.r*1.04, y = k.y+r*.42, s = k.turn<.5 ? -1 : 1, P = list => list.map(([u,v]) => [x+u*r*s,y+v*r])
-    oval(x+r*.1,y+r*.16,r*1.12,r*.32,'#0a0b1a99')
-    shape(P([[-1,0],[-.72,-.7],[-.1,-1.05],[.55,-.86],[1,-.2],[.9,.2],[-.7,.24]]),'#35315d')
-    shape(P([[-1,0],[-.72,-.7],[-.22,-.46],[-.4,.22],[-.7,.24]]),s>0 ? '#474178' : '#2c2950')
-    shape(P([[-.72,-.7],[-.1,-1.05],[.55,-.86],[.24,-.5],[-.22,-.46]]),'#59528b')
-    shape(P([[.55,-.86],[1,-.2],[.9,.2],[.4,.22],[.24,-.5]]),s>0 ? '#262347' : '#453f74')
-  }
   const image = (id, x, y, size, flip, tone, alpha = 1) => {
     const p = picture(id,size*scale,tone) ?? (tone && picture(id,size*scale))
     if (!p) return disc(x,y,size*.36,'#cad5ef')
@@ -321,7 +314,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     c.fillText(hero.level,hero.x-w/2-10.5,y+3.5)
     if (hero.slowLeft>0) { c.fillStyle = '#9deeff'; c.fillRect(hero.x-w/2,y+8,w*clamp(hero.slowLeft/1.6,0,1),2) }
   }
-  const all = [...g.rocks.map(k => [k.y,() => rock(k)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y,me]]
+  const all = [...g.rocks.map(k => [k.y,() => drawStone(c,k,place)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y,me]]
   for (const p of g.pets) if (p.kind==='double') all.push([p.y,() => { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,false,'',.6); arc(p.x,p.y-6,26,'#eafffb88',1.5) }])
   for (const [,show] of all.sort((a, b) => a[0]-b[0])) show()
   for (const p of g.pets) {
