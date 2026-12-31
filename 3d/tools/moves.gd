@@ -30,7 +30,13 @@ func _ready() -> void:
 	cam.position = Vector3(0, 400, (z - 1) * 44.0 + 335)
 	cam.look_at(Vector3(0, 20, (z - 1) * 44.0))
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.95, -0.6, 0)
+	sun.rotation_degrees = Vector3(-58, 34, 0) # the same light as in the game
+	sun.light_color = Color("#ffe3d6")
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.6
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 1400
 	add_child(sun)
 	RenderingServer.set_default_clear_color(Color("#4a5488"))
 	for f in 4:

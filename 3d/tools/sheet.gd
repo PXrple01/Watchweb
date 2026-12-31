@@ -27,15 +27,19 @@ func _ready() -> void:
 	cam.position = Vector3(0, 400, (rows - 1) * 42.0 + 335)
 	cam.look_at(Vector3(0, 18, (rows - 1) * 42.0))
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(-0.95, -0.6, 0)
+	sun.rotation_degrees = Vector3(-58, 34, 0) # the same light as in the game
+	sun.light_color = Color("#ffe3d6")
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.6
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 1400
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("#4a5488")
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("#8a86c8")
-	env.environment.ambient_light_energy = 0.35
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	add_child(env)
 	for f in 4:
 		await RenderingServer.frame_post_draw

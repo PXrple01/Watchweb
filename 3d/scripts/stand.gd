@@ -22,6 +22,11 @@ func _init() -> void:
 	stage.add_child(eye)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.9, 0.6, 0)
+	sun.light_color = Color("#fff0e6")
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.02
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 9
 	stage.add_child(sun)
 	eye.position = Vector3(0, 1.0, 4.4)
 	eye.rotation.x = -0.1

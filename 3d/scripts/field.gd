@@ -150,7 +150,7 @@ func _show_loose(list: Array) -> void:
 		var at: int = used.get(b.id, 0)
 		used[b.id] = at + 1
 		if at >= pool.size():
-			var fresh := Bodies.make(b.id)
+			var fresh := Bodies.make(b.id, "figures", 2)
 			pool.append(fresh)
 			add_child(fresh)
 		var node: Node3D = pool[at]

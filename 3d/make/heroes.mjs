@@ -1,19 +1,31 @@
 // The six figures you can play, built by hand. They look to the front (+z), stand on 0 and are about 48 high.
 // Every figure is a list of groups that move on their own: body, head, both arms from the shoulder, both legs from the hip,
 // a cape or long hair that stays behind, and things that circle. scripts/actor.gd moves them.
-import { TAU, ball, box, cone, drum, gem, lathe, mirror, mix, move, pair, pillow, plate, shift, solid, stretch, tube, turnX, turnY, turnZ } from './kit.mjs'
+//
+// Rules that keep them clean:
+// - no black in here: the outline is only around the whole figure (scripts/bodies.gd). line is 0 everywhere
+// - round things have many sides and go through bend() first, so nothing looks cut
+// - what lies on something takes its line from it with part(), so it never sinks in or sticks out
+// - nothing may go through something else while it moves: node make/clean.mjs looks for it
+import { TAU, ball, bend, bun, dough, drum, gem, lathe, mirror, mix, move, pair, plate, shift, solid, stretch, tube, turnX, turnY, turnZ } from './kit.mjs'
 
 const night = '#141330', mint = '#5af4e1', gold = '#ffd68a'
-const round = {smooth:true,line:0}
-const orb = (r, c, more) => ball(r,c,{n:16,rows:10,...round,...more})
-const turned = (profile, c, more) => lathe(profile,22,c,{...round,...more})
-// More steps between the points of a profile, so that cloth can bend
-const fine = (profile, step = 2.4) => profile.flatMap((p, i) => { const q = profile[i+1]; if (!q) return [p]; const n = Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/step)); return Array.from({length:n},(_, k) => [p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]) })
+const round = {smooth:true,line:0,crease:60}, many = 40
+const orb = (r, c, more) => ball(r,c,{n:r>7 ? many : 20,rows:r>7 ? 22 : 12,...round,...more})
+const turned = (profile, c, more) => lathe(profile,many,c,{...round,...more})
+// A piece of a profile between two heights, with ends exactly there
+function part(profile, from, to) {
+  const out = [], at = y => { for (let i = 0; i+1<profile.length; i++) { const [p,q] = [profile[i],profile[i+1]]; if ((p[1]-y)*(q[1]-y)<=0 && p[1]!==q[1]) return [p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]),y] } return profile.reduce((a, b) => Math.abs(b[1]-y)<Math.abs(a[1]-y) ? b : a) }
+  for (const p of profile) if (p[1]>from+.05 && p[1]<to-.05) out.push(p)
+  return [at(from),...out,at(to)]
+}
+const globe = (r, rows = 22) => Array.from({length:rows+1},(_, i) => { const a = i/rows*Math.PI; return [Math.sin(a)*r,-Math.cos(a)*r] })
 // Cloth that lies around a body from one side to the other: from and to in turns (0 is the front), also as rules of the height 0 to 1
-function wrap(profile, from, to, color, {deep = .88, out = .6, thick = 1, n = 14, ...more} = {}) {
-  const rows = fine(profile), high = rows.length-1, a = typeof from==='function' ? from : () => from, b = typeof to==='function' ? to : () => to
-  const at = (k, i, d) => { const t = k/high, w = (a(t)+(b(t)-a(t))*i/n)*TAU, r = rows[k][0]+d; return [Math.sin(w)*r,rows[k][1],Math.cos(w)*r*deep] }, sides = []
-  const closed = from===0 && to===1, up = rows[high][1]>rows[0][1] ? s => s : s => s.reverse()
+function wrap(profile, from, to, color, {deep = .88, out = .5, thick = 1, ...more} = {}) {
+  const rows = profile, high = rows.length-1, a = typeof from==='function' ? from : () => from, b = typeof to==='function' ? to : () => to
+  const low = rows[0][1], tall = rows[high][1]-low, share = k => (rows[k][1]-low)/tall, n = Math.max(3,Math.ceil(Math.max(...rows.map((_, k) => b(share(k))-a(share(k))))*many*1.1))
+  const at = (k, i, d) => { const t = share(k), w = (a(t)+(b(t)-a(t))*i/n)*TAU, r = Math.max(0,rows[k][0]+d); return [Math.sin(w)*r,rows[k][1],Math.cos(w)*r*deep] }, sides = []
+  const closed = from===0 && to===1, up = tall>0 ? s => s : s => s.reverse()
   for (let k = 0; k<high; k++) {
     for (let i = 0; i<n; i++) sides.push(up([at(k,i,out),at(k,i+1,out),at(k+1,i+1,out),at(k+1,i,out)]),up([at(k,i+1,out-thick),at(k,i,out-thick),at(k+1,i,out-thick),at(k+1,i+1,out-thick)]))
     if (!closed) sides.push(up([at(k,0,out-thick),at(k,0,out),at(k+1,0,out),at(k+1,0,out-thick)]),up([at(k,n,out),at(k,n,out-thick),at(k+1,n,out-thick),at(k+1,n,out)]))
@@ -21,16 +33,17 @@ function wrap(profile, from, to, color, {deep = .88, out = .6, thick = 1, n = 14
   for (let i = 0; i<n; i++) sides.push(up([at(0,i+1,out),at(0,i,out),at(0,i,out-thick),at(0,i+1,out-thick)]),up([at(high,i,out),at(high,i+1,out),at(high,i+1,out-thick),at(high,i,out-thick)]))
   return solid(sides.map(s => s.filter((p, i) => { const q = s[(i+1)%s.length]; return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])>1e-4 })).filter(s => s.length>2),color,{...round,...more})
 }
-const cape = (profile, from, color, more) => wrap(profile,from,typeof from==='function' ? t => 1-from(t) : 1-from,color,{n:18,...more})
+// A cape from the shoulders down, open in the front. from: how far to the side it begins, in turns
+const cape = (profile, from, color, more) => { const f = typeof from==='function' ? from : () => from; return wrap(bend(profile,4),f,t => 1-f(t),color,{deep:.96,out:1,...more}) }
 
 // A leg from the hip down, with a boot. They swing on their own.
-const leg = (c, boot, {long = 10.4, r = 2.5} = {}) => [tube([[0,1,0],[0,-long+3,0]],r,c,{n:10,...round}),
-  move(stretch(orb(4,boot),.92,.86,1.3),([x,y,z]) => [x,Math.max(y,-2.1)-long+2.1,z+1.5]), shift(turned([[3.1,0],[3.7,.9],[3.1,1.9]],mix(boot,'#ffffff',.22)),0,-long+4.4,0)]
+const leg = (c, boot, {long = 10.4, r = 2.5} = {}) => [tube([[0,1,0],[0,-long/2,0],[0,-long+2.4,0]],r,c,{n:16,...round}),
+  move(stretch(orb(4,boot),.92,.86,1.3),([x,y,z]) => [x,Math.max(y,-2.1)-long+2.1,z+1.5])]
 const legs = (c, boot, x = 4.2, more) => ({legL:leg(c,boot,more),legR:leg(c,boot,more),at:{legL:[x,more?.long ?? 10.4,0],legR:[-x,more?.long ?? 10.4,0]}})
-const hand = (c, r = 2.9) => orb(r,c,{n:12,rows:8})
+const hand = (c, r = 2.9) => orb(r,c)
 // An arm from the shoulder: a sleeve that gets wider, and what is in the hand. to: where the hand is
-const arm = (c, to, held, {r = 2.5, end = 4, cuff} = {}) => [tube([[0,0,0],...[.35,.68,.86].map(k => to.map((v, i) => v*k-(i===1 ? Math.sin(k*3)*.8 : 0)))],r,c,{n:12,end,...round}),
-  ...cuff ? [tube([.78,.9].map(k => to.map(v => v*k)),end+.3,cuff,{n:12,end:end+.7,...round})] : [], ...shift([held].flat(9),...to)]
+const arm = (c, to, held, {r = 2.5, end = 4, cuff} = {}) => { const way = Array.from({length:7},(_, i) => { const k = i/6*.88; return to.map((v, q) => v*k-(q===1 ? Math.sin(k*3)*.8 : 0)) }), wide = t => r+(end-r)*t*t*(cuff ? 1 : .8)
+  return [orb(r*1.02,c),tube(way,wide,c,{n:20,...round}),...cuff ? [tube([.74,.8,.86,.92].map(k => to.map((v, q) => v*k-(q===1 ? Math.sin(k*3)*.8 : 0))),t => end+.25+t*.3,cuff,{n:24,...round})] : [], ...shift([held].flat(9),...to)] }
 const shoulder = {left:[8,19.4,.6],right:[-8,19.4,.6]}
 
 // Two eyes that glow in a dark face. The face is a flat ball in the opening of the hood.
@@ -38,162 +51,170 @@ const eye = (w = 5.6, h = 2.5, slant = 1.3) => plate([[-w/2,h/2+slant],[-w/2,-h/
 function face(c, {y = 0, z = 6.4, r = 9.2, wide = 4.6, up = .2, w, h, slant} = {}) {
   const look = p => Math.sqrt(Math.max(0,1-((p[0])/r)**2-((p[1]-y)/(r*.92))**2))*r*.62+z
   const one = {...move(shift(eye(w,h,slant),wide,y+up,0),p => [p[0],p[1],p[2]+look(p)+.25]),color:c,glow:1}
-  return [shift(stretch(orb(r,night),1,.92,.62),0,y,z),mirror(one),one]
+  return [shift(stretch(orb(r,night,{rim:0,gloss:.35}),1,.92,.62),0,y,z),mirror(one),one]
 }
+const soft = (v, a, b) => { const t = Math.max(0,Math.min(1,(v-a)/(b-a))); return t*t*(3-2*t) }
 // The front of a hood is open: everything there goes back behind the face
 const open = b => move(b,([x,y,z]) => [x,y,z>5.4 ? 5.4 : z])
-const opening = (c, y = -1.2, z = 6.6) => shift(turnX(turned([[9.4,-1.6],[11.2,-.4],[11,1.2],[9.8,1.8],[9,1.4],[9,-1]],c,{deep:.94}),TAU/4),0,y,z)
-
+const opening = (c, y = -1.2, z = 6.6) => shift(turnX(turned(bend([[9.2,-2],[11.1,-.8],[11.3,.9],[10.1,2],[9,1.4],[8.8,-1]],4),c,{deep:.94}),TAU/4),0,y,z)
+// What lies on a head: a piece of its own line, turned to the front
+const flat = (points, depth, c, more) => plate(points,depth,c,{line:0,cut:.35,...more})
+// The same with a round edge, like pressed out of clay
+const slab = (points, depth, c, more) => dough(points,depth,c,{soft:.5,...more})
 
 const hunter = () => {
   const lit = '#f3fbff', dim = '#b9d3e6', cloak = '#35c9b9', dark = '#2b2c55', deep = mix(cloak,'#0c0e1e',.28)
-  const {at,...feet} = legs('#3b3d6e',dark)
+  const {at,...feet} = legs('#3b3d6e',dark), robe = bend([[9.8,5.4],[11,6.4],[10.4,10],[9.2,14.4],[7.6,18.6],[6.6,22]],4)
+  const feather = (k, c) => stretch(bun(bend([[0,-1.4],[2.6,-.6],[5.4,3],[6.8,8.6],[3.6,7],[1,3.4]],4,true),2.4,c,{rings:3}),k)
   return {
     ...feet,
-    body:[turned(fine([[10.4,5.6],[11,6.6],[9.4,14],[6.6,22]]),lit,{deep:.88}),
-      wrap([[11,6.4],[9.4,14],[7,21]],-.075,.075,'#8fb0c9',{n:6}),
-      wrap([[10.1,11.2],[9.7,13]],0,1,dark,{n:22,out:.7}),
-      shift(turned([[7.6,-.6],[10.2,1.2],[9.4,4],[6.6,5.4]],deep,{deep:.92}),0,18.8,0)],
-    cape:[cape([[14.6,-15.4],[12.8,-9],[10.4,-3.6],[7.6,0]],t => .15+t*.02,cloak,{deep:.94,out:1}),
+    body:[turned(robe,lit,{deep:.88}),
+      wrap(part(robe,6.1,20),-.08,.08,'#8fb0c9',{out:.35}),
+      wrap(part(robe,10.6,12.8),0,1,dark,{out:.7,thick:1.2}),
+      shift(turned(bend([[7.2,-1],[9.8,.6],[9.6,2.8],[7.8,5]],4),deep,{deep:.94}),0,18.8,0)],
+    cape:[cape([[14.4,-15.4],[13,-9.6],[10.8,-4],[7.8,0]],t => .285-t*.05,cloak),
       // his quiver
-      shift(turnZ([drum(3.2,13,14,'#7a5a86',{cut:.1,...round}),shift(turned([[3.3,0],[3.7,.9],[3.3,1.8]],gold),0,10,0),...[[-1,.6],[1.2,-.4],[.2,1.3]].map(([x,z]) => shift(gem(1.5,5,4,mint,{low:.3,glow:.35,line:0}),x,12.4,z))],.62),5.6,-13.4,-13)],
-    head:[open(move(ball(12.6,lit,{n:24,rows:14,...round}),([x,y,z]) => [x*(y>4 ? 1-(y-4)*.018 : 1),y+Math.max(0,-z-3)*.34*Math.max(0,y)/9,z*1.02-Math.max(0,y-6)*.34])),
+      shift(turnZ([drum(3.1,12,20,'#7a5a86',{cut:.08,...round}),shift(turned(bend([[3.2,0],[3.7,.8],[3.2,1.6]],3),gold),0,9.6,0),...[[-1.1,.7],[1.2,-.5],[.2,1.2]].map(([x,z]) => shift(orb(1.05,mint,{squash:1.3}),x,12.2,z))],.6),4.4,-14.6,-13.2)],
+    head:[open(move(orb(12.6,lit),([x,y,z]) => { const up = soft(y,1,12.6); return [x*(1-up*.16),y+up*up*2.6,z*1.02-up*3.4] })),
       opening(dim),
       ...face(mint,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.6}),
       // feathers at the side of the hood, so you see at once where he looks
-      ...pair(shift(turnY(turnZ([plate([[0,-2],[4,1.5],[5.2,9],[1.4,6]],1.5,cloak,{cut:.4,line:.6}),shift(plate([[0,-3],[4.6,-.4],[7.8,5.6],[2,3]],1.4,mix(cloak,'#ffffff',.35),{cut:.4,line:.6}),0,-1,.8)],-.55),.5),10.6,2.5,-3))],
+      ...pair(shift(turnY(turnZ([feather(1.12,cloak),shift(turnZ(feather(.94,mix(cloak,'#ffffff',.38)),-.62),.6,-1.6,1)],-.42),.5),10.8,2.6,-2.6))],
     left:arm(dim,[3.6,-5.6,5.4],[hand(dark),
-      tube(Array.from({length:13},(_, i) => { const a = (i/12-.5)*2.5; return [0,Math.sin(a)*13,Math.cos(a)*9-5.6] }),1.15,gold,{n:8,...round}),
-      ...[1,-1].map(s => shift(turnX(cone(1.7,4,8,'#fff3d0',round),s>0 ? .5 : Math.PI-.5),0,s*12.2,-2.8)),
-      tube([[0,12.3,-2.7],[0,0,-3.4],[0,-12.3,-2.7]],.28,'#ffffff',{n:4,glow:.6,rim:.3})]),
+      tube(Array.from({length:21},(_, i) => { const a = (i/20-.5)*2.6; return [0,Math.sin(a)*13,Math.cos(a)*9-5.6] }),t => .5+1.05*Math.sin(t*Math.PI)**.5,gold,{n:12,...round}),
+      tube([[0,12.3,-3],[0,0,-3.6],[0,-12.3,-3]],.3,'#ffffff',{n:6,glow:.6,rim:.3})]),
     right:arm(dim,[-2.8,-6.2,4.4],[hand(dark)]),
     hold:{...shoulder,head:[0,31,0],cape:[0,21.4,0],...at}
   }
 }
 const bulwark = () => {
   const lit = '#eef2ff', dim = '#98a1cd', dark = '#5b6496', blue = '#4a55a8'
-  const {at,...feet} = legs(dark,dim,5,{r:3.1})
+  const {at,...feet} = legs(dark,dim,5,{r:3.1}), coat = bend([[10.8,5.2],[12.4,6.6],[12.8,11.4],[11.8,16.6],[8.4,22]],5)
+  const metal = {gloss:.75}, helm = bend([[7.8,-10.4],[10.6,-7.6],[11.7,-2],[11.3,3.4],[9.3,8.4],[5.4,11.9],[0,13]],5), on = {deep:.96}
+  const tall = (k, up = 0) => bend([[0,17.6],[7.4,15.6],[10.9,9.6],[10.6,1],[7,-9.4],[0,-18],[-7,-9.4],[-10.6,1],[-10.9,9.6],[-7.4,15.6]],5,true).map(([x,y]) => [x*k,(y-1)*(k*.98)+1+up])
   return {
     ...feet,
-    body:[turned([[10.4,5.4],[12.4,7],[12.8,12],[11.6,17],[8.4,22]],lit,{deep:.86}),
-      wrap([[12.6,5],[12.8,11.4]],-.09,.09,dim,{n:6,out:.8}),
-      wrap([[13,12.6],[11.8,17],[9.4,20.6]],t => -.05-.05*t,t => .05+.05*t,dim,{n:8,out:.7}),
-      shift(turned([[10.8,0],[12.6,1.4],[12.4,2.8],[10.6,3.8]],gold,{deep:.88}),0,9.4,0)],
-    cape:[cape([[12.6,-14],[11.8,-8],[10.4,-3],[7.8,0]],t => .3-t*.04,blue,{deep:.98,out:1.4})],
-    head:[turned([[8.6,-10],[10.8,-7],[11.6,-2],[11.2,3],[9.4,8],[5.6,11.8],[0,13]],lit,{deep:.96}),
+    body:[turned(coat,lit,{deep:.86}),
+      wrap(part(coat,5.6,20),t => -.1+t*.03,t => .1-t*.03,dim,{deep:.86,out:.4}),
+      wrap(part(coat,9.6,13),0,1,gold,{gloss:1,deep:.86,out:.8,thick:1.3})],
+    cape:[cape([[13.6,-14.6],[12.8,-9],[11.2,-4],[8.6,0]],t => .3-t*.05,blue,{deep:1.02,out:1.4})],
+    head:[turned(helm,lit,{...on,...metal}),
       // the slit he looks through
-      shift(plate([[-9,3],[9,3],[8.4,-1.6],[2.2,-3],[2,-9],[-2,-9],[-2.2,-3],[-8.4,-1.6]],3,night,{cut:.4,line:0,at:(x) => Math.sqrt(Math.max(0,1-(x/12)**2))*10.4}),0,0,.2),
-      ...pair({...shift(plate([[2,1.8],[7.6,2.4],[7,-.2],[2.4,.2]],1.4,mint,{cut:.3,at:x => Math.sqrt(1-(x/12)**2)*10.4,line:0,rim:0}),0,0,1.8),glow:1}),
-      shift(turnY(plate([[-12,2],[-8,12],[0,16.4],[7,14],[11,6],[7,9],[0,11.6],[-6,8]],3.4,gold,{cut:1,line:0}),TAU/4),0,1.6,-1)],
+      wrap(part(helm,-3.2,3),-.17,.17,night,{...on,out:.4,rim:0}),wrap(part(helm,-9.6,-2),t => -.022-.01*t,t => .022+.01*t,night,{...on,out:.4,rim:0}),
+      ...pair({...shift(flat([[2,1.7],[7.6,2.5],[7,-.5],[2.4,-.3]],1.4,mint,{at:x => Math.sqrt(1-(x/12)**2)*10.9,rim:0}),0,0,.7),glow:1}),
+      stretch(tube(bend([[0,2.6,12.4],[0,10,10],[0,14.6,4],[0,15,-3],[0,11.4,-9.4],[0,4,-12.8]],5),t => .5+3.2*Math.sin(Math.PI*(.12+t*.8)),gold,{n:18,...round}),.72,1,1)],
     left:[...arm(dim,[3,-5.6,7],[],{r:3,end:3.6}), // a shield as tall as he is
-      ...shift([shift(plate([[-10,-14],[0,-19],[10,-14],[11.4,8],[0,13],[-11.4,8]].map(([x,y]) => [x,-y]),4.2,dim,{cut:1.4,line:0}),0,-1,3),
-        shift(plate([[-7.4,-11],[0,-14.8],[7.4,-11],[8.4,6],[0,10],[-8.4,6]].map(([x,y]) => [x,-y]),2.4,lit,{cut:.8,line:0}),0,-1,5.6),
-        shift(turnX(gem(4.4,3.6,4,gold,{low:.3,glow:.25,line:.7}),TAU/4),0,1.6,6.4)],2.4,-5.4,8),
+      ...shift([slab(tall(.96),1.8,dark,{at:.9}),slab(tall(1.07),3.6,gold,{at:3,gloss:1}),slab(tall(.92),3,dim,{at:4.2,gloss:.7}),slab(tall(.7),2.6,lit,{at:5.4,gloss:.7}),
+        shift(turnX(lathe(bend([[4.6,0],[4.2,1.4],[2.4,2.6],[0,3]],4),4,gold,{line:0,glow:.15,gloss:1}),TAU/4),0,1.6,6.2)],2.4,-5.4,8),
       ...pauldron(lit,1)],
-    right:[...arm(dim,[-3.4,-6.4,3.4],[hand(dark,3.3),turnX([shift(drum(1.4,19,10,'#7a5a86',round),0,-6,0),shift(turnZ(shift(drum(4.4,11,8,dim,{line:.6}),0,-5.5,0),TAU/4),0,13.4,0),shift(turnZ(shift(drum(4.8,2.4,8,gold,{line:0}),0,-1.2,0),TAU/4),0,13.4,0)],.35)],{r:3,end:3.6}),...pauldron(lit,-1)],
+    right:[...arm(dim,[-3.4,-6.4,3.4],[hand(dark,3.3),turnZ(turnX([shift(drum(1.4,19,14,'#7a5a86',round),0,-6,0),shift(turnZ(shift(drum(4.4,11,24,dim,{...round,...metal}),0,-5.5,0),TAU/4),0,13.4,0),shift(turnZ(shift(drum(4.9,2.6,24,gold,{...round,gloss:1}),0,-1.3,0),TAU/4),0,13.4,0)],.3),.42)],{r:3,end:3.6}),...pauldron(lit,-1)],
     hold:{left:[9.4,19,.6],right:[-9.4,19,.6],head:[0,32,0],cape:[0,21,0],...at}
   }
 }
-const pauldron = (c, s) => { const b = turnZ([turned([[6.2,-1],[6.6,1],[5,4.4],[2.6,6.2],[0,6.8]],c),turned([[6.6,-1.4],[7.2,-.4],[6.6,.8]],gold)],-.42*s); return shift(b,1.6*s,-1.4,0) }
+const pauldron = (c, s) => { const b = turnZ([turned(bend([[6.4,-1],[6.5,1.4],[5,4.6],[2.6,6.3],[0,6.8]],4),c,{gloss:.75}),turned(bend([[6.2,-1.9],[7.1,-1.2],[7.1,-.2],[6.2,.4]],3),gold,{gloss:1})],-.42*s); return shift(b,1.6*s,-1.4,0) }
 const weaver = () => {
   const lit = '#f3eaff', dim = '#b196e2', deep = '#6d4fb0', pink = '#ffb8f2'
-  const rune = (c, k = 1) => [stretch(shift(gem(4.2,12,6,c,{low:.5,glow:.5,line:.6}),0,-6,0),k)]
-  const sleeve = {r:2.6,end:5.4,cuff:dim}
+  const rune = (c, k = 1) => [stretch(shift(gem(4.2,12,6,c,{low:.5,glow:.35,line:0,gloss:1}),0,-6,0),k)]
+  const sleeve = {r:2.6,end:5.2,cuff:dim}, robe = bend([[13,1.2],[14.6,2.6],[12.8,6.4],[10.4,11],[8,17],[6.2,22]],5)
   return {
     // she does not walk, she floats
-    body:[turned(fine([[13.4,1.4],[14.6,2.6],[10.8,10],[7.8,17],[6.2,22]]),lit,{deep:.88}),
-      wrap([[14.2,1.8],[14.5,3.2],[13.7,4.9]],0,1,dim,{n:24,out:.5}),
-      wrap([[14.6,2.4],[10.8,10],[7.8,17],[6.6,21]],-.07,.07,deep,{n:6,out:.8}),
-      shift(turned([[7.2,-.4],[9.6,1.6],[8.6,3.6],[6.4,4.8]],dim),0,18.4,0)],
-    cape:[cape([[13.8,-17],[11.6,-10],[9.8,-4],[7.4,0]],t => .33-t*.08,deep,{deep:.96,out:1.2})],
-    head:[open(move(ball(12.6,lit,{n:24,rows:14,...round}),([x,y,z]) => [x*(y>5 ? 1-(y-5)*.045 : 1),y+Math.max(0,y-6)*.8,z-Math.max(0,y-5)*.5])),
+    body:[turned(robe,lit,{deep:.88}),
+      wrap(part(robe,4.8,20.6),t => -.08-.01*t,t => .08+.01*t,deep,{out:.4}),
+      wrap(part(robe,1.7,4.9),0,1,dim,{out:.55}),
+      shift(turned(bend([[7.2,-.8],[9.4,1],[9,3],[6.8,5]],4),dim),0,18.4,0)],
+    cape:[cape([[14.4,-16],[12.6,-10],[10.2,-4],[7.4,0]],t => .32-t*.07,deep,{deep:.98,out:1.2})],
+    head:[open(move(orb(12.6,lit),([x,y,z]) => { const up = soft(y,-1,12.6); return [x*(1-up*.42),y+up*up*5.6,z*(1-up*.42)-up*up*4.4] })),
       opening(dim),
       ...face(pink,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.3,h:2.9,slant:.7})],
     // the tip of the hood bends and swings
-    tail:[tube([[0,-3,.6],[0,0,0],[.6,3,-1.4],[2.6,5.4,-2.6],[5.4,6,-2.8],[7.6,4.4,-2.2]],4.6,lit,{end:.7,n:12,...round})],
+    tail:[tube(bend([[-.2,-4.4,.5],[0,-1,-.3],[.8,2.4,-1.2],[2.8,5,-2],[5.6,5.6,-2.2],[7.8,3.8,-1.6]],5),t => 4.3*(1-t)**.8+.9,lit,{n:22,...round}),shift(orb(1.5,dim),7.9,3.6,-1.5)],
     left:arm(lit,[4.6,-7.4,5.4],[hand(deep,2.5)],sleeve),right:arm(lit,[-4.6,-7.4,5.4],[hand(deep,2.5)],sleeve),
-    orbit:[...[[pink,.9],['#cf9bff',1.05],['#a6d8ff',.8]].map(([c,k], i) => { const a = i/3*TAU; return shift(turnY(rune(c,k),-a),Math.sin(a)*19,0,Math.cos(a)*19) })],
-    hold:{...shoulder,head:[0,31,0],tail:[0,17,-4.4],cape:[0,21.2,0],orbit:[0,19,0]},on:{tail:'head'}
+    orbit:[...[[pink,.9],['#cf9bff',1.05],['#a6d8ff',.8]].map(([c,k], i) => { const a = i/3*TAU; return shift(turnY(rune(c,k),-a),Math.sin(a)*20,0,Math.cos(a)*20) })],
+    hold:{...shoulder,head:[0,31,0],tail:[0,17,-4.6],cape:[0,21.2,0],orbit:[0,19,0]},on:{tail:'head'}
   }
 }
 const dancer = () => {
   const lit = '#ffb3c1', dim = '#c97186', hair = '#ff8fa6', cloth = '#f4f9ff', skin = '#39305c'
-  const blade = () => plate([[-1.2,2],[-7.4,.6],[-12.6,-5],[-13.6,-13.4],[-9.8,-7.4],[-4.6,-3.4],[-.6,-2.4]],1.8,'#d9f7ff',{cut:.8,glow:.18,line:.7})
-  const {at,...feet} = legs(skin,hair,3.4,{long:12,r:2.2})
+  const blade = () => slab(bend([[-1,2.2],[-6.6,1],[-11.6,-3.4],[-14.4,-13.6],[-10,-8],[-5,-3.6],[-.6,-2]],4,true),2.2,'#d9f7ff',{glow:.1,gloss:1})
+  const {at,...feet} = legs(skin,hair,3.4,{long:12,r:2.2}), waist = bend([[6.2,9.6],[6.4,12.4],[5.4,16],[6.6,21.4]],4)
+  const skirt = bend([[11,5.6],[11.4,6.8],[9.4,10.4],[6.2,14.6]],5), folds = b => move(b,([x,y,z]) => { const w = Math.max(0,1-(y-5.6)/9), k = 1+Math.cos(Math.atan2(x,z)*8)*.07*w; return [x*k,y+Math.cos(Math.atan2(x,z)*8)*-.5*w*w,z*k] })
+  const scarf = bend([[5.6,-10.4],[9.2,-7.8],[11.2,-3],[11.4,1],[10.4,6],[7,10.4],[3.4,11.9],[0,12.2]],5), on = {deep:1}
   return {
     ...feet,
-    body:[turned(fine([[5.4,9.6],[6.8,12.4],[5.4,16],[6.6,21.4]]),cloth,{deep:.84}),
-      ...Array.from({length:8},(_, i) => { const a = i/8; return wrap([[11.6,6+(i%2)*1.2],[9.6,10],[6.4,14.4]],t => a-.056+t*.01,t => a+.056-t*.01,i%2 ? lit : hair,{n:4,deep:.9,out:i%2 ? .9 : .5}) }),
-      shift(turned([[6,0],[7.2,1.4],[5.8,2.8]],dim),0,13,0)],
-    head:[turned([[5.6,-10.4],[9.4,-7.4],[11.2,-3],[11.4,1],[10.4,6],[7,10.4],[3.4,11.8],[0,12]],lit),
-      shift(plate([[-8.6,3.4],[0,5.6],[8.6,3.4],[7.8,-4.4],[0,-6.4],[-7.8,-4.4]],3,night,{cut:.5,line:0,at:x => Math.sqrt(Math.max(0,1-(x/12)**2))*10}),0,0,.4),
-      ...pair({...shift(plate([[1.6,1],[7.2,3],[7,.4],[2,-.8]],1.4,mint,{cut:.3,at:x => Math.sqrt(1-(x/12)**2)*10,line:0,rim:0}),0,-.4,2.1),glow:1}),
-      wrap([[11.5,4.4],[10.8,6.6]],0,1,dim,{n:24,deep:1,out:.5}),
+    body:[turned(waist,cloth,{deep:.84}),
+      folds(lathe(skirt,64,hair,{...round,deep:.9})),
+      ...Array.from({length:4},(_, i) => folds(wrap(part(skirt,5.7,13.6),i/4-.0625,i/4+.0625,lit,{deep:.9,out:.3}))),
+      shift(turned(bend([[6,-.4],[7.2,.6],[7,2],[5.6,2.8]],4),dim),0,13,0)],
+    head:[turned(scarf,lit),
+      wrap(part(scarf,-5.4,4.2),t => -.18-.02*Math.sin(t*Math.PI),t => .18+.02*Math.sin(t*Math.PI),night,{...on,out:.4,rim:0}),
+      ...pair({...shift(flat([[1.6,1],[7.2,3.1],[7,.3],[2,-1]],1.4,mint,{at:x => Math.sqrt(1-(x/12)**2)*11.1,rim:0}),0,-.6,.6),glow:1}),
+      wrap(part(scarf,4.2,7),0,1,dim,{...on,out:.6}),
       shift(orb(4.2,hair),0,8.4,-8.8)],
     // two long ribbons of hair
     tail:[band([[0,0,0],[2.2,-1.6,-5],[4.4,-6.4,-9.4],[5,-13,-11.4],[7,-19,-13]],[4,5.4,5,3.6,.8],hair)],
     tail2:[band([[0,0,0],[-2.4,-3.4,-3.6],[-3.6,-9,-6],[-2.6,-15,-7.6]],[3.4,4.6,3.8,.8],'#e0677f')],
-    left:arm(cloth,[2.8,-5.2,4.4],[hand(cloth,2.4),shift(turnY(mirror(blade()),-.55),0,0,1)],{r:1.9,end:2.2}),
-    right:arm(cloth,[-2.8,-5.2,4.4],[hand(cloth,2.4),shift(turnY(blade(),.55),0,0,1)],{r:1.9,end:2.2}),
+    left:arm(cloth,[3.4,-5.2,4.4],[hand(cloth,2.4),shift(turnY(mirror(blade()),-.55),0,0,1)],{r:1.9,end:2.2}),
+    right:arm(cloth,[-3.4,-5.2,4.4],[hand(cloth,2.4),shift(turnY(blade(),.55),0,0,1)],{r:1.9,end:2.2}),
     hold:{left:[6.8,19.4,.4],right:[-6.8,19.4,.4],head:[0,31.6,0],tail:[0,7.6,-10.6],tail2:[-1,7,-10.4],...at},on:{tail:'head',tail2:'head'}
   }
 }
 // A flat band along points in space, w: how wide it is at each of them. It is bent softly from point to point.
 function band(points, w, color) {
   const at = (list, t) => { const i = Math.min(list.length-2,Math.floor(t)), k = t-i, p = [list[Math.max(0,i-1)],list[i],list[i+1],list[Math.min(list.length-1,i+2)]], f = (a, b, c, d) => .5*(2*b+(c-a)*k+(2*a-5*b+4*c-d)*k*k+(3*b-a-3*c+d)*k*k*k); return Array.isArray(p[0]) ? p[0].map((_, q) => f(p[0][q],p[1][q],p[2][q],p[3][q])) : f(...p) }
-  const steps = 14, sides = [], row = Array.from({length:steps+1},(_, i) => { const t = i/steps*(points.length-1), p = at(points,Math.min(t,points.length-1.0001)), k = Math.max(.2,at(w,Math.min(t,w.length-1.0001)))/2, d = Math.min(1.2,.4+k*.3); return [[p[0]-k,p[1],p[2]],[p[0],p[1]+d*.6,p[2]+d],[p[0]+k,p[1],p[2]],[p[0],p[1]-d*.6,p[2]-d]] })
-  for (let k = 0; k<steps; k++) for (let i = 0; i<4; i++) { const j = (i+1)%4; sides.push([row[k][i],row[k][j],row[k+1][j],row[k+1][i]].reverse()) }
+  const steps = 20, around = 14, sides = [], row = Array.from({length:steps+1},(_, i) => { const t = i/steps*(points.length-1), p = at(points,Math.min(t,points.length-1.0001)), k = Math.max(.3,at(w,Math.min(t,w.length-1.0001)))/2, d = Math.min(1.3,.4+k*.35); return Array.from({length:around},(_, q) => { const a = q/around*TAU; return [p[0]-Math.cos(a)*k,p[1]+Math.sin(a)*d*.6,p[2]+Math.sin(a)*d] }) })
+  for (let k = 0; k<steps; k++) for (let i = 0; i<around; i++) { const j = (i+1)%around; sides.push([row[k][i],row[k][j],row[k+1][j],row[k+1][i]].reverse()) }
   sides.push(row[0],[...row.at(-1)].reverse())
   return solid(sides,color,{smooth:true,line:0,crease:75})
 }
 const swarm = () => {
   const lit = '#e4f9c8', dim = '#7fb277', deep = '#4a7350', glow = '#f1ff8a'
-  const {at,...feet} = legs(deep,'#5d4a86'), shell = [[11.4,5.6],[12.2,7],[11.2,11.4],[8.8,16.6],[6.6,21.4]], sleeve = {end:4.6,cuff:deep}
+  const {at,...feet} = legs(deep,'#5d4a86'), shell = bend([[10.8,5.2],[12.2,6.8],[11.4,11],[9,16.6],[6.4,21.8]],5), sleeve = {end:4.4,cuff:deep}
+  const hood = bend([[7,-11],[11,-8.4],[13,-1],[12.2,5],[8.8,10.2],[4.4,12.7],[0,13.4]],5)
   // One wing case: it lies on the back and is round to the outside
-  const wing = () => mirror(move(pillow([[.4,0],[5.6,-2.6],[8,-9.6],[6.4,-15.4],[1,-17.4]],3.6,dim,{top:.62,line:.5}),([x,y,z]) => [-x,y,-z+y*.2+x*x*.045-1.4]))
+  const wing = () => mirror(move(bun(bend([[.4,0],[5.6,-2.6],[8,-9.6],[6,-15.4],[1,-17.4]],5,true),3.2,dim),([x,y,z]) => [-x,y,-z+y*.17+x*x*.045-2.2]))
   return {
     ...feet,
-    body:[turned(fine(shell),lit,{deep:.9}),
-      ...[[5.8,8.2],[10.4,12.6],[14.8,16.8]].map(([a,b], i) => { const r = y => { const k = shell.findIndex((p, n) => shell[n+1]?.[1]>=y), [p,q] = [shell[k],shell[k+1]]; return p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]) }; return wrap([[r(a),a],[r(b),b]],0,1,i%2 ? dim : deep,{n:24,deep:.9}) }),
-      shift(turned([[7,-.4],[9.2,1.4],[8,3.4],[6.2,4.6]],dim),0,18.4,0)],
+    body:[turned(shell,lit,{deep:.9}),
+      ...[[5.7,8.2],[10.4,12.6],[14.8,16.8]].map(([a,b], i) => wrap(part(shell,a,b),0,1,i%2 ? dim : deep,{deep:.9,out:.4})),
+      shift(turned(bend([[7,-.8],[9,1],[8.6,2.8],[6.4,4.8]],4),dim),0,18.4,0)],
     // two wing cases on the back that open a little when he runs
     wingL:[wing()],
     wingR:[mirror(wing())],
-    head:[open(lathe([[7,-11],[11,-8.4],[13,-1],[12.2,5],[8.4,10.4],[4,12.6],[0,13]],24,lit,round)),
-      // ribs on the hood, like a shell
-      ...[-.62,0,.62].map(a => wrap([[12.2,-7],[13,-1],[12.2,5],[8.4,10.4]],.5+a*.16-.022,.5+a*.16+.022,dim,{n:4,deep:1,out:.5,rim:0})),
+    head:[open(turned(hood,lit)),
+      // stripes on the hood, like a shell
+      ...[-.62,0,.62].map(a => wrap(part(hood,-7,10.4),.5+a*.16-.022,.5+a*.16+.022,dim,{deep:1,out:.35,rim:0})),
       opening(dim,-1.6,7),
       ...face(glow,{y:-1.6,z:4.2,r:9.6,wide:4.5,up:.4,h:3,slant:.9})],
-    feelers:pair([tube([[0,0,0],[1.6,4,1.2],[3.6,7.4,3],[6.6,9.4,5]],.9,'#d8f29a',{end:.6,n:8,...round}),shift(orb(2.1,'#f1ffd0',{n:12,rows:8,glow:.7}),6.8,9.8,5.4)]).map(b => shift(b,0,0,0)),
-    left:arm(dim,[4,-8,5.4],[hand(deep,2.6),tube([[0,-12,1],[0,0,0],[0,12,-1],[-1,15.4,-.6],[-3.4,17.6,0],[-6,16.8,0],[-6.6,13.6,0]],1.2,'#a5835a',{n:8,...round}),shift(gem(2.4,6,6,glow,{low:.5,glow:.7,line:.5}),-3.4,11.4,0)],sleeve),
+    feelers:pair([tube(bend([[0,0,0],[1.6,4,1.2],[3.6,7.4,3],[6.6,9.4,5]],5),t => .95-.3*t,'#d8f29a',{n:12,...round}),shift(orb(2.1,'#f1ffd0',{glow:.7}),6.8,9.8,5.4)]),
+    left:arm(dim,[4,-8,5.4],[hand(deep,2.6),tube([[0,-12,1],[0,-5,.5],...bend([[0,0,0],[0,12,-1],[-1,15.4,-.6],[-3.4,17.6,0],[-6,16.8,0],[-6.6,13.6,0]],5)],1.2,'#a5835a',{n:14,...round}),shift(orb(1.9,glow,{glow:.7}),-3.4,14,0)],sleeve),
     right:arm(dim,[-4,-8,5.4],[hand(deep,2.6)],sleeve),
     // the beetle that sits on the shoulder
-    pet:[orb(4.6,'#8a63d8',{squash:.8}),shift(orb(2.8,'#c9a9ff',{n:12,rows:8}),0,.6,4.4),...pair({...shift(ball(.8,'#ffffff',{n:6,rows:4,line:0,rim:0}),1.2,1.4,6.6),glow:1}),...pair(shift(pillow([[0,0],[3.4,-1.6],[4.2,-6],[.6,-8]],1.8,'#a582ec',{line:.5}),.2,3.6,-1)).map(b => turnX(b,-1.2))],
-    hold:{...shoulder,head:[0,31,0],feelers:[0,10.6,3],wingL:[.4,20,-7.6],wingR:[-.4,20,-7.6],pet:[-12,26.5,-1],...at},on:{feelers:'head'}
+    pet:[orb(4.6,'#8a63d8',{squash:.8}),shift(orb(2.8,'#c9a9ff'),0,.6,4.2),...pair({...shift(ball(.8,'#ffffff',{n:10,rows:6,line:0,rim:0}),1.2,1.4,6.4),glow:1}),wrap(globe(4.6).map(([r,y]) => [r,y*.8]).slice(3,-3),.485,.515,'#5d3fae',{deep:1,out:.2,rim:0})],
+    hold:{...shoulder,head:[0,31,0],feelers:[0,10.6,3],wingL:[.4,20,-7.6],wingR:[-.4,20,-7.6],pet:[-13.4,26,-1],...at},on:{feelers:'head'}
   }
 }
 const time = () => {
-  const lit = '#e4dbff', dim = '#8f7fc9', deep = '#4b4170', yellow = '#ffd98a', sleeve = {end:4.8,cuff:yellow}
-  const {at,...feet} = legs(deep,yellow)
+  const lit = '#e4dbff', dim = '#8f7fc9', deep = '#4b4170', yellow = '#ffd98a', sleeve = {end:4.6,cuff:yellow}
+  const {at,...feet} = legs(deep,yellow), robe = bend([[11,5],[12.2,6.4],[11,10],[9.2,14.4],[7.2,19],[5.8,22]],5), ball0 = globe(10.8), mask = globe(11.4)
   return {
     ...feet,
-    body:[turned(fine([[11.2,5],[12.2,6.4],[9.8,13],[7.2,19],[5.8,22]]),lit,{deep:.88}),
-      wrap([[12.2,6],[9.8,13],[7.6,18.6]],-.075,.075,dim,{n:6,out:.8}),
-      wrap([[10.6,11.6],[9.6,15],[8.2,19.4]],t => -.02-.2*t,t => .02+.2*t,yellow,{n:14,out:1.2}),
-      shift(turned([[6.6,-.4],[8.8,1.6],[7.6,3.4],[5.8,4.4]],yellow),0,18.6,0)],
-    cape:[cape([[13.4,-15],[11.6,-9],[9.6,-3.6],[7.2,0]],t => .28-t*.04,dim,{deep:.96,out:1.2})],
-    head:[orb(10.8,night,{n:22,rows:14}),
+    body:[turned(robe,lit,{deep:.88}),
+      wrap(part(robe,5.8,18.6),-.08,.08,dim,{out:.4}),
+      wrap(part(robe,11,20.4),t => -.02-.2*t,t => .02+.2*t,yellow,{out:.9,thick:1.4}),
+      shift(turned(bend([[6.6,-.8],[8.8,1],[8.2,2.8],[6,4.6]],4),yellow),0,18.6,0)],
+    cape:[cape([[14,-15],[12.2,-9],[9.8,-3.6],[7.4,0]],t => .28-t*.04,dim,{deep:1,out:1.2})],
+    head:[turned(ball0,night),
       // one half of the face is a mask
-      move(ball(11.6,'#f6f0ff',{n:24,rows:14,...round}),([x,y,z]) => [Math.min(x*1.02,-.3),y,z]),
-      {...shift(plate([[-7.8,1.6],[-2,-.6],[-2.4,-2.4],[-7.4,-.6]],1.6,'#5b3fae',{cut:.3,at:x => Math.sqrt(1-(x/12.6)**2)*11.4,line:0,rim:0}),0,.6,.6),glow:.5},
-      {...shift(plate([[7.8,1.6],[2,-.6],[2.4,-2.4],[7.4,-.6]],1.6,'#ffe08a',{cut:.3,at:x => Math.sqrt(1-(x/12)**2)*10.6,line:0,rim:0}),0,.6,.5),glow:1}],
+      wrap(mask.slice(1,-1),-.5,0,'#f6f0ff',{deep:1,out:0,thick:1}),
+      {...shift(flat([[-7.8,1.6],[-2,-.6],[-2.4,-2.4],[-7.4,-.6]],1.4,'#5b3fae',{at:x => Math.sqrt(1-(x/12.6)**2)*11.2,rim:0}),0,.6,.3),glow:.5},
+      {...shift(flat([[7.8,1.6],[2,-.6],[2.4,-2.4],[7.4,-.6]],1.4,'#ffe08a',{at:x => Math.sqrt(1-(x/12)**2)*10.6,rim:0}),0,.6,.3),glow:1}],
     // the dial behind the head turns slowly
-    dial:[turnX(shift(drum(17.6,2.2,40,deep,{cut:.04,line:0}),0,-1.1,0),TAU/4),
-      turnX(lathe([[16.4,-1.7],[18.8,-1.7],[18.8,1.7],[16.4,1.7]],40,yellow,{line:0,smooth:true}),TAU/4),
-      ...Array.from({length:12},(_, i) => turnZ(shift(box(i%3 ? 1 : 1.7,i%3 ? 2.6 : 4.2,1.2,'#ffe9b8',{cut:.3,glow:.4,line:0,rim:0}),0,i%3 ? 13 : 11.6,1.2),i/12*TAU))],
+    dial:[turnX(shift(drum(17.6,2.2,56,deep,{cut:.04,line:0}),0,-1.1,0),TAU/4),
+      turnX(lathe([[15.8,-1.4],[16.6,-1.9],[18.4,-1.9],[19.2,-1.1],[19.2,1.1],[18.4,1.9],[16.6,1.9],[15.8,1.4]],56,yellow,{...round,hole:true,gloss:1}),TAU/4),
+      ...Array.from({length:12},(_, i) => turnZ(shift(flat([[-1,-2],[1,-2],[1,2],[-1,2]].map(([x,y]) => i%3 ? [x*.55,y*.7] : [x*.9,y*1.2]),1.2,'#ffe9b8',{glow:.4,rim:0}),0,13,1.2),i/12*TAU))],
     left:arm(lit,[4,-8.2,5.2],[hand('#fff3d0',2.6)],sleeve),
-    right:arm(lit,[-4.2,-7.6,5.4],[hand('#fff3d0',2.6),plate([[-.9,-9],[.9,-9],[1.6,9],[3.8,10],[0,19],[-3.8,10],[-1.6,9]],1.8,yellow,{cut:.6,glow:.35,line:0}),shift(turnX(turned([[2,-1],[3.6,-1],[3.6,1],[2,1]],yellow),TAU/4),0,-11,0)],sleeve),
-    hold:{...shoulder,head:[0,30.6,0],dial:[0,31.4,-13.4],cape:[0,21,0],...at}
+    right:arm(lit,[-4.2,-7.6,5.4],[hand('#fff3d0',2.6),slab([[-.9,-9],[.9,-9],[1.5,9],[4,10.4],[0,19.6],[-4,10.4],[-1.5,9]],2.2,yellow,{glow:.1,gloss:1}),shift(turnX(lathe([[2,-1],[3.4,-1],[3.4,1],[2,1]],24,yellow,{...round,crease:41,hole:true}),TAU/4),0,-11,0)],sleeve),
+    hold:{...shoulder,head:[0,30.6,0],dial:[0,31.4,-13.6],cape:[0,21,0],...at}
   }
 }
 export const heroes = {hunter,bulwark,weaver,dancer,swarm,time}

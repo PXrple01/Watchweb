@@ -3,7 +3,9 @@
 import { TAU, ball, box, chunk, cone, dice, drum, gem, lathe, mix, move, plate, rock, shift, stretch, tube, turnX, turnY, turnZ } from './kit.mjs'
 
 export const deep = -1.7 // how far the land lies below the field
-const fine = (b, w = .024) => Array.isArray(b) ? b.map(o => fine(o,w)) : {...b,line:b.line*w}
+// All of it is clay like the figures: soft light over the edges, no lines on it
+const clay = {smooth:true}
+const fine = b => Array.isArray(b) ? b.map(fine) : {...b,line:0,smooth:true,crease:Math.max(b.crease,52)}
 const at = (b, x, y, z, turn = 0) => shift(turnY(b,turn),x,y,z)
 const many = (n, make) => Array.from({length:n},(_, i) => make(i))
 
@@ -11,35 +13,35 @@ const many = (n, make) => Array.from({length:n},(_, i) => make(i))
 function blossom(seed, pinks) {
   const r = dice(seed), lean = (r()-.5)*.5, h = 1.5+r()*.5, bark = '#4a2f4f', out = []
   const top = [lean,h,(r()-.5)*.2]
-  out.push(tube([[0,-.1,0],[lean*.2,h*.4,0],[lean*.6+.06,h*.72,.03],top],.2,bark,{n:7,end:.1}))
+  out.push(tube([[0,-.1,0],[lean*.2,h*.4,0],[lean*.6+.06,h*.72,.03],top],.2,bark,{n:12,end:.1}))
   out.push(...many(4,i => { const a = i/4*TAU+r(); return cone(.09,.4,4,bark,{line:0}) && tube([[Math.cos(a)*.42,-.06,Math.sin(a)*.42],[Math.cos(a)*.12,.2,Math.sin(a)*.12]],.05,bark,{n:5,end:.09}) }))
   const n = 5
   for (let i = 0; i<n; i++) {
     const a = i/n*TAU+r()*.5, far = .72+r()*.25, y = h+(r()-.3)*.35, p = [top[0]+Math.cos(a)*far,y,Math.sin(a)*far*.85]
     out.push(tube([[lean*.5,h*.62,0],[top[0]+Math.cos(a)*far*.5,h*.86,Math.sin(a)*far*.4],p],.08,bark,{n:5,end:.05}))
-    out.push(shift(chunk(.72+r()*.16,pinks[i%2],r,{squash:.78,rough:.26,crease:14,line:.8}),p[0],y+.2,p[2]))
+    out.push(shift(chunk(.72+r()*.16,pinks[i%2],r,{squash:.78,rough:.26,...clay}),p[0],y+.2,p[2]))
   }
-  out.push(shift(chunk(.94,pinks[2],r,{squash:.8,rough:.2,crease:14,line:.8}),top[0],h+.62,top[2]))
+  out.push(shift(chunk(.94,pinks[2],r,{squash:.8,rough:.2,...clay}),top[0],h+.62,top[2]))
   out.push(...many(6,i => { const a = i/6*TAU+r(), y = h+.1+r()*.9, d = 1.05+r()*.2; return shift(rock(.12,'#ffe3ef',r,{n:5,rows:3,line:0,rim:.6}),top[0]+Math.cos(a)*d,y,Math.sin(a)*d) }))
   return out
 }
 const lantern = (stone, light, glow = .9) => [
-  shift(box(.62,.16,.62,mix(stone,'#000000',.2)),0,0,0),shift(drum(.17,.62,8,stone,{cut:.08}),0,.14,0),shift(box(.56,.12,.56,stone),0,.74,0),
+  shift(box(.62,.16,.62,mix(stone,'#000000',.2)),0,0,0),shift(drum(.17,.62,16,stone,{cut:.08}),0,.14,0),shift(box(.56,.12,.56,stone),0,.74,0),
   shift(box(.4,.36,.4,light,{cut:.03,glow,line:0,rim:.4}),0,.86,0),...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z]) => shift(box(.09,.38,.09,stone,{cut:.015}),x*.19,.85,z*.19)),
   shift(lathe([[.52,0],[.46,.08],[.16,.34],[.07,.36]],4,mix(stone,'#000000',.12),{turn:.5}),0,1.21,0),shift(gem(.09,.2,6,stone),0,1.55,0)]
 function gate(red, black, gold) {
   const beam = (w, h, d, y, up, c) => shift(plate([...many(9,i => { const k = i/4-1; return [k*w,up*k*k] }),...many(9,i => { const k = 1-i/4; return [k*(w+.12),h+up*k*k*1.1] })],d,c,{cut:.03}),0,y,0)
-  return [...[-1,1].flatMap(s => [shift(drum(.21,2.9,10,red,{top:.17,cut:.02}),s*1.35,0,0),shift(drum(.3,.4,10,black,{cut:.15}),s*1.35,-.05,0)]),
+  return [...[-1,1].flatMap(s => [shift(drum(.21,2.9,20,red,{top:.17,cut:.02}),s*1.35,0,0),shift(drum(.3,.4,20,black,{cut:.15}),s*1.35,-.05,0)]),
     beam(1.75,.2,.3,2.12,0,red),beam(2.05,.24,.36,2.72,.16,red),beam(2.2,.13,.5,2.96,.2,black),shift(box(.42,.5,.14,black),0,2.28,.12),shift(box(.3,.38,.06,gold,{glow:.25,cut:.02}),0,2.34,.2)]
 }
 const tuft = (seed, c, h = .5, n = 6) => { const r = dice(seed); return many(n,i => { const a = i/n*TAU+r(), d = .1+r()*.13, k = h*(.65+r()*.5); return shift(turnY(turnX(cone(.07,k,4,i%2 ? c : mix(c,'#ffffff',.16),{line:.6}),.32+r()*.2),a),Math.sin(a)*d,0,Math.cos(a)*d) }) }
-const bush = (seed, c, dots) => { const r = dice(seed); return [...many(3,i => shift(chunk(.4+r()*.12,i ? c : mix(c,'#ffffff',.12),r,{squash:.8,crease:14,line:.8}),(i-1)*.36,.2+(i===1)*.1,(r()-.5)*.2)),...many(dots ? 6 : 0,i => shift(rock(.07,dots,r,{n:5,rows:3,line:0,rim:.5}),(r()-.5)*1,.42+r()*.16,.12+r()*.26))] }
-const boulder = (seed, c, flat = .75, r0 = .5) => { const r = dice(seed); return [shift(chunk(r0*1.1,c,r,{squash:flat,rough:.36,crease:14,line:.8}),0,r0*flat*.55,0)] }
+const bush = (seed, c, dots) => { const r = dice(seed); return [...many(3,i => shift(chunk(.4+r()*.12,i ? c : mix(c,'#ffffff',.12),r,{squash:.8,...clay}),(i-1)*.36,.2+(i===1)*.1,(r()-.5)*.2)),...many(dots ? 6 : 0,i => shift(rock(.07,dots,r,{n:5,rows:3,line:0,rim:.5}),(r()-.5)*1,.42+r()*.16,.12+r()*.26))] }
+const boulder = (seed, c, flat = .75, r0 = .5) => { const r = dice(seed); return [shift(chunk(r0*1.1,c,r,{squash:flat,rough:.36,...clay}),0,r0*flat*.55,0)] }
 
 // --- 2: ice and firs ---
 function fir(seed, green, snow) {
   const r = dice(seed), h = 2.5+r()*.6, n = 4
-  return [drum(.13,.5,6,'#3a3148'),...many(n,i => { const k = i/n, w = .92*(1-k*.72), y = .34+k*h*.72, turn = r(); return [shift(lathe([[w*.9,0],[w,.06],[w*.26,h*.3]],7,green,{turn}),0,y,0),shift(lathe([[w*.74,.17],[w*.8,.2],[w*.12,h*.34],[0,h*.36]],7,snow,{turn:turn+.25,line:.6}),0,y+.02,0)] }).flat()]
+  return [drum(.13,.5,6,'#3a3148'),...many(n,i => { const k = i/n, w = .92*(1-k*.72), y = .34+k*h*.72, turn = r(); return [shift(lathe([[w*.9,0],[w,.06],[w*.26,h*.3]],18,green,{turn}),0,y,0),shift(lathe([[w*.74,.17],[w*.8,.2],[w*.12,h*.34],[0,h*.36]],18,snow,{turn:turn+.25,line:.6}),0,y+.02,0)] }).flat()]
 }
 function cliff(seed, c, light, tall = 2.6) {
   const r = dice(seed)
@@ -53,29 +55,29 @@ const hut = [box(1.7,1,1.5,'#5b4263',{cut:.05}),...[-1,1].map(s => shift(turnZ(b
 // --- 3: mushrooms and ruins ---
 function mushroom(seed, cap, under, dots, h = 2) {
   const r = dice(seed), lean = (r()-.5)*.5, w = h*.46
-  const hat = turnZ([shift(lathe([[w*.28,-.02],[w*.92,-.05],[w,.04]],10,under,{glow:.55,line:0}),0,0,0),lathe([[w*1.02,.02],[w*.98,h*.1],[w*.72,h*.25],[w*.3,h*.33],[0,h*.35]],10,cap,{crease:46}),...many(7,i => { const a = i/7*TAU+r(), k = i%2 ? .8 : .42; return shift(ball(w*(.09+r()*.06),dots,{n:7,rows:4,squash:.6,line:0,rim:.5}),Math.sin(a)*w*k,h*(k>.6 ? .17 : .31),Math.cos(a)*w*k) })],-lean*.3)
-  return [tube([[0,-.1,0],[lean*.2,h*.35,0],[lean*.7,h*.75,0],[lean,h,0]],h*.12,'#d9d3bd',{n:8,end:h*.075}),shift(lathe([[h*.2,0],[h*.16,.05],[h*.1,.02]],8,'#c2bb9f',{line:0}),lean*.55,h*.66,0),shift(hat,lean,h,0)]
+  const hat = turnZ([shift(lathe([[w*.28,-.02],[w*.92,-.05],[w,.04]],22,under,{glow:.55,line:0}),0,0,0),lathe([[w*1.02,.02],[w*.98,h*.1],[w*.72,h*.25],[w*.3,h*.33],[0,h*.35]],22,cap,{crease:90}),...many(7,i => { const a = i/7*TAU+r(), k = i%2 ? .8 : .42; return shift(ball(w*(.09+r()*.06),dots,{n:10,rows:6,squash:.6,line:0,rim:.5}),Math.sin(a)*w*k,h*(k>.6 ? .17 : .31),Math.cos(a)*w*k) })],-lean*.3)
+  return [tube([[0,-.1,0],[lean*.2,h*.35,0],[lean*.7,h*.75,0],[lean,h,0]],h*.12,'#d9d3bd',{n:14,end:h*.075}),shift(lathe([[h*.2,0],[h*.16,.05],[h*.1,.02]],14,'#c2bb9f',{line:0}),lean*.55,h*.66,0),shift(hat,lean,h,0)]
 }
-const pillar = (seed, c, h = 1.8, broken = true) => { const r = dice(seed), out = [box(.82,.2,.82,mix(c,'#000000',.15)),shift(drum(.3,h,10,c,{cut:.02}),0,.18,0)]; if (broken) out.push(shift(rock(.3,mix(c,'#ffffff',.08),r,{n:8,rows:3,squash:.5}),0,h+.16,0),at(turnX(drum(.29,.7,10,c,{cut:.03}),1.5),.75,.28,.2,.8)); else out.push(shift(box(.78,.2,.78,mix(c,'#ffffff',.08)),0,h+.18,0)); out.push(...many(3,i => shift(rock(.16,'#4f8f58',r,{n:6,rows:3,squash:.55,line:0}),(r()-.5)*.6,i ? .2 : h*.9+.2,.25)));return out }
+const pillar = (seed, c, h = 1.8, broken = true) => { const r = dice(seed), out = [box(.82,.2,.82,mix(c,'#000000',.15)),shift(drum(.3,h,20,c,{cut:.02}),0,.18,0)]; if (broken) out.push(shift(rock(.3,mix(c,'#ffffff',.08),r,{n:8,rows:3,squash:.5}),0,h+.16,0),at(turnX(drum(.29,.7,20,c,{cut:.03}),1.5),.75,.28,.2,.8)); else out.push(shift(box(.78,.2,.78,mix(c,'#ffffff',.08)),0,h+.18,0)); out.push(...many(3,i => shift(rock(.16,'#4f8f58',r,{n:6,rows:3,squash:.55,line:0}),(r()-.5)*.6,i ? .2 : h*.9+.2,.25)));return out }
 const fern = (seed, c) => { const r = dice(seed); return many(7,i => { const a = i/7*TAU+r()*.4, l = .6+r()*.25; return turnY(move(plate([[0,0],[.1,.18],[.12,l*.55],[0,l],[-.12,l*.55],[-.1,.18]],.03,i%2 ? c : mix(c,'#ffffff',.12),{cut:0,line:.5}),([x,y,z]) => [x,y*.72-.42*(y/l)**2*l*.5,z+y*.75]),a) }) }
-const root = (seed, c) => { const r = dice(seed); return [tube([[-1.3,-.2,0],[-.8,.34,.1],[-.1,.52+r()*.2,0],[.6,.3,-.1],[1.2,-.2,.05]],.2,c,{n:7,end:.12}),tube([[-.2,.4,0],[.1,.2,.4],[.3,-.2,.7]],.11,c,{n:6,end:.06}),shift(rock(.2,'#4f8f58',r,{n:6,rows:3,squash:.4,line:0}),-.4,.58,0)] }
+const root = (seed, c) => { const r = dice(seed); return [tube([[-1.3,-.2,0],[-.8,.34,.1],[-.1,.52+r()*.2,0],[.6,.3,-.1],[1.2,-.2,.05]],.2,c,{n:12,end:.12}),tube([[-.2,.4,0],[.1,.2,.4],[.3,-.2,.7]],.11,c,{n:10,end:.06}),shift(rock(.2,'#4f8f58',r,{n:6,rows:3,squash:.4,line:0}),-.4,.58,0)] }
 
 // --- 4: fire and basalt ---
 const columns = (seed, c, tall = 1.8) => { const r = dice(seed), out = []; for (let x = -2; x<=2; x++) for (let z = -1; z<=1; z++) { if (Math.abs(x)+Math.abs(z)>2) continue; const h = tall*(.35+r()*.75)*(1-Math.abs(x)*.14); out.push(shift(lathe([[.29,0],[.29,h-.05],[.24,h]],6,r()<.35 ? mix(c,'#ffffff',.1) : c),x*.47+(z&1)*.24,0,z*.42)) } return out }
-const burnt = (seed, c) => { const r = dice(seed), h = 1.9+r()*.5, lean = (r()-.5)*.6; return [tube([[0,-.1,0],[lean*.3,h*.4,0],[lean,h*.75,.05],[lean*1.5,h,0]],.17,c,{n:6,end:.03}),...many(5,i => { const a = i/5*TAU+r(), y = h*(.42+i*.1), l = .5+r()*.4; return tube([[lean*(y/h),y,0],[lean*(y/h)+Math.cos(a)*l*.6,y+.16,Math.sin(a)*l*.6],[lean*(y/h)+Math.cos(a)*l,y+.45,Math.sin(a)*l]],.075,c,{n:5,end:.02}) }),...many(3,i => shift(gem(.06,.14,4,'#ff9a3d',{glow:1,line:0,rim:.4}),lean*.6+(r()-.5)*.2,.4+i*.35,.13))] }
-const vent = (seed, c) => { const r = dice(seed); return [lathe([[1.15,0],[.95,.34],[.62,.86],[.5,.98],[.36,.84]],9,c,{crease:30}),shift(lathe([[.4,0],[.36,.02]],9,'#ffb13d',{glow:1,line:0,rim:0}),0,.82,0),...many(3,i => { const a = i*2.1+.4; return shift(rock(.14,'#ff7a2e',r,{n:5,rows:3,glow:.9,line:0,rim:.5}),Math.sin(a)*.78,.62-i*.12,Math.cos(a)*.78) }),...many(4,i => { const a = i*1.7+r(); return shift(rock(.24,mix(c,'#000000',.15),r,{n:6,rows:3}),Math.sin(a)*1.2,.08,Math.cos(a)*1.2) })] }
+const burnt = (seed, c) => { const r = dice(seed), h = 1.9+r()*.5, lean = (r()-.5)*.6; return [tube([[0,-.1,0],[lean*.3,h*.4,0],[lean,h*.75,.05],[lean*1.5,h,0]],.17,c,{n:12,end:.03}),...many(5,i => { const a = i/5*TAU+r(), y = h*(.42+i*.1), l = .5+r()*.4; return tube([[lean*(y/h),y,0],[lean*(y/h)+Math.cos(a)*l*.6,y+.16,Math.sin(a)*l*.6],[lean*(y/h)+Math.cos(a)*l,y+.45,Math.sin(a)*l]],.075,c,{n:8,end:.02}) }),...many(3,i => shift(gem(.06,.14,4,'#ff9a3d',{glow:1,line:0,rim:.4}),lean*.6+(r()-.5)*.2,.4+i*.35,.13))] }
+const vent = (seed, c) => { const r = dice(seed); return [lathe([[1.15,0],[.95,.34],[.62,.86],[.5,.98],[.36,.84]],22,c,{crease:70}),shift(lathe([[.4,0],[.36,.02]],22,'#ffb13d',{glow:1,line:0,rim:0}),0,.82,0),...many(3,i => { const a = i*2.1+.4; return shift(rock(.14,'#ff7a2e',r,{n:5,rows:3,glow:.9,line:0,rim:.5}),Math.sin(a)*.78,.62-i*.12,Math.cos(a)*.78) }),...many(4,i => { const a = i*1.7+r(); return shift(rock(.24,mix(c,'#000000',.15),r,{n:6,rows:3}),Math.sin(a)*1.2,.08,Math.cos(a)*1.2) })] }
 // An old bridge pier with a bowl of fire
-const brazier = (c, light) => [box(.72,.2,.72,mix(c,'#000000',.2)),shift(drum(.2,.7,8,c),0,.16,0),shift(lathe([[.14,0],[.44,.2],[.48,.32],[.38,.3]],8,c),0,.8,0),...[[0,.62,0,.2],[.16,.4,.06,.13],[-.15,.42,-.04,.13]].map(([x,h,z,w]) => shift(gem(w,h,5,x ? light : '#ffe08a',{glow:1,line:0,rim:.6}),x,1.02,z))]
+const brazier = (c, light) => [box(.72,.2,.72,mix(c,'#000000',.2)),shift(drum(.2,.7,16,c),0,.16,0),shift(lathe([[.14,0],[.44,.2],[.48,.32],[.38,.3]],20,c),0,.8,0),...[[0,.62,0,.2],[.16,.4,.06,.13],[-.15,.42,-.04,.13]].map(([x,h,z,w]) => shift(gem(w,h,5,x ? light : '#ffe08a',{glow:1,line:0,rim:.6}),x,1.02,z))]
 
 // --- 5: islands between the stars ---
 function island(seed, stone, grass, w = 1.5) {
-  const r = dice(seed), n = 9, edge = many(n,() => .82+r()*.32), ring = (k, y, rough = 0) => many(n,i => { const a = i/n*TAU; return [Math.sin(a)*w*k*edge[i],y+(r()-.5)*rough,Math.cos(a)*w*k*edge[i]] })
+  const r = dice(seed), n = 22, bumps = [r()*TAU,r()*TAU], edge = many(n,i => .98+.1*Math.sin(i/n*TAU*2+bumps[0])+.07*Math.sin(i/n*TAU*3+bumps[1])), ring = (k, y, rough = 0) => many(n,i => { const a = i/n*TAU; return [Math.sin(a)*w*k*edge[i],y+Math.sin(a*3+bumps[1])*.5*rough,Math.cos(a)*w*k*edge[i]] })
   const rows = [ring(.12,-1.7*w*.7,.3),ring(.44,-1*w*.7,.3),ring(.84,-.4*w*.7,.12),ring(1,-.06),ring(1,.08),ring(.94,.14)]
   const wall = (a, b) => many(n,i => { const j = (i+1)%n; return [a[i],a[j],b[j],b[i]] }), body = (sides, c, more) => ({sides,color:c,glow:0,line:1,rim:1,smooth:false,crease:30,...more})
   return [body([[...rows[0]].reverse(),...wall(rows[0],rows[1]),...wall(rows[1],rows[2])],mix(stone,'#000000',.18)),body(wall(rows[2],rows[3]),stone),body([...wall(rows[3],rows[4]),...wall(rows[4],rows[5]),rows[5]],grass)]
 }
 const arch = (seed, c) => { const r = dice(seed); return [...many(9,i => { const a = (i/8-.02)*Math.PI*1.04; return shift(turnZ(rock(.36+r()*.12,i%3 ? c : mix(c,'#ffffff',.1),r,{n:7,rows:4,squash:.9,crease:36}),a),Math.cos(a)*1.3,Math.sin(a)*1.55,(r()-.5)*.12) })] }
-const planet = [ball(1.1,'#7a5fc4',{n:16,rows:10,line:0}),stretch(shift(ball(1.11,'#9d80e6',{n:16,rows:10,line:0,rim:0}),0,.02,0),1,.26,1),turnZ(turnX(lathe([[1.5,-.02],[2.05,-.02],[2.05,.02],[1.5,.02],[1.5,-.02]],28,'#ffd18a',{line:0,glow:.25}),.12),.34)]
+const planet = [ball(1.1,'#7a5fc4',{n:30,rows:18,line:0}),stretch(shift(ball(1.11,'#9d80e6',{n:30,rows:18,line:0,rim:0}),0,.02,0),1,.26,1),turnZ(turnX(lathe([[1.5,-.02],[2.05,-.02],[2.05,.02],[1.5,.02],[1.5,-.02]],28,'#ffd18a',{line:0,glow:.25}),.12),.34)]
 const beacon = (c, light) => [drum(.36,.24,6,mix(c,'#000000',.2)),shift(lathe([[.2,0],[.12,.5],[.16,.9]],6,c),0,.2,0),shift(gem(.24,.72,6,light,{glow:.85,line:.5,rim:.8,low:.45}),0,1.14,0)]
 
 // --- The field itself: a stage of stone with a golden edge. hx, hz: half its size ---
@@ -119,11 +121,11 @@ function fix(bodies) {
 
 // The stones on the field, one size: radius 1. They are bright on top, so that you see where you can hide.
 const stones = {
-  dusk:s => [shift(chunk(1.06,'#7a72ab',dice(s),{fine:true,squash:.46,rough:.2,crease:24,line:.9}),0,.2,0),...many(2,i => shift(rock(.3,'#5f9f8f',dice(s+i),{n:6,rows:3,squash:.4,line:0,rim:.5}),i ? .45 : -.4,i ? .48 : .42,.35))],
-  frost:s => { const r = dice(s); return [shift(chunk(1,'#7ba6cf',r,{squash:.5,rough:.3,crease:14}),0,.18,0),...many(3,i => at(turnZ(lathe([[.3,0],[.34,.35],[.2,.62],[0,.82]],6,i ? '#a9d6f2' : '#cfeeff',{glow:.12}),(i-1)*.42),(i-1)*.4,.1,.1*i,i)),shift(rock(.72,'#eef7ff',r,{n:8,rows:3,squash:.26,line:0}),0,.42,-.2)] },
-  moss:s => { const r = dice(s); return [shift(chunk(1.06,'#6d8d7b',r,{fine:true,squash:.46,rough:.2,crease:24,line:.9}),0,.18,0),shift(rock(.82,'#5fae62',r,{n:9,rows:4,squash:.24,rough:.2,line:.5}),0,.5,-.08),...many(3,i => shift(rock(.22,'#7fc877',r,{n:6,rows:3,squash:.5,line:0,rim:.6}),(i-1)*.55,.4+(i%2)*.14,.45))] },
+  dusk:s => [shift(chunk(1.06,'#7a72ab',dice(s),{fine:true,squash:.46,rough:.2,...clay}),0,.2,0),...many(2,i => shift(rock(.3,'#5f9f8f',dice(s+i),{n:6,rows:3,squash:.4,line:0,rim:.5}),i ? .45 : -.4,i ? .48 : .42,.35))],
+  frost:s => { const r = dice(s); return [shift(chunk(1,'#7ba6cf',r,{squash:.5,rough:.3,...clay}),0,.18,0),...many(3,i => at(turnZ(lathe([[.3,0],[.34,.35],[.2,.62],[0,.82]],6,i ? '#a9d6f2' : '#cfeeff',{glow:.12}),(i-1)*.42),(i-1)*.4,.1,.1*i,i)),shift(rock(.72,'#eef7ff',r,{n:8,rows:3,squash:.26,line:0}),0,.42,-.2)] },
+  moss:s => { const r = dice(s); return [shift(chunk(1.06,'#6d8d7b',r,{fine:true,squash:.46,rough:.2,...clay}),0,.18,0),shift(rock(.82,'#5fae62',r,{n:9,rows:4,squash:.24,rough:.2,line:.5}),0,.5,-.08),...many(3,i => shift(rock(.22,'#7fc877',r,{n:6,rows:3,squash:.5,line:0,rim:.6}),(i-1)*.55,.4+(i%2)*.14,.45))] },
   ember:s => many(7,i => { const r = dice(s*9+i), a = i/6*TAU, h = i ? .42+r()*.32 : .84; return shift(lathe([[.37,0],[.37,h-.07],[.3,h]],6,r()<.4 ? '#7d5a66' : '#684853'),i ? Math.sin(a)*.62 : 0,0,i ? Math.cos(a)*.62 : 0) }),
-  reef:s => { const r = dice(s); return [shift(chunk(.95,'#6c5cb0',r,{squash:.42,rough:.3,crease:14}),0,.1,0),...many(5,i => { const a = i/5*TAU+r(), h = i ? .5+r()*.22 : .9; return shift(turnY(turnX(lathe([[.2,0],[.29,h*.3],[.22,h*.75],[0,h]],6,i%2 ? '#a784f0' : '#cbaeff',{glow:.2}),i ? .42 : .05),a),i ? Math.sin(a)*.35 : 0,.12,i ? Math.cos(a)*.35 : 0) })] }}
+  reef:s => { const r = dice(s); return [shift(chunk(.95,'#6c5cb0',r,{squash:.42,rough:.3,...clay}),0,.1,0),...many(5,i => { const a = i/5*TAU+r(), h = i ? .5+r()*.22 : .9; return shift(turnY(turnX(lathe([[.2,0],[.29,h*.3],[.22,h*.75],[0,h]],6,i%2 ? '#a784f0' : '#cbaeff',{glow:.2}),i ? .42 : .05),a),i ? Math.sin(a)*.35 : 0,.12,i ? Math.cos(a)*.35 : 0) })] }}
 
 const pinks = ['#d978a8','#ea93bb','#f7b3cd'], plum = ['#a771c9','#c08fdc','#d9b3ec']
 export const models = {}
@@ -132,7 +134,7 @@ for (const s of [1,2,3]) { add('blossom'+s,blossom(s,pinks)); for (const id in s
 add('blossom4',blossom(9,plum))
 add('lantern',lantern('#7d779f','#ffcf7d')); add('gate',gate('#c8364a','#2b2442','#ffd98a'))
 add('bush1',bush(1,'#3c6f7d')); add('bush2',bush(2,'#4a5f93','#f7a9c9')); add('tuft1',tuft(1,'#3fb8a9')); add('tuft2',tuft(2,'#57d3bd',.72,7))
-add('stone1',boulder(1,'#5b5684')); add('stone2',boulder(2,'#6a6594',.5,.7)); add('step',[drum(.5,.12,9,'#7b75a3',{cut:.25})]); add('lily',[drum(.3,.05,8,'#4aa88f',{cut:.3,line:.4}),shift(gem(.12,.2,6,'#f9bcd4',{line:.4}),.06,.04,0)])
+add('stone1',boulder(1,'#5b5684')); add('stone2',boulder(2,'#6a6594',.5,.7)); add('step',[drum(.5,.12,20,'#7b75a3',{cut:.25})]); add('lily',[drum(.3,.05,18,'#4aa88f',{cut:.3,line:.4}),shift(gem(.12,.2,6,'#f9bcd4',{line:.4}),.06,.04,0)])
 for (const s of [1,2,3]) { add('fir'+s,fir(s,['#2f6272','#376f7c','#2c5a70'][s-1],'#c3d6f0')); add('cliff'+s,cliff(s,'#6fa3cf','#9ccbea',2.2+s*.4)) }
 add('ice1',shardGroup(1,'#7fd4f5')); add('ice2',shardGroup(2,'#a5b8ff',.35,1.4)); add('heap1',heap(1,'#a9c2e4')); add('heap2',heap(2,'#94b0d8')); add('hut',hut); add('coldlight',lantern('#6d86ab','#a6ecff'))
 add('mushroom1',mushroom(1,'#c4577c','#ffd0a6','#ffe9d2',2.3)); add('mushroom2',mushroom(2,'#3f9f95','#c9ffd9','#d9fff0',1.7)); add('mushroom3',mushroom(3,'#8a63c9','#f0d0ff','#eddcff',1.1)); add('mushroom4',mushroom(4,'#e08b4a','#ffe7a3','#fff0cf',.7))

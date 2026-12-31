@@ -1,9 +1,11 @@
 // Turns the drawings of figures.js into bodies. What is the same on both sides becomes round, wings and
 // horns become thick pieces, and everything that lies on top of something else becomes a thin plate on it.
-import { ball, lathe, mix, move, pillow, plate, shift, tube } from './kit.mjs'
+import { ball, bend, lathe, mix, move, plate, puff, shift, soften, tube } from './kit.mjs'
 import { figure } from '../../phase-shift/figures.js'
 
 const TAU = Math.PI*2
+// Round things are really round, crystals and other cut things keep their flat sides. No lines on them, like the figures (see heroes.mjs)
+const round = {smooth:true,line:0,crease:62}
 // All corners of a path, curves in a few straight steps
 function lines(d) {
   const parts = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g), all = []
@@ -95,6 +97,8 @@ export function front(bodies, x, y) {
   }
   return best
 }
+// Only the sides that can lie below something of this size, that is much faster
+const around = (bodies, xs, ys) => { const [a,b,c,d] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]; return bodies.map(o => ({sides:o.sides.filter(s => Math.max(...s.map(p => p[0]))>=a && Math.min(...s.map(p => p[0]))<=b && Math.max(...s.map(p => p[1]))>=c && Math.min(...s.map(p => p[1]))<=d)})) }
 // The right half from top to bottom, if both sides are the same and it can be turned
 function profile(points) {
   const same = points.every(([x,y]) => points.some(([u,v]) => Math.abs(u+x)<.7 && Math.abs(v-y)<.7))
@@ -107,6 +111,8 @@ function profile(points) {
   }
   return null
 }
+// A profile of clay: round corners, and enough steps in between for the shadows
+const steps = side => { const all = soften(side,1.6,false); return all.flatMap((p, i) => { const q = all[i+1]; if (!q) return [p]; const n = Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/2.6)); return Array.from({length:n},(_, k) => [p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]) }) }
 // hints: for a part by its number. {as: round, thick, flat, on, none · deep · at · c · glow}
 export function drawn(id, hints = {}) {
   const bodies = [], list = parts(id), names = []
@@ -119,19 +125,20 @@ export function drawn(id, hints = {}) {
     if (p.kind==='line') {
       const pull = pts.map(([x,y]) => [x,y,(h.at ?? 0)+(front(bodies,x,y) ?? h.z ?? 0)+p.w*.1])
       const long = []; pull.forEach((q, i) => { if (i) { const o = pull[i-1], n = Math.ceil(Math.hypot(q[0]-o[0],q[1]-o[1])/5); for (let k = 1; k<n; k++) { const x = o[0]+(q[0]-o[0])*k/n, y = o[1]+(q[1]-o[1])*k/n; long.push([x,y,(h.at ?? 0)+(front(bodies,x,y) ?? h.z ?? 0)+p.w*.1]) } } long.push(q) })
-      b = tube(long,p.w/2*(h.wide ?? 1),c,{glow:h.glow ?? (bright && hidden>.7 ? .8 : 0),n:5})
+      b = tube(pts.length>9 ? bend(long,2) : long,p.w/2*(h.wide ?? 1),c,{glow:h.glow ?? (bright && hidden>.7 ? .8 : 0),n:12,...round,crease:70})
     } else {
       as ??= hidden>.88 ? 'on' : p.kind==='round' ? 'round' : profile(pts) && w>t*.3 ? 'round' : 'thick'
       if (as==='on') {
         const z = (x, y) => (front(bodies,x,y) ?? front(bodies,mid[0]+(x-mid[0])*.8,mid[1]+(y-mid[1])*.8) ?? 0)
         const most = Math.max(...pts.map(([x,y]) => z(x,y)),z(...mid)), even = h.even ?? (w>9 || t>9 ? .0 : .6)
-        b = plate(pts,h.deep ?? 2.2,c,{cut:.5,at:(x, y) => z(x,y)*(1-even)+most*even+(h.at ?? (bright ? 1.1 : .6)),glow:h.glow ?? (bright ? .85 : 0),line:bright ? 0 : .6,rim:bright ? 0 : .5})
+        if (w>7 || t>7) { const near = around(bodies,xs,ys), on = (x, y) => front(near,x,y) ?? front(near,mid[0]+(x-mid[0])*.8,mid[1]+(y-mid[1])*.8) ?? most; b = puff(pts,h.deep ?? 2.4,c,{cell:Math.max(.5,Math.max(w,t)/24),soft:.6,at:(x, y) => (h.even ? most : on(x,y))+(h.at ?? (bright ? .8 : .55)),glow:h.glow ?? (bright ? .6 : 0),rim:0}) }
+        else b = plate(pts,h.deep ?? 2.2,c,{cut:.5,at:(x, y) => z(x,y)*(1-even)+most*even+(h.at ?? (bright ? 1.1 : .6)),glow:h.glow ?? (bright ? .85 : 0),line:0,rim:0})
       } else if (as==='round') {
         const side = p.kind==='round' ? null : profile(pts)
-        b = p.kind==='round' ? shift(ball(p.rx,c,{n:h.n ?? (p.rx>8 ? 12 : 8),rows:p.rx>8 ? 7 : 5,squash:p.ry/p.rx,deep:h.deep ?? .92,glow:h.glow ?? 0}),p.x-middle,floor-p.y,h.at ?? 0)
-          : shift(lathe(side,h.n ?? 8,c,{deep:h.deep ?? .82,turn:.5,glow:h.glow ?? 0}),0,0,h.at ?? 0)
-      } else if (as==='flat') b = plate(pts,h.deep ?? 5,c,{cut:1.2,at:h.at ?? 0,glow:h.glow ?? 0})
-      else b = pillow(pts,h.deep ?? Math.max(4,Math.min(15,Math.min(w,t)*.75)),c,{at:h.at ?? 0,top:h.top ?? .4,glow:h.glow ?? 0})
+        b = p.kind==='round' ? shift(ball(p.rx,c,{...round,n:h.n ?? (p.rx>8 ? 36 : 18),rows:p.rx>8 ? 20 : 10,squash:p.ry/p.rx,deep:h.deep ?? .92,glow:h.glow ?? 0}),p.x-middle,floor-p.y,h.at ?? 0)
+          : shift(lathe(steps(side),h.n ?? 36,c,{...h.n ? {line:0} : round,deep:h.deep ?? .86,turn:.5,glow:h.glow ?? 0}),0,0,h.at ?? 0)
+      } else if (as==='flat') b = puff(pts,h.deep ?? 5,c,{at:h.at ?? 0,soft:2,glow:h.glow ?? 0})
+      else b = puff(pts,h.deep ?? Math.max(4,Math.min(15,Math.min(w,t)*.75)),c,{at:h.at ?? 0,soft:h.soft ?? 1.1,glow:h.glow ?? 0})
     }
     if (h.way) b = move(b,h.way)
     bodies.push(b); names.push(`${at}:${p.kind}:${as ?? 'line'}`)

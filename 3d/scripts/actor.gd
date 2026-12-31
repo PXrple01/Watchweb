@@ -26,7 +26,7 @@ var spin := 0.0
 
 func _init(name_of: String) -> void:
 	id = name_of
-	node = Bodies.make("hero:" + id)
+	node = Bodies.make("hero:" + id, "figures", 1)
 	parts = node.get_meta("parts")
 	_cloth("cape", 0.0)
 	_cloth("tail", 0.0)
