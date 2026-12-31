@@ -4262,7 +4262,7 @@ const items = [
     'Fünf Sekunden lang brennt der Boden, auf dem du läufst. Für Gegner.','For five seconds the ground you walk on burns. For enemies.',
     {use:(g, b) => {
       let wait = 0
-      g.pets.push({kind:'trail',x:0,y:0,left:5,tick:(g, p, dt) => {
+      g.pets.push({kind:'steps',x:0,y:0,left:5,tick:(g, p, dt) => {
         if ((wait -= dt)>0) return
         wait = .18
         let rest = 0

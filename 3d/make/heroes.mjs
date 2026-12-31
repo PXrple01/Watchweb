@@ -211,7 +211,9 @@ const time = () => {
     // the dial behind the head turns slowly
     dial:[turnX(shift(drum(17.6,2.2,56,deep,{cut:.04,line:0}),0,-1.1,0),TAU/4),
       turnX(lathe([[15.8,-1.4],[16.6,-1.9],[18.4,-1.9],[19.2,-1.1],[19.2,1.1],[18.4,1.9],[16.6,1.9],[15.8,1.4]],56,yellow,{...round,hole:true,gloss:1}),TAU/4),
-      ...Array.from({length:12},(_, i) => turnZ(shift(flat([[-1,-2],[1,-2],[1,2],[-1,2]].map(([x,y]) => i%3 ? [x*.55,y*.7] : [x*.9,y*1.2]),1.2,'#ffe9b8',{glow:.4,rim:0}),0,13,1.2),i/12*TAU))],
+      ...[1.2,-1.5].flatMap(z => Array.from({length:12},(_, i) => turnZ(shift(flat([[-1,-2],[1,-2],[1,2],[-1,2]].map(([x,y]) => i%3 ? [x*.55,y*.7] : [x*.9,y*1.2]),1.2,'#ffe9b8',{glow:.4,rim:0}),0,13,z),i/12*TAU))),
+      // from behind you see its hands
+      ...[[8.6,1.5,.5],[11,1.1,-1.75]].map(([l,w,a]) => turnZ(shift(flat([[-w,-1.6],[w,-1.6],[w*.8,l-2],[0,l],[-w*.8,l-2]],1.4,'#ffe9b8',{glow:.3,rim:0}),0,0,-1.9),a)),shift(ball(1.9,yellow,{n:16,rows:12,gloss:1}),0,0,-1.8)],
     left:arm(lit,[4,-8.2,5.2],[hand('#fff3d0',2.6)],sleeve),
     right:arm(lit,[-4.2,-7.6,5.4],[hand('#fff3d0',2.6),slab([[-.9,-9],[.9,-9],[1.5,9],[4,10.4],[0,19.6],[-4,10.4],[-1.5,9]],2.2,yellow,{glow:.1,gloss:1}),shift(turnX(lathe([[2,-1],[3.4,-1],[3.4,1],[2,1]],24,yellow,{...round,crease:41,hole:true}),TAU/4),0,-11,0)],sleeve),
     hold:{...shoulder,head:[0,30.6,0],dial:[0,31.4,-13.6],cape:[0,21,0],...at}

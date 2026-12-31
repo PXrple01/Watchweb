@@ -256,6 +256,9 @@ func _doing() -> Dictionary:
 ## Puts the figure where it stands. size: how large one of its points is
 func stand(at: Vector3, yaw: float, size: float, back := -0.2) -> void:
 	var lean: Vector3 = node.get_meta("lean")
+	# Who runs towards you bends down less, otherwise you would only see hats.
+	# And the time walker always, or the dial behind her hides everything from the back.
+	lean.x -= maxf(0, lean.x) * (0.7 if id == "time" else 0.7 * maxf(0, cos(yaw)))
 	var tall: float = node.get_meta("tall")
 	node.position = at + Vector3(0, lift * size, 0)
 	node.basis = Basis(Vector3.RIGHT, back) * Basis(Vector3.UP, yaw + spin + lean.y) * Basis(Vector3.RIGHT, lean.x) * Basis(Vector3.BACK, lean.z)

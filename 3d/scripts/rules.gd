@@ -3,11 +3,12 @@ extends RefCounted
 ## The rules of the browser version. They run in a small engine of their own, on a web page in the browser itself.
 ## rules/all.js comes out of phase-shift/, so both versions always play the same.
 
+static var file := "res://rules/all.js" ## the big test takes another one
 static var _native: RefCounted
 static var _page: JavaScriptObject
 
 static func start() -> bool:
-	var text := FileAccess.get_file_as_string("res://rules/all.js")
+	var text := FileAccess.get_file_as_string(file)
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval(text, true)
 		_page = JavaScriptBridge.get_interface("phase3d")

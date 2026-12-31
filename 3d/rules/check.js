@@ -35,6 +35,7 @@ function duel(id, level) {
   g.bossWave = !!kind.boss
   Object.assign(g,{foes:[],queue:[],plans:[{waits:true,left:1e9,run() {}}],warns:[],twist:null})
   g.refresh()
+  if (id==='moon') { g.seen = g.call('sun',{level,extra:{boss:true,phase:1}}).mate; return g } // they always come together
   g.seen = g.call(id,{level,extra:kind.boss ? {boss:true,phase:1} : undefined})
   return g
 }
@@ -44,6 +45,8 @@ for (const w of ways.filter(w => !w.room)) add('rooms',w.id,w.de,6,() => fight(2
 places.forEach((p, i) => add('places',p.id,p.de,2,() => fight(i*20+3)))
 
 let g, now, own, faults, bag, result
+// Writes the picture down, or says what went wrong with it
+const seen = g => { try { const s = main.show(g,{own,name:o => String(o.kind.tag?.[0] ?? o.kind.de)}); JSON.stringify(s); return s } catch (e) { faults.add('no picture: '+e.message.split('\n')[0]+' '+(e.stack?.split('\n').filter(l => /at |@/.test(l)).slice(0,3).map(l => l.trim().split(' ')[1]).join('<') ?? '')); return null } }
 const wrong = (g, s) => {
   for (const [what,list] of [['enemy',g.foes],['shot',g.shots],['hero',[g.hero]]]) for (const o of list) if (!Number.isFinite(o.x+o.y) || o.hp!==o.hp) faults.add(what+' has no place')
   if (!Number.isFinite(g.hero.hp+g.score+g.purse+g.v.ad+g.v.hp)) faults.add('a value is no number')
@@ -51,7 +54,7 @@ const wrong = (g, s) => {
   const text = JSON.stringify(s); if (/null,null|NaN|undefined/.test(text)) faults.add('undefined in the picture: '+/.{30}(null,null|NaN|undefined)/.exec(text)[0])
 }
 const acts = {
-  cases:() => cases.map(({group,id,name}) => ({group,id,name})),
+  cases:() => cases.map(({group,id,name,seconds}) => ({group,id,name,seconds})),
   // Starts a case
   begin({n}) {
     now = cases[n]; own = {}; faults = new Set(); result = {strokes:0,hurts:0,pressed:new Set(),sounds:new Set(),bodies:new Set()}
@@ -78,8 +81,9 @@ const acts = {
       g.step2?.(1/60)
       for (const x of g.sounds) result.sounds.add(x)
       g.sounds.length = 0
-      if (i===steps-1 || i%3===2) { shown.g = g; s = main.show(g,{own,name:id => id}); for (const b of [...s.foes,...s.bodies,s.me]) result.bodies.add(b.id); wrong(g,s) }
+      if (i===steps-1 || i%3===2) { shown.g = g; s = seen(g); if (!s) break; for (const b of [...s.foes,...s.bodies,s.me]) result.bodies.add(b.id); wrong(g,s) }
     }
+    if (!s) return {done:g.at60>=now.seconds*60 || faults.size>0}
     for (const k of ['ground','air']) phase3d.numbers[k] = main[k].row.subarray(0,Math.min(main[k].n*20,main[k].row.length))
     return {...s,ground:main.ground.n,air:main.air.n,size:main.size,done:g.at60>=now.seconds*60}
   },

@@ -1,0 +1,91 @@
+extends Node
+## The big test in Godot: plays every item, combo, upgrade, ultimate ability, enemy, boss, wave, room and place once.
+## node make/check.mjs write /folder/test.js
+## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1]
+const HERE := 0.5 ## the picture is taken after this share of the time
+
+var main: Node
+var args := {}
+var cases: Array = []
+var left: Array = []
+var out: FileAccess
+var known := {} ## every model there is
+var busy := false
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var at := a.find("=")
+		args[a.left(at)] = a.substr(at + 1)
+	Rules.file = args.rules
+	main = load("res://main.tscn").instantiate()
+	add_child(main)
+	main.set_process(false)
+	main.set_process_input(false)
+	main.pages.visible = false
+	main.field.visible = true
+	main.marks.visible = true
+	cases = Rules.ask("cases")
+	var only: PackedStringArray = args.get("only", "").split(",", false)
+	var parts := int(args.get("parts", "1"))
+	for n in cases.size():
+		var c: Dictionary = cases[n]
+		if (not args.has("group") or c.group == args.group) and (only.is_empty() or c.id in only) and n % parts == int(args.get("part", "0")):
+			left.append(n)
+	out = FileAccess.open("%s/all%s.txt" % [args.out, args.get("part", "0")], FileAccess.WRITE)
+	RenderingServer.render_loop_enabled = false
+
+func _process(_dt: float) -> void:
+	if busy:
+		return
+	if left.is_empty():
+		get_tree().quit()
+		return
+	busy = true
+	var n: int = left.pop_front()
+	print("case ", cases[n].group, " ", cases[n].id)
+	Rules.ask("begin", {"n": n})
+	var steps := 0
+	var shown := false
+	var all: float = cases[n].seconds * 60
+	while true:
+		var s: Variant = Rules.ask("go", {"steps": 12})
+		if not s is Dictionary:
+			break
+		steps += 12
+		if s.has("foes"):
+			_show(s)
+			if not shown and steps >= all * HERE:
+				shown = true
+				if args.has("pictures"):
+					RenderingServer.render_loop_enabled = true
+					await RenderingServer.frame_post_draw
+					var image := get_viewport().get_texture().get_image()
+					RenderingServer.render_loop_enabled = false
+					var foe: Variant = s.foes[0] if s.foes else null
+					var spot := main.rig.unproject_position(Vector3(s.me.x + (foe.x if foe else s.me.x), 0.8, s.me.z + (foe.z if foe else s.me.z)) * Vector3(0.5, 1, 0.5)) * main.scale_now as Vector2
+					var part := Vector2i(image.get_size().x / 2, image.get_size().y / 2)
+					image = image.get_region(Rect2i((Vector2i(spot) - part / 2).clamp(Vector2i.ZERO, image.get_size() - part), part))
+					image.save_jpg("%s/%s.%s.jpg" % [args.out, cases[n].group, str(cases[n].id).replace(":", "_")], 0.86)
+		if s.done:
+			break
+	var r: Variant = Rules.ask("end")
+	if r is Dictionary:
+		out.store_line(JSON.stringify(r))
+		out.flush()
+	busy = false
+
+func _show(now: Dictionary) -> void:
+	main.now = now
+	var fresh := Vector2(now.size[0], now.size[1])
+	if fresh != main.size or main.rig.home == Vector3.ZERO:
+		main.size = fresh
+		main._frame()
+	for i in 6: # in small steps, so that everything swings as in the game
+		main.field.show_moment(now, "", 0.2 / 6)
+	main.land.go(now.place)
+	main.marks.show_moment(now)
+	main.rig.follow(null, main.size, 0.2, Vector2.ZERO)
+	main.lens.look(main.rig, main.land.haze)
+	for b: Dictionary in now.foes:
+		if not main.field.foes.has(str(b.n)):
+			push_error("no body for " + str(b.id))
