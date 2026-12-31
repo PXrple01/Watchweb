@@ -18,6 +18,7 @@ import { draw } from './phase-shift/draw.js'
 import { ink } from './phase-shift/ink.js'
 import { bar, follow, lostPart } from './phase-shift/life.js'
 import { heroes, heroOf } from './phase-shift/heroes.js'
+import { deeds } from './phase-shift/ledger.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
@@ -308,7 +309,7 @@ test('the joker stands in for one missing item, and the amplifier makes combos w
   const once = h.v.cd
   shop.put(h,'verstaerker')
   assert.equal(h.v.cd-once,35)
-  assert.equal(h.on.filter(([,on]) => on===comboOf['sonnenklinge+adlerauge'].on).length,2)
+  assert.equal(h.on.filter(([,on]) => comboOf['sonnenklinge+adlerauge'].on.isPrototypeOf(on)).length,2)
   assert.ok(h.v.amp>=10)
 })
 
@@ -1310,6 +1311,69 @@ test('the ult comes at level 6 and is stronger at 11 and 16, and after the trial
   }
 })
 
+test('the books say how much damage every item has done and how much it has protected', () => {
+  const dummy = (g, x = 560, life = 1e7) => { const o = g.call('dummy',{x,y:285,born:0}); o.max = o.hp = life; return o }
+  const did = (g, id) => g.bag.find(b => b.id===id).did
+  // Attacks: a part for the figure, a part for everyone who makes them stronger, nothing for the rest
+  const g = field(20), o = dummy(g)
+  for (const id of ['kurzklinge','flinkdolch','blechweste']) shop.put(g,id)
+  Object.assign(g.hero,{x:480,y:285})
+  g.order(o)
+  play(g,4)
+  assert.ok(Math.abs(g.did.hit-(1e7-o.hp))<1,'every number is in the books once')
+  assert.ok(did(g,'kurzklinge').hit>0 && did(g,'flinkdolch').hit>0 && did(g,'blechweste').hit===0)
+  assert.ok(did(g,'kurzklinge').hit+did(g,'flinkdolch').hit<g.did.hit*.5)
+  // More than an enemy has left does not count
+  const before = g.did.hit
+  g.harm(dummy(g,700,50),1e6,'item')
+  assert.ok(Math.abs(g.did.hit-before-50)<1e-6)
+  // What an item sends out is its own, also much later, and so is fire
+  const h = field(20), away = dummy(h,900)
+  shop.put(h,'brutei')
+  Object.assign(h.hero,{x:100,y:100})
+  play(h,1)
+  h.bag[0].did.hit = h.did.hit = 0
+  h.pets.push({kind:'egg',x:0,y:0,left:.5,maker:h.bag[0],end:g => g.burn(away,.01,2)})
+  play(h,1.2)
+  assert.ok(h.did.hit>0 && did(h,'brutei').hit>h.did.hit*.7)
+  // Protection: Armor holds back, extra Health takes, a shield only counts for what it catches
+  const p = field(20)
+  for (const id of ['blechweste','rotglas']) shop.put(p,id)
+  p.refresh()
+  play(p,.1)
+  p.hurt(1,null)
+  assert.ok(did(p,'blechweste').held>0 && did(p,'rotglas').held>0 && did(p,'blechweste').hit===0)
+  const held = p.did.held
+  p.guard(100,9)
+  assert.equal(p.did.held,held)
+  p.hero.safe = 0
+  p.hurt(.5,null)
+  assert.ok(p.did.held>held && p.hero.guard<100)
+  // The share counts from the moment you have it, is stored, and two items that melt keep theirs together
+  shop.put(g,'donnerfeder')
+  g.refresh()
+  const late = g.bag.at(-1)
+  assert.deepEqual([deeds(g,late).part,late.did.from[0]],[0,g.did.hit])
+  const d = deeds(g,g.bag[0])
+  assert.ok(d.part>0 && d.part<1 && !d.guards && deeds(p,p.bag[0]).guards)
+  const back = newGame(960,570,dice(3),{load:JSON.parse(JSON.stringify(g.pack()))})
+  assert.deepEqual([back.did,back.bag[0].did],[g.did,g.bag[0].did])
+  const one = {id:'a',up:1,did:{hit:5,held:1,from:[10,3]}}, two = {id:'b',up:0,did:{hit:7,held:2,from:[4,9]}}
+  assert.deepEqual(shop.alloy(one,two).did,{hit:12,held:3,from:[4,3]})
+  // An older run without books starts them now
+  const {did:_,...old} = g.pack()
+  for (const b of old.bag) delete b.did
+  const older = newGame(960,570,dice(3),{load:old})
+  assert.deepEqual([older.did,older.bag[0].did.from],[{hit:0,held:0},[0,0]])
+})
+test('no item ever has more than the whole run, whatever you carry', () => {
+  for (const [i,h] of heroes.entries()) {
+    const g = run({seed:i*7919+13,skill:.7,hero:h.id,style:['ad','ap','tank','mix'][i%4],moon:0,watch:g => { if (g.wave>=16) g.state = 'dead' }}).g
+    const sum = k => g.bag.reduce((n, b) => n+b.did[k],0)
+    assert.ok(g.did.hit>0 && sum('hit')<=g.did.hit*1.0001 && sum('held')<=g.did.held*1.0001,h.id)
+    for (const b of g.bag) for (const x of [deeds(g,b).part,deeds(g,b).cover]) assert.ok(x>=0 && x<=1,b.id)
+  }
+})
 test('at level 6 you choose one of two ults, and the run remembers it', () => {
   const names = heroes.flatMap(h => [h.ult,h.other])
   for (const lang of ['de','en']) assert.equal(new Set(names.map(u => u[lang])).size,12,lang)
@@ -1743,7 +1807,7 @@ test('once in a run an item at +5 wakes up, and that opens the eighth place as w
   assert.equal(shop.places(g),8)
   const next = newGame(960,570,dice(1),{load:g.pack()})
   assert.equal(next.bag[0].live.form,form)
-  assert.ok(next.on.some(([b,on]) => b===next.bag[0].live && on===formOf[form].on))
+  assert.ok(next.on.some(([b,on]) => b===next.bag[0].live && formOf[form].on.isPrototypeOf(on)))
   assert.ok(shop.places(next)===8 && !shop.canWake(next,1))
   // In the furnace it stays awake, whichever side it is on
   assert.equal(shop.alloy(g.bag[0],g.bag[1]).live.form,form)

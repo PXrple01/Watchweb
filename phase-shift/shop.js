@@ -280,7 +280,8 @@ export const canMelt = b => !!b && !b.mate && !byId[b.id].holds && !byId[b.id].l
 // What would come out
 export const alloy = (a, b) => {
   const up = Math.min(top,Math.max(a.up || 0,b.up || 0)+1), {live,...mate} = b
-  return {...a,...live && {live},up,mate:{...mate,up}}
+  const did = a.did && b.did && {hit:a.did.hit+b.did.hit,held:a.did.held+b.did.held,from:a.did.from.map((n, i) => Math.min(n,b.did.from[i]))}
+  return {...a,...live && {live},...did && {did},up,mate:{...mate,up}}
 }
 export function melt(g, one, two) {
   const a = g.bag[one], b = g.bag[two]

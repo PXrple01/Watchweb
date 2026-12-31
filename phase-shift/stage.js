@@ -102,6 +102,6 @@ export function ring(box, list, names, places, ties = []) {
 // Time stops: whatever turns runs out slowly, all at the same moment
 export function runOut(root) {
   const turn = (o, from) => o.animate([{transform:`rotate(${from}deg)`},{transform:'none'}],{duration:1900,easing:'cubic-bezier(.12,.62,.16,1)'})
-  for (const o of root.querySelectorAll('.phase-ring')) { turn(o,-80); for (const x of o.querySelectorAll('button>img')) turn(x,80) }
+  for (const o of root.querySelectorAll('.phase-ring')) { turn(o,-80); for (const x of o.querySelectorAll('button>img')) turn(x,80); for (const x of o.querySelectorAll('.phase-part')) x.animate([{opacity:0},{opacity:1}],{duration:500,delay:1300,fill:'backwards'}) }
   for (const o of root.querySelectorAll('.phase-hub')) turn(o,660)
 }
