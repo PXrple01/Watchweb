@@ -1,0 +1,126 @@
+class_name Land
+extends Node3D
+## The world around the field. Each of the five places has its own land, its own light and its own weather.
+
+const DEEP := -1.7
+const LOOKS := {
+	"dusk": {"bright": "#5b5794", "edge": "#36335f", "low": "#3b3560", "high": "#4a4173", "deep": "#1f6f86", "shallow": "#2f9aa3", "shore": "#8ff0df", "far": "#17152f", "sun": "#ffe3d6", "tint": Color(0.42, 0.38, 0.74), "lamp": "#ffb765", "sign": 0},
+	"frost": {"bright": "#48698f", "edge": "#29425f", "low": "#6f8db8", "high": "#86a5cd", "deep": "#3d7cae", "shallow": "#6cb3da", "shore": "#eafaff", "far": "#14263d", "sun": "#eef6ff", "tint": Color(0.36, 0.47, 0.8), "lamp": "#7fdcff", "power": 0.9, "sign": 1},
+	"moss": {"bright": "#416b5f", "edge": "#24453f", "low": "#2c5243", "high": "#3a6a4d", "deep": "#1c5a5c", "shallow": "#2f8a7c", "shore": "#a8f0b4", "far": "#0d2222", "sun": "#fff3d2", "tint": Color(0.34, 0.47, 0.62), "lamp": "#c4ff9a", "power": 0.75, "sign": 2},
+	"ember": {"bright": "#6d4855", "edge": "#432a36", "low": "#33222b", "high": "#432c36", "deep": "#ff6a24", "shallow": "#ff9a35", "shore": "#ffe08a", "far": "#1a0f17", "sun": "#ffdcc0", "tint": Color(0.5, 0.33, 0.52), "lamp": "#ff8a3a", "power": 1.5, "sign": 3},
+	"reef": {"bright": "#50437f", "edge": "#322858", "low": "#150f33", "high": "#33236b", "deep": "#150f33", "shallow": "#33236b", "shore": "#d9c4ff", "far": "#0d0a22", "sun": "#f4e8ff", "tint": Color(0.42, 0.36, 0.82), "lamp": "#c98bff", "power": 0.9, "sign": 4}}
+
+var place := ""
+var half := Vector2.ZERO
+var ground := MeshInstance3D.new()
+var floor_of := MeshInstance3D.new()
+var sun := DirectionalLight3D.new()
+var things := Node3D.new()
+var weather := Weather.new()
+var lamps: Array[OmniLight3D] = []
+static var _lands := {}
+
+func _init() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(120, 120)
+	ground.mesh = plane
+	ground.position.y = DEEP
+	ground.material_override = _paint("land")
+	floor_of.mesh = PlaneMesh.new()
+	floor_of.material_override = _paint("floor")
+	for o: MeshInstance3D in [ground, floor_of]:
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(o)
+	sun.rotation_degrees = Vector3(-58, 34, 0)
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 60
+	add_child(sun)
+	add_child(things)
+	add_child(weather)
+
+static func _paint(file: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % file)
+	return m
+
+func fit(size: Vector2) -> void:
+	if size == half:
+		return
+	half = size
+	(floor_of.mesh as PlaneMesh).size = half * 2
+	for o: MeshInstance3D in [ground, floor_of]:
+		o.material_override.set_shader_parameter("half_field", half)
+	var old := place
+	place = ""
+	if old:
+		go(old)
+
+func go(to: String) -> void:
+	if to == place:
+		return
+	place = to
+	if half == Vector2.ZERO:
+		return
+	if _lands.is_empty():
+		_lands = JSON.parse_string(FileAccess.get_file_as_string("res://models/lands.json"))
+	var look: Dictionary = LOOKS[place]
+	var land: Dictionary = _lands[place + (":wide" if half.x > half.y else ":tall")]
+	for k: String in ["low", "high", "deep", "shallow", "shore", "far"]:
+		ground.material_override.set_shader_parameter(k, Color(look[k] as String))
+	for k: String in ["bright", "edge"]:
+		floor_of.material_override.set_shader_parameter(k, Color(look[k] as String))
+	floor_of.material_override.set_shader_parameter("sign_of", look.sign)
+	var pools: Array[Vector4] = []
+	for i in 4:
+		pools.append(Vector4(land.water[i][0], land.water[i][1], land.water[i][2], land.water[i][3]) if i < land.water.size() else Vector4.ZERO)
+	ground.material_override.set_shader_parameter("pools", pools)
+	ground.material_override.set_shader_parameter("cracks", 1.0 if place == "ember" else 0.0)
+	ground.material_override.set_shader_parameter("shine", 0.9 if place == "ember" else 0.35)
+	ground.material_override.set_shader_parameter("stars", 1.0 if place == "reef" else 0.0)
+	ground.position.y = -9.0 if place == "reef" else DEEP
+	RenderingServer.global_shader_parameter_set("shade_tint", look.tint)
+	RenderingServer.set_default_clear_color(Color(look.far as String))
+	sun.light_color = Color(look.sun as String)
+	_fill(land.things)
+	_light(land.lights, Color(look.lamp as String))
+	weather.go(place, half)
+
+## All things of one kind are drawn in one go
+func _fill(list: Array) -> void:
+	for o in things.get_children():
+		o.queue_free()
+	var kinds := {}
+	for t: Array in list:
+		kinds.get_or_add(t[0], []).append(t)
+	kinds["podium:%s:%s" % [place, "wide" if half.x > half.y else "tall"]] = [["", 0, 0, 0, 0, 1]]
+	var bodies := Bodies.open("worlds")
+	for kind: String in kinds:
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = bodies[kind][0][1]
+		many.instance_count = kinds[kind].size()
+		for i in many.instance_count:
+			var t: Array = kinds[kind][i]
+			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * float(t[5])), Vector3(t[1], t[2], t[3])))
+		var o := MultiMeshInstance3D.new()
+		o.multimesh = many
+		o.name = kind.replace(":", "_")
+		things.add_child(o)
+
+func _light(list: Array, c: Color) -> void:
+	for o in lamps:
+		o.queue_free()
+	lamps.clear()
+	for p: Array in list:
+		var o := OmniLight3D.new()
+		o.light_color = c
+		o.light_energy = LOOKS[place].get("power", 1.5)
+		o.omni_range = 4.6
+		o.omni_attenuation = 1.3
+		o.position = Vector3(p[0], DEEP + 2.0, p[1])
+		add_child(o)
+		lamps.append(o)

@@ -1,0 +1,7 @@
+# Godot makes these again
+.godot/
+*.translation
+export/
+# npm run build copies them from phase-shift/
+items/
+fonts/

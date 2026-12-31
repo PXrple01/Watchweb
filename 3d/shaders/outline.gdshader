@@ -1,0 +1,15 @@
+// The thick black line of a comic: the same body again, a bit larger and seen from the inside.
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled;
+
+instance uniform float rim : instance_index(2) = 0.055; // how thick it is, in the size of the world
+uniform vec4 ink : source_color = vec4(0.02, 0.02, 0.047, 1.0);
+
+void vertex() {
+	float grown = length(MODEL_MATRIX[0].xyz);
+	VERTEX += CUSTOM0.xyz * CUSTOM0.w * rim / max(grown, 0.0001);
+}
+
+void fragment() {
+	ALBEDO = ink.rgb;
+}

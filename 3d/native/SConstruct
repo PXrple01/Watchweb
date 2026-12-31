@@ -1,0 +1,13 @@
+# Builds the small library that runs the rules, see build.sh. "source" holds godot-cpp and quickjs.
+import os
+source = ARGUMENTS.pop("source", "../../../native-source")
+ARGUMENTS.setdefault("build_profile", os.path.abspath("only.json"))
+env = SConscript(os.path.join(source, "godot-cpp", "SConstruct"))
+js = os.path.join(source, "quickjs")
+env.Append(CPPPATH=["src", js])
+c = env.Clone()
+c.Append(CPPDEFINES=["_GNU_SOURCE", ("WIN32_LEAN_AND_MEAN", 1)] if env["platform"] == "windows" else ["_GNU_SOURCE"])
+c.Append(CCFLAGS=["-w", "-fwrapv", "-funsigned-char"], CFLAGS=["-std=gnu11"])
+parts = [c.SharedObject("build/" + name + env["suffix"] + env["SHOBJSUFFIX"], os.path.join(js, name + ".c")) for name in ["quickjs", "dtoa", "libregexp", "libunicode"]]
+library = env.SharedLibrary(SHLIBPREFIX="", target="../bin/phase_rules.{}.{}{}".format(env["platform"], env["arch"], env["SHLIBSUFFIX"]), source=[env.SharedObject("build/rules" + env["suffix"] + env["SHOBJSUFFIX"], "src/rules.cpp"), parts])
+Default(library)

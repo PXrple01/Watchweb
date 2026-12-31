@@ -1,0 +1,93 @@
+class_name Rig
+extends Camera3D
+## The camera. It stands so far away that the whole field is always to be seen, with room for the world around it.
+
+const TILT := 52.0 * PI / 180
+
+var half := Vector2(12, 7.125) ## half of the field in the world
+var free := Rect2(0, 0, 1, 1) ## the part of the window without the bars, as a share
+var home := Vector3.ZERO
+var far_off := 30.0
+var lean := Vector2.ZERO
+var shake := 0.0
+var time := 0.0
+
+func _init() -> void:
+	fov = 24
+	near = 1
+	far = 220
+	rotation.x = -TILT
+
+## Finds the place where the field fills the free part of the window
+func frame(window: Vector2) -> void:
+	var aspect := window.x / maxf(1, window.y)
+	var up := tan(deg_to_rad(fov) / 2)
+	var side := up * aspect
+	var points: Array[Vector3] = []
+	for x: float in [-half.x - 0.35, half.x + 0.35]:
+		points.append(Vector3(x, 0, half.y + 0.35))
+		points.append(Vector3(x, 0, -half.y - 0.35))
+		points.append(Vector3(x, 1.0, -half.y)) # who stands at the back needs room for the head
+	var low := 5.0
+	var high := 190.0
+	for i in 40:
+		var d := (low + high) / 2
+		var l := 1e9
+		var r := -1e9
+		var b := 1e9
+		var t := -1e9
+		for p in points:
+			var q := p - Vector3(0, sin(TILT), cos(TILT)) * d
+			var deep := -(q.y * sin(TILT) + q.z * cos(TILT))
+			var y := (q.y * cos(TILT) - q.z * sin(TILT)) / deep / up
+			var x := q.x / deep / side
+			l = minf(l, x)
+			r = maxf(r, x)
+			b = minf(b, y)
+			t = maxf(t, y)
+		if r - l <= free.size.x * 2 and t - b <= free.size.y * 2:
+			high = d
+			# the middle of what is seen goes to the middle of the free part
+			var mid := (t + b) / 2 - (1 - 2 * (free.position.y + free.size.y / 2))
+			v_offset = 0
+			home = Vector3(0, 0, -mid * up * d / sin(TILT))
+		else:
+			low = d
+	far_off = high
+
+## view: where the game wants to look, {x, y, k} in points of the rules, or nothing
+func follow(view: Variant, size: Vector2, dt: float, drift: Vector2) -> void:
+	time += dt
+	lean = lean.lerp(drift, 1 - exp(-dt * 2.2))
+	var at := home
+	var d := far_off
+	if view is Dictionary:
+		var k: float = view.k
+		var there := Vector3((view.x - size.x / 2) * Bodies.U, 0.4, (view.y - size.y / 2) * Bodies.U)
+		var p := clampf((k - 1) / 0.75, 0, 1)
+		at = home.lerp(there, clampf(p * 1.4, 0, 1) if k > 1 else 0.0)
+		d = far_off / k
+	at.x += lean.x
+	at.z += lean.y
+	if shake > 0:
+		shake = maxf(0, shake - dt)
+		at += Vector3(sin(time * 71), 0, cos(time * 63)) * shake * 0.35
+	position = at + Vector3(0, sin(TILT), cos(TILT)) * d
+	rotation = Vector3(-TILT, 0, 0)
+
+## Where something of the world is in the window
+func spot(p: Vector3) -> Vector2:
+	return unproject_position(p)
+
+## Which point of the field lies under a point of the window
+func under(p: Vector2, size: Vector2) -> Vector2:
+	var from := project_ray_origin(p)
+	var way := project_ray_normal(p)
+	if way.y > -0.01:
+		way.y = -0.01
+	var q := from - way * (from.y / way.y)
+	return Vector2(q.x, q.z) / Bodies.U + size / 2
+
+## How many points of the window one point of the rules has in the middle of the field
+func point_size() -> float:
+	return get_viewport().get_visible_rect().size.y / (2 * tan(deg_to_rad(fov) / 2) * maxf(1, far_off)) * Bodies.U
