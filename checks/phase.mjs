@@ -180,8 +180,8 @@ export function player(g, skill = .7, random = g.random) {
   }
 }
 
-export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0, hero = 'hunter', map = true, ult = true, known, watch} = {}) {
-  const random = dice(seed), g = newGame(960,570,random,{hero,map,ult,known}), step = player(g,skill,dice(seed+77)), log = []
+export function run({seed = 1, skill = .7, style = 'mix', to = finale, first = 0, hero = 'hunter', map = true, mastered = false, known, watch} = {}) {
+  const random = dice(seed), g = newGame(960,570,random,{hero,map,mastered,known}), step = player(g,skill,dice(seed+77)), log = []
   g.calm = true
   let start = 0
   while (first && !map && g.wave<first) { g.foes = []; g.queue = []; g.wave = first-1; g.next() }

@@ -9,7 +9,7 @@ import { kinds } from './foes.js'
 import { finale, newGame, rank, tiers } from './game.js'
 import { heroes, heroOf } from './heroes.js'
 import { byId } from './items.js'
-import { share } from './levels.js'
+import { mastery, share, ultAt } from './levels.js'
 import { chart, parlour } from './map-view.js'
 import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
@@ -73,7 +73,7 @@ export function openArena(lang) {
     <div class="phase-foot">
       <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><i><s></s><u></u><em></em></i><small></small></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
-      <div class="phase-keys">${['q','d',...toolKeys,'r'].map(k => `<button data-skill="${k}" ${toolKeys.includes(k) ? 'data-tool' : ''} aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span></button>`).join('')}</div>
+      <div class="phase-keys">${['q','d',...toolKeys,'r'].map(k => `<button data-skill="${k}" ${toolKeys.includes(k) ? 'data-tool' : ''} aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span>${k==='r' ? `<em>${ultAt.map(() => '<b></b>').join('')}</em>` : ''}</button>`).join('')}</div>
     </div>
   </div>
   <svg class="phase-pointer" hidden aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
@@ -97,13 +97,13 @@ export function openArena(lang) {
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
-    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),ult:profile.open('ult:'+(load?.kit ?? hero))})
+    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero))})
     phase = ''
     idle = true
     news = []
     gift = null
     game.calm = still.matches
-    own = {old:1,pain:0}
+    own = {old:1,pain:0,ult:game.ult}
     seen = ending = saved = 0
     packed = ''
     aim = {x:width/2+170,y:height/2}
@@ -166,8 +166,9 @@ export function openArena(lang) {
     if (now===packed) return
     packed = now
     ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">${bolts(game,b.id)}` : ''; o.className = b ? byId[b.id].k : '' })
-    keys.r.o.hidden = !game.ult
-    keys.r.o.setAttribute('aria-label','R '+t(game.kit.ult.de,game.kit.ult.en))
+    keys.r.o.hidden = false
+    keys.r.o.dataset.rank = game.ult
+    keys.r.o.setAttribute('aria-label',`R ${t(game.kit.ult.de,game.kit.ult.en)}, ${stage()}`)
     for (const k of toolKeys) {
       const b = game.bag.find(b => b.key===k), {o} = keys[k]
       o.hidden = !b
@@ -175,11 +176,15 @@ export function openArena(lang) {
       o.setAttribute('aria-label',k.toUpperCase()+(b ? ' '+t(byId[b.id].de,byId[b.id].en) : ''))
     }
   }
-  // The trial of your figure is done: its ultimate ability is there at once.
-  function earn() {
-    const {hero,kit} = game
-    news.push(...profile.take(game))
-    gift = {text:`${t(kit.ult.de,kit.ult.en)}${touch ? t(' ist frei',' is yours') : t(': Taste R',': key R')}`,end:game.time+4.5}
+  // Which step the ultimate ability has, or when it comes
+  const stage = () => game.ult ? `${t('Stufe','rank')} ${game.ult}` : `${t('ab','from')} Level ${ultAt[0]}`
+  const bonus = `+${mastery}${talk.percent}`
+  // The ultimate ability is there or has become stronger, by your level or by the trial of your figure.
+  function rise(done) {
+    const {hero,kit} = game, called = t(kit.ult.de,kit.ult.en)
+    if (done) news.push(...profile.take(game))
+    gift = {text:done ? `${t('Meisterprüfung geschafft','Trial done')}: ${called} ${bonus}` : game.ult>1 ? `${called}: ${stage()}` : called+(touch ? t(' ist frei',' is yours') : t(': Taste R',': key R')),end:game.time+4.5}
+    own.ult = game.ult
     game.spark(hero.x,hero.y,'#ffdc94',190,1.1)
     sound('prize')
     bag()
@@ -224,7 +229,7 @@ export function openArena(lang) {
       const cd = hero.cd[k], {o,rest,text} = keys[k]
       if (o.hidden) continue
       size(rest,cd>0 ? cd/Math.max(cd,game.pause(k)) : 0,'Y')
-      put(text,cd>0 ? cd>9.95 ? String(Math.ceil(cd)) : Math.max(.1,cd).toFixed(1).replace('.',t(',','.')) : '')
+      put(text,k==='r' && !game.ult ? 'Lv '+ultAt[0] : cd>0 ? cd>9.95 ? String(Math.ceil(cd)) : Math.max(.1,cd).toFixed(1).replace('.',t(',','.')) : '')
     }
     const text = message()
     if (text) put(note,text)
@@ -297,7 +302,8 @@ export function openArena(lang) {
       walk.at = now
     }
     while (acc>=step) { game.tick(step); acc -= step }
-    if (profile.earned(game)) earn()
+    if (profile.earned(game)) rise(true)
+    if (game.ult>own.ult) rise()
     for (const s of game.sounds.splice(0)) sound(s)
     // The white part of the life bar follows a little later.
     const share = game.hero.hp/game.hero.max
@@ -392,7 +398,7 @@ export function openArena(lang) {
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
     ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
     ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
-    ${!end || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
+    ${!end || game.mastered ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
       ${slider(lang)}
@@ -429,16 +435,16 @@ export function openArena(lang) {
     told = at
     for (const o of veil.querySelectorAll('[data-item]')) o.toggleAttribute('data-on',Number(o.dataset.item)===at)
     box.innerHTML = b ? `<h2>${talk.name(b.id)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(worth(i,b.up || 0))}</p><p>${talk.about(i,b)}</p>`
-      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><kbd>Q</kbd> Skillshot <kbd>D</kbd> Flash${game.ult ? ` <kbd>R</kbd> ${t(h.ult.de,h.ult.en)}` : ''}</p>
-        ${game.ult ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
+      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> Skillshot</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
+        ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Mit jedem Level wirst du von selbst stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. With every level you get stronger on your own. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Mit jedem Level wirst du von selbst stärker. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. With every level you get stronger on your own. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
-  // Two ways to the ultimate ability. The bar shows the one that has come further.
+  // Two ways to the stronger ultimate ability. The bar shows the one that has come further.
   function trial(u) {
     const now = Math.min(u.n,profile.value(u.key)+(mode==='start' ? 0 : game.tally[u.key] || 0)), points = profile.file.sum+(mode==='start' ? 0 : Math.max(0,game.score-game.counted))
     return `${talk.say(task(u,lang))}: ${number(now)}\u00a0/\u00a0${number(u.n)}<small>${other(u,lang,points)}</small>${meter(Math.max(now/u.n,points/u.sum))}`
@@ -463,7 +469,8 @@ export function openArena(lang) {
     enter(stand,at,{calm:still.matches,dim:!open})
     about.innerHTML = `<h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
-        <div><dt><kbd>R</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}</b>${ready ? ` ${talk.say(t(h.ult.tde,h.ult.ten))}` : ` ${trial(ult)}`}</dd></div></dl>`
+        <div><dt><kbd data-r>R</kbd></dt><dd><b>${t(h.ult.de,h.ult.en)}${ready ? ' '+bonus : ''} ${t('ab','from')} Level ${ultAt[0]}</b> ${talk.say(t(h.ult.tde,h.ult.ten))}</dd></div>
+        ${ready ? '' : `<div><dt>${symbol('cup')}</dt><dd><b>${t('Ult','Ultimate')} ${bonus}</b> ${trial(ult)}</dd></div>`}</dl>`
       : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(profile.value(lock.key)/lock.n)}`}`
     if (!first) fade(about)
   }

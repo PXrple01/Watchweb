@@ -14,5 +14,13 @@ export const share = waves => { const n = levelAt(waves); return n===highest ? 1
 
 // League adds a little more with every level than with the one before
 export const gained = (each, level) => each*(level-1)*(.7025+.0175*(level-1))
+// The ultimate ability comes at level 6 and gets stronger at 11 and 16. A figure whose trial you have
+// done has a stronger one for good. might: how hard it hits, haste: how much of the waiting time is left
+export const ultAt = [6,11,16], mastery = 20
+export const ultRank = level => ultAt.filter(n => level>=n).length
+const step = (list, rank) => list[Math.max(0,rank-1)]
+export const might = (rank, mastered) => step([1,1.25,1.5],rank)*(mastered ? 1+mastery/100 : 1)
+export const haste = rank => step([1,.9,.8],rank)
+
 // The life of a figure without a single item, with what its Armor holds back
 export const bare = (s, up, level) => (s.hp+gained(up.hp,level))*(1+((s.ar || 0)+gained(up.ar,level))/100)

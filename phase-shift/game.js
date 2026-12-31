@@ -4,7 +4,7 @@ import { linksOf } from './combos.js'
 import { bossOrder, kinds, levelOf, roster } from './foes.js'
 import { heroOf } from './heroes.js'
 import { byId, gifts, waits } from './items.js'
-import { bare, between, gained, levelAt } from './levels.js'
+import { bare, between, gained, haste, levelAt, might, ultRank } from './levels.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 import { grown } from './scales.js'
 import { pickTwist, twistOf } from './twists.js'
@@ -24,7 +24,7 @@ export const rank = score => tiers.filter(([min]) => score>=min).at(-1)[1]
 
 // All numbers that decide how hard it gets, w is the wave
 export const tune = {
-  life: w => 58*(1+.17*(w-1)+.01*(w-1)**2)*(1+.03*w), // one unit, a small enemy has about one
+  life: w => 58*(1+.17*(w-1)+.01*(w-1)**2)*(1+.04*w), // one unit, a small enemy has about one
   // What a normal hit takes from you: a share of the life your level gives you, without any items.
   // It grows from a quarter to four tenths. So a mistake hurts, but nobody needs life items to survive one.
   share: w => .23+.002*w,
@@ -47,14 +47,14 @@ export const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms
 
 // hero: who you play · locked: items and ways that are not open yet · known: combos you have already found
 // load: a run that was saved with g.pack · map: choose your way, otherwise one wave follows the other
-export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, ult = true} = {}) {
+export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, mastered = false} = {}) {
   const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,level:1,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,part:0,all:1,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
     bag:[],juice:{},extra:{},shards:0,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
-    cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult,gems:[],zone:null,
+    cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
     foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[]}
   g.mark = hero // who the enemies aim at
@@ -64,7 +64,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
 
   // For the file with everything you have found: sums, best values, and what you have met
   g.count = (name, n = 1) => { g.tally[name] = (g.tally[name] || 0)+n }
-  g.trial = () => g.count('trial:'+kit.id) // one step to the ultimate ability of this figure
+  g.trial = () => g.count('trial:'+kit.id) // one step of the trial of this figure
+  g.might = () => might(g.ult,g.mastered)
   g.top = (name, n) => { g.peak[name] = Math.max(g.peak[name] || 0,n) }
   // A factor from the way and the special wave: pts, core, life, hit, units, elite, speed, quick, crowd, boss
   g.mod = name => (g.way?.m[name] ?? 1)*(g.twist?.m[name] ?? 1)*(name==='boss' && g.perk?.rival ? 1.5 : 1)
@@ -163,6 +164,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.refresh = () => {
     const v = {...start,...kit.s}
     hero.level = levelAt(g.xp())
+    g.ult = ultRank(hero.level) // 0: not yet, then its step
     for (const k in kit.up) v[k] += gained(kit.up[k],hero.level)
     if (kit.s.size) v.size = kit.s.size
     g.reach = v.range // how far your figure attacks without any help
@@ -554,7 +556,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (done || o.dead) for (const [s,on] of g.on) on.hit?.(g,o,s,n,at,b.crit)
   }
   // A number of Q or of the ultimate ability, for example g.by('q','dmg'). How it grows is in heroes.js.
-  g.by = (key, what) => grown(kit.scales[key][what],g.v,g.wave)
+  g.by = (key, what) => grown(kit.scales[key][what],g.v,g.wave,key==='r' ? g.might() : 1)
   g.qDamage = () => g.by('q','dmg')
   // Flies straight ahead and through everyone, or only to the first one with single.
   g.shoot = (a, more) => {
@@ -589,7 +591,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   g.tools = all => g.bag.filter(b => b.key && (all || byId[b.id].key!=='r')).map(b => b.key)
   g.tool = tool
   // How long until a key can be used again in full
-  g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='r' ? kit.ult.cd*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key) ? waits(tool(key)[2],tool(key)[0]) : 0)*g.v.cool
+  g.pause = key => key==='q' ? kit.cd*g.v.cool : key==='r' ? kit.ult.cd*haste(g.ult)*g.v.cool : key==='d' ? 6*g.v.flash*(1+g.v.cool)/2 : (tool(key) ? waits(tool(key)[2],tool(key)[0]) : 0)*g.v.cool
   g.cast = (key, pos) => {
     if (g.state!=='fight' || hero.hp<=0 || hero.cd[key]>0 || hero.stun>0 || hero.gone>0) return false
     const a = Math.hypot(pos.x-hero.x,pos.y-hero.y)>1 ? angle(hero,pos) : hero.look ?? 0

@@ -1,5 +1,5 @@
 // The six figures you can play. Each has its own Q, its own strength, its own ultimate ability and
-// other values to start with. What opens a figure and its ultimate is in unlocks.js.
+// other values to start with. What opens a figure and what its trial is, is in unlocks.js.
 //
 // c: its colour in the menu
 // s: values that differ from the normal start · up: what every level adds, as in League · cd: seconds until Q is ready again
@@ -8,13 +8,14 @@
 // shoots: its Q can fly back to you. Every other Q strikes a second time instead.
 // scales: what the numbers of Q and of the ultimate ability grow with, always in more than one way.
 //   g.by('q','dmg') reads one of them, scales.js explains how they are written
+//   ult: this number gets bigger with the steps of the ultimate ability and with the trial
 // on: works like the effect of an item, b is g.self and keeps the counters
 // ult: its name, what it does, seconds until it is ready again
 import { ahead, angle, dist, near } from './math.js'
 import { grow } from './scales.js'
 
 const pale = '#5af4e1'
-// The trial of a figure opens its ultimate ability. Something counts once when a Q has reached n enemies.
+// The trial of a figure makes its ultimate ability stronger. Something counts once when a Q has reached n enemies.
 const reach = (g, set, o, n) => { if (!o.silent && !set.has(o)) { set.add(o); if (set.size===n) g.trial() } }
 
 export const heroes = [
@@ -23,7 +24,7 @@ export const heroes = [
     pde:'Ausgewogen, mit großer Attack Range.',pen:'Balanced, with a long Attack Range.',
     scales:{ // arrows for Attack Damage and Attack Speed, one wide beam for Ability Power
       q:{dmg:grow('Schaden','Damage',25,{ad:.75,ap:.9},{wave:1.5}),wide:grow('Breite','Width',10,{ap:[1,25]},{max:30})},
-      r:{dmg:grow('Schaden pro Strahl','Damage per beam',10,{ad:.4,ap:.45},{wave:.75}),count:grow('Strahlen','Beams',25,{as:[1,6]},{max:60})}},
+      r:{dmg:grow('Schaden pro Strahl','Damage per beam',10,{ad:.4,ap:.45},{wave:.75,ult:true}),count:grow('Strahlen','Beams',25,{as:[1,6]},{max:60})}},
     q:(g, {a,part,round}) => g.shoot(a,{part,r:g.by('q','wide'),back:g.v.back,touch:o => reach(g,round.met,o,3)}),on:{},
     ult:{de:'Phasensturm',en:'Phase Storm',cd:45,sound:'ult',
       tde:'Vier Sekunden lang schießt du ohne Pause Strahlen auf die nächsten Gegner.',ten:'For four seconds you fire beams at the closest enemies without a break.',
@@ -44,14 +45,14 @@ export const heroes = [
     pde:'Je weniger Health du hast, desto weniger Schaden nimmst du.',pen:'The less Health you have, the less damage you take.',
     scales:{ // Health hits, Armor brings more quakes, Ability Power makes a shield mage
       q:{dmg:grow('Schaden','Damage',48,{hp:.05,ar:.5,ap:.4},{wave:1.5}),guard:grow('Schild','Shield',0,{hp:.04,ap:.25}),size:grow('Radius','Radius',150,{ap:[1,8]},{max:220})},
-      r:{dmg:grow('Schaden pro Beben','Damage per quake',50,{hp:.07,ar:1},{wave:2.2}),count:grow('Beben','Quakes',3,{ar:[1,80]},{max:7})}},
+      r:{dmg:grow('Schaden pro Beben','Damage per quake',50,{hp:.07,ar:1},{wave:2.2,ult:true}),count:grow('Beben','Quakes',3,{ar:[1,80]},{max:7})}},
     q:(g, {part}) => { g.blast(g.hero.x,g.hero.y,g.by('q','size')+g.hero.r,g.qDamage()*part,'q',pale); g.guard(g.by('q','guard')*part,3); g.say('thump') },
     on:{hurt:(g, n) => n*(.8+.2*g.hero.hp/g.hero.max)*(g.pets.some(p => p.kind==='fort') ? .5 : 1),
       wave:(g, b) => { b.low = false },tick:(g, b) => { if (g.hero.hp<g.hero.max*.5) b.low = true },clear:(g, b) => { if (b.low) g.trial(); b.low = false }},
     ult:{de:'Bergsturz',en:'Landslide',cd:55,sound:'ult',
       tde:'Mindestens drei Beben betäuben alles um dich. Sechs Sekunden lang nimmst du nur halben Schaden.',ten:'At least three quakes stun everything around you. For six seconds you take only half the damage.',
       use:g => {
-        g.guard(.25*g.hero.max,6)
+        g.guard(.25*g.might()*g.hero.max,6)
         g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
         for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
@@ -61,7 +62,7 @@ export const heroes = [
     pde:'Jedes vierte Q ist doppelt so stark.',pen:'Every fourth Q is twice as strong.',
     scales:{ // Ability Power for the bang, Crit Chance for two orbs, Health for a huge seal
       q:{dmg:grow('Schaden','Damage',32,{ap:.9,ad:.5},{wave:1.3}),twin:grow('Chance auf eine zweite Kugel','Chance of a second orb',0,{cr:[1,1]},{max:100,unit:'%'})},
-      r:{dmg:grow('Schaden am Ende','Damage at the end',120,{ap:3.6,hp:.15},{wave:5.4}),size:grow('Größe','Size',165,{hp:.025},{max:300})}},
+      r:{dmg:grow('Schaden am Ende','Damage at the end',120,{ap:3.6,hp:.15},{wave:5.4,ult:true}),size:grow('Größe','Size',165,{hp:.025},{max:300})}},
     q:(g, {a,part,again}) => {
       const strong = g.self.n===4, n = part*(strong ? 2 : 1)
       g.shoot(a,{part:.35*n,single:true,r:strong ? 15 : 11,c:'#cf9bff',touch:o => {
@@ -88,7 +89,7 @@ export const heroes = [
     pde:'Jeder Kill bringt Q eine Sekunde früher zurück.',pen:'Every kill brings Q back one second sooner.',
     scales:{ // the faster you walk the harder the dash, the faster you attack the more cuts
       q:{dmg:grow('Schaden','Damage',5,{ad:.75,ms:[4,1]},{wave:1.9}),far:grow('Weite','Distance',167,{ms:[1,1]},{max:240})},
-      r:{dmg:grow('Schaden pro Schnitt','Damage per cut',22,{ad:.9,ap:.9},{wave:2}),count:grow('Schnitte','Cuts',10,{as:[1,12]},{max:30})}},
+      r:{dmg:grow('Schaden pro Schnitt','Damage per cut',22,{ad:.9,ap:.9},{wave:2,ult:true}),count:grow('Schnitte','Cuts',10,{as:[1,12]},{max:30})}},
     q:(g, {a,part,round}) => {
       const h = g.hero, far = g.by('q','far'), to = ahead(h,a,far)
       g.fx.push({kind:'streak',x:h.x,y:h.y,tx:to.x,ty:to.y,c:'#eafffb',end:.24,left:.24})
@@ -123,7 +124,7 @@ export const heroes = [
     pde:'Aus jedem vierten Kill schlüpft noch ein Käfer.',pen:'Every fourth kill hatches another beetle.',
     scales:{ // Ability Power for more beetles, Attack Speed for faster ones, Health for a mighty queen
       q:{dmg:grow('Schaden pro Biss','Damage per bite',16,{ap:.35,ad:.27}),rate:grow('Bisse pro Sekunde','Bites per second',2.5,{as:[1,60]},{max:6,fine:true}),count:grow('Käfer','Beetles',3,{ap:[1,120]},{max:7})},
-      r:{dmg:grow('Biss der Königin','Bite of the queen',55,{hp:.05,ap:.7},{wave:1.6}),count:grow('Käfer der Königin','Beetles of the queen',13,{cdr:[1,6]},{max:22})}},
+      r:{dmg:grow('Biss der Königin','Bite of the queen',55,{hp:.05,ap:.7},{wave:1.6,ult:true}),count:grow('Käfer der Königin','Beetles of the queen',13,{cdr:[1,6]},{max:22})}},
     q:(g, {a,part}) => { const n = Math.round(Math.floor(g.by('q','count'))*part); for (let i = 0; i<n; i++) { const p = ahead(g.hero,a+(i-(n-1)/2)*.6,34); g.bug(p.x,p.y,1,6,true) } },
     on:{kill:(g, o, b) => { b.n = ((b.n || 0)+1)%4; if (!b.n) g.bug(o.x,o.y,1,6,true) }},
     ult:{de:'Die Königin',en:'The Queen',cd:60,sound:'ult',
@@ -133,7 +134,7 @@ export const heroes = [
         let bite = 0, egg = .5
         g.pets.push({kind:'queen',...g.free(g.hero.x+Math.cos(a)*50,g.hero.y+Math.sin(a)*50,20),a,left:12,tick:(g, p, dt) => {
           bite -= dt
-          if ((egg -= dt)<=0) { egg += pause; g.bug(p.x,p.y,1.2,6,true) }
+          if ((egg -= dt)<=0) { egg += pause; g.bug(p.x,p.y,1.2*g.might(),6,true) }
           const o = g.near(p,1200)[0]
           if (!o) return
           p.a = angle(p,o)
@@ -148,7 +149,7 @@ export const heroes = [
     pde:'Flash ist 30 % früher wieder bereit.',pen:'Flash is ready again 30% sooner.',
     scales:{ // Cooldown Reduction for the beam and a long loop, Crit Chance for a hard one, Ability Power for wide bubbles
       q:{dmg:grow('Schaden','Damage',14,{ad:.4,ap:.8,cdr:[3,1]},{wave:1.5}),size:grow('Zeitblase','Time bubble',90,{ap:[1,5]},{max:190})},
-      r:{time:grow('Dauer','Duration',3.1,{cdr:[.1,3]},{max:6,unit:'s'}),lift:grow('Mehr Schaden','More damage',45,{cr:[1,2]},{unit:'%'})}},
+      r:{time:grow('Dauer','Duration',3.1,{cdr:[.1,3]},{max:6,unit:'s'}),lift:grow('Mehr Schaden','More damage',45,{cr:[1,2]},{unit:'%',ult:true})}},
     q:(g, {a,part}) => g.shoot(a,{part,c:'#d9b8ff',left:.36,over:b => { if (part===1) g.pets.push({kind:'slow',...g.point(b.x,b.y),r:g.by('q','size'),left:2.2}) }}),
     on:{kill:(g, o) => { if (o.slowLeft>0 || g.pets.some(p => p.kind==='stop' || p.kind==='slow' && dist(p,o)<p.r)) g.trial() },
       stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1+g.by('r','lift')/100 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] -= 2*dt }},

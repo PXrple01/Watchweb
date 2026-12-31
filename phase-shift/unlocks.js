@@ -1,11 +1,12 @@
-// What has to be earned first: figures, their ultimate abilities, items and rooms.
+// What has to be earned first: figures, stronger ultimate abilities, items and rooms.
 //
-// One row: what opens, which number counts, how high it has to be, and for ultimates how many points in
-// total open it as well. The numbers come from profile.js.
+// One row: what opens, which number counts, how high it has to be, and for trials how many points in
+// total count as well. The numbers come from profile.js.
 // trial: the task of a figure, only what you do with this figure counts
 // sum: all points ever, whoever you played · best: most points in one run · wave: furthest wave
 import { heroOf } from './heroes.js'
 import { byId } from './items.js'
+import { mastery } from './levels.js'
 import { wayOf } from './ways.js'
 
 // How to say each condition. n is already written like a number.
@@ -47,7 +48,7 @@ const words = {
 export const unlocks = [
   // Figures: the hunter is always there
   ['hero:bulwark','wave',10],['hero:weaver','casts',300],['hero:dancer','clean',30],['hero:swarm','kills',1500],['hero:time','best',30000],
-  // Ultimates: every figure has a trial of its own. The sum of all points opens them too.
+  // Trials: every figure has one, it makes its ultimate ability stronger. The sum of all points counts too.
   ['ult:hunter','trial:hunter',20,30000],['ult:bulwark','trial:bulwark',5,70000],['ult:weaver','trial:weaver',60,130000],
   ['ult:dancer','trial:dancer',25,220000],['ult:swarm','trial:swarm',500,360000],['ult:time','trial:time',150,600000],
   // Prismatic items. Seven of them are there from the beginning.
@@ -73,5 +74,5 @@ export const other = (u, lang, now) => u.sum ? `${lang==='en' ? 'or' : 'oder'} $
 // The name of the thing that opens
 export function title(u, lang) {
   const x = {hero:heroOf,ult:heroOf,item:byId,way:wayOf}[u.type][u.what]
-  return u.type==='ult' ? `${x.ult[lang]} (${x[lang]})` : x[lang]
+  return u.type==='ult' ? `${x.ult[lang]} +${mastery}${lang==='en' ? '' : '\u00a0'}% (${x[lang]})` : x[lang]
 }

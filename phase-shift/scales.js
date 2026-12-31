@@ -1,25 +1,27 @@
 // What the Q and the ultimate ability of a figure grow with. The game counts with it and the shop shows it.
+import { mastery, ultAt } from './levels.js'
 import { names } from './view.js'
 
 // grow(name in German, in English, number to start with, by, more)
 // by: value: .75 means 75 % of it are added · value: [1,25] means one more for every 25 of it
-// wave: added with every wave · max: it never gets higher · unit: what stands behind the number
+// wave: added with every wave · max: it never gets higher · unit: what stands behind the number · ult: see heroes.js
 export const grow = (de, en, n, by, more) => ({de,en,n,by,wave:0,max:Infinity,...more})
 const own = (v, k) => Math.max(0,k==='cdr' ? 100*v.ha/(100+v.ha) : v[k])
-export function grown({n,by,wave,max}, v, waves) {
+export function grown({n,by,wave,max,ult}, v, waves, might = 1) {
   let sum = n+wave*waves
   for (const k in by) sum += Array.isArray(by[k]) ? own(v,k)*by[k][0]/by[k][1] : own(v,k)*by[k]
-  return Math.min(max,sum)
+  return Math.min(max,sum)*(ult ? might : 1)
 }
 
 const called = k => k==='cdr' ? names.ha[0] : ['as','ms'].includes(k) ? 'Bonus '+names[k][0] : names[k][0]
 // The two blocks for the shop: what it is now and what it is made of. Green when your items have changed it.
 export function scaling(g, t, number) {
-  const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), space = '\u00a0', percent = t(space+'%','%'), {kit} = g
-  const show = (s, v) => { const n = grown(s,v,g.wave); return (s.unit==='s' || s.fine ? one(n) : number(Math.floor(n+1e-6)))+(s.unit==='%' ? percent : s.unit ? space+s.unit : '') }
-  const parts = s => [...(s.n || s.wave ? [one(Math.round((s.n+s.wave*g.wave)*10)/10)] : []),...Object.entries(s.by).map(([k,b]) => `<b>${Array.isArray(b)
+  const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), space = '\u00a0', percent = t(space+'%','%'), {kit} = g, might = g.might()
+  const show = (s, v) => { const n = grown(s,v,g.wave,might); return (s.unit==='s' || s.fine ? one(n) : number(Math.floor(n+1e-6)))+(s.unit==='%' ? percent : s.unit ? space+s.unit : '') }
+  const sum = s => [...(s.n || s.wave ? [one(Math.round((s.n+s.wave*g.wave)*10)/10)] : []),...Object.entries(s.by).map(([k,b]) => `<b>${Array.isArray(b)
     ? `${one(b[0])} ${t('je','per')} ${b[1]===1 ? '1' : one(b[1])}${['as','cr','ms','cdr','ls'].includes(k) ? percent : ''}` : one(b*100)+percent} ${called(k)}</b>`)].join(' + ')
+  const parts = s => s.ult && might!==1 ? `(${sum(s)}) × ${might.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:2})}` : sum(s)
   const block = (key, name, list) => `<div><h3><kbd>${key.toUpperCase()}</kbd>${name}</h3><dl>${Object.values(list).map(s =>
     `<div ${show(s,g.v)===show(s,g.plain) ? '' : 'data-on'}><dt>${t(s.de,s.en)}</dt><dd>${show(s,g.v)}</dd><dd>${parts(s)}${grown(s,g.v,g.wave)>=s.max ? ` · ${t('Maximum','maximum')}` : ''}</dd></div>`).join('')}</dl></div>`
-  return block('q','',kit.scales.q)+block('r',t(kit.ult.de,kit.ult.en)+(g.ult ? '' : ` <small>${t('gesperrt','locked')}</small>`),kit.scales.r)
+  return block('q','',kit.scales.q)+block('r',t(kit.ult.de,kit.ult.en)+` <small>${[g.ult ? `${t('Stufe','Rank')} ${g.ult}` : `${t('ab','from')} Level ${ultAt[0]}`,g.mastered && `+${mastery}${percent}`].filter(Boolean).join(' · ')}</small>`,kit.scales.r)
 }
