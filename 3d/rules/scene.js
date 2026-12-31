@@ -24,7 +24,7 @@ export function stage(tilt, most) {
   const wx = x => (x-size[0]/2)*U, wz = y => (y-size[1]/2)*U
 
   function show(g, {aim, calm = false, own = {}, name = () => '', bare = false} = {}) {
-    const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave), {disc,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,shade,stamp} = b
+    const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave), {disc,under,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,shade,stamp} = b
     size[0] = g.width; size[1] = g.height
     ground.clear(); air.clear()
     b.words.length = b.stamps.length = 0
@@ -45,7 +45,7 @@ export function stage(tilt, most) {
     const token = (p, a = Math.min(1,p.left/.35)) => {
       const up = p.high ?? 0, age = (p.life ?? 9)-p.left, k = calm || p.of ? 1 : Math.min(1,.4+age/.3), r = (p.r+2)*k
       if (p.string) { stand(hero.y); let from = [hero.x+4,hero.y-hero.r]; for (let i = 1; i<=8; i++) { const t = i/8, s = 1-t, to = [s*s*(hero.x+4)+2*s*t*(hero.x+9)+t*t*p.x,s*s*(hero.y-hero.r)+2*s*t*(p.y+30)+t*t*(p.y+r-1)]; line(...from,...to,ink,2); from = to } }
-      else { lie(); disc(p.x,p.y,p.r*.95,'#07081599') }
+      else { lie(); under(p.x,p.y,p.r*.95) }
       if (p.flat) { lie(1); stamp(p.id,p.x,p.y,r,a); b.stamps.at(-1).push(1); return }
       stand(p.y)
       const y = p.y-up-p.r
@@ -115,7 +115,7 @@ export function stage(tilt, most) {
       if (p.kind==='arm') {
         const grow = Math.min(1,(p.life-p.left)/.35,p.left/.35), hit = clamp(1-(g.time-p.hit)/.3,0,1), sway = calm ? 0 : Math.sin(g.time*2.6+p.x)*9
         const to = p.to && hit ? p.to : {x:p.x+sway,y:p.y-52}, k = p.to && hit ? .55+.45*Math.sin(hit*Math.PI) : 1, tip = {x:p.x+(to.x-p.x)*k*grow,y:p.y+(to.y-p.y)*k*grow}, bend = {x:(p.x+tip.x)/2-sway*1.6,y:Math.min(p.y,tip.y)-26*grow}
-        disc(p.x,p.y+3,15,'#07081599')
+        under(p.x,p.y+3,15)
         stand(p.y)
         const way = Array.from({length:9},(_, i) => { const s = i/8, u = 1-s; return [u*u*p.x+2*u*s*bend.x+s*s*tip.x,u*u*p.y+2*u*s*bend.y+s*s*tip.y] })
         for (const [col,w] of [[ink,17],['#4fa3a5',12]]) for (let i = 1; i<9; i++) line(...way[i-1],...way[i],col,w*grow)
@@ -135,7 +135,7 @@ export function stage(tilt, most) {
     for (const p of g.gems) { // cores, hearts and items that lie around
       const a = Math.min(1,p.left/.6), bob = calm ? 0 : Math.sin(p.left*2.4)*2
       lie()
-      disc(p.x,p.y,8,'#07081599')
+      under(p.x,p.y,8)
       if (p.kind==='item') { stand(p.y); stamp(p.id,p.x,p.y-20-bob,17); continue }
       if (p.left<3) arc(p.x,p.y,16,shade(p.kind==='heart' ? '#ff9daa' : '#c6a9ff',.7),2,p.left/3)
       bodies.push({id:p.kind==='heart' ? 'heart' : 'core',x:wx(p.x),z:wz(p.y),y:(5+bob)*U,k:a,yaw:calm ? 0 : g.time*2.2+p.x,roll:0,a:1,tone:none})
@@ -233,7 +233,7 @@ export function stage(tilt, most) {
       if (o.hp<=0 || o.away) continue
       const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tall = o.r*2.45*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1)
       lie()
-      disc(o.x,o.y,o.r*(up ? .7 : .95),'#07081580')
+      under(o.x,o.y,o.r*(up ? .7 : .95),.5)
       if (o.hue) { arc(o.x,o.y,o.r*1.12,ink,6); arc(o.x,o.y,o.r*1.12,o.hue==='red' ? '#ff5f6f' : '#5fb4ff',3) }
       if (o.elite) hoop(o.x,o.y,o.r*1.25,marks[o.elite].c,2.5)
       if (g.focus===o) arc(o.x,o.y,o.r*1.5,white,2.2)
@@ -245,7 +245,7 @@ export function stage(tilt, most) {
       const guarded = o.id==='shield' || o.id==='beetle', one = {n:id(o),id:o.id,x:wx(o.x),z:wz(o.y),y:up*U,k:o.r/20*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1),yaw:guarded && o.face!==undefined ? o.face : angle(o,hero),
         tone:o.hit>0 ? struck : o.stun>0 || o.slowLeft>0 && o.slow>.33 ? icy : none,born:o.decoy ? .5 : born,boss:o.boss ? 1 : 0,scar:o.nemesis ? 1 : 0,age:o.age || 0,fast:o.fast || 1}
       foes.push(one)
-      ;(o.parts ?? []).forEach((q, i) => { lie(); disc(q.x,q.y,o.r*.7,'#07081560'); foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
+      ;(o.parts ?? []).forEach((q, i) => { lie(); under(q.x,q.y,o.r*.7,.4); foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
       if (guarded) { const wide = o.id==='shield' ? 1.1 : 1.25; lie(6); hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide) } // the side that is protected
       if (o.spin>0) { fly(); for (let i = 0; i<2; i++) { const q = ahead(o,o.age*7+i*Math.PI,o.r+16); hoop(q.x,q.y,7,'#ffd68a',4,.5,o.age*7) } }
       stand(o.y+o.r*.4)
@@ -267,7 +267,7 @@ export function stage(tilt, most) {
       for (let i = 0; i<n*2; i++) disc(hero.x+Math.cos(turn+i/n*Math.PI)*r,hero.y+Math.sin(turn+i/n*Math.PI)*r,2.6,'#ffe9b8')
     }
     lie()
-    disc(hero.x,hero.y,hero.r*1.2,'#07081580')
+    under(hero.x,hero.y,hero.r*1.2,.5)
     const gone = hero.gone>0, rug = g.pets.some(p => p.kind==='rug'), chestY = hero.y-19
     fly()
     for (const [w] of g.on) if (w.id==='kreisklingen' && w.r) for (let i = 0; i<3; i++) { const a = w.a+i*TAU/3, q = ahead(hero,a,w.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
@@ -293,11 +293,11 @@ export function stage(tilt, most) {
       if (p.kind==='thing' && !p.flat && !p.high) crowd.push([p.y,() => token(p)])
       if (p.kind==='puppet') crowd.push([p.y,() => puppet(p)])
       if (extra.stand[p.kind]) crowd.push([p.y,() => { stand(p.y+10); extra.stand[p.kind](p) }])
-      if (p.kind==='double') crowd.push([p.y,() => { lie(); disc(p.x,p.y,13,'#07081599'); b.flat(air); b.image(self,p.x,p.y-10,45,false,'',.6); stand(p.y); arc(p.x,p.y-18,26,'#eafffb88',1.5) }])
+      if (p.kind==='double') crowd.push([p.y,() => { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,false,'',.6); stand(p.y); arc(p.x,p.y-18,26,'#eafffb88',1.5) }])
     }
     function puppet(p) { // hangs on threads
       const up = calm ? 0 : Math.abs(Math.sin(g.time*7))*3, tall = p.r*2.45, top = p.y-tall-up-30, lean = clamp(1-(g.time-(p.hit ?? -9))/.2,0,1)*8, x = p.x+Math.cos(p.a ?? 0)*lean, a = Math.min(1,p.left/.3)
-      lie(); disc(p.x,p.y,p.r*.95,'#07081599'); stand(p.y)
+      lie(); under(p.x,p.y,p.r*.95); stand(p.y)
       for (const s of [-1,0,1]) line(x+s*p.r*.8,p.y-up-tall*(s ? .5 : .9),x+s*11,top,'#ffdc94b0',1.5)
       stick(x-14,top,x+14,top,'#e8b659',4); stick(x,top-7,x,top+7,'#e8b659',4)
       bodies.push({id:p.id,x:wx(x),z:wz(p.y),y:up*U,k:p.r/20,yaw:p.a ?? 0,roll:0,a,tone:golden})
@@ -315,7 +315,7 @@ export function stage(tilt, most) {
       if (p.kind==='fort') { hoop(hero.x,chestY,hero.r*3.1,'#ffd68a',3); arc(hero.x,chestY,hero.r*3.5+2,shade('#ffd68a',.35),6) }
       if (p.kind==='fury') hoop(hero.x,chestY,hero.r*3,mint,2.5,p.left/4)
       stand(p.y ?? hero.y)
-      if (p.kind==='gun') { lie(); disc(p.x,p.y,13,'#07081599'); stand(p.y); for (const s of [-1,0,1]) stick(p.x,p.y-10,p.x+s*9,p.y,'#a08cd8',3); fly(13); const q = ahead(p,p.a ?? 0,18); stick(p.x,p.y,q.x,q.y,'#ffdc94',6); ball(p.x,p.y,7,'#efe4ff') }
+      if (p.kind==='gun') { lie(); under(p.x,p.y,13); stand(p.y); for (const s of [-1,0,1]) stick(p.x,p.y-10,p.x+s*9,p.y,'#a08cd8',3); fly(13); const q = ahead(p,p.a ?? 0,18); stick(p.x,p.y,q.x,q.y,'#ffdc94',6); ball(p.x,p.y,7,'#efe4ff') }
       if (p.kind==='storm') { fly(); for (let i = 0; i<5; i++) { const c = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,c+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,c+r+.6) } } }
       if (p.kind==='thing' && p.high) token(p)
       if (p.kind==='firefly') { glow(p.x,p.y-14,16,'#ffe89a80'); ball(p.x,p.y-14,4.5,'#ffe89a'); const f = calm ? 1 : Math.sin(g.time*34); for (const s of [-1,1]) line(p.x,p.y-16,p.x+s*(5+f),p.y-22,'#f4f1ff',2.2) }
@@ -324,9 +324,9 @@ export function stage(tilt, most) {
         const c = p.a+i*TAU/3, m = ahead(p,c,p.r), k = calm ? 1 : clamp(-t/.25,.2,1)
         solid([0,2.45,-2.45].map((s, i) => { const q = ahead(m,c+s,(i ? 8 : 15)*k); return [q.x,q.y] }),'#ffdc94')
       }) }
-      if (p.kind==='counter' || p.kind==='mirror') { lie(); disc(p.x,p.y,13,'#07081599'); b.flat(air); b.image(self,p.x,p.y-10,45,p.kind==='counter' ? Math.cos(hero.look ?? 0)>0 : Math.cos(p.a ?? 0)<0,'',p.kind==='counter' ? .5 : .55) }
+      if (p.kind==='counter' || p.kind==='mirror') { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,p.kind==='counter' ? Math.cos(hero.look ?? 0)>0 : Math.cos(p.a ?? 0)<0,'',p.kind==='counter' ? .5 : .55) }
       if (p.kind==='queen') {
-        lie(); disc(p.x,p.y,26,'#07081599'); fly(10)
+        lie(); under(p.x,p.y,26); fly(10)
         for (const s of [-1,1]) for (let i = 0; i<3; i++) { const c = p.a+s*(1+i*.55), q = ahead(p,c,16), k = ahead(p,c+s*.25,31); stick(q.x,q.y,k.x,k.y,'#8a63dc',4) }
         const back = ahead(p,p.a,-9), head = ahead(p,p.a,17)
         ball(back.x,back.y,19,'#7d55d0'); ball(head.x,head.y,10,'#d9c6ff')
@@ -365,7 +365,7 @@ export function stage(tilt, most) {
       fly()
       const a = Math.atan2(s.vy,s.vx)
       if (s.look==='boomerang') { hoop(s.x,s.y,s.r*.8,s.c,5,.5,s.time*11); continue }
-      lie(); disc(s.x,s.y,s.r*.9,'#07081560'); fly()
+      lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
       if (s.look!=='boulder') { const q = ahead(s,a,-s.r*2.1); line(s.x,s.y,q.x,q.y,shade(s.c,.5),s.r*1.1) }
       ball(s.x,s.y,s.r,s.look==='boulder' ? '#a38a70' : s.c)

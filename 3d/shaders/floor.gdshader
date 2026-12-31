@@ -1,18 +1,13 @@
-// The field where you play: very calm stone tiles, a faint sign of the place in the middle.
+// The field where you play: very calm slabs of clay with round edges, a faint sign of the place in the middle.
 shader_type spatial;
-render_mode specular_disabled;
+
+#include "res://shaders/toy.gdshaderinc"
 
 uniform vec3 bright : source_color;
 uniform vec3 edge : source_color;
 uniform vec2 half_field = vec2(12.0, 7.125);
 uniform int sign_of = 0;
 varying vec2 place;
-
-float dot_of(vec2 p) {
-	p = fract(p * vec2(123.34, 345.45));
-	p += dot(p, p + 34.345);
-	return fract(p.x * p.y);
-}
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -38,13 +33,21 @@ void fragment() {
 	const vec2 size = vec2(1.78125, 1.425);
 	float row = floor((p.y + half_field.y) / size.y);
 	vec2 g = vec2((p.x + half_field.x) / size.x + 0.5 * mod(row, 2.0), (p.y + half_field.y) / size.y), f = fract(g), cell = vec2(floor(g.x), row);
-	vec2 away = min(f, 1.0 - f) * size;
-	float seam = min(away.x, away.y), w = fwidth(p.x) + fwidth(p.y);
+	// Every slab is a bit higher in the middle, its edges and corners are round
+	vec2 from = (f - 0.5) * size, q = abs(from) - size * 0.5 + 0.17;
+	float inside = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.17; // 0 at the edge, less inside
+	vec2 out_way = (q.x > 0.0 && q.y > 0.0 ? normalize(q) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0))) * sign(from);
+	float soft = fwidth(place.x) + fwidth(place.y), round_edge = smoothstep(-0.16, 0.0, inside), gap = smoothstep(-0.034 - soft * 0.6, -0.006, inside);
+	vec2 lean = out_way * round_edge * 0.34 * (1.0 - gap) + (vec2(dot_of(cell + 5.0), dot_of(cell + 11.0)) - 0.5) * 0.05;
+	lean += (vec2(hills(p * 0.8), hills(p * 0.8 + 31.0)) - 0.5) * 0.1;
+	vec3 n = normalize(vec3(lean.x, 1.0, lean.y));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float r = length(p / half_field);
 	vec3 c = mix(bright, edge, smoothstep(0.35, 1.45, r) * 0.6);
-	c *= 0.965 + 0.07 * dot_of(cell);
-	c = mix(c * 0.74, c, smoothstep(0.018, 0.018 + w, seam));
-	c = mix(c * 1.09, c, smoothstep(0.05, 0.05 + w, seam + step(f.y, 0.5) * 9.0 * 0.0 + step(0.5, f.y)));
+	c *= 0.96 + 0.08 * dot_of(cell);
+	c *= 0.95 + 0.1 * hills(p * 0.45 + 3.0);
+	c = richer(c, 1.1);
+	c *= mix(vec3(1.0), vec3(0.68, 0.64, 0.76), gap);
 	// The sign: just a little brighter than the stone
 	float d = length(p), m = 0.0, big = min(half_field.x, half_field.y) * 0.62;
 	m = max(m, ring(d, big, 0.035) * 0.8);
@@ -78,19 +81,23 @@ void fragment() {
 		s = max(s, ring(e, big * 0.82, 0.05) * step(big * 0.3, d));
 		s = max(s, 1.0 - smoothstep(0.16, 0.16 + fine, length(q - vec2(big * 0.62, -big * 0.19))));
 	}
-	m = max(m, s);
+	m = max(m, s) * (1.0 - gap);
 	c += (c * 0.17 + 0.0035) * m;
 	// a thin line inside of the golden edge
 	vec2 to = half_field - abs(p);
 	float rim = min(to.x, to.y);
 	c = mix(c, c * 1.32 + 0.006, ring(rim, 0.3, 0.022) * step(1.25, max(to.x, to.y)));
-	c *= mix(0.7, 1.0, smoothstep(0.0, 0.16, rim));
+	c *= mix(vec3(0.5, 0.42, 0.6), vec3(1.0), smoothstep(0.0, 0.42, rim)); // the edge throws a soft shadow
+	vec3 v = in_world(INV_VIEW_MATRIX, VIEW);
 	ALBEDO = c;
+	EMISSION = c * around(n) * 0.34 + mirrored(reflect(-v, n)) * 0.022 * (1.0 - gap);
 	ROUGHNESS = 1.0;
 }
 
 void light() {
-	float lit = smoothstep(0.0, 0.07, dot(NORMAL, LIGHT));
-	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(vec3(0.42, 0.4, 0.6), vec3(1.0), lit * ATTENUATION);
-	else DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * 0.55;
+	float n = dot(NORMAL, LIGHT);
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(shade_tint.rgb * 0.5, vec3(1.06), smoothstep(0.0, 1.0, n) * ATTENUATION);
+		SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 22.0) * 0.045;
+	} else DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * 0.5;
 }

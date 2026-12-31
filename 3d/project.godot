@@ -32,6 +32,8 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=false
 anti_aliasing/quality/msaa_3d=2
 lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 environment/defaults/default_clear_color=Color(0.063, 0.067, 0.137, 1)
 
 [shader_globals]
@@ -39,4 +41,12 @@ environment/defaults/default_clear_color=Color(0.063, 0.067, 0.137, 1)
 shade_tint={
 "type": "color",
 "value": Color(0.42, 0.4, 0.72, 1)
+}
+sky_tint={
+"type": "color",
+"value": Color(0.74, 0.76, 1, 1)
+}
+ground_tint={
+"type": "color",
+"value": Color(0.5, 0.4, 0.7, 1)
 }

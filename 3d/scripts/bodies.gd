@@ -4,22 +4,32 @@ extends RefCounted
 
 const U := 0.025 ## one point of the rules in the world
 static var _files := {}
+static var feet := {} ## where a thing of the land touches the ground: middle and half width, [x, z, x, z]
 static var _paints := {}
 static var _next := 0
 const FOES := 9 ## that many numbers go around between the enemies
 
 ## The two paints: flat colours, and after them the thick black line.
-## stamp: the number a figure leaves where it is drawn. Its own black line keeps away from there. 0 is none, for the land.
+## stamp: the number a figure leaves where it is drawn. Its own black line keeps away from there. 0 is none, below 0 is for the land.
 static func paint(stamp := 0) -> ShaderMaterial:
 	if not _paints.has(stamp):
 		var one := ShaderMaterial.new()
-		one.shader = _stamped("comic", stamp)
+		var number := stamp if stamp >= 0 else 11 - stamp # 1 and 2: you and loose things, 3 to 11: enemies, from 12: the land
+		one.shader = _stamped("comic", number)
 		one.next_pass = ShaderMaterial.new()
-		one.next_pass.shader = _stamped("outline", stamp)
+		one.next_pass.shader = _stamped("outline", number)
 		one.next_pass.render_priority = 1
-		one.set_shader_parameter("dents", 1.0 if stamp else 1.0 / U) # the land is built in the size of the world
+		one.set_shader_parameter("dents", 1.0 if stamp > 0 else 0.5 / U) # the land is built in the size of the world
+		one.set_shader_parameter("varnish", 1.0 if stamp > 0 else 0.6)
 		_paints[stamp] = one
 	return _paints[stamp]
+
+## For very small things: the same clay without a black line, or there would be more line than thing
+static func plain() -> ShaderMaterial:
+	if not _paints.has("plain"):
+		_paints["plain"] = paint().duplicate()
+		_paints["plain"].next_pass = null
+	return _paints["plain"]
 
 static func _stamped(name: String, stamp: int) -> Shader:
 	var shader: Shader = load("res://shaders/%s.gdshader" % name)
@@ -38,7 +48,9 @@ static func open(file: String) -> Dictionary:
 	var packed := FileAccess.get_file_as_bytes("res://models/%s.bin" % file)
 	var bytes := packed.slice(4).decompress(packed.decode_u32(0), FileAccess.COMPRESSION_GZIP)
 	var head := bytes.decode_u32(0)
-	var list: Dictionary = JSON.parse_string(bytes.slice(4, 4 + head).get_string_from_utf8())
+	var about: Dictionary = JSON.parse_string(bytes.slice(4, 4 + head).get_string_from_utf8())
+	var list: Dictionary = about.bodies
+	feet.merge(about.feet)
 	var start := 4 + head
 	var out := {}
 	for id: String in list:

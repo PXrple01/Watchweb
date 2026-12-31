@@ -7,7 +7,7 @@ import { ears } from '../make/kit.mjs'
 
 export const U = .025 // one point of the rules in the world
 const each = 20
-export const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7
+export const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7, SOFT = 8
 
 const colours = new Map()
 function read(c) {
@@ -54,6 +54,8 @@ export function brushes(size, tilt) {
     to.push(wx(x),(high+r*cos)*U,wz(y)-r*sin*U*.2,r*U,0,0,0,r*cos*U,-r*sin*U,c,alpha,kind,p,q)
   }
   const disc = (x, y, r, fill) => { const k = grown(); r = Math.max(0,r)*k; put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),DISC) }
+  // The soft shadow right below something that stands or floats there
+  const under = (x, y, r, a = .6) => { r *= grown()*1.5; put(X(x,y),Y(x,y)+r*.04,r,0,0,-r*.92,[.03,.02,.09,a],SOFT) }
   const oval = (x, y, rx, ry, fill) => { const a = X(x,y), b = Y(x,y); put(a,b,X(x+rx,y)-a,Y(x+rx,y)-b,X(x,y-ry)-a,Y(x,y-ry)-b,paint(fill),DISC) }
   // Angles run like on a canvas: with the clock, 0 is on the right
   function arc(x, y, r, col, w = 2, part = 1, from = -TAU/4, squash = 1) {
@@ -114,7 +116,7 @@ export function brushes(size, tilt) {
     createLinearGradient() { return this.createRadialGradient() },
     font:'16px',lineWidth:1,fillStyle:'#ffffff',strokeStyle:'#ffffff'
   }
-  return {ctx,disc,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
+  return {ctx,disc,under,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
     // Where the next strokes go. flat: on the ground or h above it · stand: upright, on the line y of the ground
     flat(where, h = 0) { to = where; up = null; high = h; M = [1,0,0,1,0,0]; alpha = 1 },
     stand(where, y, h = 0) { to = where; up = y; high = h; M = [1,0,0,1,0,0]; alpha = 1 },

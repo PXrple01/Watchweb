@@ -4,19 +4,21 @@ extends Node3D
 
 const DEEP := -1.7
 const LOOKS := {
-	"dusk": {"bright": "#5b5794", "edge": "#36335f", "low": "#3b3560", "high": "#4a4173", "deep": "#1f6f86", "shallow": "#2f9aa3", "shore": "#8ff0df", "far": "#17152f", "sun": "#ffe3d6", "tint": Color(0.42, 0.38, 0.74), "lamp": "#ffb765", "sign": 0},
-	"frost": {"bright": "#48698f", "edge": "#29425f", "low": "#6f8db8", "high": "#86a5cd", "deep": "#3d7cae", "shallow": "#6cb3da", "shore": "#eafaff", "far": "#14263d", "sun": "#eef6ff", "tint": Color(0.36, 0.47, 0.8), "lamp": "#7fdcff", "power": 0.9, "sign": 1},
-	"moss": {"bright": "#416b5f", "edge": "#24453f", "low": "#2c5243", "high": "#3a6a4d", "deep": "#1c5a5c", "shallow": "#2f8a7c", "shore": "#a8f0b4", "far": "#0d2222", "sun": "#fff3d2", "tint": Color(0.34, 0.47, 0.62), "lamp": "#c4ff9a", "power": 0.75, "sign": 2},
-	"ember": {"bright": "#6d4855", "edge": "#432a36", "low": "#33222b", "high": "#432c36", "deep": "#ff6a24", "shallow": "#ff9a35", "shore": "#ffe08a", "far": "#1a0f17", "sun": "#ffdcc0", "tint": Color(0.5, 0.33, 0.52), "lamp": "#ff8a3a", "power": 1.5, "sign": 3},
-	"reef": {"bright": "#50437f", "edge": "#322858", "low": "#150f33", "high": "#33236b", "deep": "#150f33", "shallow": "#33236b", "shore": "#d9c4ff", "far": "#0d0a22", "sun": "#f4e8ff", "tint": Color(0.42, 0.36, 0.82), "lamp": "#c98bff", "power": 0.9, "sign": 4}}
+	"dusk": {"sky": "#d9d6ff", "bright": "#5b5794", "edge": "#36335f", "low": "#3b3560", "high": "#4a4173", "deep": "#1f6f86", "shallow": "#2f9aa3", "shore": "#8ff0df", "far": "#17152f", "sun": "#ffe3d6", "tint": Color(0.42, 0.38, 0.74), "lamp": "#ffb765", "sign": 0},
+	"frost": {"sky": "#dcefff", "bright": "#48698f", "edge": "#29425f", "low": "#6f8db8", "high": "#86a5cd", "deep": "#3d7cae", "shallow": "#6cb3da", "shore": "#eafaff", "far": "#14263d", "sun": "#eef6ff", "tint": Color(0.36, 0.47, 0.8), "lamp": "#7fdcff", "power": 0.9, "sign": 1},
+	"moss": {"sky": "#dff5e4", "bright": "#416b5f", "edge": "#24453f", "low": "#2c5243", "high": "#3a6a4d", "deep": "#1c5a5c", "shallow": "#2f8a7c", "shore": "#a8f0b4", "far": "#0d2222", "sun": "#fff3d2", "tint": Color(0.34, 0.47, 0.62), "lamp": "#c4ff9a", "power": 0.75, "sign": 2},
+	"ember": {"haze": 0.07, "sky": "#ffd9c9", "bright": "#6d4855", "edge": "#432a36", "low": "#33222b", "high": "#432c36", "deep": "#ff6a24", "shallow": "#ff9a35", "shore": "#ffe08a", "far": "#1a0f17", "sun": "#ffdcc0", "tint": Color(0.5, 0.33, 0.52), "lamp": "#ff8a3a", "power": 1.5, "sign": 3},
+	"reef": {"haze": 0.05, "sky": "#d8ccff", "bright": "#50437f", "edge": "#322858", "low": "#150f33", "high": "#33236b", "deep": "#150f33", "shallow": "#33236b", "shore": "#d9c4ff", "far": "#0d0a22", "sun": "#f4e8ff", "tint": Color(0.42, 0.36, 0.82), "lamp": "#c98bff", "power": 0.9, "sign": 4}}
 
 var place := ""
 var half := Vector2.ZERO
+var haze := Color(1, 1, 1, 0) ## the light in the air far away, for the lens
 var ground := MeshInstance3D.new()
 var floor_of := MeshInstance3D.new()
 var sun := DirectionalLight3D.new()
 var things := Node3D.new()
 var weather := Weather.new()
+var contact := Contact.new()
 var lamps: Array[OmniLight3D] = []
 static var _lands := {}
 
@@ -40,6 +42,7 @@ func _init() -> void:
 	sun.directional_shadow_max_distance = 60
 	add_child(sun)
 	add_child(things)
+	add_child(contact)
 	add_child(weather)
 
 static func _paint(file: String) -> ShaderMaterial:
@@ -83,8 +86,11 @@ func go(to: String) -> void:
 	ground.material_override.set_shader_parameter("stars", 1.0 if place == "reef" else 0.0)
 	ground.position.y = -9.0 if place == "reef" else DEEP
 	RenderingServer.global_shader_parameter_set("shade_tint", look.tint)
+	RenderingServer.global_shader_parameter_set("sky_tint", Color(look.sky as String))
+	RenderingServer.global_shader_parameter_set("ground_tint", Color(look.high as String).lightened(0.25))
 	RenderingServer.set_default_clear_color(Color(look.far as String))
 	sun.light_color = Color(look.sun as String)
+	haze = Color(look.sky as String, look.get("haze", 0.16))
 	_fill(land.things)
 	_light(land.lights, Color(look.lamp as String))
 	weather.go(place, half)
@@ -98,6 +104,7 @@ func _fill(list: Array) -> void:
 		kinds.get_or_add(t[0], []).append(t)
 	kinds["podium:%s:%s" % [place, "wide" if half.x > half.y else "tall"]] = [["", 0, 0, 0, 0, 1]]
 	var bodies := Bodies.open("worlds")
+	contact.show_list(list.filter(func(t: Array) -> bool: return not t[0] in ["step", "lily"]) if place != "reef" else [])
 	for kind: String in kinds:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
@@ -109,6 +116,11 @@ func _fill(list: Array) -> void:
 		var o := MultiMeshInstance3D.new()
 		o.multimesh = many
 		o.name = kind.replace(":", "_")
+		# Its own number for the stencil, so that the black line only runs around the whole thing
+		o.material_override = Bodies.paint(-1 - things.get_child_count() % 8)
+		if kind.begins_with("sprig"):
+			o.material_override = Bodies.plain()
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		things.add_child(o)
 
 func _light(list: Array, c: Color) -> void:

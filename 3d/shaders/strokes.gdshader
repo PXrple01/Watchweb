@@ -54,6 +54,9 @@ void fragment() {
 	} else if (kind == 6) { // light
 		float d = clamp(1.0 - length(at), 0.0, 1.0);
 		a *= d * d;
+	} else if (kind == 8) { // the soft shadow right below something
+		float d = length(at);
+		a *= 1.0 - smoothstep(0.12, 1.0, d);
 	}
 	ALBEDO = c;
 	ALPHA = a;

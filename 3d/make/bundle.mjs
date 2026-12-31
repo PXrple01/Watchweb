@@ -13,6 +13,7 @@ export function bundle(first, {instead = {}, own = {}, page}) {
     let text = own[path] ?? readFileSync(path,'utf8')
     const at = name => { const to = resolve(dirname(path),name); return instead[to] ?? to }
     text = text.replace(/^import \* as (\w+) from '([^']+)'$/gm,(_, name, from) => { const to = at(from); needs.push(to); return `let ${name}; $need('${short(to)}',m => { ${name} = m })` })
+    text = text.replace(/^import '([^']+)'$/gm,(_, from) => { const to = at(from); needs.push(to); return `$need('${short(to)}',() => {})` })
     text = text.replace(/^import \{([^}]+)\} from '([^']+)'$/gm,(_, names, from) => {
       const to = at(from), list = names.split(',').map(s => s.trim().split(' as ')).filter(([n]) => n)
       needs.push(to)

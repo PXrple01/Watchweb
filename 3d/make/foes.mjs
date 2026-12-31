@@ -6,6 +6,11 @@ import { pair, plate } from './kit.mjs'
 // For a part by its number, see drawn.mjs. spin: these parts turn on their own
 const ahead = ([x,y,z]) => [-z,y,x] // drawn from the side, but it looks to the front
 const hints = {
+  jumper:{0:{curl:3},1:{curl:3},2:{oval:true}},
+  whirl:{4:{as:'round',deep:.7,at:2.6,grow:1.15},5:{as:'round',deep:.7,at:7,glow:.85}},
+  cannon:{1:{as:'thick',deep:15,curl:1.6,grow:1.14}},
+  clocker:{0:{curl:2},1:{curl:2.4}},
+  moon:{0:{curl:2}},
   shield:{2:{as:'flat',deep:6,at:11}},
   dummy:{5:{even:1,at:.4},6:{even:1,at:.8},7:{even:1,at:1.2}},
   dasher:{all:{way:p => ahead([p[0],p[1],p[2]*1.5])},2:{as:'none'}},
@@ -18,6 +23,6 @@ const hints = {
 const spins = {whirl:[0,1,2,3],nova:[0],clock:[0,1,2,3,4,5,6,7],sun:[0,1,2,3,4,5,6,7,8,9,10,11]}
 export const foes = Object.fromEntries(Object.keys(kinds).map(id => {
   const all = drawn(id,hints[id]), wheel = spins[id]
-  if (id==='dasher') { const flat = [[2.2,24],[7,27.4],[7,24.4],[2.6,21.4]], z = (x, y) => (front(all,x,y) ?? 12)+.7; all.push(...pair({...plate(flat,1.6,'#fff1d6',{cut:.3,line:0,rim:0,at:z}),glow:.9})) }
+  if (id==='dasher') { const flat = [[2.2,24],[7,27.4],[7,24.4],[2.6,21.4]], z = (x, y) => (front(all,x,y) ?? 12)+.5; all.push(...pair({...plate(flat,3,'#fff1d6',{cut:.3,line:0,rim:0,at:z}),glow:.9})) }
   return [id,wheel ? {body:all.filter((_, i) => !wheel.includes(i)),wheel:all.filter((_, i) => wheel.includes(i))} : {body:all}]
 }))

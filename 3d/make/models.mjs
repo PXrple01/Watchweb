@@ -4,20 +4,21 @@ import { cpus } from 'node:os'
 import { knead, smooth } from './clay.mjs'
 import { rgb } from './kit.mjs'
 import { shadows } from './shade.mjs'
+import { thin } from './thin.mjs'
 
 // The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on}}}
 const files = {
   async figures() { const [{heroes},{foes}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes} },
   async worlds() { return (await import('./worlds.mjs')).models }
 }
-const clay = {figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28} : {round:2.6,bump:.34,wave:11,most:1000,rows:20},
-  worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15}}
+const clay = {figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
+  worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500,far:.006} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15,far:.012}}
 
 // One model: [[name, corners, index entries, x, y, z, parent?], …] and its numbers
 function make(model, how, land) {
   const {hold = {},on = {},...groups} = typeof model==='function' ? model() : model, out = [], rows = []
   const place = name => { const at = hold[name] ?? [0,0,0], up = on[name] ? place(on[name]) : [0,0,0]; return at.map((v, i) => v+up[i]) }
-  const list = Object.entries(groups).map(([name,bodies]) => {
+  let list = Object.entries(groups).map(([name,bodies]) => {
     const all = [bodies].flat(9).map(b => { const m = knead(b,how); return m.mesh.pos.length ? m : smooth(b) }), n = all.reduce((a, b) => a+b.mesh.pos.length/3,0), o = {name,at:place(name),pos:new Float32Array(n*3),nor:new Float32Array(n*3),index:[],color:new Float32Array(n*4),gloss:new Float32Array(n)}
     let at = 0
     for (const {mesh:{pos,nor,index},color,glow,gloss} of all) {
@@ -30,6 +31,7 @@ function make(model, how, land) {
     return o
   })
   shadows(list,land ? .02 : undefined)
+  list = list.map(g => thin(g,how.far))
   const even = (from, k) => from.map(v => Math.round(v*k)/k)
   for (const {name,pos,nor,color,gloss,light,index} of list) {
     const n = pos.length/3, uv = new Float32Array(n*2), turned = new Uint32Array(index.length)
@@ -38,7 +40,10 @@ function make(model, how, land) {
     out.push([name,n,turned.length,...(hold[name] ?? [0,0,0]),...on[name] ? [on[name]] : []])
     rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,turned)
   }
-  return {out,data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
+  // Where it touches the ground: middle and half width, for the soft shadow below it
+  const foot = [1e9,-1e9,1e9,-1e9]
+  if (land) for (const {pos,at} of list) for (let i = 0; i<pos.length; i += 3) if (pos[i+1]+at[1]<.22) { const x = pos[i]+at[0], z = pos[i+2]+at[2]; foot[0] = Math.min(foot[0],x); foot[1] = Math.max(foot[1],x); foot[2] = Math.min(foot[2],z); foot[3] = Math.max(foot[3],z) }
+  return {out,foot:foot[1]>=foot[0] ? [(foot[0]+foot[1])/2,(foot[2]+foot[3])/2,(foot[1]-foot[0])/2,(foot[3]-foot[2])/2].map(v => Math.round(v*1000)/1000) : null,data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
 }
 
 // Answers with the bytes of one file. A few helpers work at the same time.
@@ -46,18 +51,19 @@ export async function pack(file) {
   const ids = Object.keys(await files[file]()), done = {}, todo = [...ids]
   await Promise.all(Array.from({length:Math.min(4,cpus().length)},() => new Promise((good, bad) => {
     const w = new Worker(new URL(import.meta.url),{workerData:file}), next = () => { const id = todo.shift(); id===undefined ? (w.terminate(),good()) : w.postMessage(id) }
-    w.on('message',({id,out,data}) => { if (id) done[id] = {out,data:Buffer.from(data)}; next() })
+    w.on('message',({id,out,foot,data}) => { if (id) done[id] = {out,foot,data:Buffer.from(data)}; next() })
     w.on('error',bad)
   })))
   const list = {}, rows = []
   let at = 0
   for (const id of ids) { list[id] = done[id].out.map(([name,n,m,...more]) => { const from = at; at += n*(12+12+16+8)+m*4; return [name,from,n,m,...more] }); rows.push(done[id].data) }
-  const head = Buffer.from(JSON.stringify(list)), size = Buffer.alloc(4)
+  const feet = Object.fromEntries(ids.filter(id => done[id].foot && !id.startsWith('podium')).map(id => [id,done[id].foot]))
+  const head = Buffer.from(JSON.stringify({bodies:list,feet})), size = Buffer.alloc(4)
   size.writeUInt32LE(head.length)
   return Buffer.concat([size,head,...rows])
 }
 if (!isMainThread && workerData in files) {
   const models = await files[workerData]()
-  parentPort.on('message',id => { const {out,data} = make(models[id],clay[workerData](id),workerData==='worlds'); parentPort.postMessage({id,out,data}) })
+  parentPort.on('message',id => { const {out,foot,data} = make(models[id],clay[workerData](id),workerData==='worlds'); parentPort.postMessage({id,out,foot,data}) })
   parentPort.postMessage({})
 }

@@ -18,6 +18,9 @@ function pebble(r, color, w = .5, h = .36, {seed = r()*99, cells = 17, ...more} 
 }
 const blade = (x, z, a, lean, h, w, c) => { const tip = [x+Math.sin(a)*lean*h,h,z+Math.cos(a)*lean*h], mid = [x+Math.sin(a)*lean*h*.3,h*.52,z+Math.cos(a)*lean*h*.3]; return lump([roll([x,-.05,z],mid,w,w*.86),roll(mid,tip,w*.86,w*.3)],c,{blend:w*.6,bump:.008,cells:15}) }
 const tuft = (seed, c, h = .5, n = 6) => { const r = dice(seed); return many(n,i => { const a = i/n*TAU+r(), d = .05+r()*.12; return blade(Math.sin(a)*d,Math.cos(a)*d,a,.42+r()*.3,h*(.7+r()*.5),.062+h*.028,i%2 ? c : mix(c,'#ffffff',.16)) }) }
+// A small bunch of grass, it stands around a lot and has to be light: a few fat blades
+const sprig = (seed, c, h = .34, n = 6, w = .05) => { const r = dice(seed); return many(n,i => { const a = i/n*TAU+r()*.7, lean = i ? .55+r()*.35 : .08, tall = h*(i ? .6+r()*.4 : 1.1), d = i ? .05 : 0
+  return {...shift(turnY(turnX(lathe([[w*.7,-.03],[w*1.15,tall*.35],[w*.9,tall*.72],[w*.3,tall*.96],[0,tall]],6,mix(c,'#ffffff',r()*.2)),lean),a),Math.sin(a)*d,0,Math.cos(a)*d),raw:true} }) }
 const bush = (seed, c, dots) => {
   const r = dice(seed), hill = [ball3(-.4,.2,.02,[.42,.38,.4]),ball3(.02,.3,-.06,[.48,.44,.44]),ball3(.44,.18,.05,[.4,.34,.38]),ball3(.18,.12,.26,.3),ball3(-.2,.1,.26,.28)]
   return [lump(hill,c,{blend:.13,bump:.03,wave:.26,cells:24,seed}),...dots ? dabs(8,.075,dots,i => { const a = i*2.4+r(), k = .2+r()*.42; return [Math.cos(a)*k*1.25,.58-k*k*.55+r()*.05,Math.sin(a)*k*.8+.08] },r) : []]
@@ -43,9 +46,9 @@ function blossom(seed, pinks) {
   return out
 }
 const lantern = (stone, light, glow = .9) => [
-  shift(box(.62,.18,.62,mix(stone,'#000000',.2)),0,0,0),shift(drum(.17,.62,16,stone,{cut:.08}),0,.14,0),shift(box(.56,.14,.56,stone),0,.74,0),
-  shift(box(.4,.36,.4,light,{cut:.03,glow}),0,.86,0),...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z]) => shift(box(.11,.4,.11,stone,{cut:.015}),x*.19,.85,z*.19)),
-  shift(lathe([[.4,0],[.52,.04],[.5,.13],[.33,.22],[.17,.35],[.07,.4],[0,.41]],24,mix(stone,'#000000',.2)),0,1.2,0),shift(ball(.1,mix(stone,'#000000',.1),{n:14,rows:9}),0,1.65,0)]
+  shift(box(.66,.2,.66,mix(stone,'#000000',.2)),0,0,0),shift(drum(.17,.42,16,stone,{cut:.08}),0,.16,0),shift(box(.6,.14,.6,stone),0,.54,0),
+  shift(box(.5,.56,.5,light,{cut:.03,glow}),0,.66,0),...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z]) => shift(box(.12,.6,.12,stone,{cut:.015}),x*.23,.64,z*.23)),
+  shift(lathe([[.3,0],[.4,.03],[.39,.12],[.26,.2],[.14,.3],[.06,.34],[0,.35]],24,mix(stone,'#000000',.2)),0,1.22,0),shift(ball(.09,mix(stone,'#000000',.1),{n:14,rows:9}),0,1.6,0)]
 function gate(red, black, gold) {
   const beam = (w, h, d, y, up, c) => shift(plate([...many(13,i => { const k = i/6-1; return [k*w,up*k*k] }),...many(13,i => { const k = 1-i/6; return [k*(w+.12),h+up*k*k*1.1] })],d,c,{cut:.03}),0,y,0)
   return [...[-1,1].flatMap(s => [shift(drum(.21,2.9,20,red,{top:.17,cut:.02}),s*1.35,0,0),shift(drum(.3,.4,20,black,{cut:.15}),s*1.35,-.05,0)]),
@@ -109,11 +112,11 @@ const beacon = (c, light) => [drum(.38,.26,20,mix(c,'#000000',.2)),shift(lathe([
 
 // --- The field itself: a stage of stone with a golden edge. hx, hz: half its size ---
 const looks = {
-  dusk:{stone:'#5a5389',dark:'#2f2b55',gold:'#e9b866',gem:'#78f6df'},
-  frost:{stone:'#6d8bb3',dark:'#2c4263',gold:'#d8e6f7',gem:'#8fe3ff'},
-  moss:{stone:'#5d7f6b',dark:'#27433c',gold:'#d9bf6b',gem:'#b7f27a'},
-  ember:{stone:'#74505c',dark:'#3a2330',gold:'#f0a24e',gem:'#ff8a4a'},
-  reef:{stone:'#6b5bab',dark:'#2f2660',gold:'#f3c777',gem:'#d79bff'}}
+  dusk:{stone:'#5a5389',dark:'#2f2b55',gold:'#d9943f',gem:'#78f6df'},
+  frost:{stone:'#6d8bb3',dark:'#2c4263',gold:'#a9bfdc',gem:'#8fe3ff'},
+  moss:{stone:'#5d7f6b',dark:'#27433c',gold:'#c79a35',gem:'#b7f27a'},
+  ember:{stone:'#74505c',dark:'#3a2330',gold:'#d67f2c',gem:'#ff8a4a'},
+  reef:{stone:'#6b5bab',dark:'#2f2660',gold:'#dc9c4a',gem:'#d79bff'}}
 function podium(id, hx, hz) {
   const {stone,dark,gold,gem:light} = looks[id], r = dice(id.length*7+3), out = [], w = .5, tall = -deep+.4
   // The wall: blocks of slightly different size, a dark foot and a bright upper edge
@@ -137,7 +140,7 @@ function podium(id, hx, hz) {
 // The stones on the field, one size: radius 1. They are bright on top, so that you see where you can hide.
 const moss = (c, seed, y) => lump([ball3(-.12,0,-.1,[.62,.16,.56]),ball3(.3,-.03,.12,[.4,.15,.36]),ball3(-.4,-.05,.24,[.3,.14,.26]),ball3(.1,-.12,.46,[.24,.13,.18])],c,{blend:.16,bump:.02,wave:.22,cells:24,seed})
 const stones = {
-  dusk:s => { const r = dice(s); return [pebble(r,'#8177b4',1.06,.72,{cells:24,seed:s}),...many(2,i => shift(lump([ball3(0,0,0,[.26,.09,.2]),ball3(.12,-.02,.08,[.16,.08,.14])],'#66ab98',{blend:.1,cells:14,seed:s+i}),i ? .42 : -.36,i ? .52 : .56,i ? .38 : .18))] },
+  dusk:s => [pebble(dice(s),'#8177b4',1.06,.72,{cells:24,seed:s})],
   frost:s => { const r = dice(s); return [pebble(r,'#7ba6cf',1.04,.6,{cells:22,seed:s}),shift(moss('#f1f8ff',s),0,.56,-.06),...many(3,i => at(turnZ({...shard(.3,.8,i ? '#a9d6f2' : '#cfeeff',.12,r())},(i-1)*.42),(i-1)*.42,.16,.12*i+.1,i))] },
   moss:s => { const r = dice(s); return [pebble(r,'#74947f',1.06,.7,{cells:24,seed:s}),shift(moss('#66b567',s),0,.64,-.06),...many(4,i => shift(ball(.1+r()*.05,'#8fd383',{n:12,rows:7}),(i-1.5)*.36,.72-(i%2)*.06,.18+(i%2)*.2))] },
   ember:s => many(7,i => { const r = dice(s*9+i), a = i/6*TAU, h = i ? .42+r()*.32 : .84; return shift({...lathe([[.37,-.04],[.37,h-.08],[.3,h]],6,r()<.4 ? '#8a6471' : '#72505c',{turn:r()*.4}),soft:.34},i ? Math.sin(a)*.62 : 0,0,i ? Math.cos(a)*.62 : 0) }),
@@ -159,8 +162,11 @@ add('columns1',columns(1,'#54404f')); add('columns2',columns(2,'#5f4753',2.6)); 
 add('island1',island(1,'#5d4d99','#6fb7c4',1.5)); add('island2',island(2,'#6a56a8','#8a78d6',1)); add('island3',island(3,'#54468c','#d184bf',2.1)); add('island4',island(4,'#6a56a8','#7ac7b9',.6)); add('arch',arch(1,'#6d5bb0')); add('planet',planet); add('beacon',beacon('#6d5cad','#e2b2ff')); add('crystal1',shardGroup(5,'#b98cff',.5,1.2)); add('crystal2',shardGroup(6,'#7fe6ff',.5,.8)); add('crystal3',shardGroup(7,'#ff9ed2',.5,1)); add('coral',[lump(many(7,i => { const a = i/7*TAU, k = i ? .22 : 0; return roll([Math.sin(a)*.05,-.05,Math.cos(a)*.05],[Math.sin(a)*k*1.4,.5+(i%3)*.12,Math.cos(a)*k*1.4],.09,.075) }),'#ff8fb8',{blend:.08,cells:24})]); add('starstone',boulder(8,'#5d4e9b'))
 for (const id in looks) { models[`podium:${id}:wide`] = {body:podium(id,12,7.125)}; models[`podium:${id}:tall`] = {body:podium(id,7.125,12)} }
 
+add('sprig1',sprig(1,'#3f9f98')); add('sprig2',sprig(2,'#8a5fb0',.26,5)); add('sprig3',[pebble(dice(31),'#c9dcf2',.2,.13,{cells:9})]); add('sprig4',sprig(4,'#7fb6d6',.3,5)); add('sprig5',sprig(5,'#58b05c',.36,7)); add('sprig6',sprig(6,'#8fcf5f',.26,6,.06)); add('sprig7',[pebble(dice(71),'#6a4a56',.17,.12,{cells:9})]); add('sprig8',sprig(8,'#a8502f',.24,5))
 // --- Who stands where. Every entry: [model, x, y, z, turn, size] ---
 // Big things stand behind the field, small ones in front of it: nothing may cover the place where you play.
+// little: what grows or lies in between everywhere
+const little = {dusk:['sprig1','sprig2','sprig1'],frost:['sprig3','sprig4'],moss:['sprig5','sprig6','sprig5'],ember:['sprig7','sprig8'],reef:[]}
 const plans = {
   dusk:{big:[['blossom1',1.45],['blossom2',1.5],['blossom3',1.35],['blossom4',1.4]],low:[['bush1',1.1],['bush2',1.2],['stone1',1],['tuft2',1.2],['tuft1',1.3],['stone2',.9]],light:'lantern',water:[[0,-11.1,3.6,1.7],[14.8,5.6,1.6,2.4],[-20,-4,2.6,2]],
     scene:(hx, hz) => [['gate',0,deep,-hz-2.3,0,1.12],...many(5,i => ['step',Math.sin(i*2.1)*.22,deep+.03,-hz-1.1-i*1.05,i,.9]),['lily',1.8,deep+.05,-hz-3.6,1,1],['lily',-2,deep+.05,-hz-4.4,2,1.2],['lily',2.6,deep+.05,-hz-4.7,3,.8],['lily',hx+2.4,deep+.05,4.6,2,1.1],['lily',hx+3.2,deep+.05,6.4,2,.8]]},
@@ -195,6 +201,13 @@ for (const [id,plan] of Object.entries(plans)) for (const [shape,hx,hz] of [['wi
     if (near<room*.75 || wet(x,z,float ? 0 : room*.5) || !free(x,z,room*(front ? 1.15 : 1))) continue
     i++
     put(name,x,z,k,room)
+  }
+  // Grass in small groups
+  for (let i = 0, tries = 0; little[id].length && i<44 && tries<900; tries++) {
+    const x = (r()*2-1)*(hx+9), z = -hz-9+r()*(2*hz+14), dx = Math.abs(x)-hx-.75, dz = Math.abs(z)-hz-.75
+    if (dx<0 && dz<0 || wet(x,z,.25) || !free(x,z,.12)) continue
+    i++
+    for (let q = 0; q<3+r()*3; q++) { const a = q*2.4+r(), far = q ? .2+r()*.35 : 0, u = x+Math.cos(a)*far, v = z+Math.sin(a)*far; if ((Math.abs(u)<hx+.65 && Math.abs(v)<hz+.65) || wet(u,v,.15)) continue; out.push([little[id][i%little[id].length],u,deep,v,r()*TAU,.8+r()*.6]) }
   }
   lands[id+':'+shape] = {things:out.map(o => o.map(v => typeof v==='number' ? Math.round(v*1000)/1000 : v)),water,lights}
 }

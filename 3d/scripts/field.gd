@@ -15,6 +15,7 @@ var loose := {} ## kind: nodes that are used again and again
 var stickers: Array[MeshInstance3D] = []
 var stones: Array[Node3D] = []
 var stone_key := ""
+var contact := Contact.new()
 var place := ""
 var facing := PI / 2
 var time := 0.0
@@ -23,6 +24,7 @@ func _init() -> void:
 	ground.position.y = 0.02
 	add_child(ground)
 	add_child(air)
+	add_child(contact)
 
 ## half: how large the field is, nothing on the ground goes further
 func fit(half: Vector2) -> void:
@@ -79,26 +81,6 @@ func _show_hero(me: Dictionary, dt: float) -> void:
 	actor.move(dt, Vector2(me.vx, me.vz), turned(facing), angle_difference(before, facing))
 	actor.stand(Vector3(me.x, me.y, me.z), turned(facing), 0.8 * U)
 	dye(actor.node, tone_of(me.tone))
-
-## Arms, head and what floats around a figure
-static func pose(node: Node3D, step: float, much: float, _size := 1.0) -> void:
-	var calm := sin(step * 0.28)
-	for m: Node3D in node.get_children():
-		match m.name:
-			&"left":
-				m.rotation = Vector3(sin(step) * 0.55 * much, 0, 0.06 * calm)
-			&"right":
-				m.rotation = Vector3(-sin(step) * 0.55 * much, 0, -0.06 * calm)
-			&"head":
-				m.rotation = Vector3(-0.1 - 0.06 * much, 0, -sin(step) * 0.05 * much)
-			&"orbit":
-				m.rotation.y = step * 0.16
-			&"dial":
-				m.rotation.z = step * 0.05
-			&"pet":
-				m.position.y = m.get_meta("home", m.position.y) + sin(step * 0.4) * 1.4
-				if not m.has_meta("home"):
-					m.set_meta("home", m.position.y)
 
 func _show_foes(list: Array, dt: float) -> void:
 	var here := {}
@@ -186,6 +168,7 @@ func _show_stones(list: Array) -> void:
 	for o in stones:
 		o.queue_free()
 	stones.clear()
+	var spots := []
 	for k: Array in list:
 		var turn := float(k[3])
 		var kind := "stone:%s:%d" % [place, int(turn * 997) % 3]
@@ -195,3 +178,5 @@ func _show_stones(list: Array) -> void:
 		o.rotation.y = turn * TAU
 		o.scale = Vector3.ONE * float(k[2])
 		stones.append(o)
+		spots.append([kind, k[0], 0.0, k[1], turn * TAU, k[2]])
+	contact.show_list(spots)

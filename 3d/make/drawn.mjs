@@ -114,7 +114,9 @@ function profile(points) {
 // A profile of clay: round corners, and enough steps in between for the shadows
 const steps = side => { const all = soften(side,1.6,false); return all.flatMap((p, i) => { const q = all[i+1]; if (!q) return [p]; const n = Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/2.6)); return Array.from({length:n},(_, k) => [p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n]) }) }
 // oval: the drawing has corners there, but the body is as round as a ball. curl: only the corners get round
-const shape = (pts, {oval,curl}) => {
+// grow: so much larger, for a cap that sits on something of the same size
+const shape = (pts, {oval,curl,grow}) => {
+  if (grow) { const [x,y] = [0,1].map(q => pts.reduce((a, p) => a+p[q],0)/pts.length); return shape(pts.map(p => [x+(p[0]-x)*grow,y+(p[1]-y)*grow]),{oval,curl}) }
   if (curl) return soften(pts,curl)
   if (!oval) return pts
   const [a,b,c,d] = [0,1].flatMap(q => [Math.min(...pts.map(p => p[q])),Math.max(...pts.map(p => p[q]))])

@@ -10,6 +10,7 @@ var land := Land.new()
 var marks := Marks.new()
 var pages := Pages.new()
 var noise := Sounds.new()
+var lens := Lens.new()
 var mode := ""
 var scale_now := 1.0
 var size := Vector2(960, 570)
@@ -31,19 +32,33 @@ func _ready() -> void:
 	add_child(field)
 	add_child(rig)
 	rig.make_current()
-	for layer: Array in [[marks, 1], [pages, 2]]:
+	for layer: Array in [[lens, 0], [marks, 1], [pages, 2]]:
 		var c := CanvasLayer.new()
 		c.layer = layer[1]
 		add_child(c)
 		c.add_child(layer[0])
 	add_child(noise)
 	marks.rig = rig
+	add_child(_air())
 	pages.wrote.connect(func(id: int, text: String) -> void: Rules.ask("input", {"id": id, "value": text}))
 	_measure()
 	var lang := "de" if OS.get_locale_language() == "de" else "en"
 	Rules.ask("open", {"store": store, "lang": lang, "own": not OS.has_feature("web")}.merged(_window()))
 	get_viewport().size_changed.connect(_resized)
 	started = true
+
+## Bright things glow a little into the air around them
+func _air() -> WorldEnvironment:
+	var o := WorldEnvironment.new()
+	o.environment = Environment.new()
+	o.environment.background_mode = Environment.BG_CLEAR_COLOR
+	o.environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	o.environment.glow_enabled = true
+	o.environment.glow_intensity = 0.5
+	o.environment.glow_bloom = 0.0
+	o.environment.glow_hdr_threshold = 0.9
+	o.environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	return o
 
 func _window() -> Dictionary:
 	return {"width": roundi(get_viewport().get_visible_rect().size.x), "height": roundi(get_viewport().get_visible_rect().size.y), "touch": Store.touch(), "calm": Store.calm()}
@@ -96,6 +111,9 @@ func _process(dt: float) -> void:
 	if now and mode == "play" and not Store.calm():
 		drift = Vector2(now.me.x / rig.half.x * 0.22, now.me.z / rig.half.y * 0.12)
 	rig.follow(now.view if now and mode == "play" else null, size, dt, drift)
+	lens.visible = field.visible
+	if lens.visible:
+		lens.look(rig, land.haze)
 	pages.take(f.pages, f.gauge, f.small, dt)
 	_do(f.orders, f.loud)
 	if store_dirty:
