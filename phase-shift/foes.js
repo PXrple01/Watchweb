@@ -45,7 +45,7 @@ const circle = (g, o, n, more) => spray(g,o,{n,step:TAU/n,...more})
 // A charge along a marked lane
 function charge(g, o, {done, ...more} = {}) {
   const a = more.a ?? angle(o,g.mark), length = Math.min(more.length ?? 430,edge(g,o,a,o.r).d+1)
-  g.warn({o,kind:'line',r:25,end:.76,hit:1,...more,a,length,done:w => { o.dash = {x:w.tx,y:w.ty,speed:1500,left:.5}; done?.(w) }})
+  g.warn({o,kind:'line',how:'charge',r:25,end:.76,hit:1,...more,a,length,done:w => { o.dash = {x:w.tx,y:w.ty,speed:1500,left:.5}; done?.(w) }})
 }
 // A line that keeps turning towards you until shortly before it strikes
 const turn = (g, speed, stop = .3) => (w, dt) => {
@@ -59,7 +59,7 @@ const shotLike = kind => kind==='aa' || kind==='q'
 // Hot lines that belong to its body, for example the hands of the clock
 function burnLines(g, o, lines, hot, hit, r = 7) {
   o.beams = lines.map(l => ({...l,hot,r}))
-  if (hot && lines.some(l => near(o,l,g.hero,r+g.body()))) g.hurt(hit,o)
+  if (hot && lines.some(l => near(o,l,g.hero,r+g.body()))) g.hurt(hit,o,{how:'line'})
 }
 
 export const kinds = {
@@ -309,7 +309,7 @@ twins:{from:24,de:'Zwillinge',en:'Twins',c:'#ff9ae1',count:2,spread:46,units:2.2
     g.walk(o,g.point(to.x-Math.cos(o.a)*118,to.y-Math.sin(o.a)*118,o.r),speed*dt)
     g.walk(m,g.point(to.x+Math.cos(o.a)*118,to.y+Math.sin(o.a)*118,o.r),speed*dt)
     o.laser = k<1.5 ? 0 : k<2.2 ? 1 : 2
-    if (o.laser===2 && near(o,m,g.hero,6+g.body())) g.hurt(.85,o)
+    if (o.laser===2 && near(o,m,g.hero,6+g.body())) g.hurt(.85,o,{how:'line'})
     return true
   },
   act(g, o) { hop(g,o,60,.85,.9); return [.85,1.3] }},

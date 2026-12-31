@@ -290,7 +290,7 @@ export const items = [
   ['schmerzspeicher','Schmerzspeicher','Pain Bank',3200,{ad:25,ar:30},'ad ar',
     '{33+3} % jedes Treffers kommen erst verteilt über 3 Sekunden an. Ein Kill löscht den Rest.','{}% of every hit arrives spread over 3 seconds. A kill clears the rest.',
     {hurt:(g, n, b) => { const later = n*val(b)/100; b.n = (b.n || 0)+later; b.part = b.n/6; return n-later },kill:(g, o, b) => { b.n = 0 },
-      tick:(g, b, dt) => { if (every(b,dt,.5) && b.n>1) { const n = Math.min(b.n,b.part); b.n -= n; g.hurt(n/g.power,null,{dot:true}) } }}],
+      tick:(g, b, dt) => { if (every(b,dt,.5) && b.n>1) { const n = Math.min(b.n,b.part); b.n -= n; g.hurt(n/g.power,null,{dot:true,by:b.id,how:'item'}) } }}],
   ['nebelschleier','Nebelschleier','Mist Veil',2900,{hp:250,ha:10},'hp ha',
     'Alle {12-0.6} Sekunden fängt ein Schleier den nächsten Treffer komplett ab.','Every {} seconds a veil stops the next hit completely.',
     {ready:b => !(b.t>0),tick:(g, b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) },hurt:(g, n, b) => { if (b.t>0) return n; b.t = val(b); return 0 }}],
@@ -635,7 +635,7 @@ export const items = [
   ['vier-seelen','Vier Seelen','Four Souls',4500,{},'',
     'Du bekommst sofort eine Seele und nach jedem Boss eine neue: Feuer (Kills explodieren), Wind (Tempo), Fels (Schild), Wasser (Heilung).','You get a soul at once and a new one after every boss: fire (kills explode), wind (speed), rock (shield), water (healing).',
     {get:(g, b) => { b.souls = [g.pick(['fire','wind','rock','water'])] },
-      stat:(v, b) => { if (b.souls.includes('wind')) { v.as += 30*pow(b); v.ms += 15*pow(b) } },
+      stat:(v, b) => { if (b.souls?.includes('wind')) { v.as += 30*pow(b); v.ms += 15*pow(b) } },
       kill:(g, o, b) => {
         const rest = ['fire','wind','rock','water'].filter(x => !b.souls.includes(x))
         if (o.boss && rest.length) { b.souls.push(g.pick(rest)); g.dirty = true }

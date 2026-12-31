@@ -28,6 +28,8 @@ export function cost(g, id, free = false) {
   if (g.shop?.perk?.off) price = Math.round(price*(1-g.shop.perk.off)/10)*10
   return {price,use}
 }
+// How your values would be with it
+export const trying = (g, id, use = cost(g,id).use) => g.values([...g.bag.filter((_, n) => !use.includes(n)),{id}])
 // Why it can not be bought, or nothing
 export function block(g, id, free) {
   const i = byId[id], {price,use} = cost(g,id,free), rest = g.bag.filter((_, n) => !use.includes(n))
