@@ -1,7 +1,7 @@
 // The map you choose your way on. What is on it comes from map.js.
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
-import { choices, lanes, rows, sight } from './map.js'
+import { bossOf, choices, lanes, rows, sight } from './map.js'
 import { clamp } from './math.js'
 import { placeOf } from './places.js'
 import { image, symbol } from './view.js'
@@ -31,8 +31,10 @@ export function chart(root, g, {t, number, sound, done}) {
   const {board} = g, open = choices(g), view = sight(board), still = matchMedia('(prefers-reduced-motion:reduce)').matches
   const ahead = new Set(open) // every room you can still reach before the next shop
   for (const i of ahead) if (board.nodes[i].row<view.to) for (const k of board.nodes[i].to) ahead.add(k)
-  const of = n => n.boss ? {icon:'skull',name:t('Boss: ','Boss: ')+t(kinds[n.boss].de,kinds[n.boss].en)} : {icon:wayOf[n.kind].icon,name:t(wayOf[n.kind].de,wayOf[n.kind].en)}
+  const hunted = n => !!n.nemesis && !!g.nemesis // the boss that has defeated you once
+  const of = n => n.boss ? {icon:'skull',name:(hunted(n) ? t('Erzfeind: ','Nemesis: ') : 'Boss: ')+t(kinds[bossOf(g,n)].de,kinds[bossOf(g,n)].en)} : {icon:wayOf[n.kind].icon,name:t(wayOf[n.kind].de,wayOf[n.kind].en)}
   function facts(n) {
+    if (hunted(n)) return {list:[],text:t('Stärker als beim letzten Mal. ','Stronger than last time. ')+(n.row===rows ? t('Der Sieg bringt 30 Kerne.','Victory brings 30 cores.') : t('Der Sieg bringt 12 Kerne und eins von drei prismatischen Items.','Victory brings 12 cores and one of three prismatic items.'))}
     const w = wayOf[n.kind], twist = twistOf[n.twist]
     return {twist,list:[...w ? changes(w.m,t) : [],...twist ? changes(twist.m,t) : []],text:twist ? t(twist.text.de,twist.text.en) : w ? t(w.text.de,w.text.en) : t('Danach kommt der Shop.','The shop comes next.')}
   }
@@ -85,7 +87,7 @@ export function chart(root, g, {t, number, sound, done}) {
     }))
     plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines.join('')}</svg>${shown.map(([n,i]) => {
       const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : ahead.has(i) ? 'far' : 'off'
-      return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(n.boss) : symbol(icon)}</button>`
+      return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? hunted(n) ? 'boss foe' : 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(hunted(n) ? 'scar:'+g.nemesis.id : n.boss) : symbol(icon)}</button>`
     }).join('')}<div class="phase-walker" ${here ? '' : 'hidden'}>${figure('hero:'+g.kit.id)}</div>`
     if (here) plan.lastChild.style.transform = stand(at(here))
     cam = rest()

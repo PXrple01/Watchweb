@@ -14,13 +14,14 @@ export function closer(g, at, zoom, p) {
 
 export const film = {go:.15,there:1.15,back:2.45,end:3.35}
 // Time stands still in the fight while this runs.
-// box: the element with the bars and the title · name, title, over: the three lines
-export function entrance(g, box, {calm = false, name, title, over}) {
+// box: the element with the bars and the title · name, title, over: the three lines · foe: it has defeated you before
+export function entrance(g, box, {calm = false, name, title, over, foe = false}) {
   const list = g.foes.filter(o => o.boss), at = {x:0,y:0}
   for (const o of list) { at.x += o.x/list.length; at.y += o.y/list.length }
   const zoom = list.length>1 ? 1.2 : 1.75
   if (g.width>g.height && list.length<2) at.x -= .17*g.width/zoom // the name has the left side for itself
   box.toggleAttribute('data-two',list.length>1)
+  box.toggleAttribute('data-foe',foe)
   let time = 0
   const [small,big,line] = box.querySelectorAll('small,b,em')
   small.textContent = over

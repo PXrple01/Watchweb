@@ -10,7 +10,7 @@ import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 import { grown } from './scales.js'
 import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
-import { go, onward } from './map.js'
+import { bossOf, go, onward } from './map.js'
 import { canMelt, meltAt, sortKeys } from './shop.js'
 import { offer, talentOf } from './talents.js'
 
@@ -39,7 +39,8 @@ export const tune = {
   par: units => 5+.75*units, // seconds until the pace bar is empty
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
-  rage: late => 1+Math.max(0,late)*.012 // after twice that time every further second makes hits harder
+  rage: late => 1+Math.max(0,late)*.012, // after twice that time every further second makes hits harder
+  grudge: times => 1.25+.1*Math.min(3,times) // how much more life a boss has that has defeated you, and how often it did
 }
 
 // What a level adds to a figure that is not special in any way
@@ -50,7 +51,8 @@ export const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms
 // hero: who you play · locked: items and ways that are not open yet · known: combos you have already found
 // practice: no waves come, nothing counts and nobody loses. The number says how strong you are: as in this wave
 // load: a run that was saved with g.pack · map: choose your way, otherwise one wave follows the other
-export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, mastered = false, practice = 0} = {}) {
+// nemesis: the boss that has defeated you, {id, wave, times}. It waits on the map from that wave on.
+export function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'hunter', locked = new Set(), known = new Set(), load = null, map = false, mastered = false, practice = 0, nemesis = null} = {}) {
   const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,level:1,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
@@ -58,6 +60,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
     bag:[],juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
+    nemesis,fell:null,avenged:'',cheer:null, // the last three: who has just defeated you, who you got back at, words for the end of a wave
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
     foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[],final:null}
   g.mark = hero // who the enemies aim at
@@ -288,7 +291,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // by: who or what it was if there is no enemy · how: the kind of attack, for the look back at the end
   g.hurt = (n, o, {shot = false, dot = false, by = '', how = ''} = {}) => {
     if (hero.hp<=0 || hero.gone>0 || !dot && hero.safe>0) return false
-    let left = n*g.power*tune.rage(g.clock-2*g.par)*(o?.elite ? 1.2 : 1)
+    let left = n*g.power*tune.rage(g.clock-2*g.par)*(o?.elite ? 1.2 : o?.nemesis ? 1.15 : 1)
     g.last = left // what the hit was worth before any protection
     if (!dot) for (const [b,on] of g.on) if (on.hurt && left>0) left = on.hurt(g,left,b,o,shot)
     if (left<=0) {
@@ -333,6 +336,8 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     hero.hp = 0
     g.state = 'dead'
     g.say('dead')
+    const o = g.bossWave && g.foes.find(o => o.kind.grudge && o.hp>0)
+    if (o) g.fell = {id:o.id,wave:g.wave,times:g.nemesis?.id===o.id ? g.nemesis.times+1 : 1}
   }
   g.check = check
 
@@ -442,6 +447,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       if (o.elite && !o.helper) g.core(1,o.x,o.y-20)
       if (o.boss) { g.beaten = [...new Set([...g.beaten,o.id==='moon' ? 'sun' : o.id])]; if (g.bossWave && g.perk?.rival) { g.core(10,o.x,o.y-50,true); g.perk.rival = false } }
       if (o.boss) g.core((5+g.wave*.05)*(o.kind.worth ?? 1)*(g.bossWave ? 1 : .5),o.x,o.y-26)
+      if (o.nemesis && !g.foes.some(x => x.nemesis && x.hp>0)) revenge(o)
       const worth = o.boss ? tune.bossWorth(g.wave)*(o.kind.worth ?? 1) : tune.worth*o.units*(o.elite ? 2 : 1)*(o.helper ? .2 : 1)
       g.gain((worth*tempo*(o.worth ?? 1)+(o.loot || 0))*g.mod('pts'),o.x,o.y)
       for (const [b,on] of g.on) on.kill?.(g,o,b)
@@ -460,6 +466,16 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }
     // The last one of the wave: the page shows this moment slowly.
     if (!practice && !o.silent && !g.queue.length && !g.foes.some(x => x.hp>0) && !g.plans.some(p => p.waits)) { g.final = {x:o.x,y:o.y-o.r,boss:!!o.boss}; g.stop = 0 }
+  }
+  // You got back at the boss that had defeated you: many cores, and a prismatic item if the next wave brings none anyway
+  function revenge(o) {
+    const extra = g.wave%20!==0
+    g.core(extra ? 12 : 30,o.x,o.y-74,true)
+    if (extra) g.perk = {...g.perk,prize:true}
+    g.avenged = g.nemesis?.id ?? ''
+    g.nemesis = null
+    g.cheer = {de:'Erzfeind besiegt',en:'Nemesis defeated'}
+    g.count('revenge')
   }
   // Leaves the field without being defeated: no points for that.
   g.vanish = o => { o.hp = 0; o.dead = true; if (g.focus===o) g.focus = null; g.warns = g.warns.filter(w => w.o!==o) }
@@ -732,6 +748,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.wait = 0
     g.clock = 0
     g.clean = true
+    g.cheer = null
     g.part = 0
     g.all = 1
     g.bossWave = g.wave%5===0
@@ -753,8 +770,10 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.refresh()
     for (const [b,on] of g.on) on.wave?.(g,b)
     if (g.bossWave) {
-      const id = node?.boss ?? (g.wave===finale ? 'shadow' : g.order1[(g.wave/5-1)%g.order1.length])
-      g.call(id,{x:g.width/2,y:g.height*(hero.y>g.height/2 ? .22 : .78),level:g.wave>50 ? 2 : 1,born:1.1})
+      const id = node ? bossOf(g,node) : g.wave===finale ? 'shadow' : g.order1[(g.wave/5-1)%g.order1.length]
+      const old = node?.nemesis && g.nemesis, life = old ? tune.grudge(old.times) : 1
+      const boss = g.call(id,{x:g.width/2,y:g.height*(hero.y>g.height/2 ? .22 : .78),level:g.wave>50 ? 2 : 1,born:1.1,life})
+      if (old) for (const o of g.foes) if (o.boss) { o.nemesis = true; if (o!==boss) o.max = o.hp *= life } // the sun brings the moon
       g.par = 24+.2*g.wave
       g.say('boss')
     } else {
@@ -902,7 +921,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
         const angry = o.phase && kind.rage && o.turn++%2===0
         const [busy,rest] = acting(o,() => angry ? kind.rage(g,o,L) : kind.act(g,o,L))
         o.busy = busy*g.quick
-        o.cd = o.busy+rest*Math.max(.55,1-g.wave*.005)*(o.elite==='quick' ? .75 : 1)*(.9+random()*.2)
+        o.cd = o.busy+rest*Math.max(.55,1-g.wave*.005)*(o.elite==='quick' ? .75 : o.nemesis ? .85 : 1)*(.9+random()*.2)
       }
     }
   }
@@ -1132,7 +1151,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted']) plain[k] = g[k]
+    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }

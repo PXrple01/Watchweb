@@ -17,7 +17,7 @@ import { draw } from './phase-shift/draw.js'
 import { heroes } from './phase-shift/heroes.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues } from './phase-shift/lore.js'
-import { choices, drawMap, lanes, rows, sight } from './phase-shift/map.js'
+import { bossOf, choices, drawMap, lanes, rows, sight } from './phase-shift/map.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
@@ -360,6 +360,80 @@ test('faster kills give more points, crits hit twice as hard', () => {
   assert.equal(g.v.cr,10)
   const hit = cr => { const g = field(3), o = g.call('jumper',{born:0,x:g.hero.x+90,y:g.hero.y,life:1e6}); o.stun = 99; o.ar = 0; g.v.cr = cr; const {hp} = o; g.focus = o; play(g,.3); return hp-o.hp }
   assert.equal(Math.round(hit(100)/hit(0)*10)/10,2)
+})
+
+test('the boss that has defeated you comes back stronger until you beat it', () => {
+  const box = memory(), file = openFile(() => box), start = seed => newGame(960,570,dice(seed),{map:true,nemesis:file.file.nemesis})
+  // Puts the figure into a room of the map
+  const enter = (g, i) => { g.board.at = i; g.wave = g.board.nodes[i].row-1; g.foes = []; g.queue = []; g.next(); return g.foes.find(o => o.boss) }
+  const first = start(6), i = first.board.nodes.findIndex(n => n.boss && n.row===10), {boss} = first.board.nodes[i]
+  assert.ok(first.board.nodes.every(n => !n.nemesis))
+  const plain = enter(first,i)
+  assert.ok(!plain.nemesis)
+  first.hero.hp = 0
+  first.check()
+  file.take(first)
+  assert.deepEqual([first.state,openFile(() => box).file.nemesis],['dead',{id:boss,wave:10,times:1}])
+
+  // From its wave on it is in one room of every row of bosses. There is a way around it, but not at the end of a map.
+  for (const act of [1,2,5]) {
+    const g = start(20+act)
+    drawMap(g,act)
+    for (const row of [5,10,15,20]) {
+      const list = g.board.nodes.filter(n => n.row===row), wave = (act-1)*rows+row
+      assert.equal(list.filter(n => n.nemesis).length,wave<10 || wave===finale ? 0 : 1,'wave '+wave)
+      assert.equal(list.length,row===20 ? 1 : 2)
+      assert.equal(new Set(list.map(n => bossOf(g,n))).size,list.length,'two different bosses')
+    }
+  }
+  const g = start(9), o = enter(g,g.board.nodes.findIndex(n => n.nemesis))
+  assert.deepEqual([o.id,o.nemesis,g.wave],[boss,true,10])
+  assert.ok(Math.abs(o.max/plain.max-tune.grudge(1))<.01 && tune.grudge(9)===tune.grudge(3))
+  const load = JSON.parse(JSON.stringify(g.pack ? (g.state = 'map',g.pack()) : null))
+  assert.deepEqual(newGame(960,570,dice(3),{map:true,load}).nemesis,g.nemesis,'a stored run remembers it')
+  g.state = 'fight'
+
+  // It wins again and grows, then you win
+  const again = start(11)
+  enter(again,again.board.nodes.findIndex(n => n.nemesis))
+  again.hero.hp = 0
+  again.check()
+  file.take(again)
+  assert.deepEqual(file.file.nemesis,{id:boss,wave:10,times:2})
+  play(g,1.3)
+  const had = g.cores
+  for (const x of [...g.foes]) if (x.boss) g.harm(x,1e9,'item')
+  play(g,4)
+  if (g.state==='talent') g.learn(g.offer[0])
+  assert.deepEqual([g.cores-had>=12+5,g.nemesis,g.state,g.tally.revenge],[true,null,'prize',1],'cores and a prismatic item')
+  const other = openFile(() => box) // open in a second tab since before the victory
+  file.take(g)
+  assert.equal(file.file.nemesis,null)
+  other.write()
+  assert.equal(openFile(() => box).file.nemesis,null,'the other tab does not bring it back')
+
+  // Nobody else becomes one: a normal wave, the last boss, or damaged data
+  const calm = start(12)
+  calm.go(choices(calm)[0])
+  calm.hero.hp = 0
+  calm.check()
+  const last = field(finale,3)
+  last.foes = []
+  last.bossWave = true
+  last.call('shadow',{x:200,y:200})
+  last.hero.hp = 0
+  last.check()
+  assert.deepEqual([calm.fell,last.fell],[null,null])
+  for (const nemesis of [{id:'jumper',wave:5,times:1},{id:'nova',wave:7,times:1},{id:'nova',wave:100,times:1},{id:'nova',wave:5},'nova',4]) {
+    const odd = memory()
+    odd.setItem('phase-shift.file.v1',JSON.stringify({sum:5,nemesis}))
+    assert.equal(openFile(() => odd).file.nemesis,null)
+  }
+  for (const kind of bosses) if (kind.id!=='shadow') {
+    assert.ok(kind.grudge.length===2 && kind.grudge.every(s => s.length>8) && kind.grudge[0]!==kind.title[0],kind.en)
+    assert.ok(figure('scar:'+kind.id).length>figure(kind.id).length,'the scar of '+kind.en)
+  }
+  assert.ok(contrast('#ff9daa','#17162a')>=6 && contrast('#ffdbe0','#3d1526')>=6)
 })
 
 test('ranks rise with the points', () => {
