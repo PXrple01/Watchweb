@@ -3,12 +3,8 @@
 //
 // A number with +0 stays the same: small items can not be upgraded.
 import { inside } from './combos.js'
-import { again, alive, bite, byId, every, follow, grow, life, mate, nth, pow, ring, row, shove, smash, speed, still, thing, val } from './craft.js'
+import { again, alive, bite, byId, cool, every, follow, grow, life, mate, nth, plain, pow, ring, row, shove, smash, speed, still, thing, val } from './craft.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
-
-const cool = (b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) } // waits until it is ready again
-// Nobody stands in for a boss, an elite enemy or something that never moves
-const plain = o => !o.boss && !o.elite && !o.helper && !o.still && !o.kind.count
 
 export const small = [
 ...row('klein',[
@@ -120,7 +116,7 @@ export const small = [
     'Nach {4+0} Käufen ist der nächste bis zu {800+0} Punkte billiger.','After {} purchases the next one is up to {} points cheaper.',{},{count:b => [b.n || 0,val(b)]}],
   ['abholschein','Abholschein','Pickup Slip',600,{},'',
     'Im nächsten Shop liegt dafür ein geschenktes Item, {900+0} bis {1800+0} Punkte wert. Der Schein ist dann weg.','The next shop has a free item for it, worth {} to {} points. The slip is gone then.',
-    {shop:(g, b) => { const id = g.present(val(b),val(b,1)); if (!id) return; g.shop.gifts.push(id); g.bag = g.bag.filter(x => x!==b) }}],
+    {shop:(g, b) => { const id = g.present(val(b),val(b,1)); if (!id) return; g.shop.gifts.push({id}); g.bag = g.bag.filter(x => x!==b) }}],
   ['zwiebel','Zwiebel','Onion',600,{hp:70},'',
     'Sie hat {4+0} Schalen. Jeder Treffer nimmt eine ab und macht {25+0} % weniger Schaden. Nach jeder Welle wachsen sie nach.','It has {} layers. Every hit takes one off and deals {}% less damage. They grow back after every wave.',
     {wave:(g, b) => { b.n = val(b) },hurt:(g, n, b) => { const left = b.n ?? val(b); if (left<1) return n; b.n = left-1; return n*(1-val(b,1)/100) }},{count:b => [b.n ?? val(b),val(b)]}],

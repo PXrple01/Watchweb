@@ -3,6 +3,7 @@
 //
 // One row: the items, German name, English name, then one or more effects. An effect knows what it
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
+import { byId } from './craft.js'
 import { TAU, ahead, angle, cooldown, dist } from './math.js'
 
 // Two items that were melted together are one in the bag, but both of them count: b and b.mate.
@@ -10,7 +11,7 @@ export const inside = bag => bag.flatMap(b => b.mate ? [b,b.mate] : [b])
 
 const num = n => String(n).replace('.',',')
 const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
-const power = g => 20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap // what one small hit of a combo does
+const power = g => (20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap)*(1+g.v.amp/100) // what one small hit of a combo does
 // Every part says how strong it is: a moment how often it comes in ten seconds, an effect about how many
 // percent stronger it makes you if it comes once in that time. So the lightning in the bag can show it.
 const worth = (k, e) => Object.assign(e,{k})
@@ -476,7 +477,18 @@ export const combos = list.map(([need,de,en,...effects]) => {
 // How strong a combo is, from 1 to 4
 export const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
-export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes(id)))
+// The joker stands in for one missing item: the two strongest combos that would need only that
+export const linksOf = ids => {
+  const all = combos.filter(c => c.need.every(id => ids.includes(id)))
+  if (!ids.includes('joker')) return all
+  const lack = c => c.need.filter(id => !ids.includes(id))
+  return [...all,...combos.filter(c => lack(c).length===1 && !byId[lack(c)[0]].secret).sort((a, b) => b.k-a.k).slice(0,2)]
+}
+// The places in a bag that belong to a combo. The joker takes the place of what is missing.
+export const placesOf = (bag, c) => {
+  const at = id => bag.findIndex(b => b.id===id || b.mate?.id===id)
+  return [...new Set(c.need.map(id => at(id)<0 ? at('joker') : at(id)))].filter(n => n>=0).sort((a, b) => a-b)
+}
 export const fitting = id => combos.filter(c => c.need.includes(id))
 // What this item would do for you: the combos it completes, and sets of three that it brings to two
 export function chances(bag, id) {

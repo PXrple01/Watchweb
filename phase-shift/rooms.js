@@ -3,11 +3,11 @@
 //
 // g.room: {id, more, said}. A choice is {de, en, item, off, run}. run answers with what happened,
 // in both languages, or with nothing if it opens something else.
-import { combos, inside } from './combos.js'
+import { combos } from './combos.js'
 import { common } from './craft.js'
-import { byId, items } from './items.js'
+import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
-import { canUpgrade, freeKey, has, openShop, put, slots, upgrade } from './shop.js'
+import { canUpgrade, fits, full, has, openShop, put, slots, upgrade } from './shop.js'
 
 const more = (g, values) => { for (const k in values) g.extra[k] = (g.extra[k] || 0)+values[k]; g.refresh() }
 const pay = (g, n) => { g.purse -= n }
@@ -17,7 +17,7 @@ const best = g => g.bag.map((b, at) => ({b,at,i:byId[b.id]})).filter(q => q.i.k!
 const name = (id, lang) => byId[id][lang]
 const row = (id, de, en, tde, ten, options, setup) => ({id,de,en,text:{de:tde,en:ten},options,setup})
 const open = (g, test) => items.filter(i => (common(i) || i.k==='prisma' && !i.secret) && !g.locked.has('item:'+i.id) && !has(g,i.id) && !has(g,i.seed) && test(i))
-const fits = (g, i) => !(i.boot && inside(g.bag).some(b => byId[b.id].boot)) && !(i.key && !freeKey(g.bag))
+const wonders = g => open(g,i => i.k==='prisma' && fits(g,i))
 // Any item of about this price
 export const present = (g, from, to) => g.pick(open(g,i => !['prisma','teil'].includes(i.k) && i.p>=from && i.p<=to && fits(g,i)))?.id
 const got = id => [`${name(id,'de')} gehört dir.`,`${name(id,'en')} is yours.`]
@@ -35,7 +35,7 @@ export const stops = [
   row('chest','Schatztruhe','Treasure Chest','Drei Fächer. Nur eins lässt sich öffnen.','Three drawers. Only one of them will open.',g => [
     {de:`${worth(g)} Punkte`,en:`${worth(g)} points`,run:() => { g.gain(worth(g)); return ['Das klimpert schön.','That jingles nicely.'] }},
     {de:'7 Kerne',en:'7 cores',run:() => { g.core(7,0,0,true); return ['Die Kerne leuchten warm.','The cores glow warmly.'] }},
-    ...g.room.more.item ? [{de:name(g.room.more.item,'de'),en:name(g.room.more.item,'en'),item:g.room.more.item,off:g.bag.length>=slots,run:() => { put(g,g.room.more.item); return got(g.room.more.item) }}] : []
+    ...g.room.more.item ? [{de:name(g.room.more.item,'de'),en:name(g.room.more.item,'en'),item:g.room.more.item,off:full(g,g.room.more.item),run:() => { put(g,g.room.more.item); return got(g.room.more.item) }}] : []
   ],g => ({item:present(g,1500,g.wave<30 ? 2700 : 3400)})),
   row('smith','Schmied','Blacksmith','„Gib her. Eins mache ich dir umsonst.“','“Hand it over. I will do one for free.”',g => [
     ...g.bag.map((b, at) => ({b,at})).filter(q => canUpgrade(g,q.at)).map(({b,at}) => ({de:`${name(b.id,'de')} auf +${(b.up || 0)+1}`,en:`${name(b.id,'en')} to +${(b.up || 0)+1}`,item:b.id,run:() => { upgrade(g,at,true); return [`${name(b.id,'de')} ist jetzt +${b.up}.`,`${name(b.id,'en')} is now +${b.up}.`] }})),
@@ -50,8 +50,8 @@ export const events = [
   row('dicer','Der Würfelspieler','The Dice Player','„Doppelt oder nichts?“ Er grinst, ohne aufzusehen.','“Double or nothing?” They grin without looking up.',g => [
     {de:'Die Hälfte deiner Punkte setzen',en:'Bet half of your points',off:g.purse<200,run:() => { const n = Math.floor(g.purse/2); if (g.chance(.5)) { g.purse += n; return [`Gewonnen! +${n} Punkte.`,`You win! +${n} points.`] } pay(g,n); return [`Verloren. −${n} Punkte.`,`You lose. −${n} points.`] }},
     {de:'Die Hälfte deiner Kerne setzen',en:'Bet half of your cores',off:g.cores<4,run:() => { const n = Math.floor(g.cores/2); if (g.chance(.5)) { g.cores += n; return [`Gewonnen! +${n} Kerne.`,`You win! +${n} cores.`] } g.cores -= n; return [`Verloren. −${n} Kerne.`,`You lose. −${n} cores.`] }},pass]),
-  row('altar','Der hungrige Altar','The Hungry Altar','Auf dem Stein liegt nichts als Staub. Er wartet auf etwas Wertvolles.','Nothing but dust lies on the stone. It waits for something precious.',g => { const q = best(g), can = q && q.i.p>=2500 && open(g,i => i.k==='prisma').length; return [
-    {de:can ? `${q.i.de} opfern und ein prismatisches Item bekommen` : 'Dir fehlt ein wertvolles Item',en:can ? `Sacrifice ${q.i.en} and get a prismatic item` : 'You lack a precious item',item:can && q.b.id,off:!can,run:() => { const {id} = g.pick(open(g,i => i.k==='prisma')); g.bag.splice(q.at,1); put(g,id); return got(id) }},
+  row('altar','Der hungrige Altar','The Hungry Altar','Auf dem Stein liegt nichts als Staub. Er wartet auf etwas Wertvolles.','Nothing but dust lies on the stone. It waits for something precious.',g => { const q = best(g), can = q && q.i.p>=2500 && wonders(g).length; return [
+    {de:can ? `${q.i.de} opfern und ein prismatisches Item bekommen` : 'Dir fehlt ein wertvolles Item',en:can ? `Sacrifice ${q.i.en} and get a prismatic item` : 'You lack a precious item',item:can && q.b.id,off:!can,run:() => { const {id} = g.pick(wonders(g)); g.bag.splice(q.at,1); put(g,id); return got(id) }},
     {de:'Eigenes Blut geben: −30 % Health jetzt, +5 % Schaden für den ganzen Lauf',en:'Give your own blood: −30% Health now, +5% damage for the whole run',run:() => { lose(g,.3); more(g,{dmg:.05}); return ['Der Stein wird warm.','The stone grows warm.'] }},pass] }),
   row('bagman','Der Sackhändler','The Sack Merchant','„Kauf den Sack, nicht den Inhalt.“','“Buy the sack, not what is in it.”',g => [
     {de:'1000 Punkte für ein unbekanntes Item',en:'1000 points for an unknown item',off:g.purse<1000 || g.bag.length>=slots,run:() => { const id = present(g,1200,3600); pay(g,1000); if (!id) { g.core(10,0,0,true); return ['Im Sack sind 10 Kerne.','There are 10 cores in the sack.'] } put(g,id); return got(id) }},
@@ -94,14 +94,14 @@ export const events = [
       g.refresh()
       return ['Hoppla. Alles neu, und jedes eine Stufe besser.','Whoops. All new, and each one step better.'] }},pass] }),
   row('lock','Die Kiste ohne Schlüssel','The Chest without a Key','Kein Schloss, nur eine kleine Mulde. Ein Kern passt genau hinein.','No lock, only a small hollow. A core fits perfectly.',g => [
-    {de:'6 Kerne einsetzen: ein Item',en:'Insert 6 cores: an item',item:g.room.more.item,off:g.cores<6 || g.bag.length>=slots || !g.room.more.item,run:() => { g.cores -= 6; put(g,g.room.more.item); return got(g.room.more.item) }},
+    {de:'6 Kerne einsetzen: ein Item',en:'Insert 6 cores: an item',item:g.room.more.item,off:g.cores<6 || !g.room.more.item || full(g,g.room.more.item),run:() => { g.cores -= 6; put(g,g.room.more.item); return got(g.room.more.item) }},
     {de:'Aufbrechen: −10 % Health, 400 Punkte',en:'Break it open: −10% Health, 400 points',run:() => { lose(g,.1); g.gain(400); return ['Das Holz splittert. Du dich auch ein bisschen.','The wood splinters. So do you, a little.'] }}],g => ({item:present(g,2400,3400)})),
   row('star','Die Sternschnuppe','The Shooting Star','Schnell, wünsch dir was!','Quick, make a wish!',g => [
     {de:'Reichtum: 600 Punkte',en:'Wealth: 600 points',run:() => { g.gain(600); return ['Wunsch erfüllt.','Wish granted.'] }},
     {de:'Kraft: 6 Kerne',en:'Power: 6 cores',run:() => { g.core(6,0,0,true); return ['Wunsch erfüllt.','Wish granted.'] }},
     {de:'Gesundheit: 50 % Health heilen',en:'Health: heal 50% Health',run:() => { g.heal(.5*g.hero.max,true); return ['Wunsch erfüllt.','Wish granted.'] }}]),
   row('gambler','Das Orakel','The Oracle','„Eine Karte zeigt Glück. Zwei zeigen das Gegenteil.“','“One card shows luck. Two show the opposite.”',g => [
-    {de:'Ziehen: vielleicht ein prismatisches Item, sonst −25 % Health',en:'Draw: perhaps a prismatic item, otherwise −25% Health',off:g.bag.length>=slots || !open(g,i => i.k==='prisma').length,run:() => { if (g.chance(1/3)) { const {id} = g.pick(open(g,i => i.k==='prisma')); put(g,id); return got(id) } lose(g,.25); return ['Die falsche Karte.','The wrong card.'] }},
+    {de:'Ziehen: vielleicht ein prismatisches Item, sonst −25 % Health',en:'Draw: perhaps a prismatic item, otherwise −25% Health',off:g.bag.length>=slots || !wonders(g).length,run:() => { if (g.chance(1/3)) { const {id} = g.pick(wonders(g)); put(g,id); return got(id) } lose(g,.25); return ['Die falsche Karte.','The wrong card.'] }},
     {de:'Nur zuhören: +5 % Crit Chance',en:'Only listen: +5% Crit Chance',run:() => { more(g,{cr:5}); return ['Du siehst jetzt genauer hin.','You look more closely now.'] }}]),
   row('garden','Der verlassene Garten','The Deserted Garden','Alles blüht, obwohl hier seit Jahren niemand war.','Everything blooms though nobody has been here for years.',g => [
     {de:'Blumen pflücken: 25 % Health heilen und 3 Kerne',en:'Pick flowers: heal 25% Health and get 3 cores',run:() => { g.heal(.25*g.hero.max,true); g.core(3,0,0,true); return ['Unter den Wurzeln liegen Kerne.','There are cores under the roots.'] }},
@@ -126,12 +126,16 @@ export function openRoom(g) {
   g.state = 'room'
   g.room = {id,more:all[id].setup?.(g) ?? {},said:null}
 }
-export const options = g => all[g.room.id].options(g)
+// more: the master key is in the lock, you may choose something else as well
+export const options = g => all[g.room.id].options(g).filter(o => !g.room.did || o.run!==pass.run && o.de!==g.room.did)
 export function pick(g, at) {
-  const o = options(g)[at]
-  if (g.room.said || !o || o.off) return false
+  const o = options(g)[at], {said,did} = g.room, first = !said
+  if (!first && !did || !o || o.off) return false
   g.room.said = o.run()
+  g.room.did = first && o.run!==pass.run && has(g,'generalschluessel') ? o.de : ''
+  if (g.room.did) g.core(worthOf(g,'generalschluessel'),0,0,true)
   g.refresh()
+  if (g.room.did && options(g).every(o => o.off)) g.room.did = ''
   return true
 }
 export function leaveRoom(g) {

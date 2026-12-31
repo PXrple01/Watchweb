@@ -1,6 +1,6 @@
 // Lightning around the items of every combo you carry. Each combo has its own colour, and the
 // stronger it is, the thicker, longer and wilder is its lightning.
-import { force, inside } from './combos.js'
+import { force, placesOf } from './combos.js'
 import { symbol } from './view.js'
 
 const colours = ['#6db8ff','#ffd257','#ff7cc4','#8df06f','#ff9a4d','#b897ff','#ff6b78','#f4f6ff']
@@ -62,18 +62,15 @@ function bolt(random, from, long, look) {
   return [line(points),arms.join('')]
 }
 
-// The same for something in your bag, which can be two items in one
-export const boltsOf = (g, b) => bolts(g,b.id,b.mate && g.pairs.filter(c => c.need.includes(b.id) || c.need.includes(b.mate.id)))
-
-// The combos something in your bag belongs to, and what they do
-export const tied = (g, b) => g.pairs.filter(c => inside([b]).some(x => c.need.includes(x.id)))
+// The combos something in your bag belongs to, and what they do. It can be two items in one.
+export const tied = (g, b) => g.pairs.filter(c => placesOf(g.bag,c).includes(g.bag.indexOf(b)))
+export const boltsOf = (g, b) => bolts(g,b.id,tied(g,b))
 export const bonds = (g, b, {t, say}) => tied(g,b).map(c => `<p class="phase-bond" style="--tie:${tints(g)(c)}">${symbol('bolt')}<b>${t(c.de,c.en)}</b> ${say(t(c.text.de,c.text.en))}</p>`).join('')
 
 export const tints = (g, more) => { const all = coloursOf(g,more); return c => colours[all.get(c.id)] }
 
-// The lightning for an item in the bag, or nothing. more: the combos a card in the shop would complete
-export function bolts(g, id, more) {
-  const mine = more ?? g.pairs.filter(c => c.need.includes(id))
+// The lightning for an item, or nothing. mine: its combos, or those that a card in the shop would complete
+export function bolts(g, id, mine) {
   if (!mine.length) return ''
   let tint = seen.get(g)
   if (!tint || mine.some(c => !tint.has(c.id))) tint = coloursOf(g)

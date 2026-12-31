@@ -204,12 +204,11 @@ export function chart(root, g, {t, number, sound, done}) {
 export function parlour(root, g, {t, sound, done, talk, rooms}) {
   const r = rooms.roomOf(g.room.id), {options,pick,leaveRoom} = rooms
   function show() {
-    const {said} = g.room
+    const {said,did} = g.room
     root.innerHTML = `<div class="phase-room"><div class="phase-sign">${symbol(g.way?.icon)}</div>
       <h2 id="phase-title" tabindex="-1">${t(r.de,r.en)}</h2>
       <p role="status">${said ? talk.say(t(...said)) : t(r.text.de,r.text.en)}</p>
-      <div class="phase-choices">${said ? `<button data-do="leave" class="phase-start">${t('Weiter','Continue')} →</button>`
-        : options(g).map((o, at) => `<button data-do="choose" data-at="${at}" ${o.off ? 'disabled' : ''}>${o.item ? image(o.item) : ''}<span>${talk.say(t(o.de,o.en))}</span></button>`).join('')}</div></div>`
+      <div class="phase-choices">${said && !did ? '' : options(g).map((o, at) => `<button data-do="choose" data-at="${at}" ${o.off ? 'disabled' : ''}>${o.item ? image(o.item) : ''}<span>${talk.say(t(o.de,o.en))}</span></button>`).join('')}${said ? `<button data-do="leave" class="phase-start">${t('Weiter','Continue')} →</button>` : ''}</div></div>`
     root.querySelector('h2').focus({preventScroll:true})
     root.scrollTop = 0
   }

@@ -15,6 +15,7 @@
 // close: a hit has just missed you · healed: you got life back · spill: more healing than you needed
 // born: an enemy appears · low: under 30 % Health · save: at 0 life · walk: distance walked
 // get: just bought · shop: the shop opens · sold: you sell another item · use: its own key
+// copy: before everything is added up, for items that become like another one
 //
 // Cores make everything an item does stronger. A number such as {25+2} in the German text is 25 at first
 // and 2 more with every upgrade. {} in the English text stands for the same number, {1} for the second.
@@ -28,7 +29,7 @@
 // key, cd, sound: it is used with a key · boot: shoes · secret: nobody sells it · trophy: only the shop
 // after this boss has it · grown: something else becomes this item · count: how far it is, [now, goal]
 // price: what it is worth more when you sell it · lends: another item sits in it that is not yours
-import { TAU, ahead, clamp } from './math.js'
+import { TAU, ahead, clamp, dist } from './math.js'
 
 export const byId = {} // every item, filled by items.js
 
@@ -46,6 +47,7 @@ export const every = (b, dt, wait) => {
   b.t += wait
   return true
 }
+export const cool = (b, dt) => { b.t = Math.max(0,(b.t || 0)-dt) } // waits until it is ready again
 export const again = (o, name, time, wait) => { if (o[name]>time) return false; o[name] = time+wait; return true }
 // True with every nth time
 export const nth = (b, n) => { b.n = ((b.n || 0)+1)%n; return !b.n }
@@ -86,12 +88,23 @@ export const speed = g => Math.hypot(g.hero.vx,g.hero.vy)
 export const still = g => speed(g)<25
 // Pushes someone away from a place, or pulls towards it
 export const shove = (g, o, a, way, fast = 560) => { if (!o.boss && !o.still && o.hp>0 && !o.dash) o.dash = {...ahead(o,a,way),speed:fast,left:way/fast+.1} }
+// Nobody stands in for a boss, an elite enemy or something that never moves
+export const plain = o => !o.boss && !o.elite && !o.helper && !o.still && !o.kind.count
+export const magic = kind => kind!=='aa' && kind!=='item' // Q, the ultimate ability and active items
+export const pure = (g, o, n) => g.harm(o,n,'pure') // exactly this much
+export const own = (g, b) => g.pets.find(p => p.of===b) // the companion that belongs to an item
+// The rock right next to you, or nothing. It gets a ring on the ground.
+export const lean = g => g.lean = g.rocks.find(k => dist(k,g.hero)<k.r+g.hero.r+44) ?? null
+// Who stands in the thickest crowd
+export const thick = (g, r = 110) => alive(g).map(o => [g.near(o,r).length,o]).sort((a, b) => b[0]-a[0])[0]?.[1]
 // What a small thing does, and what a big one does
 export const bite = g => 12+.7*g.wave+.28*g.v.ad+.32*g.v.ap
 export const smash = g => 55+2.2*g.wave+1*g.v.ad+1.05*g.v.ap
 export const life = g => g.hero.hp/g.hero.max
 // What may turn up anywhere: in every shop, in chests and as a present
 export const common = i => !['saft','prisma','fluch'].includes(i.k) && !i.secret && !i.grown && !i.trophy
+// What you can borrow: it needs no key and does not grow
+export const loan = i => common(i) && !i.key && !i.boot && !i.seed && !i.lends && !i.holds && !i.count
 // Enemies that are really there, without those that stand by for a moment
 export const alive = g => g.foes.filter(g.ready)
 export const ring = (n, run) => { for (let i = 0; i<n; i++) run(i/n*TAU,i) }

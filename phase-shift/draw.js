@@ -7,6 +7,7 @@ import { ink } from './ink.js'
 import { bar, follow, lostPart, shake } from './life.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
 import { drawStone, placeOf } from './places.js'
+import { props } from './props.js'
 import { picture as address } from './view.js'
 
 const face = '#141330', white = '#ffffff', mint = '#5af4e1', dark = '#0b0c1c'
@@ -146,6 +147,17 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     disc(x-4,y-4,2.2,shade(white,.75*a))
   }
 
+  const image = (id, x, y, size, flip, tone, alpha = 1) => {
+    const px = size*wide/inner*scale, p = picture(id,px,tone) ?? (tone && picture(id,px))
+    if (!p) return disc(x,y,size*.36,'#cad5ef')
+    size *= wide/inner
+    c.globalAlpha = alpha
+    if (flip) { c.save(); c.translate(x,y); c.scale(-1,1); c.drawImage(p,-size/2,-size/2,size,size); c.restore() }
+    else c.drawImage(p,x-size/2,y-size/2,size,size)
+    c.globalAlpha = 1
+  }
+  const extra = props(c,g,{disc,arc,line,shape,oval,ball,stick,hoop,solid,stamp,image,shade,calm,self})
+
   // --- On the ground ------------------------------------------------------------------------------
 
   const since = clamp(g.time-(own.at ?? g.time),0,.1), past = calm ? 1 : since
@@ -197,8 +209,10 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const field = on.aura?.(g,b)
     if (field) { disc(hero.x,hero.y,field.r,shade(field.c,field.faint ? .03 : .07)); arc(hero.x,hero.y,field.r,shade(field.c,field.faint ? .16 : .3),1.5) }
   }
+  if (g.lean) arc(g.lean.x,g.lean.y,g.lean.r+9,shade('#8ff5b0',.5),2.5) // the rock that you lean on
   for (const p of g.pets) {
     const a = Math.min(1,p.left/.4)
+    extra.ground[p.kind]?.(p,a)
     if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
     if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
     if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
@@ -324,16 +338,6 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
 
   // --- Everyone who stands on it --------------------------------------------------------------------
 
-  const image = (id, x, y, size, flip, tone, alpha = 1) => {
-    const px = size*wide/inner*scale, p = picture(id,px,tone) ?? (tone && picture(id,px))
-    if (!p) return disc(x,y,size*.36,'#cad5ef')
-    size *= wide/inner
-    c.globalAlpha = alpha
-    if (flip) { c.save(); c.translate(x,y); c.scale(-1,1); c.drawImage(p,-size/2,-size/2,size,size); c.restore() }
-    else c.drawImage(p,x-size/2,y-size/2,size,size)
-    c.globalAlpha = 1
-  }
-
   // A beam: black outside, then its colour, white in the middle
   const hot = (x, y, tx, ty, col, r) => { line(x,y,tx,ty,ink,r*2+5); line(x,y,tx,ty,col,r*2); line(x,y,tx,ty,white,r*.7) }
   for (const o of g.foes) { // lines between them
@@ -351,6 +355,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0)
     const size = o.r*2.8*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1), y = o.y-size*.1-up
     oval(o.x,o.y+o.r*.92,o.r*(up ? .7 : .95),o.r*.3,'#07081599')
+    extra.under(o)
     if (o.elite) { c.beginPath(); c.ellipse(o.x,o.y+o.r*.9,o.r*1.25,o.r*.45,0,0,TAU); c.strokeStyle = marks[o.elite].c; c.lineWidth = 2.5; c.stroke() }
     if (g.focus===o) { c.beginPath(); c.ellipse(o.x,o.y+o.r*.9,o.r*1.45,o.r*.56,0,0,TAU); c.strokeStyle = white; c.lineWidth = 2; c.stroke() }
     if (o.gone>0) { if (o.kind.boss || o.id==='digger') arc(o.x,o.y,o.r*.8,shade(o.c,.5),2); return }
@@ -371,6 +376,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (o.spin>0) for (let i = 0; i<2; i++) { const q = ahead(o,o.age*7+i*Math.PI,o.r+16); hoop(q.x,q.y,7,'#ffd68a',4,.5,o.age*7) }
     if (o.burnLeft>0) for (let i = 0; i<3; i++) ball(o.x+(i-1)*o.r*.6,y+size*.3-(o.age*1.7+i*.33)%1*13,2.6,'#ffb36b')
     if (o.stone>g.time) hoop(o.x,o.y,o.r*1.35,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
+    extra.marks(o,y)
     if (o.boss) return
     const w = clamp(o.r*2.1,22,60), by = Math.max(10,y-size/2-8), life = lifeOf(o,.34)
     if (born<1 || o.decoy) return
@@ -393,6 +399,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const size = hero.r*4.1, gone = hero.gone>0
     oval(hero.x,hero.y+hero.r*1.1,hero.r*1.25,hero.r*.42,'#07081599')
     for (const [b] of g.on) if (b.id==='kreisklingen' && b.r) for (let i = 0; i<3; i++) { const a = b.a+i*TAU/3, q = ahead(hero,a,b.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
+    if (g.pets.some(p => p.kind==='rug')) extra.rug()
     image(self,hero.x,hero.y-hero.r*.9,size,Math.cos(hero.look ?? 0)<0,gone ? goldTone : hero.stun>0 ? iceTone : '')
     if (gone) hoop(hero.x,hero.y-hero.r*.5,hero.r*2.3,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
     if (hero.guard>0) hoop(hero.x,hero.y-hero.r*.6,hero.r*2.35,'#d9ecff',2.5)
@@ -424,9 +431,11 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   const all = [...g.rocks.map(k => [k.y,() => drawStone(c,k,place)]),...g.foes.filter(o => o.hp>0).map(o => [o.y+(o.fly ? 400 : 0),() => foe(o)]),[hero.y+(hero.fly ? 46 : 0),me]]
   for (const p of g.pets) if (p.kind==='thing' && !p.flat && !p.high) all.push([p.y,() => token(p)])
   for (const p of g.pets) if (p.kind==='puppet') all.push([p.y,() => puppet(p)])
+  for (const p of g.pets) if (extra.stand[p.kind]) all.push([p.y,() => extra.stand[p.kind](p)])
   for (const p of g.pets) if (p.kind==='double') all.push([p.y,() => { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,false,'',.6); arc(p.x,p.y-6,26,'#eafffb88',1.5) }])
   for (const [,show] of all.sort((a, b) => a[0]-b[0])) show()
   for (const p of g.pets) {
+    extra.above[p.kind]?.(p)
     if (p.kind==='stop') { c.fillStyle = shade('#8f7fe0',.13); c.fillRect(0,0,g.width,g.height) }
     if (p.kind==='fort') { hoop(hero.x,hero.y-hero.r*.6,hero.r*3,'#ffd68a',3); arc(hero.x,hero.y-hero.r*.6,hero.r*3.4+2,shade('#ffd68a',.35),6) }
     if (p.kind==='fury') hoop(hero.x,hero.y-hero.r*.6,hero.r*2.9,mint,2.5,p.left/4)
@@ -463,6 +472,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
 
   for (const b of g.bolts) {
     const a = b.q ? Math.atan2(b.vy,b.vx) : angle(b,b.o), k = b.q ? b.speed*.05 : 17, q = ahead(b,a,-k)
+    if (extra.flying[b.look]) { extra.flying[b.look](b,a); continue }
     if (b.look==='marble') { ball(b.x,b.y,b.r,b.c); const r = b.way/b.r; oval(b.x+Math.cos(r)*b.r*.3,b.y+Math.sin(r)*b.r*.3,b.r*.5,b.r*.28,'#2f6fc4'); disc(b.x-b.r*.3,b.y-b.r*.35,b.r*.26,white); continue }
     if (b.look==='plane') { const n = ahead(b,a,13), l = ahead(b,a+2.5,11), r = ahead(b,a-2.5,11), m = ahead(b,a,-5); solid([[n.x,n.y],[l.x,l.y],[m.x,m.y],[r.x,r.y]],b.c); line(n.x,n.y,m.x,m.y,'#a9a4d6',1.6); continue }
     if (b.look==='spike') { solid([0,2.5,-2.5].map((s, i) => { const q = ahead(b,a+s,i ? 9 : 15); return [q.x,q.y] }),b.c); continue }
@@ -486,6 +496,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   for (const f of g.fx) {
     const t = clamp(f.left/f.end,0,1)
     if (f.kind==='strike') continue
+    if (extra.effects[f.kind]) { extra.effects[f.kind](f,t); continue }
     if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stamp(f.id,hero.x,Math.max(26,hero.y-hero.r*3-44+(1-s)*10),24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }
     if (f.kind==='word') {
       const pop = calm ? 1 : f.crit ? 1+.35*Math.max(0,t-.72)/.28 : 1, x = f.x, y = f.y-(calm ? 0 : (f.end-f.left)*rise)

@@ -7,7 +7,7 @@ import { choice } from './talent-view.js'
 import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit } from './cinema.js'
-import { force, inside } from './combos.js'
+import { force, inside, placesOf } from './combos.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { outdated } from './fresh.js'
@@ -108,7 +108,7 @@ export function openArena(lang) {
   let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
   let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
-    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis})
+    game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis,will:profile.file.will})
     if (game.nemesis) prepare([game.nemesis.id,'moon'].map(id => 'scar:'+id))
     phase = ''
     idle = true
@@ -485,8 +485,8 @@ export function openArena(lang) {
       <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
     if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
     if (pausing) {
-      const tint = tints(game), at = id => game.bag.findIndex(b => b.id===id || b.mate?.id===id), ties = find('.phase-ties')
-      knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:[...new Set(c.need.map(at))].sort((a, b) => a-b)}))
+      const tint = tints(game), ties = find('.phase-ties')
+      knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:placesOf(game.bag,c)}))
       ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),slots,knots)
       ties.outerHTML = knots.length ? `<div class="phase-ties" role="group" aria-label="${t('Deine Kombos','Your combos')}">${knots.map(({link,c}, i) => `<button data-tie="${i}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')}</div>` : ''
       tell()
