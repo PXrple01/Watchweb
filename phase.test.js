@@ -1144,6 +1144,22 @@ test('the life of a boss lies on the ground with its name and hides nothing', ()
   }
 })
 
+test('every item can be drawn while it works, also the ones you press', t => {
+  const before = globalThis.document
+  globalThis.document = {createElement:() => ({getContext:() => pen({hero:{}}).c})} // a sheet for the stickers
+  t.after(() => { globalThis.document = before })
+  for (const i of items) {
+    const g = field(12), o = g.call('dummy',{x:560,y:300,born:0})
+    shop.put(g,i.id)
+    g.refresh()
+    for (let n = 0; n<90; n++) {
+      if (n===5) for (const k of ['q',...shop.toolKeys]) g.cast(k,o)
+      g.tick(1/60)
+      if (n%6===0) { const p = pen(g); assert.doesNotThrow(() => draw(p.c,g,{calm:true}),undefined,i.id+' breaks the picture') }
+    }
+  }
+})
+
 test('nobody is attacked without an order', () => {
   const start = () => { const g = field(3); g.rocks = []; const foe = x => { const o = g.call('jumper',{born:0,x:g.hero.x+x,y:g.hero.y,life:1e6}); o.stun = 99; return o }; return {g,foe} }
   const shots = (g, seconds, each) => { let n = 0; for (let i = 0; i<seconds*60; i++) { each?.(); g.tick(1/60); n += g.sounds.filter(s => s==='shoot').length; g.sounds.length = 0 } return n }
