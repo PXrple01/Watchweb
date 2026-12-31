@@ -21,6 +21,8 @@ var contact := Contact.new()
 var place := ""
 var facing := PI / 2
 var time := 0.0
+var film := 0.0 ## 1: a boss enters and looks into the camera
+var camera_side := 0.0 ## which stands there then
 
 func _init() -> void:
 	ground.position.y = 0.02
@@ -114,8 +116,9 @@ func _show_foes(list: Array, dt: float) -> void:
 		var grown: float = f.k * U * float(f.born)
 		var hop := absf(sin(step)) * 0.06 * much * float(f.k)
 		node.position = Vector3(f.x, f.y + hop, f.z)
-		# They lean back a little, so that you see their faces from above, and look to you
-		node.basis = Basis(Vector3.RIGHT, -0.38) * Basis(Vector3.UP, clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) if not f.id in ["shield", "beetle"] else turned(yaw)) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
+		# They lean back a little, so that you see their faces from above, and look to you. In its film a boss looks right at you
+		var shy: float = 1 - film if f.boss else 1.0
+		node.basis = Basis(Vector3.RIGHT, -0.38 * (0.45 + 0.55 * shy)) * Basis(Vector3.UP, clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) * shy + camera_side * (1 - shy) if not f.id in ["shield", "beetle"] else turned(yaw)) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
 		node.scale = Vector3(grown, grown * (1 + 0.02 * sin(step * 0.5)), grown)
 		if f.has("reel"): # a very strong hit has knocked it off balance: soft clay that sways on its feet
 			var r: Dictionary = f.reel

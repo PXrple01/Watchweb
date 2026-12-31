@@ -107,6 +107,8 @@ func _process(dt: float) -> void:
 		if fresh != size or rig.home == Vector3.ZERO:
 			size = fresh
 			_frame()
+		field.film = now.view.get("film", 0.0) if mode == "play" and now.view else 0.0
+		field.camera_side = rig.side_way
 		field.show_moment(now, "", dt)
 		marks.show_moment(now)
 	elif rig.home == Vector3.ZERO:
@@ -118,6 +120,7 @@ func _process(dt: float) -> void:
 		land.go(now.place)
 	field.visible = mode == "play" or rig.low < 0.3
 	marks.visible = mode == "play"
+	marks.modulate.a = 1 - minf(1, field.film * 4)
 	# Behind the other pages nobody sees the land, so nothing has to be drawn there
 	get_viewport().disable_3d = mode == "shop"
 	var window := get_viewport().get_visible_rect().size

@@ -17,6 +17,14 @@ func _init() -> void:
 	add_child(stage)
 	stage.add_child(field)
 	stage.add_child(rig)
+	var sun := DirectionalLight3D.new() # the same light as on the field
+	sun.rotation_degrees = Vector3(-58, 34, 0)
+	sun.shadow_enabled = true
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 60
+	stage.add_child(sun)
 
 func show_moment(now: Dictionary, layers: String, dt: float) -> void:
 	var fresh := Vector2(now.size[0], now.size[1])

@@ -2,7 +2,7 @@
    Boxes with a thick black line turn into clay by themselves (rules/paint.js). clay: says which kind it is:
    dent: pressed in · roll: a small round piece without a line · table: what everything lies on · flat: no clay. */
 #phase{--rim:0 0 0 4px var(--ink);--key:0 0 0 4px var(--ink),0 5px 0 4px var(--ink);--board:0 0 0 6px var(--ink),0 9px 0 6px var(--ink);--slab:#392d70;--sun:#ffcf6e;--lav:#5746a8;--lav2:#6350b5;--dent:#221b47}
-#phase .phase-field{background:none}
+#phase .phase-field{background:none;overflow:visible}
 #phase .phase-ground{display:none}
 
 /* --- The fight: nothing dark lies on the land. White letters with a thick line, bars and keys of clay --- */
@@ -38,6 +38,16 @@
 #phase .phase-keys i{background:#0b0c1cd0;border-radius:17px}
 #phase .phase-keys span{font-size:19px;text-shadow:var(--bold)}
 #phase .phase-keys [data-rank="0"] span{font-size:13px;text-shadow:none}
+
+/* A boss enters: black bars at the edges of the window, and the bars of the game step aside */
+#phase :is(.phase-head,.phase-foot){transition:opacity .4s}
+#phase[data-film] :is(.phase-head,.phase-foot){opacity:0}
+#phase .phase-film{position:fixed}
+#phase:not([data-title]) .phase-film i{transform:scaleY(0)}
+#phase:not([data-title]) .phase-film p{opacity:0;transform:translateX(-22px)}
+#phase .phase-film small{font-size:clamp(15px,1.3vw,22px);font-weight:800;letter-spacing:.14em}
+#phase .phase-film b{letter-spacing:-.03em}
+#phase .phase-film em{font-weight:700;color:#fff}
 
 /* --- Buttons --- */
 #phase .phase-start{min-height:56px;border-radius:20px;background:var(--sun);color:#2a1505;font-size:17px;box-shadow:0 0 0 4.5px var(--ink),0 6px 0 4.5px var(--ink)}
@@ -207,6 +217,8 @@
 #phase .phase-goods .sold{background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-juices button{border-radius:20px;box-shadow:var(--key)}
 #phase :is(.phase-price,.phase-prize article button,.phase-forge>footer button,.phase-learn>footer button,.phase-store [data-do]){border-radius:16px}
+#phase .phase-forge .phase-pot button:not(:has(img)){border-radius:18px;background:var(--dent);clay:dent}
+#phase .phase-pot img{border-radius:15px}
 #phase .phase-prize article{background:var(--card);border-radius:28px;box-shadow:var(--board)}
 #phase .phase-slots span{border-radius:16px;background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-choices button:not(.phase-start){border-radius:20px;background:var(--slab)}

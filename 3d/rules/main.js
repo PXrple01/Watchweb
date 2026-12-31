@@ -35,6 +35,7 @@ function leaving() {
 }
 // Where a menu takes place: the land of the run that waits, and the moon in the sky
 let seen = null
+let stood = 0 // for how many pictures a boss has been entering
 function stage(now) {
   if (!['start','pause','end'].includes(now)) return seen = null
   if (seen && !world.dirty.size) return seen
@@ -55,13 +56,17 @@ const acts = {
     const old = shown.now
     shown.now = null
     beat()
+    // Everything else steps aside for the entrance of a boss. Bars and name wait until the page stands, so that they can come in softly.
+    const film = find('.phase-film')?.has('data-on') ?? false, page = body.children[0]
+    stood = film && mode()==='play' ? stood+1 : 0
+    for (const [k,on] of [['data-film',film],['data-title',stood>2]]) if (on!==page.has(k)) page.toggleAttribute(k,on)
     const scene = shown.now, small = {}
     if (!scene) shown.now = old
     else for (const k of ['ground','air']) rows[k] = main[k].row.subarray(0,cap(main[k].n)*20)
     for (const [o,s] of [...shown.small]) {
       if (!o.isConnected) { shown.small.delete(o); delete rows[o.id3+'ground']; delete rows[o.id3+'air']; continue }
       if (!s.now) continue
-      small[o.id3] = {...s.now,ground:s.ground.n,air:s.air.n}
+      small[o.id3] = {...s.now,ground:s.ground.n,air:s.air.n,size:s.size}
       s.now = null
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }

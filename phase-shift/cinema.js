@@ -1,5 +1,6 @@
 // The camera of the field: it travels to a boss when it enters, and leans in on the last hit of a wave.
 // A view is {x, y, k}: what lies in the middle of the picture and how much larger everything is.
+// film: how far the camera has come to a boss, and who: where they and you stand. Only the 3D version needs these two.
 import { figure } from './figures.js'
 import { clamp } from './math.js'
 
@@ -21,6 +22,7 @@ export function entrance(g, box, {calm = false, name, title, over, foe = false})
   for (const p of spots) { at.x += p.x/spots.length; at.y += p.y/spots.length }
   // Two of them have to fit in between the black bars
   const span = k => Math.max(...spots.map(p => p[k]))-Math.min(...spots.map(p => p[k]))+130
+  const who = {x:at.x,y:at.y,r:list[0]?.r ?? 30,wide:two ? span('x') : 0,me:{x:g.hero.x,y:g.hero.y}}
   const zoom = two ? Math.max(1,Math.min(1.3,g.width/span('x'),.78*g.height/span('y'))) : 1.75
   if (g.width>g.height && !two) at.x -= .17*g.width/zoom // the name has the left side for itself
   box.toggleAttribute('data-two',two)
@@ -44,7 +46,8 @@ export function entrance(g, box, {calm = false, name, title, over, foe = false})
       for (const o of list) o.born = Math.max(.02,o.born-dt*1.1)
       g.fx = g.fx.filter(f => (f.left -= dt)>0)
       if (calm) return closer(g,at,1,0)
-      return closer(g,at,zoom,soft((time-film.go)/(film.there-film.go))*(1-soft((time-film.back)/(film.end-film.back))))
+      const p = soft((time-film.go)/(film.there-film.go))*(1-soft((time-film.back)/(film.end-film.back)))
+      return {...closer(g,at,zoom,p),film:p,who}
     }
   }
 }

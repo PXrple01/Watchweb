@@ -81,7 +81,8 @@ static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	stage.msaa_3d = Viewport.MSAA_4X
 	var world := id.begins_with("world:")
 	light(stage, 1.7 if world else 1.25)
-	var body := Bodies.make(id.trim_prefix("world:"), "worlds" if world else "menus" if id.begins_with("rank:") or id.begins_with("moon:") else "figures", 1)
+	var pot := id.begins_with("pot:") # pot:10 · what lies on the left and on the right side already glows
+	var body := Bodies.make("pot" if pot else id.trim_prefix("world:"), "worlds" if world else "menus" if id.begins_with("rank:") or id.begins_with("moon:") or pot else "figures", 1)
 	var box := AABB()
 	var some := false
 	for part: MeshInstance3D in body.get_meta("parts").values():
@@ -101,12 +102,20 @@ static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	if grey:
 		Field.dye(body, Color(0.8, 0.76, 0.88, 0.94))
 	var middle := box.get_center()
-	var figure := not id.begins_with("rank:") and not id.begins_with("moon:")
+	if pot:
+		for part: String in body.get_meta("parts"):
+			var o: MeshInstance3D = body.get_meta("parts")[part]
+			o.set_instance_shader_parameter("rim", 1.2)
+			o.visible = part == "body" or part == "one" and id[4] == "1" or part == "two" and id[5] == "1" or part == "hot" and id.ends_with("11")
+		body.position.z = 0
+	var figure := not pot and not id.begins_with("rank:") and not id.begins_with("moon:")
 	var turn := Node3D.new()
 	turn.add_child(body)
 	body.position = -middle
 	if figure and not world:
 		turn.rotation = Vector3(0.12, 0.38 if id.begins_with("hero:") else 0.22, 0)
+	elif pot:
+		turn.rotation.x = 0.3
 	elif world:
 		turn.rotation.x = 0.5
 	stage.add_child(turn)

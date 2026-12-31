@@ -11,6 +11,8 @@ var far_off := 30.0
 var lean := Vector2.ZERO
 var shake := 0.0
 var time := 0.0
+var film := 0.0 ## 1: it stands low in front of a boss that enters
+var side_way := 0.0 ## from which side it looks at the boss then
 var low := 1.0 ## 0: the view of the game from above · 1: low in front of the field, for the menus
 
 func _init() -> void:
@@ -70,6 +72,7 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool,
 		var p := clampf((k - 1) / 0.75, 0, 1)
 		at = home.lerp(there, clampf(p * 1.4, 0, 1) if k > 1 else 0.0)
 		d = far_off / k
+	film = view.get("film", 0.0) if view is Dictionary else 0.0
 	at.x += lean.x
 	at.z += lean.y
 	if shake > 0:
@@ -78,6 +81,10 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool,
 	position = at + Vector3(0, sin(TILT), cos(TILT)) * d
 	rotation = Vector3(-TILT, 0, 0)
 	fov = 24
+	h_offset = 0
+	side_way = 0
+	if film > 0 and view.who.wide == 0: # two of them are seen from above, or they would not fit
+		_film(view.who, size)
 	if low > 0:
 		var k := smoothstep(0.0, 1.0, low)
 		var eye := Vector3(sin(time * 0.11) * 0.25, 3.4, half.y + 6.9)
@@ -85,6 +92,34 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool,
 		position = position.lerp(eye, k)
 		quaternion = quaternion.slerp(Quaternion(Basis.looking_at(to)), k)
 		fov = lerpf(24, 34, k)
+
+## who: {x, y, r, me}: where the boss stands, how large it is, and where you are
+func _film(who: Dictionary, size: Vector2) -> void:
+	var window := get_viewport().get_visible_rect().size
+	var up := tan(deg_to_rad(fov) / 2)
+	var side := up * window.aspect()
+	var tall: float = who.r * 3.0 * Bodies.U
+	var wide := window.x > window.y # then the name has the left side for itself
+	var d := maxf(tall / (1.05 * up), tall / ((0.8 if wide else 1.5) * side))
+	var at := Vector3((who.x - size.x / 2) * Bodies.U, tall * 0.42, (who.y - size.y / 2) * Bodies.U)
+	var tilt := 0.46
+	side_way = _beside(who, tall)
+	var to := Quaternion(Vector3.UP, side_way) * Quaternion(Vector3.RIGHT, -tilt)
+	position = position.lerp(at + to * Vector3(0, 0, d), film)
+	quaternion = quaternion.slerp(to, film)
+	h_offset = -0.42 * side * d * film if wide else 0.0
+
+## From which side the camera looks, so that your figure does not stand in the way: seen from there it has to be left or right of the boss
+func _beside(who: Dictionary, tall: float) -> float:
+	var me := Vector2(who.me.x - who.x, who.me.y - who.y) * Bodies.U
+	var best := 0.0
+	var most := -1.0
+	for a: float in [-0.42, 0.42, -0.2, 0.2]:
+		var off := minf(absf(me.x * cos(a) - me.y * sin(a)), tall)
+		if off > most + 0.2:
+			most = off
+			best = a
+	return best
 
 ## Where something of the world is in the window
 func spot(p: Vector3) -> Vector2:
