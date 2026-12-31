@@ -7,6 +7,7 @@ import { ink } from './ink.js'
 import { bar, follow, lostPart, shake } from './life.js'
 import { TAU, ahead, angle, clamp, dist } from './math.js'
 import { drawStone, placeOf } from './places.js'
+import { pose } from './pose.js'
 import { props } from './props.js'
 import { cream, crumbs, edge, flower, gold, stars, sway } from './reel.js'
 import { picture as address } from './view.js'
@@ -417,7 +418,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     oval(hero.x,hero.y+hero.r*1.1,hero.r*1.25,hero.r*.42,'#07081599')
     for (const [b] of g.on) if (b.id==='kreisklingen' && b.r) for (let i = 0; i<3; i++) { const a = b.a+i*TAU/3, q = ahead(hero,a,b.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
     if (g.pets.some(p => p.kind==='rug')) extra.rug()
-    image(self,hero.x,hero.y-hero.r*.9,size,Math.cos(hero.look ?? 0)<0,gone ? goldTone : hero.stun>0 ? iceTone : '')
+    image(self,hero.x,hero.y-hero.r*.9,size,pose(g).left,gone ? goldTone : hero.stun>0 ? iceTone : '')
     if (gone) hoop(hero.x,hero.y-hero.r*.5,hero.r*2.3,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
     if (hero.guard>0) hoop(hero.x,hero.y-hero.r*.6,hero.r*2.35,'#d9ecff',2.5)
     else if (hero.safe>.04 && !calm) arc(hero.x,hero.y-hero.r*.6,hero.r*2.2,shade('#ff8f9c',.8),2)
