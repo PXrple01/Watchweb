@@ -622,6 +622,8 @@
 #phase .phase-plan .mint{color:var(--mint)}
 #phase .phase-plan .red{color:#ff9daa}
 #phase .phase-plan .foe{background:#8f2445;color:#ff9daa}
+#phase .phase-plan .strange{background:#05050c;color:#fff}
+#phase .phase-plan .strange:not([data-state=here]) svg{width:34px;height:34px;stroke:none}
 #phase .phase-plan [data-state=off]{background:#2a2750;color:#8f8abb}
 #phase .phase-plan [data-state=off].boss svg{opacity:.35}
 #phase .phase-plan line[data-off]{stroke:#3a3668}

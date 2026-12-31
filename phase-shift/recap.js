@@ -6,7 +6,7 @@ import { kinds } from './foes.js'
 const hows = {
   shot:['Geschoss','Shot'],touch:['Berührung','Touch'],thorns:['Dornen','Thorns'],burst:['Explosion','Explosion'],pool:['Fläche am Boden','Ground'],
   mine:['Mine','Mine'],ring:['Druckwelle','Shockwave'],leap:['Sprung','Leap'],lob:['Wurf','Throw'],circle:['Einschlag','Impact'],line:['Strahl','Beam'],
-  charge:['Ansturm','Charge'],cone:['Hieb','Sweep'],gaze:['Blick','Gaze'],twist:['',''],item:['','']
+  charge:['Ansturm','Charge'],cone:['Hieb','Sweep'],half:['Schnitt','Cut'],gaze:['Blick','Gaze'],twist:['',''],item:['','']
 }
 // What a warning on the ground was
 export const howOf = w => w.how ?? (w.leap ? 'leap' : w.kind==='circle' && w.lob ? 'lob' : w.kind)

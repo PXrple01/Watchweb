@@ -1,7 +1,7 @@
 // The map you choose your way on. What is on it comes from map.js.
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
-import { bossOf, choices, lanes, rows, sight } from './map.js'
+import { bossOf, choices, lanes, rows, sight, uninvited } from './map.js'
 import { clamp } from './math.js'
 import { placeOf } from './places.js'
 import { image, symbol } from './view.js'
@@ -31,9 +31,10 @@ export function chart(root, g, {t, number, sound, done}) {
   const {board} = g, open = choices(g), view = sight(board), still = matchMedia('(prefers-reduced-motion:reduce)').matches
   const ahead = new Set(open) // every room you can still reach before the next shop
   for (const i of ahead) if (board.nodes[i].row<view.to) for (const k of board.nodes[i].to) ahead.add(k)
-  const hunted = n => !!n.nemesis && !!g.nemesis // the boss that has defeated you once
-  const of = n => n.boss ? {icon:'skull',name:(hunted(n) ? t('Erzfeind: ','Nemesis: ') : 'Boss: ')+t(kinds[bossOf(g,n)].de,kinds[bossOf(g,n)].en)} : {icon:wayOf[n.kind].icon,name:t(wayOf[n.kind].de,wayOf[n.kind].en)}
+  const strange = n => uninvited(g,n), hunted = n => !strange(n) && !!n.nemesis && !!g.nemesis // the boss that has defeated you once
+  const of = n => strange(n) ? {icon:'ask',name:t('Unbekannt','Unknown')} : n.boss ? {icon:'skull',name:(hunted(n) ? t('Erzfeind: ','Nemesis: ') : 'Boss: ')+t(kinds[bossOf(g,n)].de,kinds[bossOf(g,n)].en)} : {icon:wayOf[n.kind].icon,name:t(wayOf[n.kind].de,wayOf[n.kind].en)}
   function facts(n) {
+    if (strange(n)) return {list:[],text:t('Dieser Ort war vorher nicht da.','This place was not here before.')}
     if (hunted(n)) return {list:[],text:t('Stärker als beim letzten Mal. ','Stronger than last time. ')+(n.row===rows ? t('Der Sieg bringt 30 Kerne.','Victory brings 30 cores.') : t('Der Sieg bringt 12 Kerne und eins von drei prismatischen Items.','Victory brings 12 cores and one of three prismatic items.'))}
     const w = wayOf[n.kind], twist = twistOf[n.twist]
     return {twist,list:[...w ? changes(w.m,t) : [],...twist ? changes(twist.m,t) : []],text:twist ? t(twist.text.de,twist.text.en) : w ? t(w.text.de,w.text.en) : t('Danach kommt der Shop.','The shop comes next.')}
@@ -57,14 +58,14 @@ export function chart(root, g, {t, number, sound, done}) {
   // The camera shows these rooms as large as they fit. most: how far it may come closer
   function frame(list, most) {
     const w = road.clientWidth, h = road.clientHeight-low, spots = list.map(at), xs = spots.map(p => p[0]), ys = spots.map(p => p[1])
-    const [l,r,o,u] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], s = Math.min(most,(w-108)/Math.max(1,r-l),(h-roof-84)/Math.max(1,u-o))
+    const [l,r,o,u] = [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)], s = Math.min(most,(w-108)/Math.max(1,r-l),(h-roof-84)/Math.max(1,u-o),w/(r-l+88),(h-roof)/(u-o+88)) // 88: a large room fits in as well
     return {x:w/2-s*(l+r)/2,y:(h+roof)/2-s*(o+u)/2,s}
   }
   const here = board.nodes[board.at], path = [...ahead].map(i => board.nodes[i]).concat(here ?? [])
   const rest = () => frame(path,1.6)
   // The camera never looks past the ends of the paths, so no half of the screen stays empty
   function hold({x, y, s}) {
-    const spots = path.map(at), xs = spots.map(p => p[0]*s), ys = spots.map(p => p[1]*s), edge = Math.max(54,36*s)
+    const spots = path.map(at), xs = spots.map(p => p[0]*s), ys = spots.map(p => p[1]*s), edge = Math.max(54,44*s)
     const stop = (v, list, from, to) => { const least = to-Math.max(...list), most = from-Math.min(...list); return least<most ? clamp(v,least,most) : v }
     return {x:stop(x,xs,edge,road.clientWidth-edge),y:stop(y,ys,roof+edge,road.clientHeight-low-edge),s}
   }
@@ -87,7 +88,7 @@ export function chart(root, g, {t, number, sound, done}) {
     })).join('')
     plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines(true)}${lines()}</svg>${shown.map(([n,i]) => {
       const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : ahead.has(i) ? 'far' : 'off'
-      return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? hunted(n) ? 'boss foe' : 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(hunted(n) ? 'scar:'+g.nemesis.id : n.boss) : symbol(icon)}</button>`
+      return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${strange(n) ? 'boss strange' : n.boss ? hunted(n) ? 'boss foe' : 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss && !strange(n) ? figure(hunted(n) ? 'scar:'+g.nemesis.id : n.boss) : symbol(icon)}</button>`
     }).join('')}<div class="phase-walker" ${here ? '' : 'hidden'}>${figure('hero:'+g.kit.id)}</div>`
     if (here) plan.lastChild.style.transform = stand(at(here))
     cam = rest()

@@ -126,7 +126,7 @@ export const items = [
     {hit:(g, o, b, n) => { b.n = ((b.n || 0)+1)%4; if (!b.n) g.blast(g.hero.x,g.hero.y,155+g.hero.r,n*val(b)/100,'item','#ffd0d8') }}],
   ['bohrbolzen','Bohrbolzen','Drill Bolt',2900,{ad:28,cr:15},'ad cr',
     'Deine Angriffe bohren sich durch und treffen alles dahinter ({60+5} % Schaden).','Your attacks drill through and hit everything behind ({}% damage).',
-    {hit:(g, o, b, n, at) => { const q = ahead(at,angle(g.hero,at),230); g.fx.push({kind:'streak',x:at.x,y:at.y,tx:q.x,ty:q.y,c:'#ffdc94',end:.16,left:.16}); for (const x of g.foes) if (x!==o && g.ready(x) && near(at,q,x,x.r+8)) g.harm(x,n*val(b)/100,'item') }}],
+    {hit:(g, o, b, n, at) => { const q = ahead(at,angle(g.hero,at),230); g.fx.push({kind:'streak',x:at.x,y:at.y,tx:q.x,ty:q.y,c:'#ffdc94',end:.16,left:.16}); for (const x of g.along(at,q,8,o)) g.harm(x,n*val(b)/100,'item') }}],
   ['zwillingsdolche','Zwillingsdolche','Twin Daggers',2900,{as:30,ls:4},'as ls',
     'Jeder Angriff trifft sofort ein zweites Mal für {30+3} % Schaden.','Every attack hits again at once for {}% damage.',
     {hit:(g, o, b, n) => { g.harm(o,n*val(b)/100,'item') }}],
@@ -552,7 +552,7 @@ export const items = [
       g.plans.push({left:.4,run:() => {
         g.fx.push({kind:'strike',shape:'line',x:p.x,y:p.y,tx:q.x,ty:q.y,r:46,c:'#ffdc94',end:.45,left:.45})
         g.say('laser')
-        for (const o of g.foes) if (g.ready(o) && near(p,q,o,46+o.r)) g.spell(o,(180+1.8*g.v.ad+1.8*g.v.ap)*pow(b),b.key)
+        for (const o of g.along(p,q,46)) g.spell(o,(180+1.8*g.v.ad+1.8*g.v.ap)*pow(b),b.key)
       }})
     }},{key:'r',cd:40,sound:'ult'}],
   ['hakenwurf','Hakenwurf','Hook Throw',2500,{hp:200,ad:12},'hp ad',
@@ -776,7 +776,16 @@ export const items = [
     {kill:(g, o, b) => { b.n = ((b.n || 0)+1)%4; if (!b.n) g.bug(o.x,o.y,3.4,val(b)) }}],
   ['waage','Waage der Gegensätze','Scales of Opposites',4500,{ad:25,ap:35},'',
     '{40+3.5} % vom höheren deiner beiden Werte, Attack Damage oder Ability Power, kommen zum anderen dazu.','{}% of the higher of your two values, Attack Damage or Ability Power, is added to the other one.',
-    {turn:(v, b) => { const k = val(b)/100; if (v.ad>v.ap) v.ap += k*v.ad; else v.ad += k*v.ap }}]
+    {turn:(v, b) => { const k = val(b)/100; if (v.ad>v.ap) v.ap += k*v.ad; else v.ad += k*v.ap }}],
+  // secret: nobody sells it and it is never one of the three. Someone carries it, see brings in foes.js.
+  ['gegenbild','Gegenbild','Counter-Image',4500,{ad:35,ap:50},'',
+    'Am anderen Ende des Feldes steht dir ein Gegenbild gegenüber. Es greift mit {50+4} % Schaden mit an. Gegner zwischen euch nehmen {20+2} % mehr Schaden.','A counter-image stands opposite to you at the other end of the field. It attacks along with {}% damage. Enemies between the two of you take {}% more damage.',
+    {tick:g => {
+      let p = g.pets.find(p => p.kind==='counter')
+      if (!p) g.pets.push(p = {kind:'counter',stays:true})
+      Object.assign(p,{x:g.width-g.hero.x,y:g.height-g.hero.y,left:.5})
+    },shot:(g, o, b) => { const p = g.pets.find(p => p.kind==='counter'); if (p) g.bolt(o,{x:p.x,y:p.y,part:val(b)/100,first:false,r:3,c:'#eceeff'}) },
+      mul:(g, o, b) => { const p = g.pets.find(p => p.kind==='counter'); return p && near(g.hero,p,o,o.r+12) ? 1+val(b,1)/100 : 1 }},{secret:true}]
 ]),
 
 ...row('fluch',[

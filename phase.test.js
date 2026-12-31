@@ -18,8 +18,8 @@ import { ink } from './phase-shift/ink.js'
 import { bar, follow, lostPart } from './phase-shift/life.js'
 import { heroes } from './phase-shift/heroes.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
-import { about, clues } from './phase-shift/lore.js'
-import { bossOf, choices, drawMap, lanes, rows, sight } from './phase-shift/map.js'
+import { about, clues, riddles } from './phase-shift/lore.js'
+import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
 import { openFile } from './phase-shift/profile.js'
 import * as rooms from './phase-shift/rooms.js'
 import { twists } from './phase-shift/twists.js'
@@ -431,11 +431,73 @@ test('the boss that has defeated you comes back stronger until you beat it', () 
     odd.setItem('phase-shift.file.v1',JSON.stringify({sum:5,nemesis}))
     assert.equal(openFile(() => odd).file.nemesis,null)
   }
-  for (const kind of bosses) if (kind.id!=='shadow') {
+  for (const kind of bosses) if (!['shadow','zero'].includes(kind.id)) {
     assert.ok(kind.grudge.length===2 && kind.grudge.every(s => s.length>8) && kind.grudge[0]!==kind.title[0],kind.en)
     assert.ok(figure('scar:'+kind.id).length>figure(kind.id).length,'the scar of '+kind.en)
   }
   assert.ok(contrast('#ff9daa','#17162a')>=6 && contrast('#ffdbe0','#3d1526')>=6)
+})
+
+test('the secret boss comes once in a run, stands in two places and leaves its own item', () => {
+  const run = (called, act) => { const g = newGame(960,570,dice(7),{map:true}); g.calm = true; g.called = called; drawMap(g,act); g.board.at = g.board.nodes.findIndex(n => n.row===19); g.wave = (act-1)*rows+19; return g }
+  const enter = g => { g.go(choices(g)[0]); return g.foes.find(o => o.boss) }
+  // What calls it: see the riddle. Only a normal wave counts, and only in the middle of a run.
+  for (const [wave,step,calls] of [[8,false,true],[8,true,false],[3,false,false],[84,false,false]]) {
+    const g = newGame(960,570,dice(3),{map:true})
+    g.go(choices(g)[0])
+    g.wave = wave-1; g.next(); g.foes = []; g.queue = []; g.plans = []; g.twist = null
+    if (step) g.order(g.hero.x+60,g.hero.y)
+    g.plans.push({waits:true,left:1,run() {}})
+    play(g,1.5)
+    assert.equal(g.called===1,calls,`wave ${wave} ${step}`)
+  }
+  for (const [called,act,comes] of [[0,2,false],[1,1,false],[1,2,true],[1,4,true],[1,5,false],[2,3,false]]) {
+    const g = run(called,act), end = g.board.nodes.find(n => n.row===rows)
+    assert.equal(uninvited(g,end),comes)
+    assert.equal(bossOf(g,end)==='zero',comes)
+    assert.ok(g.board.nodes.filter(n => n.row<rows).every(n => bossOf(g,n)!=='zero'),'nowhere else')
+  }
+  const g = run(1,3), o = enter(g), {hero} = g
+  assert.deepEqual([o.id,g.wave,g.called],['zero',60,2])
+  assert.ok(!Object.values(kinds).some(k => k.from && k.brings) && !g.order1.includes('zero'))
+  play(g,1.3)
+  // Its reflection is always on the other side, and what hits it counts as well
+  const [q] = o.parts, half = [g.width/2,g.height/2]
+  assert.ok(Math.abs((o.x+q.x)/2-half[0])<1e-6 && Math.abs((o.y+q.y)/2-half[1])<1e-6)
+  assert.deepEqual([g.near(q,20),g.near({x:half[0],y:half[1]},20)].map(l => l.includes(o)),[true,false])
+  assert.equal(g.along({x:q.x-90,y:q.y},{x:q.x+90,y:q.y},4).filter(x => x===o).length,1)
+  const {hp} = o
+  Object.assign(hero,{x:q.x+(q.x<half[0] ? 150 : -150),y:q.y})
+  g.cast('q',{x:q.x,y:q.y})
+  play(g,.5,() => { hero.hp = hero.max })
+  assert.ok(o.hp<hp,'a shot at the reflection hits')
+  // The reward: always one of the three, never in a shop, an altar or a normal choice
+  for (const x of [...g.foes]) if (x.boss) g.harm(x,1e9,'item')
+  play(g,4)
+  while (g.state==='talent') g.learn(g.offer[0])
+  assert.equal(g.state,'prize')
+  shop.openPrize(g)
+  assert.ok(g.prize.length===3 && g.prize.includes('gegenbild') && new Set(g.prize).size===3)
+  for (let i = 0; i<60; i++) { shop.openPrize(g); assert.ok(!g.prize.includes('gegenbild')) }
+  assert.ok(items.filter(i => i.secret).every(i => i.k==='prisma') && riddles.zero.de && riddles.zero.en)
+  assert.ok(g.board.nodes.every(n => bossOf(g,n)!=='zero'))
+  assert.equal(newGame(960,570,dice(3),{map:true,load:g.pack()}).called,2,'a stored run remembers it')
+})
+
+test('the counter-image stands opposite to you, attacks along and makes everything between you weaker', () => {
+  const g = field(20), {hero} = g
+  shop.put(g,'gegenbild')
+  Object.assign(hero,{x:200,y:285})
+  play(g,.1)
+  const p = g.pets.find(p => p.kind==='counter')
+  assert.deepEqual([p.x,p.y],[760,285])
+  const hit = at => { const o = g.call('dummy',{...at,born:0}); o.max = o.hp = 1e6; g.harm(o,100,'item'); const lost = 1e6-o.hp; g.foes = []; return lost }
+  assert.ok(Math.abs(hit({x:480,y:285})/hit({x:480,y:80})-1.2)<.01)
+  const o = g.call('dummy',{x:400,y:285,born:0}); o.max = o.hp = 1e6
+  g.order(o)
+  let from = 0
+  play(g,2,() => { from += g.bolts.filter(b => Math.abs(b.x-760)<30).length })
+  assert.ok(from>0,'it attacks along')
 })
 
 test('ranks rise with the points', () => {

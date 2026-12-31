@@ -3,7 +3,7 @@
 //
 // One row: the items, German name, English name, then one or more effects. An effect knows what it
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
-import { TAU, ahead, angle, cooldown, dist, near } from './math.js'
+import { TAU, ahead, angle, cooldown, dist } from './math.js'
 
 // Two items that were melted together are one in the bag, but both of them count: b and b.mate.
 export const inside = bag => bag.flatMap(b => b.mate ? [b,b.mate] : [b])
@@ -59,7 +59,7 @@ const beam = worth(5,['schießt ein Strahl durch alle Gegner in einer Linie','a 
   if (!x) return
   const q = ahead(g.hero,angle(g.hero,x),620)
   g.fx.push({kind:'streak',x:g.hero.x,y:g.hero.y,tx:q.x,ty:q.y,c:'#eafffb',end:.3,left:.3})
-  for (const y of g.foes) if (g.ready(y) && near(g.hero,q,y,16+y.r)) g.harm(y,power(g)*1.7,'item')
+  for (const y of g.along(g.hero,q,16)) g.harm(y,power(g)*1.7,'item')
 }])
 const fire = c => worth(9,['bleibt dort 3 Sekunden lang eine Wolke, die Gegner verletzt','a cloud that hurts enemies stays there for 3 seconds',(g, b, p) => {
   let wait = 0
@@ -313,6 +313,7 @@ const list = [
   ['nachthimmel mondscherbe','Vollmond','Full Moon',when(cast(4),stars(2))],
   ['waage gegengewicht','Im Gleichgewicht','In Balance',part('ad','ap',25)],
   ['schattenkrone stille-sekunde','Schattenreich','Realm of Shades',when(kill(8),veil)],
+  ['gegenbild doppelgaenger','Wer ist wer?','Who Is Who?',when(cast(4),echo)],
 
   // --- Three of a kind ------------------------------------------------------------------------------------
   ['sonnenklinge mondscherbe sternenspeer','Himmelskörper','Celestial Bodies',when(hit(8),stars(4)),dmg(10)],
