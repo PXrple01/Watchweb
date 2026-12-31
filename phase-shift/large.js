@@ -1,6 +1,6 @@
 // More large items. How a row is written stands in craft.js, what they look like on the field in props.js.
 import { inside } from './combos.js'
-import { about, again, alive, bite, byId, cool, every, follow, grow, lean, life, loan, magic, mate, nth, own, plain, pow, pure, ring, row, shove, smash, speed, still, thick, thing, val } from './craft.js'
+import { about, again, alive, bite, byId, cool, every, follow, grow, lean, life, loan, magic, mate, nth, own, plain, pow, pure, rabbit, ring, row, shove, smash, speed, still, thick, thing, tower, train, val } from './craft.js'
 import { TAU, ahead, angle, clamp, dist, near, wrap } from './math.js'
 
 // --- Helpers ------------------------------------------------------------------------------------------------
@@ -320,11 +320,7 @@ export const large = [
     }}],
   ['zylinderhut','Zylinderhut','Top Hat',2700,{ap:40,ms:6},'ap ms',
     'Wo du mit Flash losspringst, hoppelt ein Kaninchen davon. {2+0.15} Sekunden lang jagen es alle, dann knallt es.','Where you jump off with Flash, a rabbit hops away. Everyone hunts it for {} seconds, then it goes bang.',
-    {flash:(g, b) => { const {from} = g.hero; g.pets.push({kind:'rabbit',bait:true,x:from.x,y:from.y,a:angle(g.hero,from),r:11,left:val(b),life:val(b),tick:(g, p, dt) => {
-      const hop = Math.abs(Math.sin((p.life-p.left)*7)), q = ahead(p,p.a,(50+190*hop)*dt), at = g.free(q.x,q.y,14)
-      if (dist(q,at)>.5) p.a += 2.1
-      Object.assign(p,at,{hop})
-    },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,102,smash(g)*.95*pow(b),'item','#ff8fc2') }}) }}],
+    {flash:(g, b) => rabbit(g,g.hero.from,angle(g.hero,g.hero.from),val(b),smash(g)*.95*pow(b))}],
   ['brennglas','Brennglas','Burning Glass',2900,{ap:48,ha:6},'ap ha',
     'Ein Lichtstrahl liegt auf dem stärksten Gegner in deiner Nähe und wird mit jeder Sekunde heißer.','A ray of light rests on the strongest enemy near you and gets hotter with every second.',
     {tick:(g, b) => mate(g,b,{kind:'lens',id:'brennglas',o:null,k:0,wait:0,tick:(g, p, dt) => {
@@ -370,13 +366,8 @@ export const large = [
     'Jedes dritte Q klappt einen Turm aus Papier auf. Er schießt {4+0.3} Sekunden lang auf Gegner.','Every third Q folds out a paper tower. It shoots at enemies for {} seconds.',
     {cast:(g, b, key) => {
       if (key!=='q' || !nth(b,3)) return
-      const q = ahead(g.hero,g.hero.look+2.6,46), at = g.free(q.x,q.y,16)
-      g.pets.push({kind:'tower',...at,r:16,left:val(b),life:val(b),wait:.35,tick:(g, p, dt) => {
-        const o = g.near(p,380)[0]
-        if ((p.wait -= dt)>0 || !o) return
-        p.wait = .38
-        g.bolt(o,{x:p.x,y:p.y-30,first:false,r:4,speed:640,c:'#fff3dc',land:x => g.harm(x,bite(g)*1.15*pow(b),'item')})
-      }})
+      const q = ahead(g.hero,g.hero.look+2.6,46)
+      tower(g,g.free(q.x,q.y,16),val(b),bite(g)*1.15*pow(b))
     }}],
   ['taschenrechner','Taschenrechner','Pocket Calculator',3000,{ap:45,ha:10},'ap ha',
     'Er rundet jeden Treffer deiner Fähigkeiten auf: Aus 41 werden 50, aus 412 werden 500.|Dazu kommen {0+2} %.','It rounds up every hit of your abilities: 41 becomes 50, 412 becomes 500.|And {}% on top.',
@@ -669,14 +660,9 @@ export const large = [
     {use:(g, b) => { const rails = []; for (let i = 0; i<3; i++) later(g,i*.75,() => {
       // Every time on other rails, first where most of them stand
       const free = y => rails.every(r => Math.abs(r-y)>64), spots = [thick(g,90),...alive(g)].filter(Boolean).map(o => clamp(o.y,40,g.height-40))
-      const y = spots.find(free) ?? [.5,.25,.75,.1,.9].map(k => k*g.height).find(free) ?? 60, way = i%2 ? -1 : 1, met = new Set()
+      const y = spots.find(free) ?? [.5,.25,.75,.1,.9].map(k => k*g.height).find(free) ?? 60
       rails.push(y)
-      g.say('charge')
-      g.pets.push({kind:'train',x:way>0 ? -260 : g.width+260,y,way,r:32,left:(g.width+620)/1000,life:(g.width+620)/1000,tick:(g, p, dt) => {
-        const from = {x:p.x-way*170,y}
-        p.x += way*1000*dt
-        for (const o of g.along(from,p,p.r)) if (!met.has(o)) { met.add(o); g.harm(o,smash(g)*2.1*pow(b),'item'); g.stun(o,.5); g.say('thump') }
-      }})
+      train(g,y,i%2 ? -1 : 1,smash(g)*2.1*pow(b))
     }) }},{key:'r',cd:45,sound:'ult'}],
   ['flutwelle','Flutwelle','Tidal Wave',3600,{ap:50},'ap ap',
     'Eine Welle rollt vom Rand über das ganze Feld, löscht alle Geschosse und reißt die Gegner mit.','A wave rolls from the edge across the whole field, wipes out all shots and sweeps the enemies along.',

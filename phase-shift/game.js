@@ -49,7 +49,7 @@ export const tune = {
 // What a level adds to a figure that is not special in any way
 const middle = {hp:104,ar:4.2}
 export const start = {hp:600,ar:0,rg:0,ad:60,as:0,cr:10,cd:200,ls:0,ap:0,ha:0,ms:0,
-  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0,leap:1,run:0,bait:1,float:0,dry:0,amp:0,grace:0}
+  range:275,dmg:1,pen:0,size:1,pts:1,healing:1,over:0,grip:1,flash:1,tempo:1,cold:0,fan:0,back:0,leap:1,run:0,bait:1,float:0,dry:0,amp:0,sale:0,spins:0,grace:0}
 
 // hero: who you play · locked: items and ways that are not open yet · known: combos you have already found
 // practice: no waves come, nothing counts and nobody loses. The number says how strong you are: as in this wave
@@ -1289,7 +1289,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will']) plain[k] = g[k]
+    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }

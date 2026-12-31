@@ -8,11 +8,11 @@ import { byId, items, val, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
-import { bolts, bonds, tied, tints } from './phase-shift/bolts.js'
+import { boltsOf, bonds, tied, tints } from './phase-shift/bolts.js'
 import { closer, lastHit } from './phase-shift/cinema.js'
 import { drawStone, placeOf, places } from './phase-shift/places.js'
 import { contrast } from './colors.js'
-import { chances, combos, comboOf, force } from './phase-shift/combos.js'
+import { chances, combos, comboOf, force, inside, linksOf, placesOf } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
 import { ink } from './phase-shift/ink.js'
 import { bar, follow, lostPart } from './phase-shift/life.js'
@@ -277,6 +277,156 @@ test('the punch card makes the fifth purchase cheaper, also after taking one bac
   assert.equal(shop.cost(g,'rotglas').price,byId.rotglas.p)
   assert.ok(shop.undo(g) && g.purse===purse && shop.stamped(g))
   assert.ok(card)
+})
+
+test('the joker stands in for one missing item, and the amplifier makes combos work twice', () => {
+  const g = field(24)
+  for (const id of ['joker','donnerfeder','rammbock']) shop.put(g,id)
+  assert.equal(g.pairs.length,2)
+  const lack = c => c.need.filter(id => !shop.has(g,id)), near = combos.filter(c => lack(c).length===1 && !c.need.includes('joker')).sort((a, b) => b.k-a.k)
+  assert.deepEqual(g.pairs.map(c => c.k),near.slice(0,2).map(c => c.k),'the strongest ones')
+  for (const c of g.pairs) assert.ok(!byId[lack(c)[0]].secret && placesOf(g.bag,c).includes(0) && placesOf(g.bag,c).length===c.need.length)
+  assert.deepEqual(linksOf(['donnerfeder','rammbock']),[])
+  // The amplifier: what a combo gives comes twice, and what it does as well
+  const h = field(24)
+  for (const id of ['sonnenklinge','adlerauge']) shop.put(h,id)
+  const once = h.v.cd
+  shop.put(h,'verstaerker')
+  assert.equal(h.v.cd-once,35)
+  assert.equal(h.on.filter(([,on]) => on===comboOf['sonnenklinge+adlerauge'].on).length,2)
+  assert.ok(h.v.amp>=10)
+})
+
+test('the backpack takes in the next large item, which needs no place then', () => {
+  const g = field(10)
+  for (let i = 0; i<6; i++) shop.put(g,'moosperle')
+  shop.put(g,'rucksack')
+  g.state = 'shop'
+  shop.openShop(g)
+  g.purse = 9999
+  assert.equal(shop.block(g,'flinkdolch'),'full','small ones stay outside')
+  const more = shop.trying(g,'donnerfeder').ad
+  g.shop.cards = [{id:'donnerfeder'},{id:'blutmond'}]
+  assert.ok(shop.buy(g,0))
+  const pack = g.bag.find(b => b.id==='rucksack')
+  assert.deepEqual([g.bag.length,pack.mate.id,pack.mate.up,pack.up],[7,'donnerfeder',1,1])
+  assert.ok(shop.has(g,'donnerfeder') && Math.abs(g.v.ad-more)<1e-9)
+  assert.equal(shop.block(g,'blutmond'),'full','there is only room for one')
+  assert.ok(!shop.canMelt(pack),'a full backpack is not for the furnace')
+  // A run that goes on still has both of them
+  assert.deepEqual(newGame(960,570,dice(3),{load:g.pack()}).bag,g.bag)
+})
+
+test('borrowed items work and belong to nobody, the chameleon imitates your best one', () => {
+  const g = field(24)
+  shop.put(g,'leihausweis')
+  const [card] = g.bag, {mate} = card
+  assert.ok(mate.lent && byId[mate.id].p>=2400 && g.on.some(([b]) => b===mate))
+  assert.equal(shop.sellPrice(card,g),shop.sellPrice({id:'leihausweis'},g))
+  g.state = 'shop'
+  const seen = new Set()
+  for (let i = 0; i<4; i++) { shop.openShop(g); seen.add(card.mate.id) }
+  assert.ok(seen.size>1,'every shop lends another one')
+  g.bag = []
+  for (const id of ['chamaeleon','rotglas','donnerfeder']) shop.put(g,id)
+  const copy = g.bag[0].mate, plain = field(24)
+  assert.deepEqual([copy.id,copy.lent,copy.up],['donnerfeder',true,3])
+  shop.put(plain,'chamaeleon')
+  assert.ok(!plain.bag[0].mate && g.v.ad>plain.v.ad)
+  // When the original is gone, the copy goes too
+  g.bag.pop()
+  g.refresh()
+  assert.ok(!g.bag[0].mate)
+})
+
+test('a last will leaves your most expensive item to the next run, but only once', () => {
+  const box = memory(), file = openFile(() => box), start = () => newGame(960,570,dice(6),{map:true,will:file.file.will})
+  const g = start()
+  for (const id of ['testament','joker','rotglas','donnerfeder']) shop.put(g,id)
+  g.bag[0].up = 2
+  g.go(choices(g)[0])
+  g.state = 'dead'
+  file.take(g)
+  assert.deepEqual(openFile(() => box).file.will,{id:'donnerfeder',up:2})
+  const next = start()
+  next.go(choices(next)[0])
+  next.wave = 5
+  next.state = 'shop'
+  shop.openShop(next)
+  const gift = next.shop.cards[0], {purse} = next
+  assert.deepEqual([gift.id,gift.up,gift.free,next.shop.news.length],['donnerfeder',2,true,1])
+  assert.ok(shop.buy(next,0) && next.purse===purse && next.bag[0].up===2)
+  file.take(next)
+  assert.equal(openFile(() => box).file.will,null)
+  // Without the item nothing is left behind
+  next.state = 'dead'
+  file.take(next)
+  assert.equal(file.file.will,null)
+})
+
+test('the master key allows two things in a room, the carpet flies into every room of the next row', () => {
+  const g = newGame(960,570,dice(6),{map:true})
+  shop.put(g,'generalschluessel')
+  g.state = 'room'
+  g.hero.hp *= .5
+  g.room = {id:'rest',more:{},said:null}
+  const first = rooms.options(g).findIndex(o => !o.off), all = rooms.options(g).length, name = rooms.options(g)[first].de
+  assert.ok(rooms.pick(g,first) && g.room.did===name)
+  assert.ok(rooms.options(g).length<all && !rooms.options(g).some(o => o.de===name))
+  const second = rooms.options(g).findIndex(o => !o.off)
+  if (second>=0) { assert.ok(rooms.pick(g,second)); assert.ok(!g.room.did) }
+  assert.ok(!rooms.pick(g,0),'never three')
+  const m = newGame(960,570,dice(6),{map:true})
+  m.go(choices(m)[0])
+  const row = m.board.nodes[m.board.at].row+1
+  shop.put(m,'fliegender-teppich')
+  assert.deepEqual(new Set(choices(m)),new Set(m.board.nodes.keys().filter(i => m.board.nodes[i].row===row)))
+})
+
+test('prismatic gifts can always be carried, and gifts are never dealt twice', () => {
+  for (let i = 1; i<40; i++) {
+    const g = field(24,i)
+    for (const id of ['duesenrucksack','stille-sekunde','eisatem','prallschild','kettenblitz']) shop.put(g,id)
+    assert.ok(!shop.freeKey(g.bag))
+    shop.openPrize(g)
+    assert.ok(g.prize.length===3 && g.prize.every(id => !byId[id].key),'no key is left for it')
+    const h = field(24,i)
+    shop.put(h,'wunderlampe')
+    h.bag[0].up = 2
+    h.state = 'shop'
+    shop.openShop(h)
+    const [gift] = h.shop.cards
+    assert.ok(gift.free && gift.up===2 && byId[gift.id].p>=2600 && h.shop.cards.filter(c => c.id===gift.id).length===1)
+  }
+})
+
+test('some combos help in the shop, and their breaks stay the same after loading', () => {
+  const g = field(24)
+  g.state = 'shop'
+  for (const id of ['generalschluessel','stammkarte','joker','zockerhand']) shop.put(g,id)
+  shop.openShop(g)
+  g.shop.sale = ''
+  assert.ok(g.v.sale>=6 && g.v.spins>=1)
+  assert.equal(shop.cost(g,'riesenherz').price,Math.round(byId.riesenherz.p*(1-g.v.sale/100)/10)*10)
+  assert.equal(shop.rollPrice(g),0)
+  g.time = 512.5
+  assert.equal(newGame(960,570,dice(3),{load:g.pack()}).time,512.5)
+})
+
+test('pure damage stays what it is, and an attack can be called off', () => {
+  const g = field(24)
+  shop.put(g,'glaskanone')
+  g.call('brawler',{x:500,y:200,born:0})
+  const [o] = g.foes
+  o.hp = o.max = 1e4
+  g.harm(o,100,'pure')
+  assert.equal(Math.round(1e4-o.hp),100)
+  g.harm(o,100,'item')
+  assert.ok(1e4-o.hp-100>110,'everything else grows with your items')
+  g.warn({kind:'circle',o,x:500,y:200,r:60,hit:.5,left:2})
+  assert.ok(g.warns.some(w => w.o===o))
+  g.hush(o)
+  assert.ok(!g.warns.some(w => w.o===o))
 })
 
 test('100 waves: a shop after every fifth, one of three prismatic items after every 20th', () => {
@@ -732,18 +882,18 @@ test('lightning shows which items belong together and how strong the combo is', 
   for (const f of [1,2,3,4]) assert.ok(combos.filter(c => force(c)===f).length>=20,'almost no combo is as strong as '+f)
   // Three items are worth more than two of them
   for (const c of combos.filter(c => c.need.length===3)) for (const d of combos) if (d!==c && d.need.every(id => c.need.includes(id))) assert.ok(force(c)>=force(d),c.id)
-  const g = field(24), tints = id => [...new Set(bolts(g,id).match(/<g stroke="[^"]+/g))]
+  const g = field(24), bolts = id => boltsOf(g,g.bag.find(b => b.id===id)), tints = id => [...new Set(bolts(id).match(/<g stroke="[^"]+/g))]
   for (const id of ['funkenstein','taktkugel','sonnenklinge','blutmond','rotglas']) shop.put(g,id)
   assert.deepEqual(tints('funkenstein'),tints('taktkugel'))
   assert.notDeepEqual(tints('funkenstein'),tints('blutmond'))
-  assert.equal(bolts(g,'rotglas'),'')
-  assert.ok(bolts(g,'blutmond').length>bolts(g,'taktkugel').length*1.5)
+  assert.equal(bolts('rotglas'),'')
+  assert.ok(bolts('blutmond').length>bolts('taktkugel').length*1.5)
   // A colour stays, also when another combo goes
   const before = tints('blutmond')
   g.bag.shift()
   g.refresh()
   assert.deepEqual(tints('blutmond'),before)
-  assert.equal(bolts(g,'taktkugel'),'')
+  assert.equal(bolts('taktkugel'),'')
 })
 
 test('your combos are shown at their items, with what they do', () => {
@@ -1270,8 +1420,8 @@ test('cores also make the ability of every item stronger, and the text says so',
       if (now===best) fixed.push(i.id)
     }
   }
-  // Two pairs of shoes only have values, and what the grab bag does is to give you values. Those grow.
-  assert.deepEqual([...new Set(fixed)].sort(),['funkenschuhe','kampfschuhe','wundertuete'])
+  // Two pairs of shoes only have values. What the calendar and the grab bag do is to give you values. Those grow.
+  assert.deepEqual([...new Set(fixed)].sort(),['adventskalender','funkenschuhe','kampfschuhe','wundertuete'])
   assert.deepEqual([0,1,5].map(up => val({id:'blutmond',up})),[25,27,35])
 })
 

@@ -29,6 +29,7 @@ export function cost(g, id, free = false) {
   i.b.forEach(find)
   if (g.shop?.sale===id) price = Math.round(price*(100-(worthOf(g,'stammkarte',1) || 25))/1000)*10
   if (stamped(g)) price = Math.max(0,price-byId.stempelkarte.grows[1][0])
+  if (g.v.sale) price = Math.round(price*(1-g.v.sale/100)/10)*10
   if (g.shop?.perk?.off) price = Math.round(price*(1-g.shop.perk.off)/10)*10
   return {price,use}
 }
@@ -56,7 +57,7 @@ export function block(g, id, free) {
   if (price>g.purse) return 'poor'
 }
 // Free rerolls come first, after that every one costs more than the last
-const freeRolls = g => worthOf(g,'wuerfelbecher')+(g.shop.perk?.free || 0)
+const freeRolls = g => worthOf(g,'wuerfelbecher')+g.v.spins+(g.shop.perk?.free || 0)
 export const rollPrice = g => g.shop.rolls<freeRolls(g) ? 0 : Math.round((20+20*(g.shop.rolls-freeRolls(g)))*(1-worthOf(g,'stammkarte')/100))*10
 export const sellPrice = (b, g) => {
   const i = byId[b.id], part = i.k==='prisma' || i.grown ? .5 : g?.shop?.perk?.full ? 1 : .7

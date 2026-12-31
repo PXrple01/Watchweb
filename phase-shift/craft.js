@@ -93,6 +93,29 @@ export const plain = o => !o.boss && !o.elite && !o.helper && !o.still && !o.kin
 export const magic = kind => kind!=='aa' && kind!=='item' // Q, the ultimate ability and active items
 export const pure = (g, o, n) => g.harm(o,n,'pure') // exactly this much
 export const own = (g, b) => g.pets.find(p => p.of===b) // the companion that belongs to an item
+// A rabbit that everyone hunts until it goes off with a bang
+export const rabbit = (g, from, a, left, n) => g.pets.push({kind:'rabbit',bait:true,x:from.x,y:from.y,a,r:11,left,life:left,tick:(g, p, dt) => {
+  const hop = Math.abs(Math.sin((p.life-p.left)*7)), q = ahead(p,p.a,(50+190*hop)*dt), at = g.free(q.x,q.y,14)
+  if (dist(q,at)>.5) p.a += 2.1
+  Object.assign(p,at,{hop})
+},end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,102,n,'item','#ff8fc2') }})
+// A paper tower that shoots at enemies
+export const tower = (g, at, left, n) => g.pets.push({kind:'tower',...at,r:16,left,life:left,wait:.35,tick:(g, p, dt) => {
+  const o = g.near(p,380)[0]
+  if ((p.wait -= dt)>0 || !o) return
+  p.wait = .38
+  g.bolt(o,{x:p.x,y:p.y-30,first:false,r:4,speed:640,c:'#fff3dc',land:x => g.harm(x,n,'item')})
+}})
+// A train that races across the field on rails at this height. way: 1 to the right, -1 to the left
+export function train(g, y, way, n) {
+  const met = new Set(), life = (g.width+620)/1000
+  g.say('charge')
+  g.pets.push({kind:'train',x:way>0 ? -260 : g.width+260,y,way,r:32,left:life,life,tick:(g, p, dt) => {
+    const from = {x:p.x-way*170,y}
+    p.x += way*1000*dt
+    for (const o of g.along(from,p,p.r)) if (!met.has(o)) { met.add(o); g.harm(o,n,'item'); g.stun(o,.5); g.say('thump') }
+  }})
+}
 // The rock right next to you, or nothing. It gets a ring on the ground.
 export const lean = g => g.lean = g.rocks.find(k => dist(k,g.hero)<k.r+g.hero.r+44) ?? null
 // Who stands in the thickest crowd

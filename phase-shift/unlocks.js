@@ -51,17 +51,21 @@ export const unlocks = [
   // Trials: every figure has one, it makes its ultimate ability stronger. The sum of all points counts too.
   ['ult:hunter','trial:hunter',20,30000],['ult:bulwark','trial:bulwark',5,70000],['ult:weaver','trial:weaver',60,130000],
   ['ult:dancer','trial:dancer',25,220000],['ult:swarm','trial:swarm',500,360000],['ult:time','trial:time',150,600000],
-  // Prismatic items. Seven of them are there from the beginning.
+  // Prismatic items. Eleven of them are there from the beginning.
   ['item:winzling','flashes',150],['item:vier-seelen','twists',10],['item:allesfresser','kills',800],['item:glaskanone','crits',400],['item:krone-ohne-kratzer','unhurt',5],
   ['item:sternenspeer','best',12000],['item:zockerhand','purse',4000],['item:wundertuete','itemCount',30],['item:zweites-leben','brink',3],['item:zeitzuender','wave',25],
   ['item:drachenherz','bosses',12],['item:spiegelkoenig','comboCount',10],['item:zeitmaschine','casts',1500],['item:nachthimmel','sum',60000],['item:blutkelch','elites',60],
   ['item:goldene-hand','thieves',10],['item:kernreaktor','cores',250],['item:weltenkette','wave',40],['item:kriegstrommel','streak',12],['item:federleicht','flashes',500],
   ['item:eiszeit','sum',100000],['item:phoenixfeder','brink',8],['item:alchemistenkoffer','events',20],['item:sammlerkrone','comboCount',25],['item:dauerfeuer','kills',3500],
   ['item:chaoswuerfel','ways',120],['item:schattenkrone','elites',200],['item:waage','itemCount',90],['item:gluecksrad','perfect',3],['item:uhrwerkherz','upgrades',40],
+  ['item:joker','comboCount',15],['item:leihausweis','itemCount',45],['item:verstaerker','comboCount',35],['item:chamaeleon','foeCount',35],['item:schachuhr','bosses',20],
+  ['item:schneeballsystem','kills',2000],['item:filmrolle','sum',40000],['item:wunderlampe','events',12],
   // Other items
   ['item:doppelgaenger','comboCount',5],['item:schwarzes-loch','bosses',5],['item:titanenform','wave',20],['item:zeitstopp','ults',10],['item:meteor','best',20000],
   ['item:tarnkappe','clean',15],['item:verwandlungsstab','foeCount',30],['item:enterhaken','ways',40],['item:werkzeugtasche','upgrades',10],['item:kompass','events',8],
   ['item:schatzkarte','cores',80],['item:schneekugel','twists',5],['item:notizbuch','comboCount',3],['item:kopfgeldbrief','elites',20],['item:blutvertrag','brink',1],['item:gluecksklee','thieves',3],
+  ['item:testament','brink',2],['item:generalschluessel','ways',25],['item:schuldschein','purse',2500],['item:geisterzug','ults',5],['item:flutwelle','wave',18],['item:buecherwurm','comboCount',8],
+  ['item:wanderpokal','best',8000],['item:adventskalender','twists',3],['item:rucksack','itemCount',15],['item:goldene-kugel','crits',100],['item:rote-karte','clean',5],['item:matroschka','brink',5],
   // Rooms of the map
   ['way:vault','bosses',3],['way:prism','wave',30],['way:anvil','upgrades',5],['way:duel','elites',30],['way:rift','ways',60],['way:hatch','kills',400],
   ['way:echo','casts',600],['way:arsenal','crits',150],['way:maw','wave',15],['way:poster','cores',40],['way:pawn','itemCount',20],['way:bridge','clean',8]
