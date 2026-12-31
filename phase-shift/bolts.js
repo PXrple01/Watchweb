@@ -1,6 +1,7 @@
 // Lightning around the items of every combo you carry. Each combo has its own colour, and the
 // stronger it is, the thicker, longer and wilder is its lightning.
-import { force } from './combos.js'
+import { force, inside } from './combos.js'
+import { symbol } from './view.js'
 
 const colours = ['#6db8ff','#ffd257','#ff7cc4','#8df06f','#ff9a4d','#b897ff','#ff6b78','#f4f6ff']
 // For every strength: bolts per item, how far round one goes, how wide it is, how much it jumps, side arms
@@ -19,7 +20,7 @@ function coloursOf(g, more = []) {
 }
 
 // The same words always give the same row of numbers, so nothing jumps when the shop is drawn again.
-function row(text) {
+export function row(text) {
   let n = 7
   for (const c of text) n = (n*31+c.charCodeAt(0))%2147483647
   return () => (n = (n*16807+11)%2147483647)/2147483647
@@ -63,6 +64,10 @@ function bolt(random, from, long, look) {
 
 // The same for something in your bag, which can be two items in one
 export const boltsOf = (g, b) => bolts(g,b.id,b.mate && g.pairs.filter(c => c.need.includes(b.id) || c.need.includes(b.mate.id)))
+
+// The combos something in your bag belongs to, and what they do
+export const tied = (g, b) => g.pairs.filter(c => inside([b]).some(x => c.need.includes(x.id)))
+export const bonds = (g, b, {t, say}) => tied(g,b).map(c => `<p class="phase-bond" style="--tie:${tints(g)(c)}">${symbol('bolt')}<b>${t(c.de,c.en)}</b> ${say(t(c.text.de,c.text.en))}</p>`).join('')
 
 export const tints = (g, more) => { const all = coloursOf(g,more); return c => colours[all.get(c.id)] }
 

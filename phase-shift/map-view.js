@@ -81,11 +81,11 @@ export function chart(root, g, {t, number, sound, done}) {
     along = long/steps/large
     across = Math.min(side/(lanes-1)/large,along*(wide ? .75 : 1.7))
     const shown = board.nodes.map((n, i) => [n,i]).filter(([n]) => seen(n))
-    const lines = shown.flatMap(([n,i]) => n.to.filter(k => seen(board.nodes[k])).map(k => {
+    const lines = ink => shown.flatMap(([n,i]) => n.to.filter(k => seen(board.nodes[k])).map(k => {
       const [x,y] = at(n), [u,v] = at(board.nodes[k]), step = board.been.indexOf(i), been = step>=0 && board.been[step+1]===k
-      return n.row<view.row && !been ? '' : `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" data-row="${n.row+1}" ${been ? 'data-been' : i===board.at ? 'data-next' : ahead.has(i) ? '' : 'data-off'}/>`
-    }))
-    plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines.join('')}</svg>${shown.map(([n,i]) => {
+      return n.row<view.row && !been ? '' : `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" data-row="${n.row+1}" ${ink ? 'data-ink' : been ? 'data-been' : i===board.at ? 'data-next' : ahead.has(i) ? '' : 'data-off'}/>`
+    })).join('')
+    plan.innerHTML = `<svg width="1" height="1" aria-hidden="true">${lines(true)}${lines()}</svg>${shown.map(([n,i]) => {
       const [x,y] = at(n), {icon,name} = of(n), state = i===board.at ? 'here' : open.includes(i) ? 'open' : board.been.includes(i) ? 'been' : ahead.has(i) ? 'far' : 'off'
       return `<button data-do="room" data-at="${i}" data-row="${n.row}" data-state="${state}" ${n.row<view.row ? 'tabindex="-1"' : ''} class="${n.boss ? hunted(n) ? 'boss foe' : 'boss' : (wayOf[n.kind].room ? 'stop ' : '')+(tone[n.kind] ?? '')}" style="left:${x}px;top:${y}px" aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(board.act-1)*rows+n.row}${state==='open' ? t(', erreichbar',', reachable') : ''}">${n.boss ? figure(hunted(n) ? 'scar:'+g.nemesis.id : n.boss) : symbol(icon)}</button>`
     }).join('')}<div class="phase-walker" ${here ? '' : 'hidden'}>${figure('hero:'+g.kit.id)}</div>`

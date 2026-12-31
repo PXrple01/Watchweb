@@ -16,7 +16,7 @@ const stages = {
 
 export function stage(canvas, {hero, wave, talents, calm = false}) {
   const {at,aims,dummies} = stages[hero] ?? {at:[58,116],aims:[[300,112]],dummies:middle}
-  const g = newGame(wide,high,Math.random,{hero,practice:wave}), c = canvas.getContext('2d'), own = {old:1,pain:0}, h = g.hero, slots = dummies.map(() => ({wait:0}))
+  const g = newGame(wide,high,Math.random,{hero,practice:wave}), c = canvas.getContext('2d'), own = {pain:0}, h = g.hero, slots = dummies.map(() => ({wait:0}))
   const show = talentOf[talents.at(-1)]?.show, home = {x:at[0],y:at[1]}
   g.talents = talents.map(id => ({id}))
   g.refresh()
