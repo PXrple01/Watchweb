@@ -36,10 +36,11 @@ export const tune = {
   crowd: w => 5+6.5*(1-Math.exp(-w/45)), // units on the field at the same time
   quick: w => Math.max(.84,1-.0017*w), // warnings get shorter
   boss: w => w===finale ? 90 : 22+.6*w,
-  par: units => 5+.75*units, // seconds until the pace bar is empty
+  par: units => 12.5+1.9*units, // seconds until the pace bar is empty. Slow enough that careful playing still pays
+  bossPar: w => 60+.5*w,
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
-  rage: late => 1+Math.max(0,late)*.012, // after twice that time every further second makes hits harder
+  rage: late => 1+Math.max(0,late)*.012, // once the bar is empty every further second makes hits harder
   grudge: times => 1.25+.1*Math.min(3,times) // how much more life a boss has that has defeated you, and how often it did
 }
 
@@ -293,7 +294,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // by: who or what it was if there is no enemy · how: the kind of attack, for the look back at the end
   g.hurt = (n, o, {shot = false, dot = false, by = '', how = ''} = {}) => {
     if (hero.hp<=0 || hero.gone>0 || !dot && hero.safe>0) return false
-    let left = n*g.power*tune.rage(g.clock-2*g.par)*(o?.elite ? 1.2 : o?.nemesis ? 1.15 : 1)
+    let left = n*g.power*tune.rage(g.clock-g.par)*(o?.elite ? 1.2 : o?.nemesis ? 1.15 : 1)
     g.last = left // what the hit was worth before any protection
     if (!dot) for (const [b,on] of g.on) if (on.hurt && left>0) left = on.hurt(g,left,b,o,shot)
     if (left<=0) {
@@ -780,7 +781,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       if (kinds[id].brings) g.called = 2 // only once in a run
       const boss = g.call(id,{x:g.width/2,y:g.height*(hero.y>g.height/2 ? .22 : .78),level:g.wave>50 ? 2 : 1,born:1.1,life})
       if (old) for (const o of g.foes) if (o.boss) { o.nemesis = true; if (o!==boss) o.max = o.hp *= life } // the sun brings the moon
-      g.par = 24+.2*g.wave
+      g.par = tune.bossPar(g.wave)
       g.say('boss')
     } else {
       const units = Math.max(3,tune.units(g.wave)*g.mod('units')*g.v.bait), wave = roster(g.wave,units,random,g.mod('elite'))

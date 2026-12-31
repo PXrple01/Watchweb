@@ -1269,6 +1269,18 @@ test('the game is a page of its own and needs nothing from the rest of the site'
   for (const [,selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const one of selector.split(/,(?![^(]*\))/)) assert.match(one.trim(),/^#phase/,one)
 })
 
+test('the pace bar forgives: it falls slowly, and hits only get harder once it is empty', () => {
+  const g = newGame(960,570,dice(5))
+  assert.equal(g.tempo(),2)
+  g.clock = 10
+  assert.ok(g.tempo()>1.5,'after ten seconds in the first wave')
+  for (const [w,time] of [[15,15],[35,30]]) assert.ok(1-time/tune.par(tune.units(w))>.25,'wave '+w)
+  assert.ok(tune.bossPar(5)>=60)
+  const hit = clock => { Object.assign(g.hero,{hp:g.hero.max,safe:0,gone:0,guard:0}); g.clock = clock; g.hurt(.3,null); return g.hero.max-g.hero.hp }
+  assert.equal(hit(g.par),hit(0))
+  assert.ok(hit(g.par+10)>hit(0))
+})
+
 test('the list of files is up to date, so nobody plays an old version', () => {
   const list = JSON.parse(readFileSync('phase-shift/files.json','utf8')), print = name => createHash('sha256').update(readFileSync('phase-shift/'+name)).digest('hex').slice(0,10)
   assert.deepEqual(list,Object.fromEntries(readdirSync('phase-shift').filter(name => /\.(js|css)$/.test(name)).sort().map(name => [name,print(name)])),'run npm run build')
