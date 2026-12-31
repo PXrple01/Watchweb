@@ -5,6 +5,7 @@ import { kinds } from './foes.js'
 import { byId, items } from './items.js'
 import { about, clues, riddles } from './lore.js'
 import { changes } from './map-view.js'
+import { moonSign } from './moons.js'
 import { events } from './rooms.js'
 import { twists } from './twists.js'
 import { lockOf, other, task, title, unlocks } from './unlocks.js'
@@ -64,8 +65,8 @@ export function openBook(root, profile, {t, lang, number, done}) {
       return `<div class="phase-list">${part('Räume','Rooms',ways,file.ways)}${part('Besondere Wellen','Special waves',twists,file.twists,'star')}${part('Begegnungen','Encounters',events,file.events,'ask')}</div>`
     },
     open:() => `<div class="phase-list"><h3>${t('Punkte insgesamt','Points in total')} <small>${number(file.sum)}</small></h3>
-      ${[['hero','Figuren','Figures'],['ult','Meisterprüfungen','Trials'],['item','Items','Items'],['way','Räume','Rooms']].map(([type,de,en]) => { const all = unlocks.filter(u => u.type===type)
-        return `<h3>${t(de,en)} <small>${all.filter(u => profile.open(u.id)).length} / ${all.length}</small></h3><ul>${all.map(u => { const yes = profile.open(u.id), now = Math.min(u.n,profile.value(u.key)); return `<li ${yes ? 'data-on' : ''}><h4>${type==='item' ? yes ? image(u.what) : unknown : ''}${title(u,lang)}</h4><p>${talk.say(task(u,lang))}${yes ? ' ✓' : ` · ${number(now)}${u.sum ? `<br>${other(u,lang,file.sum)}` : ''}`}</p>${yes ? '' : bar(...u.sum && file.sum/u.sum>now/u.n ? [file.sum,u.sum] : [now,u.n])}</li>` }).join('')}</ul>` }).join('')}</div>`
+      ${[['moon','Monde','Moons'],['hero','Figuren','Figures'],['ult','Meisterprüfungen','Trials'],['item','Items','Items'],['way','Räume','Rooms']].map(([type,de,en]) => { const all = unlocks.filter(u => u.type===type)
+        return `<h3>${t(de,en)} <small>${all.filter(u => profile.open(u.id)).length} / ${all.length}</small></h3><ul>${all.map(u => { const yes = profile.open(u.id), now = Math.min(u.n,profile.value(u.key)); return `<li ${yes ? 'data-on' : ''}><h4>${type==='item' ? yes ? image(u.what) : unknown : type==='moon' ? moonSign(u.what) : ''}${title(u,lang)}</h4><p>${talk.say(task(u,lang))}${yes ? ' ✓' : ` · ${number(now)}${u.sum ? `<br>${other(u,lang,file.sum)}` : ''}`}</p>${yes ? '' : bar(...u.sum && file.sum/u.sum>now/u.n ? [file.sum,u.sum] : [now,u.n])}</li>` }).join('')}</ul>` }).join('')}</div>`
   }
   function show(focus) {
     const old = root.querySelector('.phase-list'), kept = focus==='page' ? 0 : root.scrollTop, deep = focus==='page' ? 0 : old?.scrollTop || 0

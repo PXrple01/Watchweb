@@ -25,9 +25,11 @@ export function openFile(storage = () => window.localStorage, before = null) {
   const read = () => { try { return JSON.parse(storage().getItem(name)) } catch { return null } } // nothing stored, or damaged
   const old = read()
   // Points from before there was a file are not lost.
-  const file = {sum:good(old?.sum) ? old.sum : before?.best || 0,hero:typeof old?.hero==='string' ? old.hero : 'hunter',tally:numbers(old?.tally),
+  const file = {sum:good(old?.sum) ? old.sum : before?.best || 0,hero:typeof old?.hero==='string' ? old.hero : 'hunter',moon:[0,1,2].includes(old?.moon) ? old.moon : 0,tally:numbers(old?.tally),
     peak:old ? numbers(old.peak) : {best:before?.best || 0,wave:before?.wave || 0},run:old?.run && typeof old.run==='object' ? old.run : null,nemesis:grudge(old?.nemesis),will:heir(old?.will)}
   for (const k of sets) file[k] = words(old?.[k])
+  // Who had won before there were moons did it when everything was as hard as on the full one.
+  if (old && old.moon===undefined && file.tally.wins) for (const k of ['moon:new','moon:half']) file.tally[k] ??= 1
   const opened = words(old?.opened)
 
   const value = key => key==='sum' ? file.sum : key==='comboCount' ? combos.filter(c => file.combos.has(c.id)).length : key==='itemCount' ? file.items.size : key==='foeCount' ? file.foes.size : Math.max(file.peak[key] || 0,file.tally[key] || 0)
@@ -63,7 +65,7 @@ export function openFile(storage = () => window.localStorage, before = null) {
   // Answers if it worked. Without space for the run, at least the progress is stored.
   function write() {
     sync()
-    const row = {sum:file.sum,hero:file.hero,tally:file.tally,peak:file.peak,run:file.run,nemesis:file.nemesis,will:file.will,opened:[...opened]}
+    const row = {sum:file.sum,hero:file.hero,moon:file.moon,tally:file.tally,peak:file.peak,run:file.run,nemesis:file.nemesis,will:file.will,opened:[...opened]}
     for (const k of sets) row[k] = [...file[k]]
     file.kept = false
     for (const run of [file.run,null]) {

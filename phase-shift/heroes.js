@@ -10,6 +10,7 @@
 // scales: what the numbers of Q and of the ultimate ability grow with, always in more than one way.
 //   g.by('q','dmg') reads one of them, scales.js explains how they are written
 //   ult: this number gets bigger with the steps of the ultimate ability and with the trial
+//   crit in q: all abilities of this figure can land critical hits, and this is how hard they are
 // on: works like the effect of an item, b is g.self and keeps the counters
 // ult: its name, what it does, seconds until it is ready again
 import { TAU, ahead, angle, dist } from './math.js'
@@ -31,18 +32,20 @@ function burst(g, first, n, strong, {size = 1, burst:more = []}) {
   if (strong) for (const x of all) if (x.dead && !x.silent) g.trial()
   for (const f of more) f(first,r,n,strong,all)
 }
-// A cut through everyone between two places
+// A cut through everyone between two places. Answers how many it has hit.
 export function slash(g, from, to, part, round, wide = 30, c = '#eafffb') {
   g.fx.push({kind:'streak',x:from.x,y:from.y,tx:to.x,ty:to.y,c,end:.24,left:.24,wide:wide/30})
-  for (const o of g.along(from,to,wide)) { g.spell(o,g.qDamage()*part,'q'); if (o.dead) reach(g,round.dead,o,2) }
+  const all = g.along(from,to,wide)
+  for (const o of all) { g.spell(o,g.qDamage()*part,'q'); if (o.dead) reach(g,round.dead,o,2) }
+  return all.length
 }
 
 export const heroes = [
-  {id:'hunter',c:'#5af4e1',de:'Phasenjäger',en:'Phase Hunter',s:{},up:{hp:104,ar:4.2,ad:3,as:2.5,rg:.12},cd:1.65,shoots:true,
+  {id:'hunter',c:'#5af4e1',de:'Phasenjäger',en:'Phase Hunter',s:{cr:20},up:{hp:107,ar:4.4,ad:3,as:2.5,rg:.12},cd:1.65,shoots:true,
     qde:'Ein Strahl fliegt durch alle Gegner.',qen:'A beam flies through all enemies.',
-    pde:'Ausgewogen, mit großer Attack Range.',pen:'Balanced, with a long Attack Range.',
+    pde:'Alles, was du wirfst, kann kritisch treffen, auch Q und Ult.',pen:'Everything you throw can land a critical hit, even your Q and your ultimate.',
     scales:{ // arrows for Attack Damage and Attack Speed, one wide beam for Ability Power
-      q:{dmg:grow('Schaden','Damage',25,{ad:.75,ap:.9},{wave:1.5}),wide:grow('Breite','Width',10,{ap:[1,25]},{max:30})},
+      q:{dmg:grow('Schaden','Damage',27,{ad:.75,ap:.9},{wave:1.9}),wide:grow('Breite','Width',10,{ap:[1,25]},{max:30}),crit:grow('Crit Damage','Crit Damage',50,{cd:.5},{unit:'%'})},
       r:{dmg:grow('Schaden pro Strahl','Damage per beam',10,{ad:.4,ap:.45},{wave:.75,ult:true}),count:grow('Strahlen','Beams',25,{as:[1,6]},{max:60})}},
     q:(g, o) => fly(g,o,{r:g.by('q','wide'),back:g.v.back,touch:x => reach(g,o.round.met,x,3)}),on:{},
     ult:{de:'Phasensturm',en:'Phase Storm',cd:45,sound:'ult',
@@ -76,14 +79,15 @@ export const heroes = [
         for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
-  {id:'weaver',c:'#cf9bff',de:'Runenweberin',en:'Rune Weaver',s:{hp:540,ad:45,ap:30,range:290},up:{hp:102,ar:4.4,ad:2.2,ap:3,as:1.5,rg:.12},cd:2,
+  {id:'weaver',c:'#cf9bff',de:'Runenweberin',en:'Rune Weaver',s:{hp:570,ad:45,ap:30,range:290},up:{hp:102,ar:4.4,ad:2.2,ap:3,as:1.5,rg:.12},cd:2,
     qde:'Eine Kugel, die beim ersten Gegner platzt.',qen:'An orb that bursts at the first enemy.',
-    pde:'Jedes vierte Q ist doppelt so stark.',pen:'Every fourth Q is twice as strong.',
+    pde:'Jedes vierte Q ist doppelt so stark und gibt dir einen Schild.',pen:'Every fourth Q is twice as strong and gives you a shield.',
     scales:{ // Ability Power for the bang, Crit Chance for two orbs, Health for a huge seal
-      q:{dmg:grow('Schaden','Damage',32,{ap:.9,ad:.5},{wave:1.3}),twin:grow('Chance auf eine zweite Kugel','Chance of a second orb',0,{cr:[1,1]},{max:100,unit:'%'})},
+      q:{dmg:grow('Schaden','Damage',36,{ap:1,ad:.5},{wave:1.8}),guard:grow('Schild','Shield',20,{hp:.04,ap:.4}),twin:grow('Chance auf eine zweite Kugel','Chance of a second orb',0,{cr:[1,1]},{max:100,unit:'%'})},
       r:{dmg:grow('Schaden am Ende','Damage at the end',120,{ap:3.6,hp:.15},{wave:5.4,ult:true}),size:grow('Größe','Size',165,{hp:.025},{max:300})}},
     q:(g, o) => {
       const third = g.has('weaver-third'), strong = g.self.n>=(third ? 3 : 4), n = o.part*(strong ? third ? 3 : 2 : 1)
+      if (strong && !o.again) g.guard(g.by('q','guard')*o.part,4)
       fly(g,{...o,part:.35*n},{single:true,r:strong ? 15 : 11,c:'#cf9bff',touch:x => burst(g,x,n,strong,o)})
       if (!o.again && g.chance(g.by('q','twin')/100)) g.plans.push({left:.14,run:() => g.q({...o,part:.8*o.part,again:true,main:false})})
     },on:{cast:(g, b, key) => { if (key==='q') b.n = b.n>=(g.has('weaver-third') ? 3 : 4) ? 1 : (b.n || 1)+1 }},
@@ -99,15 +103,15 @@ export const heroes = [
         },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,p.r*1.25,g.by('r','dmg'),'r','#e6ccff') }})
       }}},
 
-  {id:'dancer',c:'#ff8fa6',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:640,ad:70,as:25,ls:3,range:110,ms:8},up:{hp:112,ar:4.8,ad:3.2,as:2.5,rg:.16},cd:2.3,
-    qde:'Du saust durch Gegner hindurch und bist dabei unverwundbar.',qen:'You dash through enemies and cannot be hurt.',
+  {id:'dancer',c:'#ff8fa6',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:660,ar:8,ad:70,as:25,ls:3,range:110,ms:8},up:{hp:114,ar:5,ad:3.2,as:2.5,rg:.16},cd:2.3,
+    qde:'Du saust durch Gegner hindurch, bist dabei unverwundbar und heilst dich mit jedem, den du triffst.',qen:'You dash through enemies, cannot be hurt meanwhile and heal with everyone you hit.',
     pde:'Jeder Kill bringt Q eine Sekunde früher zurück.',pen:'Every kill brings Q back one second sooner.',
     scales:{ // the faster you walk the harder the dash, the faster you attack the more cuts
-      q:{dmg:grow('Schaden','Damage',5,{ad:.75,ms:[4,1]},{wave:1.9}),far:grow('Weite','Distance',167,{ms:[1,1]},{max:240})},
+      q:{dmg:grow('Schaden','Damage',5,{ad:.75,ms:[4,1]},{wave:1.9}),heal:grow('Heilung pro Gegner','Healing per enemy',5,{hp:.01}),far:grow('Weite','Distance',167,{ms:[1,1]},{max:240})},
       r:{dmg:grow('Schaden pro Schnitt','Damage per cut',22,{ad:.9,ap:.9},{wave:2,ult:true}),count:grow('Schnitte','Cuts',10,{as:[1,12]},{max:30})}},
     q:(g, {a,part,round,main,far:more = 1,wide}) => {
       const h = g.hero, far = g.by('q','far')*more
-      slash(g,h,ahead(h,a,far),part,round,wide)
+      g.heal(Math.min(5,slash(g,h,ahead(h,a,far),part,round,wide))*g.by('q','heal')*part,true)
       if (!main) return
       h.dash = {a,speed:far*5,left:.2}
       h.safe = Math.max(h.safe,.32)

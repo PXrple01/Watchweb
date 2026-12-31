@@ -14,7 +14,7 @@ export function grown({n,by,wave,max,ult}, v, waves, might = 1) {
   return Math.min(max,sum)*(ult ? might : 1)
 }
 
-const called = k => k==='cdr' ? names.ha[0] : ['as','ms'].includes(k) ? 'Bonus '+names[k][0] : names[k][0]
+const called = k => k==='cdr' ? names.ha[0] : k==='cd' ? 'Crit Damage' : ['as','ms'].includes(k) ? 'Bonus '+names[k][0] : names[k][0]
 // The two blocks for the shop: what it is now and what it is made of. Green when your items have changed it.
 // next: the values with another bag, then only what would change is marked
 export function scaling(g, t, number, next = null) {
