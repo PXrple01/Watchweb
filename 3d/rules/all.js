@@ -9779,6 +9779,8 @@ function brushes(size, tilt) {
   const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
   const seen = (fill, a, run) => { const old = alpha; alpha *= a; run(); alpha = old }
   const ball = (x, y, r, fill, a = 1) => { const k = grown(), big = (r+2.6)*k; face(X(x,y),Y(x,y),big,paint(fill),BALL,r*k/big) }
+  // A ball of clay without a line around it
+  const puff = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),BALL,1)
   const glow = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),GLOW,0)
   const stick = (x, y, tx, ty, col, w) => line(x,y,tx,ty,col,w+5,STICK,w/(w+5))
   const hoop = (x, y, r, col, w = 2.5, part = 1, from = -TAU/4, a = 1) => { arc(x,y,r,shade(ink,a),w+4.6,part,from); arc(x,y,r,col,w,part,from) }
@@ -9818,7 +9820,7 @@ function brushes(size, tilt) {
     createLinearGradient() { return this.createRadialGradient() },
     font:'16px',lineWidth:1,fillStyle:'#ffffff',strokeStyle:'#ffffff'
   }
-  return {ctx,disc,under,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
+  return {ctx,disc,under,oval,arc,line,band,shape,ball,puff,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
     // Where the next strokes go. flat: on the ground or h above it · stand: upright, on the line y of the ground
     flat(where, h = 0) { to = where; up = null; high = h; M = [1,0,0,1,0,0]; alpha = 1 },
     stand(where, y, h = 0) { to = where; up = y; high = h; M = [1,0,0,1,0,0]; alpha = 1 },
@@ -9826,6 +9828,91 @@ function brushes(size, tilt) {
 }
 
 Object.assign($out,{U,DISC,layer,brushes,ARC})
+})
+define('rules/pets.js',($need, $out) => {
+// The helpers of items and abilities that are bodies of clay here (make/pets.mjs), instead of the flat drawings of props.js.
+// One table for each kind of thing in the rules: stand and above for g.pets, flying for g.bolts, effects for g.fx.
+let TAU,ahead,clamp,dist; $need('phase-shift/math.js',m => { TAU = m.TAU; ahead = m.ahead; clamp = m.clamp; dist = m.dist })
+let runeAt; $need('phase-shift/ults.js',m => { runeAt = m.runeAt })
+let U; $need('rules/brush.js',m => { U = m.U })
+
+const none = 0, smooth = t => { t = clamp(t,0,1); return t*t*(3-2*t) }
+function pets(b, g, {bodies, lie, fly, air, wx, wz, calm}) {
+  const {hero} = g, {line, disc, arc, ball, shape, puff, shade, under} = b, time = calm ? 0 : g.time
+  // up: how high its lowest point is · k: its size · yaw: where it looks, as an angle of the rules
+  const put = (id, x, y, {up = 0, k = 1, yaw = 0, roll = 0, tone = none, flat, dark = 0} = {}) => {
+    if (dark) { lie(); under(x,y,dark*k) }
+    if (k>.03) bodies.push({id:'pet:'+id,x:wx(x),z:wz(y),y:up*U,k,yaw,roll,a:1,tone,...flat ? {flat} : {}})
+  }
+  const grow = (p, long = .3) => calm ? 1 : smooth(Math.min(((p.life ?? 1e9)-p.left)/long,p.left/.25))
+
+  const stand = {
+    rabbit:p => put('rabbit',p.x,p.y,{up:calm ? 0 : (p.hop ?? 0)*15,k:1.05,yaw:p.a,dark:10}),
+    tower:p => put('tower',p.x,p.y,{k:grow(p,.35),yaw:Math.PI/2,dark:22}),
+    snow:p => put('snow',p.x,p.y,{up:p.r*.93,k:p.r/19,yaw:Math.PI/2,roll:p.a,dark:19}),
+    wreck:p => {
+      const up = hero.r, far = Math.max(1,dist(hero,p)), n = Math.max(3,Math.round(far/11))
+      for (let i = 1; i<n; i++) { const t = i/n, sag = Math.sin(t*Math.PI)*Math.max(0,1-far/170)*9; fly(Math.max(2,up+(p.r*1.9-up)*t-sag)); ball(hero.x+(p.x-hero.x)*t,hero.y+(p.y-hero.y)*t,2.6,'#b9b5d2') }
+      put('wreck',p.x,p.y,{up:p.r*.98,k:p.r/19,yaw:Math.PI/2,roll:calm ? 0 : clamp((p.vx ?? 0)/900,-.5,.5),dark:19})
+    }
+  }
+  const above = {
+    gun:p => put('gun',p.x,p.y,{yaw:p.a ?? 0,dark:11}),
+    queen:p => put('queen',p.x,p.y,{k:grow({life:12,left:p.left}),yaw:p.a,roll:calm ? 0 : Math.sin(time*13)*.035,dark:26}),
+    bug:p => {
+      const k = 1.05*(p.big ?? 1)
+      put('beetle',p.x,p.y,{k,yaw:p.a,roll:calm ? 0 : Math.sin(time*24+p.x*.1)*.07,tone:p.c && p.c!=='#b78bff' ? p.c.slice(0,7)+'70' : none,dark:8})
+      if (p.shell) { fly(6); b.hoop(p.x,p.y,11*k,'#d9ecff',1.5) }
+    },
+    egg:p => { const late = calm ? 0 : clamp(1-p.left/.35,0,1); put('egg',p.x,p.y,{k:(calm ? 1 : clamp((g.time-p.born)/.2,.2,1))*(1+.25*late),yaw:Math.PI/2,roll:Math.sin(time*46)*.22*late,dark:8}) },
+    lava:p => { const s = calm ? 0 : Math.sin(time*5+p.life)*.12; lie(); under(p.x,p.y+p.r+7,p.r*.8,.4); put('drop',p.x,p.y+p.r+7,{up:p.r*2+9,yaw:Math.PI/2,flat:1-s}) },
+    choir:p => { for (let i = 0; i<p.n; i++) { const q = runeAt(g,p,i); put('rune',q.x,q.y,{up:18+(calm ? 0 : 3*Math.sin(time*3+i*2)),k:smooth(p.left/.4),yaw:time*1.6+i,dark:8}) } },
+    // The train comes out of the edge of the field and is gone at the other one
+    train:p => {
+      const s = p.way, inside = x => calm ? 1 : smooth(Math.min(x+10,g.width+10-x)/64)
+      for (const [id,at] of [['loco',27],['wagon',-55],['wagon',-133]]) { const x = p.x+s*at, k = x<0 || x>g.width ? 0 : inside(x); put(id,x,p.y,{k,up:calm ? 0 : Math.abs(Math.sin(time*21+at))*1.2,yaw:s>0 ? 0 : Math.PI,dark:30}) }
+      for (let i = 0; i<5; i++) { const x = p.x+s*(48-i*25), k = x<0 || x>g.width ? 0 : inside(x); if (k>.1) { fly(58+i*7); puff(x,p.y,(5.5+i*2.3)*k,shade('#f4fbff',.85-.15*i)) } }
+    },
+    // A wave across the whole field, its foam is made of round lumps
+    flood:p => {
+      const n = 22, edge = (d, h, s) => Array.from({length:n+1},(_, i) => [p.x+p.way*(d+Math.sin(i*.85+s+time*5)*h),i/n*g.height]), front = edge(12,8,0)
+      fly(3)
+      shape([...front,...edge(-90,9,2).reverse()],'#2f74c9')
+      shape([...edge(6,8,.3),...edge(-70,9,2.2).reverse()],'#4a9aec')
+      shape([...edge(-12,7,.4),...edge(-48,9,2.4).reverse()],'#8cccff')
+      const foam = front.map(([x,y], i) => [x-p.way*3,y,11+i%3*2.6])
+      for (const [x,y,r] of foam) puff(x,y,r+2.6,'#070815',1)
+      for (const [x,y,r] of foam) puff(x,y,r,'#ffffff')
+    }
+  }
+  const flying = {
+    corn:q => put('corn',q.x,q.y,{up:15,yaw:time*5+q.vx,dark:6}),
+    chunk:q => { lie(); under(q.x,q.y,q.r*1.1); bodies.push({id:'crumb1',x:wx(q.x),z:wz(q.y),y:4*U,k:q.r/15,yaw:Math.PI/2,roll:(q.way ?? 0)/26,a:1,tone:'#b3adcaff'}) },
+    dove:(q, a) => put('dove',q.x,q.y,{up:20+(calm ? 0 : Math.sin(time*7)*3),k:1.05,yaw:a,roll:calm ? 0 : Math.sin(time*13)*.2,dark:10})
+  }
+  const effects = {
+    spring:(f, t) => { // a boxing glove on a spring
+      const d = Math.max(16,f.d)*Math.sin(Math.PI*Math.min(1,(1-t)*1.25+.05)), n = 11
+      if (d<4) return
+      const dots = Array.from({length:n+1},(_, i) => { const q = ahead(hero,f.a,d*i/n); return i && i<n ? ahead(q,f.a+TAU/4,i%2 ? 7 : -7) : q })
+      fly(14)
+      for (const [c,w,more] of [['#070815',8.4,0],['#d8d3ea',4,1]]) for (let i = 1; i<=n; i++) line(dots[i-1].x,dots[i-1].y,dots[i].x,dots[i].y,c,w,more ? 5 : 2,more)
+      const q = ahead(hero,f.a,d+9)
+      put('glove',q.x,q.y,{up:14,yaw:f.a,dark:10})
+    },
+    // The key of a typewriter. It stands in front of the enemy, or its body would hide half of it.
+    type:(f, t) => {
+      const s = calm ? 1 : 1+Math.max(0,t-.72)*2.4, a = Math.min(1,t*3)
+      b.stand(air,f.y+16,19)
+      b.seen('',a,() => { b.disc(f.x,f.y+16,19.6*s,'#070815'); b.disc(f.x,f.y+16,17*s,'#4a4180'); b.disc(f.x,f.y+14.5,13.5*s,'#fff6ea')
+        b.ctx.font = `800 ${Math.round(17*s)}px Manrope,sans-serif`; b.ctx.fillStyle = '#2a2350'; b.ctx.fillText(f.text,f.x,f.y+15.5)
+      })
+    }
+  }
+  return {stand,above,flying,effects,put}
+}
+
+Object.assign($out,{pets})
 })
 define('rules/scene.js',($need, $out) => {
 // One moment of the game for the 3D picture. Figures, enemies, stones and everything you can pick up are bodies:
@@ -9841,6 +9928,7 @@ let pose; $need('phase-shift/pose.js',m => { pose = m.pose })
 let props; $need('phase-shift/props.js',m => { props = m.props })
 let crumbs,flower,stars,sway; $need('phase-shift/reel.js',m => { crumbs = m.crumbs; flower = m.flower; stars = m.stars; sway = m.sway })
 let ARC,U,brushes,layer; $need('rules/brush.js',m => { ARC = m.ARC; U = m.U; brushes = m.brushes; layer = m.layer })
+let pets; $need('rules/pets.js',m => { pets = m.pets })
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
 const mix = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
@@ -9867,6 +9955,15 @@ function stage(tilt, most) {
     b.at = undefined
     const extra = props(b.ctx,g,{disc,arc,line,shape,oval,ball,stick,hoop,solid,stamp,image:b.image,shade,calm,self})
     const lie = (h = 0) => b.flat(ground,h), fly = (h = chest) => b.flat(air,h), stand = y => b.stand(air,y)
+    const own3d = pets(b,g,{bodies,lie,fly,air,wx,wz,calm})
+    // The tail of a shot gets thinner to the end. rim: with a black line around it
+    const tail = (x, y, a, long, r, col, rim) => {
+      const at = {x,y}, end = ahead(at,a,-long), [l,q] = [1,-1].map(s => ahead(at,a+s*TAU/4,r))
+      if (rim) for (const p of [l,q]) line(p.x,p.y,end.x,end.y,ink,5)
+      shape([[l.x,l.y],[end.x,end.y],[q.x,q.y]],col)
+    }
+    // A ring around a figure lies in the air like a hoop, so that it goes around in front of it and behind it
+    const around = (o, r, col, w, part, from) => { fly(9); hoop(o.x,o.y,r,col,w,part,from) }
 
     // A jagged line that looks the same for its whole life
     function lightning(x, y, tx, ty, col, w, seed = 1) {
@@ -9914,7 +10011,11 @@ function stage(tilt, most) {
       })
       tags.push({n:id(o),text:name(o),x:wx(x),z:wz(y),r:(r+17)*U,c:o.nemesis ? '#ff9daa' : '#f1ecff',a:tag.see})
     }
+    // Small puddles flow into each other: first all rims, then what is inside
+    const wet = [...g.pools.filter(p => p.look!=='web').map(p => [p,Math.min(1,p.left/.6,(p.end-p.left)/.2)]),...g.pets.filter(p => p.kind==='mist').map(p => [p,Math.min(1,p.left/.4)])].filter(([p]) => p.r<64)
+    for (const [k,less] of [[.62,-2.4],[.3,0],[.12,5]]) for (const [p,a] of wet) disc(p.x,p.y,Math.max(0,(p.r-less)*(calm ? 1 : .6+.4*a)),shade(mix(p.c,k),a))
     for (const p of g.pools) {
+      if (wet.some(([q]) => q===p)) continue
       const a = Math.min(1,p.left/.6,(p.end-p.left)/.2)
       disc(p.x,p.y,p.r,shade(p.c,.17*a))
       arc(p.x,p.y,p.r-1,shade(p.c,.42*a),1.5)
@@ -9930,7 +10031,7 @@ function stage(tilt, most) {
       lie()
       extra.ground[p.kind]?.(p,a)
       if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
-      if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
+      if (p.kind==='mist' && p.r>=64) { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
       if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
       if (p.kind==='rune') { disc(p.x,p.y,p.r*.62,shade(p.c,.12*a)); arc(p.x,p.y,p.r*.62,shade(p.c,.8*a),2); shape([0,1,2].map(i => { const q = ahead(p,i/3*TAU+p.left*.8,p.r*.4); return [q.x,q.y] }),shade(p.c,.55*a)) }
       if (p.kind==='counter') line(hero.x,hero.y,p.x,p.y,shade('#eceeff',.17),3)
@@ -10087,8 +10188,8 @@ function stage(tilt, most) {
       stand(o.y+o.r*.4)
       const y = o.y-tall*.45-up
       if (o.burnLeft>0) for (let i = 0; i<3; i++) ball(o.x+(i-1)*o.r*.6,y-(o.age*1.7+i*.33)%1*16,3,'#ffb36b')
-      if (o.stone>g.time) hoop(o.x,y,o.r*1.45,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
       extra.marks(o,y)
+      if (o.stone>g.time) around(o,o.r*1.5,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
       if (o.boss || born<1 || o.decoy) continue
       const life = lifeOf(o,.34), at = o.y-tall-up-13
       bars.push({p:b.spot(o.x,at),w:clamp(o.r*2.1,22,60),h:5,life,hp:o.hp,max:o.max,guard:Math.max(0,o.shield || 0),c:o.elite ? '#ffb45c' : '#ff5f74',dots:o.level-1})
@@ -10108,10 +10209,10 @@ function stage(tilt, most) {
     for (const [w] of g.on) if (w.id==='kreisklingen' && w.r) for (let i = 0; i<3; i++) { const a = w.a+i*TAU/3, q = ahead(hero,a,w.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
     stand(hero.y+1)
     if (rug) extra.rug()
-    if (gone) hoop(hero.x,chestY,hero.r*2.5,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
-    if (hero.guard>0) { disc(hero.x,chestY,hero.r*2.55,'#d9ecff22'); hoop(hero.x,chestY,hero.r*2.55,'#d9ecff',2.5) }
-    else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
-    if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
+    if (gone) around(hero,hero.r*2.5,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
+    if (hero.guard>0) { lie(); disc(hero.x,hero.y,hero.r*2.55,'#d9ecff30'); around(hero,hero.r*2.55,'#d9ecff',2.5) }
+    else if (hero.safe>.04 && !calm) { lie(1); arc(hero.x,hero.y,hero.r*2.4,shade('#ff8f9c',.8),2) }
+    if (g.on.some(([b,on]) => on.ready?.(b))) { lie(1); arc(hero.x,hero.y,hero.r*2.95,'#bfe9ff66',1.5) }
     const how = pose(g)
     const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:how.aim,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
     if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
@@ -10124,7 +10225,8 @@ function stage(tilt, most) {
     for (const p of g.pets) {
       if (p.kind==='thing' && !p.flat && !p.high) crowd.push([p.y,() => token(p)])
       if (p.kind==='puppet') crowd.push([p.y,() => puppet(p)])
-      if (extra.stand[p.kind]) crowd.push([p.y,() => { stand(p.y+10); extra.stand[p.kind](p) }])
+      if (own3d.stand[p.kind]) crowd.push([p.y,() => own3d.stand[p.kind](p)])
+      else if (extra.stand[p.kind]) crowd.push([p.y,() => { stand(p.y+10); extra.stand[p.kind](p) }])
       if (p.kind==='double') crowd.push([p.y,() => { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,false,'',.6); stand(p.y); arc(p.x,p.y-18,26,'#eafffb88',1.5) }])
     }
     function puppet(p) { // hangs on threads
@@ -10136,18 +10238,17 @@ function stage(tilt, most) {
     }
     for (const [,run] of crowd.sort((a, b) => a[0]-b[0])) run()
     for (const p of g.pets) {
+      if (own3d.above[p.kind]) { own3d.above[p.kind](p); continue }
       stand(p.y ?? hero.y)
-      if (['oath','curtain'].includes(p.kind)) stand(hero.y)
-      if (p.kind==='choir' || p.kind==='flood') fly(p.kind==='flood' ? 5 : 12)
-      if (p.kind==='cross' && p.o) stand(p.o.y)
+      if (['oath','curtain'].includes(p.kind)) { fly(9); b.ctx.translate(0,hero.r*.6) }
+      if (p.kind==='cross' && p.o) { fly(9); b.ctx.translate(0,p.o.r*.3+(p.o.air || 0)) }
       if (p.kind==='lens' && p.o) stand(Math.max(p.y,p.o.y))
       extra.above[p.kind]?.(p)
       if (p.kind==='stop') { lie(1); shape([[0,0],[g.width,0],[g.width,g.height],[0,g.height]],shade('#8f7fe0',.16)) }
       stand(hero.y)
-      if (p.kind==='fort') { hoop(hero.x,chestY,hero.r*3.1,'#ffd68a',3); arc(hero.x,chestY,hero.r*3.5+2,shade('#ffd68a',.35),6) }
-      if (p.kind==='fury') hoop(hero.x,chestY,hero.r*3,mint,2.5,p.left/4)
+      if (p.kind==='fort') { lie(1); arc(hero.x,hero.y,hero.r*3.5+2,shade('#ffd68a',.35),6); around(hero,hero.r*3.1,'#ffd68a',3) }
+      if (p.kind==='fury') around(hero,hero.r*3,mint,2.5,p.left/4)
       stand(p.y ?? hero.y)
-      if (p.kind==='gun') { lie(); under(p.x,p.y,13); stand(p.y); for (const s of [-1,0,1]) stick(p.x,p.y-10,p.x+s*9,p.y,'#a08cd8',3); fly(13); const q = ahead(p,p.a ?? 0,18); stick(p.x,p.y,q.x,q.y,'#ffdc94',6); ball(p.x,p.y,7,'#efe4ff') }
       if (p.kind==='storm') { fly(); for (let i = 0; i<5; i++) { const c = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,c+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,c+r+.6) } } }
       if (p.kind==='thing' && p.high) token(p)
       if (p.kind==='firefly') { glow(p.x,p.y-14,16,'#ffe89a80'); ball(p.x,p.y-14,4.5,'#ffe89a'); const f = calm ? 1 : Math.sin(g.time*34); for (const s of [-1,1]) line(p.x,p.y-16,p.x+s*(5+f),p.y-22,'#f4f1ff',2.2) }
@@ -10157,20 +10258,6 @@ function stage(tilt, most) {
         solid([0,2.45,-2.45].map((s, i) => { const q = ahead(m,c+s,(i ? 8 : 15)*k); return [q.x,q.y] }),'#ffdc94')
       }) }
       if (p.kind==='counter' || p.kind==='mirror') { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,p.kind==='counter' ? Math.cos(hero.look ?? 0)>0 : Math.cos(p.a ?? 0)<0,'',p.kind==='counter' ? .5 : .55) }
-      if (p.kind==='queen') {
-        lie(); under(p.x,p.y,26); fly(10)
-        for (const s of [-1,1]) for (let i = 0; i<3; i++) { const c = p.a+s*(1+i*.55), q = ahead(p,c,16), k = ahead(p,c+s*.25,31); stick(q.x,q.y,k.x,k.y,'#8a63dc',4) }
-        const back = ahead(p,p.a,-9), head = ahead(p,p.a,17)
-        ball(back.x,back.y,19,'#7d55d0'); ball(head.x,head.y,10,'#d9c6ff')
-        for (const s of [-1,1]) { const f = ahead(head,p.a+s*.35,12), k = ahead(head,p.a+s*.35,21); stick(f.x,f.y,k.x,k.y,'#ffdc94',2.5) }
-      }
-    }
-    for (const p of g.pets) if (p.kind==='bug') {
-      const k = p.big ?? 1, nose = ahead(p,p.a,5*k)
-      lie(); disc(p.x,p.y,6*k,'#07081570'); fly(6)
-      if (p.shell) hoop(p.x,p.y,10*k,'#d9ecff',1.5)
-      ball(p.x,p.y,5.5*k,p.c ?? '#b78bff'); ball(nose.x,nose.y,2.6*k,'#efe4ff')
-      if (p.queen) for (const s of [-1,1]) { const q = ahead(p,p.a+s*.5,9*k); line(nose.x,nose.y,q.x,q.y,'#ffdc94',2) }
     }
 
     // --- In the air -----------------------------------------------------------------------------------
@@ -10179,7 +10266,8 @@ function stage(tilt, most) {
     for (const s of g.bolts) {
       const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? Math.min(s.speed*.05,Math.max(2,(s.way ?? 99)-16)) : 17 // a beam begins at the weapon, not behind the back
       fly()
-      if (extra.flying[s.look]) { if (['pin','dove','letter','corn'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
+      if (own3d.flying[s.look]) { own3d.flying[s.look](s,a); continue }
+      if (extra.flying[s.look]) { if (['pin','letter'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
       const q = ahead(s,a,-k)
       if (s.look==='marble') { ball(s.x,s.y,s.r,s.c); continue }
       if (s.look==='plane') { const n = ahead(s,a,13), l = ahead(s,a+2.5,11), r = ahead(s,a-2.5,11), m = ahead(s,a,-5); solid([[n.x,n.y],[l.x,l.y],[m.x,m.y],[r.x,r.y]],s.c); line(n.x,n.y,m.x,m.y,'#a9a4d6',1.6); continue }
@@ -10202,16 +10290,16 @@ function stage(tilt, most) {
         // Who fights from close by sends no shot, only the gust of the stroke
         if (wide) { const m = ahead(at,a,-wide); glow(at.x,at.y,wide,shade(s.c,.3)); hoop(m.x,m.y,wide,crit ? s.c : '#eef4ff',crit ? 6 : 4.5,.26,a-.13*TAU); continue }
         // The others throw the light they had in their hand
-        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6, end = ahead(at,a,-15)
+        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6
         glow(at.x,at.y,r*3.2,shade(c,.45))
-        line(at.x,at.y,end.x,end.y,shade(c,.55),r*1.1)
+        fly(chest+r*.7); tail(at.x,at.y,a,22,r*.8,shade(c,.55)); fly()
         ball(at.x,at.y,r,c)
         continue
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))
-      line(s.x,s.y,q.x,q.y,ink,s.r*(s.q ? 1.2 : 1)+4.4)
-      line(s.x,s.y,q.x,q.y,mix(s.c,.4),s.r*(s.q ? 1.2 : 1))
-      ball(s.x,s.y,s.r,s.c)
+      const r = Math.max(3.4,s.r)
+      if (k>6) { fly(chest+r*.7); tail(s.x,s.y,a,k*1.15,r*.74,mix(s.c,.22),true); fly() }
+      ball(s.x,s.y,r,s.c)
       if (s.q) disc(s.x,s.y,s.r*.5,white)
     }
     for (const s of g.shots) {
@@ -10220,13 +10308,15 @@ function stage(tilt, most) {
       if (s.look==='boomerang') { hoop(s.x,s.y,s.r*.8,s.c,5,.5,s.time*11); continue }
       lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
-      if (s.look!=='boulder') { const q = ahead(s,a,-s.r*2.1); line(s.x,s.y,q.x,q.y,shade(s.c,.5),s.r*1.1) }
-      ball(s.x,s.y,s.r,s.look==='boulder' ? '#a38a70' : s.c)
+      if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:3*U,k:s.r/15,yaw:Math.PI/2-a,roll:g.time*7,a:1,tone:'#b09677ff'}); continue }
+      fly(chest+s.r*.7); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
+      ball(s.x,s.y,s.r,s.c)
     }
     for (const f of g.fx) {
       const t = clamp(f.left/f.end,0,1)
       if (f.kind==='strike') continue
-      if (extra.effects[f.kind]) { if (f.kind==='flash') lie(1); else if (['spring'].includes(f.kind)) fly(); else if (f.kind==='sky') fly(20); else stand(f.y); extra.effects[f.kind](f,t); continue }
+      if (own3d.effects[f.kind]) { own3d.effects[f.kind](f,t); continue }
+      if (extra.effects[f.kind]) { if (f.kind==='flash') lie(1); else if (f.kind==='sky') fly(20); else stand(f.y); extra.effects[f.kind](f,t); continue }
       if (f.kind==='flung') { // it flies off, bounces off the edge, comes to rest and is gone
         const s = 1-t, way = f.far*(1-(1-s)**2.4), x = fold(f.x+Math.cos(f.a)*way,f.r,g.width-f.r), y = fold(f.y+Math.sin(f.a)*way,f.r,g.height-f.r), up = Math.abs(Math.sin(Math.min(1,s*1.18)*Math.PI*1.5))*46*(1-s)**1.3, a = Math.min(1,t/.22)
         stand(y)
@@ -10259,7 +10349,8 @@ function stage(tilt, most) {
         if (calm) { arc(f.x,f.y-10,f.r*(2-t),shade(f.c,t),2); continue }
         for (let i = 0; i<f.n; i++) {
           const a = (i+f.seed)*2.399, d = f.r*(.4+(i%5)*.42)*(1-t*t)+f.r*.4, s = (2+i%3)*t+.8, x = f.x+Math.cos(a)*d, y = f.y-14+Math.sin(a)*d*.8+18*(1-t)**2
-          solid([[x-s,y],[x,y-s*1.2],[x+s,y],[x,y+s*1.2]],i%4 ? f.c : white)
+          if (s<1.5) continue // before that it would only be a black dot
+          disc(x,y,s*1.15+1.7,ink); disc(x,y,s*1.15,i%4 ? f.c : white)
         }
         continue
       }

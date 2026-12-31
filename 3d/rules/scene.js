@@ -11,6 +11,7 @@ import { pose } from '../../phase-shift/pose.js'
 import { props } from '../../phase-shift/props.js'
 import { crumbs, flower, stars, sway } from '../../phase-shift/reel.js'
 import { ARC, U, brushes, layer } from './brush.js'
+import { pets } from './pets.js'
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
 const mix = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
@@ -37,6 +38,15 @@ export function stage(tilt, most) {
     b.at = undefined
     const extra = props(b.ctx,g,{disc,arc,line,shape,oval,ball,stick,hoop,solid,stamp,image:b.image,shade,calm,self})
     const lie = (h = 0) => b.flat(ground,h), fly = (h = chest) => b.flat(air,h), stand = y => b.stand(air,y)
+    const own3d = pets(b,g,{bodies,lie,fly,air,wx,wz,calm})
+    // The tail of a shot gets thinner to the end. rim: with a black line around it
+    const tail = (x, y, a, long, r, col, rim) => {
+      const at = {x,y}, end = ahead(at,a,-long), [l,q] = [1,-1].map(s => ahead(at,a+s*TAU/4,r))
+      if (rim) for (const p of [l,q]) line(p.x,p.y,end.x,end.y,ink,5)
+      shape([[l.x,l.y],[end.x,end.y],[q.x,q.y]],col)
+    }
+    // A ring around a figure lies in the air like a hoop, so that it goes around in front of it and behind it
+    const around = (o, r, col, w, part, from) => { fly(9); hoop(o.x,o.y,r,col,w,part,from) }
 
     // A jagged line that looks the same for its whole life
     function lightning(x, y, tx, ty, col, w, seed = 1) {
@@ -84,7 +94,11 @@ export function stage(tilt, most) {
       })
       tags.push({n:id(o),text:name(o),x:wx(x),z:wz(y),r:(r+17)*U,c:o.nemesis ? '#ff9daa' : '#f1ecff',a:tag.see})
     }
+    // Small puddles flow into each other: first all rims, then what is inside
+    const wet = [...g.pools.filter(p => p.look!=='web').map(p => [p,Math.min(1,p.left/.6,(p.end-p.left)/.2)]),...g.pets.filter(p => p.kind==='mist').map(p => [p,Math.min(1,p.left/.4)])].filter(([p]) => p.r<64)
+    for (const [k,less] of [[.62,-2.4],[.3,0],[.12,5]]) for (const [p,a] of wet) disc(p.x,p.y,Math.max(0,(p.r-less)*(calm ? 1 : .6+.4*a)),shade(mix(p.c,k),a))
     for (const p of g.pools) {
+      if (wet.some(([q]) => q===p)) continue
       const a = Math.min(1,p.left/.6,(p.end-p.left)/.2)
       disc(p.x,p.y,p.r,shade(p.c,.17*a))
       arc(p.x,p.y,p.r-1,shade(p.c,.42*a),1.5)
@@ -100,7 +114,7 @@ export function stage(tilt, most) {
       lie()
       extra.ground[p.kind]?.(p,a)
       if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
-      if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
+      if (p.kind==='mist' && p.r>=64) { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
       if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
       if (p.kind==='rune') { disc(p.x,p.y,p.r*.62,shade(p.c,.12*a)); arc(p.x,p.y,p.r*.62,shade(p.c,.8*a),2); shape([0,1,2].map(i => { const q = ahead(p,i/3*TAU+p.left*.8,p.r*.4); return [q.x,q.y] }),shade(p.c,.55*a)) }
       if (p.kind==='counter') line(hero.x,hero.y,p.x,p.y,shade('#eceeff',.17),3)
@@ -257,8 +271,8 @@ export function stage(tilt, most) {
       stand(o.y+o.r*.4)
       const y = o.y-tall*.45-up
       if (o.burnLeft>0) for (let i = 0; i<3; i++) ball(o.x+(i-1)*o.r*.6,y-(o.age*1.7+i*.33)%1*16,3,'#ffb36b')
-      if (o.stone>g.time) hoop(o.x,y,o.r*1.45,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
       extra.marks(o,y)
+      if (o.stone>g.time) around(o,o.r*1.5,'#d8d6ea',3,(o.stone-g.time)/2,-Math.PI/2)
       if (o.boss || born<1 || o.decoy) continue
       const life = lifeOf(o,.34), at = o.y-tall-up-13
       bars.push({p:b.spot(o.x,at),w:clamp(o.r*2.1,22,60),h:5,life,hp:o.hp,max:o.max,guard:Math.max(0,o.shield || 0),c:o.elite ? '#ffb45c' : '#ff5f74',dots:o.level-1})
@@ -278,10 +292,10 @@ export function stage(tilt, most) {
     for (const [w] of g.on) if (w.id==='kreisklingen' && w.r) for (let i = 0; i<3; i++) { const a = w.a+i*TAU/3, q = ahead(hero,a,w.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }
     stand(hero.y+1)
     if (rug) extra.rug()
-    if (gone) hoop(hero.x,chestY,hero.r*2.5,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
-    if (hero.guard>0) { disc(hero.x,chestY,hero.r*2.55,'#d9ecff22'); hoop(hero.x,chestY,hero.r*2.55,'#d9ecff',2.5) }
-    else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
-    if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
+    if (gone) around(hero,hero.r*2.5,'#ffdc94',2.5,clamp(hero.gone/2,0,1))
+    if (hero.guard>0) { lie(); disc(hero.x,hero.y,hero.r*2.55,'#d9ecff30'); around(hero,hero.r*2.55,'#d9ecff',2.5) }
+    else if (hero.safe>.04 && !calm) { lie(1); arc(hero.x,hero.y,hero.r*2.4,shade('#ff8f9c',.8),2) }
+    if (g.on.some(([b,on]) => on.ready?.(b))) { lie(1); arc(hero.x,hero.y,hero.r*2.95,'#bfe9ff66',1.5) }
     const how = pose(g)
     const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:how.aim,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
     if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
@@ -294,7 +308,8 @@ export function stage(tilt, most) {
     for (const p of g.pets) {
       if (p.kind==='thing' && !p.flat && !p.high) crowd.push([p.y,() => token(p)])
       if (p.kind==='puppet') crowd.push([p.y,() => puppet(p)])
-      if (extra.stand[p.kind]) crowd.push([p.y,() => { stand(p.y+10); extra.stand[p.kind](p) }])
+      if (own3d.stand[p.kind]) crowd.push([p.y,() => own3d.stand[p.kind](p)])
+      else if (extra.stand[p.kind]) crowd.push([p.y,() => { stand(p.y+10); extra.stand[p.kind](p) }])
       if (p.kind==='double') crowd.push([p.y,() => { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,false,'',.6); stand(p.y); arc(p.x,p.y-18,26,'#eafffb88',1.5) }])
     }
     function puppet(p) { // hangs on threads
@@ -306,18 +321,17 @@ export function stage(tilt, most) {
     }
     for (const [,run] of crowd.sort((a, b) => a[0]-b[0])) run()
     for (const p of g.pets) {
+      if (own3d.above[p.kind]) { own3d.above[p.kind](p); continue }
       stand(p.y ?? hero.y)
-      if (['oath','curtain'].includes(p.kind)) stand(hero.y)
-      if (p.kind==='choir' || p.kind==='flood') fly(p.kind==='flood' ? 5 : 12)
-      if (p.kind==='cross' && p.o) stand(p.o.y)
+      if (['oath','curtain'].includes(p.kind)) { fly(9); b.ctx.translate(0,hero.r*.6) }
+      if (p.kind==='cross' && p.o) { fly(9); b.ctx.translate(0,p.o.r*.3+(p.o.air || 0)) }
       if (p.kind==='lens' && p.o) stand(Math.max(p.y,p.o.y))
       extra.above[p.kind]?.(p)
       if (p.kind==='stop') { lie(1); shape([[0,0],[g.width,0],[g.width,g.height],[0,g.height]],shade('#8f7fe0',.16)) }
       stand(hero.y)
-      if (p.kind==='fort') { hoop(hero.x,chestY,hero.r*3.1,'#ffd68a',3); arc(hero.x,chestY,hero.r*3.5+2,shade('#ffd68a',.35),6) }
-      if (p.kind==='fury') hoop(hero.x,chestY,hero.r*3,mint,2.5,p.left/4)
+      if (p.kind==='fort') { lie(1); arc(hero.x,hero.y,hero.r*3.5+2,shade('#ffd68a',.35),6); around(hero,hero.r*3.1,'#ffd68a',3) }
+      if (p.kind==='fury') around(hero,hero.r*3,mint,2.5,p.left/4)
       stand(p.y ?? hero.y)
-      if (p.kind==='gun') { lie(); under(p.x,p.y,13); stand(p.y); for (const s of [-1,0,1]) stick(p.x,p.y-10,p.x+s*9,p.y,'#a08cd8',3); fly(13); const q = ahead(p,p.a ?? 0,18); stick(p.x,p.y,q.x,q.y,'#ffdc94',6); ball(p.x,p.y,7,'#efe4ff') }
       if (p.kind==='storm') { fly(); for (let i = 0; i<5; i++) { const c = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,c+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,c+r+.6) } } }
       if (p.kind==='thing' && p.high) token(p)
       if (p.kind==='firefly') { glow(p.x,p.y-14,16,'#ffe89a80'); ball(p.x,p.y-14,4.5,'#ffe89a'); const f = calm ? 1 : Math.sin(g.time*34); for (const s of [-1,1]) line(p.x,p.y-16,p.x+s*(5+f),p.y-22,'#f4f1ff',2.2) }
@@ -327,20 +341,6 @@ export function stage(tilt, most) {
         solid([0,2.45,-2.45].map((s, i) => { const q = ahead(m,c+s,(i ? 8 : 15)*k); return [q.x,q.y] }),'#ffdc94')
       }) }
       if (p.kind==='counter' || p.kind==='mirror') { lie(); under(p.x,p.y,13); b.flat(air); b.image(self,p.x,p.y-10,45,p.kind==='counter' ? Math.cos(hero.look ?? 0)>0 : Math.cos(p.a ?? 0)<0,'',p.kind==='counter' ? .5 : .55) }
-      if (p.kind==='queen') {
-        lie(); under(p.x,p.y,26); fly(10)
-        for (const s of [-1,1]) for (let i = 0; i<3; i++) { const c = p.a+s*(1+i*.55), q = ahead(p,c,16), k = ahead(p,c+s*.25,31); stick(q.x,q.y,k.x,k.y,'#8a63dc',4) }
-        const back = ahead(p,p.a,-9), head = ahead(p,p.a,17)
-        ball(back.x,back.y,19,'#7d55d0'); ball(head.x,head.y,10,'#d9c6ff')
-        for (const s of [-1,1]) { const f = ahead(head,p.a+s*.35,12), k = ahead(head,p.a+s*.35,21); stick(f.x,f.y,k.x,k.y,'#ffdc94',2.5) }
-      }
-    }
-    for (const p of g.pets) if (p.kind==='bug') {
-      const k = p.big ?? 1, nose = ahead(p,p.a,5*k)
-      lie(); disc(p.x,p.y,6*k,'#07081570'); fly(6)
-      if (p.shell) hoop(p.x,p.y,10*k,'#d9ecff',1.5)
-      ball(p.x,p.y,5.5*k,p.c ?? '#b78bff'); ball(nose.x,nose.y,2.6*k,'#efe4ff')
-      if (p.queen) for (const s of [-1,1]) { const q = ahead(p,p.a+s*.5,9*k); line(nose.x,nose.y,q.x,q.y,'#ffdc94',2) }
     }
 
     // --- In the air -----------------------------------------------------------------------------------
@@ -349,7 +349,8 @@ export function stage(tilt, most) {
     for (const s of g.bolts) {
       const a = s.q ? Math.atan2(s.vy,s.vx) : angle(s,s.o), k = s.q ? Math.min(s.speed*.05,Math.max(2,(s.way ?? 99)-16)) : 17 // a beam begins at the weapon, not behind the back
       fly()
-      if (extra.flying[s.look]) { if (['pin','dove','letter','corn'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
+      if (own3d.flying[s.look]) { own3d.flying[s.look](s,a); continue }
+      if (extra.flying[s.look]) { if (['pin','letter'].includes(s.look)) stand(s.y+chest); extra.flying[s.look](s,a); continue }
       const q = ahead(s,a,-k)
       if (s.look==='marble') { ball(s.x,s.y,s.r,s.c); continue }
       if (s.look==='plane') { const n = ahead(s,a,13), l = ahead(s,a+2.5,11), r = ahead(s,a-2.5,11), m = ahead(s,a,-5); solid([[n.x,n.y],[l.x,l.y],[m.x,m.y],[r.x,r.y]],s.c); line(n.x,n.y,m.x,m.y,'#a9a4d6',1.6); continue }
@@ -372,16 +373,16 @@ export function stage(tilt, most) {
         // Who fights from close by sends no shot, only the gust of the stroke
         if (wide) { const m = ahead(at,a,-wide); glow(at.x,at.y,wide,shade(s.c,.3)); hoop(m.x,m.y,wide,crit ? s.c : '#eef4ff',crit ? 6 : 4.5,.26,a-.13*TAU); continue }
         // The others throw the light they had in their hand
-        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6, end = ahead(at,a,-15)
+        const c = crit ? s.c : {weaver:'#ffc4f4',swarm:'#e6ff9e',time:'#d9c2ff'}[g.kit.id] ?? s.c, r = s.r+1.6
         glow(at.x,at.y,r*3.2,shade(c,.45))
-        line(at.x,at.y,end.x,end.y,shade(c,.55),r*1.1)
+        fly(chest+r*.7); tail(at.x,at.y,a,22,r*.8,shade(c,.55)); fly()
         ball(at.x,at.y,r,c)
         continue
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))
-      line(s.x,s.y,q.x,q.y,ink,s.r*(s.q ? 1.2 : 1)+4.4)
-      line(s.x,s.y,q.x,q.y,mix(s.c,.4),s.r*(s.q ? 1.2 : 1))
-      ball(s.x,s.y,s.r,s.c)
+      const r = Math.max(3.4,s.r)
+      if (k>6) { fly(chest+r*.7); tail(s.x,s.y,a,k*1.15,r*.74,mix(s.c,.22),true); fly() }
+      ball(s.x,s.y,r,s.c)
       if (s.q) disc(s.x,s.y,s.r*.5,white)
     }
     for (const s of g.shots) {
@@ -390,13 +391,15 @@ export function stage(tilt, most) {
       if (s.look==='boomerang') { hoop(s.x,s.y,s.r*.8,s.c,5,.5,s.time*11); continue }
       lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
-      if (s.look!=='boulder') { const q = ahead(s,a,-s.r*2.1); line(s.x,s.y,q.x,q.y,shade(s.c,.5),s.r*1.1) }
-      ball(s.x,s.y,s.r,s.look==='boulder' ? '#a38a70' : s.c)
+      if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:3*U,k:s.r/15,yaw:Math.PI/2-a,roll:g.time*7,a:1,tone:'#b09677ff'}); continue }
+      fly(chest+s.r*.7); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
+      ball(s.x,s.y,s.r,s.c)
     }
     for (const f of g.fx) {
       const t = clamp(f.left/f.end,0,1)
       if (f.kind==='strike') continue
-      if (extra.effects[f.kind]) { if (f.kind==='flash') lie(1); else if (['spring'].includes(f.kind)) fly(); else if (f.kind==='sky') fly(20); else stand(f.y); extra.effects[f.kind](f,t); continue }
+      if (own3d.effects[f.kind]) { own3d.effects[f.kind](f,t); continue }
+      if (extra.effects[f.kind]) { if (f.kind==='flash') lie(1); else if (f.kind==='sky') fly(20); else stand(f.y); extra.effects[f.kind](f,t); continue }
       if (f.kind==='flung') { // it flies off, bounces off the edge, comes to rest and is gone
         const s = 1-t, way = f.far*(1-(1-s)**2.4), x = fold(f.x+Math.cos(f.a)*way,f.r,g.width-f.r), y = fold(f.y+Math.sin(f.a)*way,f.r,g.height-f.r), up = Math.abs(Math.sin(Math.min(1,s*1.18)*Math.PI*1.5))*46*(1-s)**1.3, a = Math.min(1,t/.22)
         stand(y)
@@ -429,7 +432,8 @@ export function stage(tilt, most) {
         if (calm) { arc(f.x,f.y-10,f.r*(2-t),shade(f.c,t),2); continue }
         for (let i = 0; i<f.n; i++) {
           const a = (i+f.seed)*2.399, d = f.r*(.4+(i%5)*.42)*(1-t*t)+f.r*.4, s = (2+i%3)*t+.8, x = f.x+Math.cos(a)*d, y = f.y-14+Math.sin(a)*d*.8+18*(1-t)**2
-          solid([[x-s,y],[x,y-s*1.2],[x+s,y],[x,y+s*1.2]],i%4 ? f.c : white)
+          if (s<1.5) continue // before that it would only be a black dot
+          disc(x,y,s*1.15+1.7,ink); disc(x,y,s*1.15,i%4 ? f.c : white)
         }
         continue
       }

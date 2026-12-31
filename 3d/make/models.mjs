@@ -9,12 +9,12 @@ import { thin } from './thin.mjs'
 // The bodies of a file: {name: {group: bodies, hold: {group: [x, y, z]}, on: {group: the group it hangs on},
 // turn: {group: how it is turned while the body rests}}}
 const files = {
-  async figures() { const [{heroes},{foes},{bits}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs'),import('./bits.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes,...bits} },
+  async figures() { const [{heroes},{foes},{bits},{pets}] = await Promise.all([import('./heroes.mjs'),import('./foes.mjs'),import('./bits.mjs'),import('./pets.mjs')]); return {...Object.fromEntries(Object.entries(heroes).map(([id,make]) => ['hero:'+id,make])),...foes,...bits,...pets} },
   async menus() { return (await import('./menus.mjs')).models },
   async worlds() { return (await import('./worlds.mjs')).models }
 }
 const clay = {menus:id => ({round:2.4,bump:.3,wave:12,most:1200,rows:26,far:id==='title' ? .22 : id==='tape' ? .2 : .07}),
-  figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
+  figures:id => id.startsWith('hero:') ? {round:1.7,bump:.16,wave:10,most:1500,rows:28,far:.07} : id.startsWith('pet:') ? {round:1.4,bump:.2,wave:9,most:900,rows:22,far:.09} : {round:2.6,bump:.34,wave:11,most:1000,rows:20,far:.12},
   worlds:id => id.startsWith('podium') ? {unit:1/40,round:2,bump:.4,most:500,far:.006} : {unit:1/40,round:4,bump:.9,wave:16,most:600,rows:15,far:.012}}
 
 // One model: [[name, corners, index entries, x, y, z, parent?, the nine numbers of its turn?], …] and its numbers

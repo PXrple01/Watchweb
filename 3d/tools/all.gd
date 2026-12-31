@@ -2,6 +2,7 @@ extends Node
 ## The big test in Godot: plays every item, combo, upgrade, ultimate ability, enemy, boss, wave, room and place once.
 ## node make/check.mjs write /folder/test.js
 ## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1] [film=the last picture] [from=the first picture] [near=how wide around your figure]
+## moments=file.json: only these pictures of a film, {id: [[number, x, z, name], ...]}, with x and z in the world as the middle, null: your figure
 const HERE := 0.5 ## the picture is taken after this share of the time
 
 var main: Node
@@ -11,6 +12,7 @@ var left: Array = []
 var out: FileAccess
 var known := {} ## every model there is
 var busy := false
+var moments := {}
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -31,6 +33,10 @@ func _ready() -> void:
 		var c: Dictionary = cases[n]
 		if (not args.has("group") or c.group == args.group) and (only.is_empty() or c.id in only) and n % parts == int(args.get("part", "0")):
 			left.append(n)
+	if args.has("moments"):
+		moments = JSON.parse_string(FileAccess.get_file_as_string(args.moments))
+		left = left.filter(func(n: int) -> bool: return moments.has(cases[n].id))
+		args.film = "9999"
 	out = FileAccess.open("%s/all%s.txt" % [args.out, args.get("part", "0")], FileAccess.WRITE)
 	RenderingServer.render_loop_enabled = false
 
@@ -55,7 +61,9 @@ func _process(_dt: float) -> void:
 		steps += stride
 		if s.has("foes"):
 			_show(s, stride / 60.0)
-			if args.has("film") and steps / stride <= int(args.film) and steps / stride >= int(args.get("from", "0")):
+			if moments:
+				await _moments(cases[n].id, steps / stride)
+			elif args.has("film") and steps / stride <= int(args.film) and steps / stride >= int(args.get("from", "0")):
 				RenderingServer.render_loop_enabled = true
 				await RenderingServer.frame_post_draw
 				var image := get_viewport().get_texture().get_image()
@@ -77,13 +85,27 @@ func _process(_dt: float) -> void:
 					var part := Vector2i(image.get_size().x / 2, image.get_size().y / 2)
 					image = image.get_region(Rect2i((Vector2i(spot) - part / 2).clamp(Vector2i.ZERO, image.get_size() - part), part))
 					image.save_jpg("%s/%s.%s.jpg" % [args.out, cases[n].group, str(cases[n].id).replace(":", "_")], 0.86)
-		if s.done or args.has("film") and steps / stride >= int(args.film):
+		if s.done or moments and moments[cases[n].id].all(func(m: Array) -> bool: return m[0] <= steps / stride) or args.has("film") and steps / stride >= int(args.film):
 			break
 	var r: Variant = Rules.ask("end")
 	if r is Dictionary:
 		out.store_line(JSON.stringify(r))
 		out.flush()
 	busy = false
+
+## Pictures that were asked for
+func _moments(id: String, at: int) -> void:
+	for m: Array in moments[id]:
+		if m[0] != at:
+			continue
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var image := get_viewport().get_texture().get_image()
+		RenderingServer.render_loop_enabled = false
+		var part := Vector2i(int(args.near), int(args.near))
+		var spot := Vector2i(main.rig.unproject_position(Vector3(m[1], 0.5, m[2]) if m[1] != null else Vector3(main.now.me.x, 0.5, main.now.me.z)) * main.scale_now)
+		image.get_region(Rect2i((spot - part / 2).clamp(Vector2i.ZERO, image.get_size() - part), part)).save_jpg("%s/%s.jpg" % [args.out, m[3]], 0.92)
 
 func _show(now: Dictionary, dt := 0.2) -> void:
 	main.now = now

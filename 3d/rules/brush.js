@@ -77,6 +77,8 @@ export function brushes(size, tilt) {
   const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
   const seen = (fill, a, run) => { const old = alpha; alpha *= a; run(); alpha = old }
   const ball = (x, y, r, fill, a = 1) => { const k = grown(), big = (r+2.6)*k; face(X(x,y),Y(x,y),big,paint(fill),BALL,r*k/big) }
+  // A ball of clay without a line around it
+  const puff = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),BALL,1)
   const glow = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),GLOW,0)
   const stick = (x, y, tx, ty, col, w) => line(x,y,tx,ty,col,w+5,STICK,w/(w+5))
   const hoop = (x, y, r, col, w = 2.5, part = 1, from = -TAU/4, a = 1) => { arc(x,y,r,shade(ink,a),w+4.6,part,from); arc(x,y,r,col,w,part,from) }
@@ -116,7 +118,7 @@ export function brushes(size, tilt) {
     createLinearGradient() { return this.createRadialGradient() },
     font:'16px',lineWidth:1,fillStyle:'#ffffff',strokeStyle:'#ffffff'
   }
-  return {ctx,disc,under,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
+  return {ctx,disc,under,oval,arc,line,band,shape,ball,puff,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
     // Where the next strokes go. flat: on the ground or h above it · stand: upright, on the line y of the ground
     flat(where, h = 0) { to = where; up = null; high = h; M = [1,0,0,1,0,0]; alpha = 1 },
     stand(where, y, h = 0) { to = where; up = y; high = h; M = [1,0,0,1,0,0]; alpha = 1 },

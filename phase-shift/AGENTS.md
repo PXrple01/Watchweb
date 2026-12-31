@@ -194,6 +194,19 @@ Wunsch: Kontaktschatten, Shader und alle Figuren noch einmal kontrollieren. Betr
 
 Code: `foot` in `3d/make/models.mjs`, `3d/scripts/contact.gd`, `on_ground` und `sunk` in `field.gd`, `touches`, `_free` und `_hold` in `actor.gd`, `resting` in `3d/shaders/flow.gdshaderinc`. `3d/tools/pierce.tscn` prüft alle Waffen in allen Bewegungen.
 
+### [x] 12. Effekte in 3D
+
+Wunsch: alle Effekte noch einmal kontrollieren. Angesehen wurden alle Arten von Effekten und die zwölf Ults. Betrifft nur 3D, an den Regeln ändert sich nichts, der Look „Classic“ bleibt.
+
+- Die Helfer der Items sind jetzt Körper aus Knete statt flacher Bilder: Hase, Käfer, Käferkönigin, Turm aus dem Buch, Lok und Wagen, Schneeball, Abrisskugel, Geschütz, Eier, Taube, Popcorn, Boxhandschuh, Lava-Tropfen, Runen, Felsbrocken.
+- Ringe um eine Figur (Schild, Festung, Eid, Unsichtbarkeit, Zeitring eines Gegners) liegen wie ein Reifen um sie herum. Vorher standen sie aufrecht, und die untere Hälfte steckte im Boden.
+- Schüsse haben einen Schweif, der spitz ausläuft, vorher war es ein Balken. Sehr kleine Schüsse werden mindestens 3,4 Punkte groß gezeichnet, sonst wären sie fast nur Outline. Der Trefferkreis bleibt gleich.
+- Pfützen unter 64 Punkten fließen zu einem Fleck zusammen: erst alle Ränder, dann alle Füllungen.
+- Die Flutwelle bleibt im Spielfeld und hat Schaum aus runden Knetkugeln. Der Zug kommt am Rand des Feldes heraus und verschwindet am anderen.
+- Splitter sind runde Krümel. Unter 1,5 Punkten verschwinden sie, vorher blieb ein schwarzer Punkt. Die Tasten der Schreibmaschine stehen vor dem Gegner.
+
+Code: Modelle in `3d/make/pets.mjs`, wo sie stehen in `3d/rules/pets.js`, Ringe `around`, Schweif `tail` und Pfützen `wet` in `3d/rules/scene.js`, Licht auf Kugeln in `3d/shaders/strokes.gdshader`.
+
 ### Als Nächstes
 
 Nichts Offenes. Erst wieder etwas bauen, wenn es gewünscht wird.

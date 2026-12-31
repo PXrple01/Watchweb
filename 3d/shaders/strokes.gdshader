@@ -38,7 +38,7 @@ void fragment() {
 		float d = length(p), w = fwidth(d);
 		a *= 1.0 - smoothstep(1.0 - w, 1.0, d);
 		if (kind == 5) {
-			c = mix(c * mix(0.62, 1.08, smoothstep(-0.25, 0.1, at.y / max(what.z, 0.01))), ink, smoothstep(what.z - w * 0.5, what.z + w * 0.5, d));
+			c = mix(mix(c * vec3(0.55, 0.5, 0.66), c * 1.06, smoothstep(-0.75, 0.45, at.y / max(what.z, 0.01))), ink, smoothstep(what.z - w * 0.5, what.z + w * 0.5, d));
 		}
 	} else if (kind == 3) { // a triangle
 		if (at.x + at.y > 0.0) discard;
@@ -47,8 +47,9 @@ void fragment() {
 		vec2 p = at / max(what.y, 0.01);
 		vec3 n = vec3(p, sqrt(max(0.0, 1.0 - dot(p, p))));
 		float light = dot(n, normalize(vec3(-0.5, 0.7, 0.55)));
-		vec3 body = mix(c * 0.5, c, smoothstep(-0.02, 0.06, light));
-		body = mix(body, mix(c, vec3(1.0), 0.75), smoothstep(0.86, 0.9, light));
+		// the soft light of the clay around it: a violet shade below, a little shine above
+		vec3 body = mix(c * vec3(0.4, 0.34, 0.54), c, smoothstep(-0.55, 0.62, light));
+		body += vec3(1.0, 0.97, 0.92) * (0.5 * smoothstep(0.9, 0.99, light) + 0.1 * smoothstep(0.55, 1.0, light));
 		c = mix(body, ink, smoothstep(what.y - w, what.y, d));
 		a *= 1.0 - smoothstep(1.0 - w, 1.0, d);
 	} else if (kind == 6) { // light
