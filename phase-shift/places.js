@@ -1,5 +1,6 @@
 // The five places of a run, one for each map: a calm colour for the ground and stones of its own.
 // glow: the middle of the field · edge: around it · grid: the fine lines · map: the ground of the map
+import { ink } from './ink.js'
 import { TAU } from './math.js'
 
 // --- Stones. All points are in sizes of the stone: 0 0 is where it stands, -1 is one radius up. ---
@@ -59,11 +60,11 @@ const stones = {
   }
 }
 export const places = [
-  {id:'dusk',de:'Dämmerfeld',en:'Duskfield',glow:'#262343',edge:'#101226',grid:'#8db5fc0c',map:'#17162f',stone:stones.boulder},
-  {id:'frost',de:'Frosthöhe',en:'Frost Heights',glow:'#1d3048',edge:'#0c1625',grid:'#a9dcff0e',map:'#132136',stone:stones.ice},
-  {id:'moss',de:'Moosgrund',en:'Moss Hollow',glow:'#1b3431',edge:'#0a191b',grid:'#a5f0cc0c',map:'#112627',stone:stones.moss},
-  {id:'ember',de:'Glutschlucht',en:'Ember Gorge',glow:'#392430',edge:'#180e18',grid:'#ffb59a0d',map:'#281924',stone:stones.basalt},
-  {id:'reef',de:'Sternenriff',en:'Star Reef',glow:'#241b3e',edge:'#07060f',grid:'#dcc4ff0d',map:'#120e22',stone:stones.shard}
+  {id:'dusk',de:'Dämmerfeld',en:'Duskfield',glow:'#33305b',edge:'#1c1e3e',grid:'#8db5fc0c',map:'#201f42',stone:stones.boulder},
+  {id:'frost',de:'Frosthöhe',en:'Frost Heights',glow:'#213752',edge:'#142640',grid:'#a9dcff0e',map:'#182b45',stone:stones.ice},
+  {id:'moss',de:'Moosgrund',en:'Moss Hollow',glow:'#1e3b37',edge:'#10292a',grid:'#a5f0cc0c',map:'#153032',stone:stones.moss},
+  {id:'ember',de:'Glutschlucht',en:'Ember Gorge',glow:'#462c3b',edge:'#2a1a28',grid:'#ffb59a0d',map:'#35212e',stone:stones.basalt},
+  {id:'reef',de:'Sternenriff',en:'Star Reef',glow:'#372a60',edge:'#191336',grid:'#dcc4ff0d',map:'#211a3e',stone:stones.shard}
 ]
 export const placeOf = wave => places[Math.min(places.length,Math.max(1,Math.ceil(wave/20)))-1]
 
@@ -74,11 +75,17 @@ export function drawStone(c, k, place) {
   c.ellipse(k.x+r*.1,y+r*.16,r*1.12,r*.32,0,0,TAU)
   c.fillStyle = '#0a0b1a99'
   c.fill()
-  place.stone((points, fill) => {
+  const draw = paint => place.stone((points, fill) => {
     c.beginPath()
     points.forEach(([u,v], i) => i ? c.lineTo(k.x+u*r*s,y+v*r) : c.moveTo(k.x+u*r*s,y+v*r))
     c.closePath()
-    c.fillStyle = fill
-    c.fill()
+    paint(fill)
   },s>0,k.turn*2%1)
+  // First all sides in black and larger, that is the outline. Then the sides with thin lines between them.
+  c.lineJoin = 'round'
+  c.strokeStyle = c.fillStyle = ink
+  c.lineWidth = 6.4
+  draw(() => { c.stroke(); c.fill() })
+  c.lineWidth = 1.3
+  draw(fill => { c.fillStyle = fill; c.fill(); c.stroke() })
 }

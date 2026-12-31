@@ -32,7 +32,7 @@ export function speaker(t, number) {
   // The same for something in your bag. Two items that were melted together have both names, values and texts.
   const title = b => name(b.id)+(b.mate ? ` & ${name(b.mate.id)}` : '')
   const tale = (b, more) => [b,b.mate].filter(Boolean).map(b => about(byId[b.id],b,more)).filter(Boolean).join('<br>')
-  return {percent,say,plus,pieces,name,about,title,tale}
+  return {t,percent,say,plus,pieces,name,about,title,tale}
 }
 
 // Values of an item with its upgrades

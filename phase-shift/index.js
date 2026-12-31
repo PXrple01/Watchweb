@@ -1,19 +1,21 @@
 // Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
 // to mouse, keys and fingers. openArena opens it.
-import { boltsOf } from './bolts.js'
+import { boltsOf, bonds, tints } from './bolts.js'
 import { openBook } from './book-view.js'
 import { placeOf } from './places.js'
 import { choice } from './talent-view.js'
 import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit } from './cinema.js'
-import { inside } from './combos.js'
+import { force, inside } from './combos.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { outdated } from './fresh.js'
 import { kinds } from './foes.js'
 import { finale, newGame, rank, tiers } from './game.js'
 import { heroes, heroOf } from './heroes.js'
+import { ink } from './ink.js'
+import { bar } from './life.js'
 import { byId } from './items.js'
 import { mastery, share, ultAt } from './levels.js'
 import { chart, parlour } from './map-view.js'
@@ -79,7 +81,7 @@ export function openArena(lang) {
     <div class="phase-field"><div class="phase-ground"></div><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p>
       <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div></div>
     <div class="phase-foot">
-      <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><i><s></s><u></u><em></em></i><small></small></div>
+      <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><canvas aria-hidden="true"></canvas></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
       <div class="phase-keys">${['q','d',...toolKeys,'r'].map(k => `<button data-skill="${k}" ${toolKeys.includes(k) ? 'data-tool' : ''} aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span>${k==='r' ? `<em>${ultAt.map(() => '<b></b>').join('')}</em>` : ''}</button>`).join('')}</div>
     </div>
@@ -95,7 +97,7 @@ export function openArena(lang) {
   const canvas = find('canvas'), ctx = canvas.getContext('2d')
   const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film')
   const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
-  const bars = {pace:find('.phase-pace u'),life:find('.phase-life u'),level:find('.phase-life small'),old:find('.phase-life s'),guard:find('.phase-life em')}
+  const pace = find('.phase-pace u'), gauge = find('.phase-life canvas'), pen = gauge.getContext('2d')
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
 
   const scores = scoreBook(), profile = openFile(undefined,scores.read()), talk = speaker(t,number)
@@ -104,7 +106,7 @@ export function openArena(lang) {
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let film = null, filmed = 0, slow = null, final = null, view = null // the camera, see cinema.js
-  let own = {old:1,pain:0}, seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
+  let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
     game = newGame(width,height,Math.random,{hero,load,map:true,known:new Set(profile.file.combos),locked:profile.locked(),mastered:profile.open('ult:'+(load?.kit ?? hero)),nemesis:profile.file.nemesis})
     if (game.nemesis) prepare([game.nemesis.id,'moon'].map(id => 'scar:'+id))
@@ -113,7 +115,7 @@ export function openArena(lang) {
     news = []
     gift = null
     game.calm = still.matches
-    own = {old:1,pain:0,ult:game.ult}
+    own = {pain:0,ult:game.ult}
     seen = ending = saved = filmed = 0
     film = film?.stop() ?? null
     slow = final = view = null
@@ -209,6 +211,19 @@ export function openArena(lang) {
     if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
     return game.time<tipEnd ? tip : ''
   }
+  // Your life below the field: the same bar as above your head, and under it the way to the next level
+  function life() {
+    const {hero} = game, s = own.bars.get(hero), part = share(game.xp()), col = hero.hp<hero.max*.3 ? '#ff6f80' : '#5af4e1'
+    const now = [s.now,s.old,s.flash,s.glow,hero.guard,hero.max,part,col,long].join()
+    if (now===drawn || !long) return
+    drawn = now
+    pen.clearRect(0,0,long,40)
+    bar(pen,s,{x:long/2,y:6,w:long-12,h:14,hp:hero.hp,max:hero.max,guard:hero.guard,col,line:3,marks:true,calm:game.calm})
+    pen.fillStyle = ink
+    pen.fillRect(3,24,long-6,7)
+    pen.fillStyle = '#ffdc94'
+    pen.fillRect(5,26,(long-10)*clamp(part,0,1),3)
+  }
   function paint() {
     const {hero} = game
     draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
@@ -235,14 +250,11 @@ export function openArena(lang) {
       tier = rank(game.score)
       find('.phase-rank').innerHTML = `<span>${tier}</span>${emblem(tier)}`
     }
-    size(bars.pace,game.pace())
+    size(pace,game.pace())
     put(hud.pace,'×'+game.tempo().toLocaleString(t('de-DE','en-GB'),{minimumFractionDigits:1,maximumFractionDigits:1}))
     put(hud.life,`${number(hero.hp>0 ? Math.max(1,hero.hp) : 0)} / ${number(hero.max)}`)
-    size(bars.life,hero.hp/hero.max)
     put(hud.level,'Level '+hero.level)
-    size(bars.level,share(game.xp()))
-    size(bars.old,own.old)
-    size(bars.guard,hero.guard/hero.max)
+    life()
     root.toggleAttribute('data-low',hero.hp<hero.max*.3)
     for (const k in keys) {
       const cd = hero.cd[k], {o,rest,text} = keys[k]
@@ -267,6 +279,12 @@ export function openArena(lang) {
     game.resize(w/scale,h/scale)
     canvas.width = Math.round(w*density)
     canvas.height = Math.round(h*density)
+    long = gauge.clientWidth
+    const fine = Math.min(devicePixelRatio || 1,2)
+    gauge.width = Math.round(long*fine)
+    gauge.height = Math.round(gauge.clientHeight*fine)
+    pen.setTransform(fine,0,0,fine,0,0)
+    drawn = ''
     if (locked()) {
       field = canvas.getBoundingClientRect()
       viewHeight = root.clientHeight
@@ -345,9 +363,6 @@ export function openArena(lang) {
     if (profile.earned(game)) rise(true)
     if (game.ult>own.ult) rise()
     for (const s of game.sounds.splice(0)) sound(s)
-    // The white part of the life bar follows a little later.
-    const share = game.hero.hp/game.hero.max
-    own.old = own.old<=share || game.time-game.hero.last<.3 && share>0 ? Math.max(share,own.old) : Math.max(share,own.old-dt*.9)
     own.pain = game.pain ? 1 : Math.max(0,own.pain-dt*2.2)
     game.pain = 0
     if (now-savedAt>1500 || game.state+game.wave+(game.board?.at ?? '')!==phase) keep(now)
@@ -440,7 +455,7 @@ export function openArena(lang) {
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
     : `<small>PHASE SHIFT</small><h1>Pause</h1>
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
-    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}</div>` : ''}
+    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(pausing && news.length>3 ? -2 : 0).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : ''}${title(u,lang)}</span>`).join('')}${pausing && news.length>3 ? `<span>+${news.length-2}</span>` : ''}</div>` : ''}
     ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
     ${!end || game.mastered ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
@@ -454,13 +469,17 @@ export function openArena(lang) {
     ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}`
     const score = first ? record.best ?? 0 : game.score, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
     card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${row('renew','again',t('Neue Version laden','Load new version'),'hidden')}${row('fullscreen','screen','','hidden')}</div>
-      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}</section>`)
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${end ? row('lobby','person',t('Figur wechseln','Change figure')) : ''}</section>`)
     card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:!first ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
       <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
     if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
     if (pausing) {
-      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),slots)
-      tell(-1)
+      const tint = tints(game), at = id => game.bag.findIndex(b => b.id===id || b.mate?.id===id), ties = find('.phase-ties')
+      knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:[...new Set(c.need.map(at))].sort((a, b) => a-b)}))
+      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),slots,knots)
+      ties.outerHTML = knots.length ? `<div class="phase-ties" role="group" aria-label="${t('Deine Kombos','Your combos')}">${knots.map(({link,c}, i) => `<button data-tie="${i}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')}</div>` : ''
+      tell()
+      find('.phase-left').style.setProperty('--low',(find('.phase-ties')?.offsetHeight ?? 0)+'px') // the ring takes what is left
     }
     if (first) lobby()
     fullscreenLabel()
@@ -472,15 +491,18 @@ export function openArena(lang) {
   }
   // Who has just become your nemesis, and where you will meet again
   const sworn = ({id,wave,times}) => `<p class="phase-sworn">${figure('scar:'+id)}<span>${times>1 ? t(`${name(id)} ist noch stärker geworden.`,`${name(id)} has grown even stronger.`) : t(`${name(id)} ist jetzt dein Erzfeind.`,`${name(id)} is your nemesis now.`)} ${t(`Ihr seht euch in Welle ${wave} wieder.`,`You will meet again in wave ${wave}.`)}</span></p>`
-  // Below the figure: what your keys do, or what the item is that you point at
-  let told
-  function tell(at) {
-    const box = find('.phase-tell'), b = game.bag[at], h = game.kit
-    if (!box || box.firstChild && told===at) return
-    const first = !box.firstChild
-    told = at
-    for (const o of veil.querySelectorAll('[data-item]')) o.toggleAttribute('data-on',Number(o.dataset.item)===at)
-    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}</p>`
+  // Below the figure: what your keys do, or what the item or the combo is that you point at
+  let told, knots = [] // your combos, with the places of their items
+  function tell(o) {
+    const box = find('.phase-tell'), {item,tie} = o?.dataset ?? {}, b = game.bag[item], h = game.kit, now = [item,tie].join()
+    if (!box || box.firstChild && told===now) return
+    const first = !box.firstChild, mine = tie ? [knots[tie]] : item ? knots.filter(k => k.at.includes(Number(item))) : [], {link} = tie ? mine[0] : {}
+    told = now
+    for (const x of veil.querySelectorAll('[data-item]')) x.toggleAttribute('data-on',x.dataset.item===item || !!tie && mine[0].at.includes(Number(x.dataset.item)))
+    for (const x of veil.querySelectorAll('[data-tie]')) x.toggleAttribute('data-on',mine.includes(knots[x.dataset.tie]))
+    find('.phase-ring').toggleAttribute('data-tied',mine.length>0)
+    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}</p>${bonds(game,b,talk)}`
+      : link ? `<h2>${t(link.de,link.en)}</h2><p class="phase-values">${link.need.map(talk.name).join(' + ')}</p><p>${talk.say(t(link.text.de,link.text.en))}</p>`
       : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
@@ -592,17 +614,17 @@ export function openArena(lang) {
       find('.phase-peak').inert = open
     }
     if (a==='pause') pause()
-    if (mode==='pause' && a!=='pause') tell(Number(e.target.closest('[data-item]')?.dataset.item ?? -1)) // for fingers
+    if (mode==='pause' && a!=='pause') tell(e.target.closest('[data-item],[data-tie]')) // for fingers
   })
   on(root,'pointerover',e => {
     const who = mode==='start' && e.pointerType==='mouse' && e.target.closest?.('[data-hero]')?.dataset.hero
     if (who) look(who)
-    const item = mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('[data-item]')
-    if (item) tell(Number(item.dataset.item))
+    const item = mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('[data-item],[data-tie]')
+    if (item) tell(item)
   })
-  on(root,'focusin',e => { if (mode==='pause' && e.target.matches('[data-item]:focus-visible')) tell(Number(e.target.dataset.item)) })
+  on(root,'focusin',e => { if (mode==='pause' && e.target.matches(':is([data-item],[data-tie]):focus-visible')) tell(e.target) })
   on(root,'pointerout',e => { if (mode==='start' && e.target.closest?.('.phase-row') && !e.relatedTarget?.closest?.('.phase-row')) look(shown) })
-  on(root,'pointerout',e => { if (mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('.phase-stand') && !e.relatedTarget?.closest?.('.phase-stand')) tell(-1) })
+  on(root,'pointerout',e => { if (mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('.phase-left') && !e.relatedTarget?.closest?.('.phase-left')) tell() })
   wire(root,{done:sample})
   on(root,'contextmenu',e => e.preventDefault())
   on(root,'pointerdown',e => {

@@ -1,5 +1,5 @@
 // How the shop and the choice of one out of three look. What can happen in there is in shop.js.
-import { bolts, boltsOf, tints } from './bolts.js'
+import { bolts, boltsOf, bonds, tints } from './bolts.js'
 import { chances, inside } from './combos.js'
 import { figure } from './figures.js'
 import { byId, items, val } from './items.js'
@@ -17,7 +17,7 @@ const souls = {fire:['Feuer','fire'],wind:['Wind','wind'],rock:['Fels','rock'],w
 
 // root: the empty element for it · leave: called when the next wave is about to start
 export function shelves(root, g, {t, number, sound, done}) {
-  let picked = -1, note = '', wanted = '', fresh = [], shown = -1 // shown: the card whose values are compared
+  let picked = -1, note = '', wanted = '', fresh = [], shown = -1, high = 0 // shown: the card whose values are compared
   const narrow = matchMedia('(max-width:999px)')
   const tall = [] // a sold card keeps its height, so nothing below it moves
   const {name,say,plus,pieces,about,title,tale} = speaker(t,number)
@@ -78,7 +78,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     const both = inside([b]), sum = both.map(count).filter(Boolean).join(', ')
     const free = canSwap(g,picked), more = canUpgrade(g,picked), up = b.up || 0
     return `<aside class="phase-goods"><article class="${i.k}"><span class="phase-shot">${shot(b)}</span><div><h3>${title(b)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${pieces(yields(b,up),more ? yields(b,up+1) : undefined)}</p></div>
-      <p>${tale(b,more)}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}</p>
+      <div class="phase-tale"><p>${tale(b,more)}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}</p>${bonds(g,b,{t,say})}</div>
       <div class="phase-acts">${canUpgrade(g,picked) ? button('upgrade',picked,`${t('Verbessern','Upgrade')} <b>${upgradePrice(g,b)} ◆</b>`,{off:upgradePrice(g,b)>g.cores,more:`aria-label="${t('Verbessern für','Upgrade for')} ${upgradePrice(g,b)} ${t('Kerne','cores')}"`}) : b.up===top ? `<small>${t('Höchste Stufe','Highest step')}</small>` : ''}${both.some(b => b.id==='wundertuete' && !b.rolled) ? button('again',picked,t('Werte neu würfeln','Reroll its values')) : ''}${free ? button('swap',picked,t('Gegen ein anderes tauschen','Swap for another one')) : ''}${button('sell',picked,`${t('Verkaufen für','Sell for')} ${number(sellPrice(b,g))}`)}</div></article></aside>`
   }
   // What an item would change, before you buy it. Wide: in the column with your values. Narrow: in its card.
@@ -97,10 +97,17 @@ export function shelves(root, g, {t, number, sound, done}) {
       root.querySelectorAll('.phase-store>.phase-goods>article')[at].querySelector('footer').insertAdjacentHTML('beforebegin',`<dl class="phase-change">${list}</dl>`)
       return
     }
-    const old = root.querySelector('aside'), high = old.offsetHeight
-    old.outerHTML = next ? `<aside data-try style="min-height:${high}px"><h3>${image(id)}<span>${name(id)}</span></h3><dl>${sheet(g,t,number,false,next)}</dl></aside>` : detail()
+    root.querySelector('aside').outerHTML = next ? `<aside data-try><h3>${image(id)}<span>${name(id)}</span></h3><dl>${sheet(g,t,number,false,next)}</dl></aside>` : detail()
+    steady()
     grown()
     root.querySelector('.phase-grow').innerHTML = scaling(g,t,number,next)
+  }
+  // The box on the right only ever grows, so the page does not jump while you look at your items
+  function steady() {
+    const o = root.querySelector('aside')
+    if (!o || narrow.matches) return
+    if (high) o.style.minHeight = high+'px'
+    high = o.offsetHeight
   }
   // Your figure in the shop is as big as in the fight
   function grown() {
@@ -138,6 +145,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     const top = root.scrollTop
     root.innerHTML = g.state==='prize' ? prize() : shop()
     shown = -1
+    steady()
     grown()
     root.scrollTop = focus==='start' ? 0 : top
     // New lightning comes softly

@@ -8,12 +8,14 @@ import { byId, items, val, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
-import { bolts } from './phase-shift/bolts.js'
+import { bolts, bonds, tied, tints } from './phase-shift/bolts.js'
 import { closer, lastHit } from './phase-shift/cinema.js'
 import { drawStone, placeOf, places } from './phase-shift/places.js'
 import { contrast } from './colors.js'
 import { chances, combos, comboOf, force } from './phase-shift/combos.js'
 import { draw } from './phase-shift/draw.js'
+import { ink } from './phase-shift/ink.js'
+import { bar, follow, lostPart } from './phase-shift/life.js'
 import { heroes } from './phase-shift/heroes.js'
 import { bare, between, highest, levelAt, need, share } from './phase-shift/levels.js'
 import { about, clues } from './phase-shift/lore.js'
@@ -26,7 +28,7 @@ import { wayOf, ways } from './phase-shift/ways.js'
 import { emblem } from './phase-shift/ranks.js'
 import { howOf, lookBack, recap } from './phase-shift/recap.js'
 import { grown, scaling } from './phase-shift/scales.js'
-import { crest, tape } from './phase-shift/stage.js'
+import { crest, ring, tape } from './phase-shift/stage.js'
 import { offer, stepName, talentAt, talentOf, talents } from './phase-shift/talents.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
@@ -560,6 +562,96 @@ test('lightning shows which items belong together and how strong the combo is', 
   assert.equal(bolts(g,'taktkugel'),'')
 })
 
+test('your combos are shown at their items, with what they do', () => {
+  const g = field(24), say = s => s, talk = lang => ({t:(de, en) => lang==='de' ? de : en,say})
+  for (const id of ['funkenstein','taktkugel','sonnenklinge','blutmond','rotglas']) shop.put(g,id)
+  assert.ok(g.pairs.length>=2)
+  for (const b of g.bag) {
+    const mine = g.pairs.filter(c => c.need.includes(b.id))
+    assert.deepEqual(tied(g,b),mine)
+    for (const lang of ['de','en']) {
+      const html = bonds(g,b,talk(lang))
+      assert.equal((html.match(/phase-bond/g) ?? []).length,mine.length)
+      for (const c of mine) assert.ok(html.includes(c[lang]) && html.includes(c.text[lang]) && html.includes('--tie:'+tints(g)(c)),c.id)
+    }
+  }
+  assert.equal(bonds(g,g.bag.at(-1),talk('de')),'','this item is alone')
+  // The ring in the pause: every combo is a flash from item to item in its colour, stronger ones are wider
+  const show = ties => { let html = ''; ring({dataset:{figure:heroes[0].id},toggleAttribute() {},insertAdjacentHTML(_, s) { html = s }},g.bag.map(b => ({k:'',inner:b.id})),g.bag.map(b => b.id),7,ties); return html }
+  const list = [{id:'a',at:[0,1],c:'#123456',k:1},{id:'b',at:[1,2,4],c:'#abcdef',k:4},{id:'c',at:[3],c:'#fedcba',k:2}], html = show(list), wide = c => +html.match(new RegExp(`stroke="${c}" stroke-width="([\\d.]+)"`))[1]
+  assert.equal((html.match(/data-item=/g) ?? []).length,5)
+  assert.equal((html.match(/<g data-tie=/g) ?? []).length,3)
+  assert.ok(wide('#abcdef')>wide('#123456') && !/NaN|undefined/.test(html))
+  assert.equal(html,show(list),'the flashes stand still')
+  assert.ok(!show([]).includes('data-tie'))
+  // Two items in one can hold a whole combo
+  const pair = combos.find(c => c.need.length===2 && c.need.every(id => ['gold','prisma'].includes(byId[id].k) && !byId[id].key))
+  if (pair) {
+    g.bag = []
+    shop.put(g,pair.need[0])
+    g.bag[0].mate = {id:pair.need[1]}
+    g.refresh()
+    assert.ok(tied(g,g.bag[0]).some(c => c.id===pair.id) && bonds(g,g.bag[0],talk('en')).includes(pair.en),pair.id)
+  }
+})
+
+test('a strong hit stays in the life bar for a moment and is then gone quickly', () => {
+  const step = 1/60, after = (s, share, seconds) => { for (let i = 0; i<seconds*60; i++) follow(s,share,step); return s.old-s.now }
+  const strong = follow({},1,step)
+  assert.equal(strong.old,1)
+  follow(strong,.4,step)
+  assert.deepEqual([strong.now,strong.old,strong.strong,strong.flash],[.4,1,true,1])
+  assert.ok(after(strong,.4,.38)>.59,'nothing has gone yet')
+  assert.ok(after(strong,.4,.1)<.3 && after(strong,.4,.25)<.02 && !strong.strong,'and now it is quick')
+  // A small hit does not flash and goes sooner, but many at once count as a strong one
+  const small = follow(follow({},1,step),.9,step)
+  assert.ok(!small.flash && !small.strong && after(small,.9,.35)<.02)
+  const many = follow({},1,step)
+  for (const n of [.9,.8,.7,.6]) follow(many,n,step)
+  assert.equal(many.strong,true)
+  const slow = follow({},1,step)
+  for (let i = 1; i<=30; i++) { follow(slow,1-i*.02,step); after(slow,1-i*.02,.2) }
+  assert.ok(!slow.strong && !slow.flash,'losing life slowly never flashes')
+  // Bright on the left, dark on the right
+  const parts = []
+  follow(many,.55,step)
+  lostPart(many,true,(share, colour) => parts.push([share,parseInt(colour.slice(1,3),16)+parseInt(colour.slice(3,5),16)]))
+  assert.ok(parts.length>3 && parts.every(([share,bright], i) => !i || share<parts[i-1][0] && bright>parts[i-1][1]))
+  // Healing glows
+  const heal = follow(follow({},.3,step),.6,step)
+  assert.deepEqual([heal.glow,heal.from,heal.now],[1,.3,.6])
+  assert.ok(after(heal,.6,.7)===0 && !heal.glow)
+})
+test('the bar shows shields behind the life and a mark for every 100 and 1000 life', () => {
+  const show = more => {
+    const list = [], c = {fillRect(x, y, w, h) { list.push({x,y,w,h,c:c.fillStyle}) },strokeRect() {}}, s = follow({},more.hp/more.max,0)
+    bar(c,s,{x:100,y:0,w:200,h:10,col:'#00ff00',marks:true,...more})
+    return {life:list.find(r => r.c==='#00ff00'),guard:list.find(r => r.c==='#eef6ff'),marks:list.filter(r => r.c===ink)}
+  }
+  const full = show({hp:1000,max:1000})
+  assert.deepEqual([full.life.x,full.life.w,full.guard,full.marks.length],[0,200,undefined,9])
+  const half = show({hp:500,max:1000,guard:200})
+  assert.deepEqual([half.life.w,half.guard.x,half.guard.w],[100,100,40])
+  // More than the bar holds: everything moves closer together
+  const much = show({hp:1000,max:1000,guard:1000})
+  assert.deepEqual([much.life.w,much.guard.w],[100,100])
+  // With much life only the thick marks are left
+  const big = show({hp:9500,max:9500})
+  assert.ok(big.marks.length===9 && big.marks.every(m => m.h===10))
+})
+
+test('everything solid has the same thick black outline', () => {
+  // It is the first thing that is drawn, below everything else
+  const first = new RegExp(`^<svg [^>]+>(<defs>.*?</defs>)?<g fill="${ink}" stroke="${ink}" stroke-width="[1-9]`)
+  for (const id of [...Object.keys(kinds),...heroes.map(h => 'hero:'+h.id)]) assert.match(figure(id),first,id)
+  for (const [,name] of tiers) assert.match(emblem(name),first,name)
+  for (const place of places) {
+    const lines = []
+    drawStone(new Proxy({stroke() { lines.push([this.strokeStyle,this.lineWidth]) }},{get:(o, k) => o[k] ?? (() => {}),set(o, k, v) { o[k] = v; return true }}),{x:50,y:50,r:26,turn:.3},place)
+    assert.ok(lines.every(([c]) => c===ink) && lines[0][1]>4,place.id)
+  }
+})
+
 globalThis.Image ??= class {} // pictures only exist in the browser
 // A pen that only remembers: every text, and every circle around the hero with its colour
 function pen(g) {
@@ -641,7 +733,7 @@ test('the menu shows the rank, the points and the way to the next rank', () => {
 })
 
 test('the pause shows the run as a tape that goes from one reel to the other', () => {
-  const reels = part => [...tape(part,'Welle 1','von 100').matchAll(/r="([\d.]+)" fill="#37316b"/g)].map(m => +m[1])
+  const reels = part => [...tape(part,'Welle 1','von 100').matchAll(/r="([\d.]+)" fill="#5a51a6"/g)].map(m => +m[1])
   assert.deepEqual(reels(0),[33,15])
   assert.deepEqual(reels(1),[15,33])
   // The tape does not get longer or shorter on its way

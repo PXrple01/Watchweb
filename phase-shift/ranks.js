@@ -1,5 +1,6 @@
 // The signs of the ranks: a cut stone in a metal frame. Every rank adds something, from a bare plate up to
 // wings and a crown. All of it is calculated from corners, with the light from the upper left.
+import { outline } from './ink.js'
 import { TAU } from './math.js'
 
 const mix = (a, b, k) => '#'+[1,3,5].map(i => Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
@@ -41,5 +42,6 @@ const looks = {
 export const tint = name => looks[name].gem
 export function emblem(name) {
   const {metal,gem,n,more} = looks[name], turn = n===8 ? TAU/16 : 0, tall = 1.1
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${more?.(metal) ?? ''}${flat(ring(n,29,turn,52,tall),'#0f0e22')}${frame(ring(n,27,turn,52,tall),ring(n,20,turn,52,tall),metal)}${stone(ring(n,18.5,turn,52,tall),ring(n,10,turn,52,tall),gem)}</svg>`
+  const s = `${more?.(metal) ?? ''}${flat(ring(n,29,turn,52,tall),'#0f0e22')}${frame(ring(n,27,turn,52,tall),ring(n,20,turn,52,tall),metal)}${stone(ring(n,18.5,turn,52,tall),ring(n,10,turn,52,tall),gem)}`
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${outline(s,2.6)}${s}</svg>`
 }

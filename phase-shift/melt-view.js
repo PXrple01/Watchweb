@@ -1,15 +1,16 @@
 // The furnace on the way to the shop: two items go in, one comes out. The rules are in shop.js.
+import { ink, outline } from './ink.js'
 import { byId } from './items.js'
 import { alloy, canMelt, melt, pass, slots } from './shop.js'
 import { shot, speaker, yields } from './view.js'
 
 // A pot in the middle, and a channel to it from each side. Both glow as soon as something lies there.
 const run = side => `<g class="phase-run" ${side ? 'transform="matrix(-1 0 0 1 520 0)"' : ''}><path d="M100 74h48q22 0 22 20v8" fill="none" stroke="#ff9a4d" stroke-width="7" stroke-linecap="round"/><path d="M100 74h48q22 0 22 20v8" fill="none" stroke="#ffe3a3" stroke-width="2.4" stroke-linecap="round"/></g>`
-const groove = '<path d="M100 74h48q22 0 22 20v8M420 74h-48q-22 0-22 20v8" fill="none" stroke="#28244d" stroke-width="13" stroke-linecap="round"/>'
+const groove = '<path d="M100 74h48q22 0 22 20v8M420 74h-48q-22 0-22 20v8" fill="none" stroke="#17152f" stroke-width="13" stroke-linecap="round"/>'
+const kettle = `<path d="M158 112h204l-26 66q-5 14-20 14H204q-15 0-20-14z" fill="#6157ad"/><path d="M260 112h102l-26 66q-5 14-20 14h-56z" fill="#463e85"/><ellipse cx="260" cy="112" rx="104" ry="24" fill="#8b80dc"/>`
 const pot = `<svg viewBox="0 0 520 200" aria-hidden="true"><defs><radialGradient id="phase-metal"><stop offset="0" stop-color="#fff2c4"/><stop offset=".45" stop-color="#ffb255"/><stop offset="1" stop-color="#d9482e"/></radialGradient><radialGradient id="phase-heat"><stop offset="0" stop-color="#ff9a4d" stop-opacity=".5"/><stop offset="1" stop-color="#ff9a4d" stop-opacity="0"/></radialGradient></defs>
-  <ellipse class="phase-hot" cx="260" cy="116" rx="190" ry="84" fill="url(#phase-heat)"/>${groove}${run(0)}${run(1)}
-  <path d="M158 112h204l-26 66q-5 14-20 14H204q-15 0-20-14z" fill="#3a3468"/><path d="M260 112h102l-26 66q-5 14-20 14h-56z" fill="#2b2652"/>
-  <ellipse cx="260" cy="112" rx="104" ry="24" fill="#575094"/><ellipse cx="260" cy="112" rx="90" ry="18" fill="#17142f"/><ellipse class="phase-hot" cx="260" cy="113" rx="88" ry="17" fill="url(#phase-metal)"/></svg>`
+  <ellipse class="phase-hot" cx="260" cy="116" rx="190" ry="84" fill="url(#phase-heat)"/>${outline(groove,4)}${groove}${run(0)}${run(1)}
+  ${outline(kettle,5)}${kettle}<ellipse cx="260" cy="112" rx="90" ry="18" fill="#17142f" stroke="${ink}" stroke-width="4"/><ellipse class="phase-hot" cx="260" cy="113" rx="88" ry="17" fill="url(#phase-metal)"/></svg>`
 
 export function furnace(root, g, {t, number, sound, done}) {
   const {pieces,title,tale} = speaker(t,number), calm = g.calm || matchMedia('(prefers-reduced-motion:reduce)').matches

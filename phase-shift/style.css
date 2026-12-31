@@ -1,6 +1,9 @@
 /* Phase Shift. Every rule starts with #phase, so the game stays apart from everything around it. */
 #phase{
-  --bar:#101123;--mint:#78f6df;--lilac:#c6a9ff;--gold:#ffdc94;--soft:#d0cce8;--line:#4b4676;--card:#211f45;--ground:#17162f;
+  /* The comic look: a thick black line around everything. --rim: around a box, --key: around a button, --bold: around large letters */
+  --ink:#05050c;--rim:0 0 0 3px var(--ink);--key:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);
+  --bold:.075em 0 var(--ink),.065em .037em var(--ink),.038em .065em var(--ink),0 .075em var(--ink),-.037em .065em var(--ink),-.065em .037em var(--ink),-.075em 0 var(--ink),-.065em -.037em var(--ink),-.038em -.065em var(--ink),0 -.075em var(--ink),.038em -.065em var(--ink),.065em -.038em var(--ink);
+  --bar:#262350;--mint:#78f6df;--lilac:#c6a9ff;--gold:#ffdc94;--soft:#d0cce8;--card:#302b60;--ground:#211f42;--deep:#17152f;
   position:fixed;inset:0;z-index:10;isolation:isolate;overflow:hidden;outline:0;
   color:#f6f7ff;background:var(--bar);font:700 15px/1.4 Manrope,"Segoe UI",system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;
   user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent
@@ -12,58 +15,54 @@
 #phase svg{fill:#000;stroke:none;stroke-width:1;width:auto;height:auto;overflow:visible}
 #phase button{appearance:none;display:block;margin:0;padding:0;border:0;min-height:0;background:none;color:inherit;font:inherit;letter-spacing:0;border-radius:9px;cursor:pointer;touch-action:manipulation}
 #phase button:disabled{cursor:default}
-#phase :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#phase :focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 #phase h2:focus-visible{outline:0}
 #phase kbd{font:800 14px/1 Manrope,sans-serif}
 
 /* --- Bars above and below the field --- */
-#phase .phase-wrap{position:absolute;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);touch-action:none}
+#phase .phase-wrap{position:absolute;inset:0;isolation:isolate;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);touch-action:none}
 #phase [data-away]>*{visibility:hidden}
-#phase .phase-head,#phase .phase-foot{position:relative;display:flex;align-items:center;gap:clamp(10px,2vw,26px);background:var(--bar);padding-inline:max(clamp(12px,2vw,34px),env(safe-area-inset-left)) max(clamp(12px,2vw,34px),env(safe-area-inset-right))}
+#phase .phase-head,#phase .phase-foot{position:relative;z-index:1;display:flex;box-shadow:var(--rim);align-items:center;gap:clamp(10px,2vw,26px);background:var(--bar);padding-inline:max(clamp(12px,2vw,34px),env(safe-area-inset-left)) max(clamp(12px,2vw,34px),env(safe-area-inset-right))}
 #phase .phase-head{height:54px;white-space:nowrap}
 #phase .phase-head b{font-size:16px;font-weight:800;font-style:italic;letter-spacing:-.05em}
 #phase em{color:var(--lilac);font-style:inherit}
 #phase .phase-head small{font-size:14px;color:var(--soft)}
 #phase .phase-pace{display:flex;align-items:center;gap:9px}
-#phase .phase-pace i{width:clamp(52px,10vw,150px);height:8px;background:#37345a;border-radius:4px;overflow:hidden}
+#phase .phase-pace i{width:clamp(52px,10vw,150px);height:10px;margin:0 3px;background:var(--deep);border-radius:3px;box-shadow:var(--rim);overflow:hidden}
 #phase .phase-head u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
 #phase .phase-pace small:last-child{color:var(--gold);min-width:2.2em}
 #phase .phase-rank{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--lilac)}
-#phase .phase-rank svg{width:30px;height:30px;margin-block:-4px}
+#phase .phase-rank svg{width:34px;height:34px;margin-block:-4px}
 #phase .phase-head strong{font-weight:800;font-size:20px;color:var(--mint)}
 #phase .phase-head button{width:44px;height:44px;font-size:18px;margin-right:-10px}
 #phase .phase-head button:hover{background:#ffffff14}
 
 #phase .phase-foot{height:66px}
 #phase .phase-life{flex:1 1 200px;max-width:460px;min-width:0}
-#phase .phase-life p{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:1;margin-bottom:6px;white-space:nowrap}
+#phase .phase-life p{display:flex;justify-content:space-between;gap:10px;margin:0 6px;font-size:14px;line-height:1;white-space:nowrap}
 #phase .phase-life b{color:#ffdc94}
-#phase .phase-life i{display:block;position:relative;height:14px;border-radius:4px;background:#37345a;overflow:hidden}
-#phase .phase-life :is(s,u,em){position:absolute;inset:0;transform-origin:0 50%}
-#phase .phase-life s{background:#f4e9ff}
-#phase .phase-life u{background:#5af4e1}
-#phase .phase-life em{background:#eef6ff;height:45%}
-#phase .phase-life small{display:block;height:3px;margin-top:3px;border-radius:2px;background:#ffdc94;transform-origin:0 50%}
-#phase[data-low] .phase-life u{background:#ff6f80}
-#phase .phase-bag{position:relative;display:flex;gap:6px;margin-left:auto}
-#phase .phase-bag span{width:36px;height:36px;border-radius:6px;background:#1b1a35;box-shadow:inset 0 0 0 1px #34315a;position:relative}
-#phase .phase-bag img{display:block;width:100%;height:100%;border-radius:6px;clip-path:inset(0 round 6px)}
-#phase .phase-keys{display:flex;gap:8px}
-#phase .phase-keys button{position:relative;width:48px;height:48px;overflow:hidden;background:#162631 center/cover;color:#83ffe5;box-shadow:inset 0 0 0 2px currentColor;touch-action:none}
-#phase .phase-keys [data-skill=d]{background-color:#2c2420;color:var(--gold)}
-#phase .phase-keys [data-skill=r]{background-color:#2a2150;color:var(--lilac)}
-#phase .phase-keys [data-tool]{color:#fff;box-shadow:inset 0 0 0 2px #98804f}
+#phase .phase-life canvas{position:static;height:32px;cursor:inherit;pointer-events:none}
+#phase .phase-bag{position:relative;display:flex;gap:9px;margin-left:auto}
+#phase .phase-bag span{width:36px;height:36px;border-radius:7px;background:var(--deep);box-shadow:var(--rim);position:relative}
+#phase .phase-bag img{display:block;width:100%;height:100%;border-radius:7px;clip-path:inset(0 round 7px)}
+#phase .phase-keys{display:flex;gap:11px}
+#phase .phase-keys button{position:relative;width:46px;height:46px;border-radius:10px;overflow:hidden;background:#17474a center/cover;color:#83ffe5;box-shadow:var(--rim);touch-action:none}
+#phase .phase-keys button:after{content:"";position:absolute;inset:0;border:2px solid;border-radius:inherit;pointer-events:none}
+#phase .phase-keys [data-skill=d]{background-color:#53401f;color:var(--gold)}
+#phase .phase-keys [data-skill=r]{background-color:#412f7a;color:#dccaff}
+#phase .phase-keys [data-tool]{color:#fff}
+#phase .phase-keys [data-tool]:after{border-color:#d9b566}
 #phase .phase-keys kbd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
-#phase .phase-keys [data-tool] kbd{inset:auto 0 0 auto;width:19px;height:19px;font-size:13px;background:var(--bar);border-radius:6px 0 0}
+#phase .phase-keys [data-tool] kbd{inset:auto 0 0 auto;width:21px;height:21px;padding:0 2px 2px 0;font-size:13px;background:var(--ink);border-radius:8px 0 0}
 #phase .phase-keys i{position:absolute;inset:0;background:#0b0c1cd9;transform-origin:50% 100%;transform:scaleY(0)}
 #phase .phase-keys span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
 #phase .phase-keys button:has(span:not(:empty)) kbd{opacity:.001}
 #phase .phase-keys button:active{transform:scale(.95)}
 /* The three steps of the ultimate ability, as in League. Before the first one it is grey. */
 #phase .phase-keys em{position:absolute;inset:auto 0 5px;display:flex;justify-content:center;gap:3px}
-#phase .phase-keys em b{width:6px;height:6px;border-radius:50%;background:#54497f}
+#phase .phase-keys em b{width:7px;height:7px;border-radius:50%;background:#7667b4;box-shadow:0 0 0 1.5px var(--ink)}
 #phase .phase-keys [data-rank="1"] b:first-child,#phase .phase-keys [data-rank="2"] b:not(:last-child),#phase .phase-keys [data-rank="3"] b{background:var(--gold)}
-#phase .phase-keys [data-rank="0"]{color:#b7b2d2;background-color:#1a1930}
+#phase .phase-keys [data-rank="0"]{color:#c9c5e2;background-color:#2f2c55}
 #phase .phase-keys [data-rank="0"] em{display:none}
 #phase .phase-keys button[data-skill][data-rank="0"] kbd{inset:-14px 0 0;opacity:1}
 #phase .phase-keys [data-rank="0"] span{inset:auto 0 5px;font-size:12px;color:inherit}
@@ -72,7 +71,7 @@
 #phase .phase-field{position:relative;overflow:hidden;background:#101226}
 #phase .phase-ground{position:absolute;inset:0;transform-origin:0 0;background-color:var(--edge);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),radial-gradient(ellipse at center,var(--glow),var(--edge));background-size:var(--cell) var(--cell),var(--cell) var(--cell),100% 100%}
 #phase canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
-#phase .phase-note{position:absolute;top:14px;width:100%;pointer-events:none;text-align:center;font-weight:800;font-size:clamp(18px,1.9vw,25px);letter-spacing:-.02em;text-shadow:0 2px 10px #0b0c1c;opacity:0;transition:opacity .25s}
+#phase .phase-note{position:absolute;top:14px;width:100%;pointer-events:none;text-align:center;font-weight:800;font-size:clamp(18px,1.9vw,25px);padding-inline:16px;letter-spacing:-.01em;text-wrap:balance;text-shadow:var(--bold);opacity:0;transition:opacity .25s}
 #phase .phase-note[data-on]{opacity:1}
 #phase .phase-note[data-gift]{color:var(--gold)}
 /* A boss enters: two bars and its name, as in a film */
@@ -80,7 +79,7 @@
 #phase .phase-film i{position:absolute;left:0;right:0;top:0;height:11%;background:#07070f;transform:scaleY(0);transform-origin:50% 0;transition:transform .8s cubic-bezier(.3,.1,.2,1)}
 #phase .phase-film i+i{top:auto;bottom:0;transform-origin:50% 100%}
 #phase .phase-film[data-on] i{transform:none}
-#phase .phase-film p{position:absolute;left:clamp(20px,6vw,96px);right:20px;bottom:calc(11% + clamp(14px,3.5vh,34px));display:grid;gap:2px;opacity:0;transform:translateX(-22px);transition:opacity .45s,transform .7s cubic-bezier(.2,.7,.2,1);text-shadow:0 2px 18px #07070f}
+#phase .phase-film p{position:absolute;left:clamp(20px,6vw,96px);right:20px;bottom:calc(11% + clamp(14px,3.5vh,34px));display:grid;gap:2px;opacity:0;transform:translateX(-22px);transition:opacity .45s,transform .7s cubic-bezier(.2,.7,.2,1);text-shadow:var(--bold)}
 #phase .phase-film[data-on] p{opacity:1;transform:none;transition:opacity .8s .55s,transform 1.4s .55s cubic-bezier(.2,.7,.2,1)}
 #phase .phase-film[data-two] p{right:44%}
 #phase .phase-film small{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
@@ -92,14 +91,14 @@
 
 /* --- Start, pause and end --- */
 #phase .phase-cover{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;}
-#phase .phase-card{margin:auto;padding:26px clamp(18px,4vw,44px) 14px;width:min(480px,94vw);text-align:center;background:linear-gradient(158deg,#252046,#101126 65%);border:1px solid #6b5887;border-radius:20px;box-shadow:0 32px 95px #080915bb}
+#phase .phase-card{margin:auto;padding:26px clamp(18px,4vw,44px) 14px;width:min(480px,94vw);text-align:center;background:linear-gradient(158deg,#342e64,#262350 65%);border-radius:20px;box-shadow:0 0 0 5px var(--ink)}
 #phase .phase-card>small{letter-spacing:.24em;color:#d4beff;font-size:13px}
-#phase h1{font-size:clamp(34px,8.5vw,50px);font-weight:800;font-style:italic;letter-spacing:-.06em;line-height:1.25}
+#phase h1{font-size:clamp(34px,8.5vw,50px);font-weight:800;font-style:italic;letter-spacing:-.035em;line-height:1.3;text-shadow:var(--bold)}
 #phase .phase-card p{font-size:15px;line-height:1.55;font-weight:600;color:#dcdaf0;margin:10px auto 0;max-width:360px}
-#phase .phase-legend kbd{display:inline-block;padding:6px 9px;margin-right:4px;border-radius:7px;border:1px solid;color:#83ffe5;background:#162631}
-#phase .phase-legend kbd+kbd{margin-left:14px}
-#phase .phase-legend :is(kbd+kbd,span+span kbd){color:var(--gold);background:#2c2420}
-#phase .phase-legend span{display:inline-block;margin:0 7px}
+#phase .phase-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px}
+#phase .phase-legend span{display:flex;align-items:center;gap:9px}
+#phase :is(.phase-legend,.phase-pick,.phase-grow) kbd{flex:none;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#83ffe5;background:#17474a;box-shadow:0 0 0 2.5px var(--ink)}
+#phase :is(.phase-legend span+span,.phase-pick [data-r],.phase-grow div+div) kbd,#phase .phase-pick kbd[data-r]{color:var(--gold);background:#53401f}
 #phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}
 #phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
 /* Volume: the bars of an old television */
@@ -116,20 +115,20 @@
 #phase .volume-bars:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
 #phase .volume output{width:2.6em;text-align:right;font-weight:800}
 #phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}
-#phase .phase-start{width:100%;min-height:50px;margin:12px 0 6px;border-radius:11px;background:#c9afff;color:#181127;font-size:16px;font-weight:800}
+#phase .phase-start{width:100%;min-height:50px;margin:14px 0 9px;border-radius:12px;background:#c9afff;box-shadow:var(--key);color:#181127;font-size:16px;font-weight:800}
 #phase .phase-start:hover{background:#e0d0ff}
 /* One list for everything below the large button */
 #phase .phase-rules>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px 12px;font-size:14px;font-weight:700;text-align:left}
 #phase .phase-rules>div>span{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:9px}
-#phase .phase-rules>div>[data-on]{background:#2b2759;box-shadow:inset 0 0 0 1px #6b5fae}
-#phase .phase-rules>div svg{flex:none;width:32px;height:32px}
+#phase .phase-rules>div>[data-on]{background:#443c80;box-shadow:var(--rim)}
+#phase .phase-rules>div svg{flex:none;width:34px;height:34px}
 #phase .phase-rules>div b{display:block;font-size:13px;line-height:1.25;color:#7fead7}
 #phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
 #phase .phase-build span{position:relative;width:44px;height:44px}
 #phase .phase-build img{width:100%;height:100%}
 
 /* Who has defeated you */
-#phase .phase-card .phase-sworn{display:flex;align-items:center;gap:12px;margin:14px 0 0;max-width:none;padding:9px 14px 9px 9px;border-radius:12px;background:#3d1526;color:#ffdbe0;font-size:14px;line-height:1.4;text-align:left}
+#phase .phase-card .phase-sworn{display:flex;align-items:center;gap:12px;margin:16px 3px 3px;max-width:none;padding:9px 14px 9px 9px;border-radius:12px;background:#571d36;box-shadow:var(--rim);color:#ffdbe0;font-size:14px;line-height:1.4;text-align:left}
 #phase .phase-sworn svg{flex:none;width:46px;height:46px}
 #phase .phase-grudge{margin-top:8px;color:#ff9daa}
 #phase .phase-recap{margin:18px 0 6px;text-align:left}
@@ -142,90 +141,95 @@
 #phase .phase-recap li>span :is(svg,img){display:block;width:100%;height:100%}
 #phase .phase-recap li>span>svg:only-child{color:var(--lilac)}
 #phase .phase-recap li small{font-size:14px;font-weight:600;color:var(--soft)}
-#phase .phase-recap li em{float:right;font-size:13px;line-height:1.5;color:var(--gold)}
-#phase .phase-recap li i{display:block;height:5px;margin-top:6px;border-radius:3px;background:#37345a;overflow:hidden}
-#phase .phase-recap li u{display:block;height:100%;border-radius:3px;background:#ff8f9c;transform-origin:0 50%}
+#phase .phase-recap li em{float:right;margin-left:10px;font-size:13px;line-height:1.5;color:var(--gold)}
+#phase .phase-recap li i{display:block;height:7px;margin:7px 2px 2px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2px var(--ink);overflow:hidden}
+#phase .phase-recap li u{display:block;height:100%;background:#ff8f9c;transform-origin:0 50%}
 #phase .phase-recap li[data-last] u{background:var(--gold)}
 #phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:16px;font-weight:800}
 
 /* --- Pictures of items --- */
-#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #98804f}
-#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #6f6b93}
-#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #a9f1ff,0 0 0 4px #b98cff,0 0 0 5px #ff9ed2}
+#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 2px #a19cc9,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
 
 /* --- Shop --- */
 #phase .phase-shop{position:absolute;isolation:isolate;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);touch-action:pan-y}
 #phase .phase-store{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1220px;margin:auto;padding:0 max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #phase .phase-store>*{min-width:0}
 #phase h2{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;outline:0}
-#phase .phase-store>header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;background:var(--ground);box-shadow:-9px 0 var(--ground),9px 0 var(--ground)}
+#phase .phase-store>header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;background:var(--ground);box-shadow:-9px 0 var(--ground),17px 0 var(--ground)}
 #phase .phase-store>header strong{color:var(--mint);font-size:20px;font-weight:800}
 #phase .phase-store>header [data-do=undo]{margin-left:auto}
-#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]){min-height:44px;padding:8px 16px;background:#3b3570;font-weight:800}
-#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]):hover{background:#4a4389}
+#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]){min-height:42px;padding:8px 16px;background:#443c80;box-shadow:var(--key);font-weight:800}
+#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]):hover{background:#544b9a}
 #phase [data-do=roll] b{color:var(--gold);font-weight:800;margin-left:4px}
-#phase .phase-store button:disabled{background:#2b2850;color:#bfbcd8}
+#phase .phase-store button:disabled{background:#2c2857;color:#c9c6e0}
 #phase [data-do=roll]:disabled b{color:inherit}
-#phase .phase-goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:12px}
-#phase .phase-goods article{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 14px;padding:14px;border-radius:12px;background:var(--card)}
-#phase .phase-goods :is(article>img,.phase-shot){width:64px;height:64px}
+#phase .phase-goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:14px}
+#phase .phase-goods article{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 16px;padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
+#phase .phase-goods :is(article>img,.phase-shot){width:60px;height:60px;margin:3px}
 #phase .phase-shot{position:relative;display:block}
 #phase .phase-shot img{width:100%;height:100%}
 #phase .phase-goods .phase-fits{align-self:end;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
 #phase .phase-goods .phase-fits[style]{color:#f3f0ff}
 #phase .phase-fits img{width:28px;height:28px;border-radius:6px}
 #phase .phase-fits[style] img{box-shadow:0 0 0 2px var(--tie)}
-#phase .phase-tie{position:absolute;inset:-5px;border:2px solid var(--tie);border-radius:12px;pointer-events:none}
-#phase .phase-goods .prisma{background:#31285f}
+#phase .phase-tie{position:absolute;inset:-9px;border:3px solid var(--tie);border-radius:15px;pointer-events:none}
+#phase .phase-goods .prisma{background:#3a2f70}
 /* Cursed: a red frame, and the price in red below what it can do */
-#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-build .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #ff5470,0 0 0 4px #5c1030}
-#phase .phase-goods .fluch{background:#331735}
-#phase .phase-curse{display:block;margin-top:4px;color:#ff9fae}
+#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-build .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 2px #ff5470,0 0 0 5px var(--ink)}
+#phase .phase-goods .fluch{background:#4a1c3a}
+#phase .phase-curse{display:block;margin-top:4px;color:#ffa9b6}
 #phase .phase-curse[data-free]{color:var(--soft);text-decoration:line-through}
 /* Two items in one: the second picture lies over the first, cut from corner to corner */
 #phase .phase-half{position:absolute!important;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)!important;box-shadow:none!important}
 #phase .phase-seam{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;background:linear-gradient(to bottom right,transparent 48.4%,#fff3d0 49.2%,#fff3d0 50.8%,transparent 51.6%)!important;pointer-events:none}
-#phase .phase-goods .sold{background:none;box-shadow:inset 0 0 0 1px #3f3b6b;color:var(--soft)}
+#phase .phase-goods .sold{background:#1b1936;color:var(--soft)}
 #phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}
 #phase .phase-values span{display:inline-block}
-#phase .phase-goods article>p{grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}
+#phase .phase-goods :is(article>p,.phase-tale){grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}
+/* What a combo does, with a bolt in the colour of its lightning */
+#phase .phase-bond{margin-top:9px;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6}
+#phase .phase-bond b{color:#fff;color:color-mix(in srgb,var(--tie) 60%,#fff);font-weight:800}
+#phase :is(.phase-bond,.phase-ties) svg{flex:none;width:17px;height:17px;color:var(--tie);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+#phase .phase-bond svg{display:inline-block;margin:0 6px -3px 1px}
 #phase .phase-store em,#phase .phase-prize em{display:block;color:var(--gold);font-weight:700}
-#phase .phase-goods footer{grid-column:1/-1;display:flex;align-items:center;gap:7px;min-height:44px;font-size:14px;color:var(--soft)}
-#phase .phase-goods footer img{width:28px;height:28px;border-radius:5px;opacity:.5}
-#phase .phase-goods footer img[data-on]{opacity:1;box-shadow:0 0 0 2px var(--mint)}
+#phase .phase-goods footer{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:44px;font-size:14px;color:var(--soft)}
+#phase .phase-goods footer img{width:28px;height:28px;border-radius:5px;opacity:.55;box-shadow:0 0 0 2px var(--ink)}
+#phase .phase-goods footer img[data-on]{opacity:1;box-shadow:0 0 0 2px var(--mint),0 0 0 4px var(--ink)}
 #phase .phase-goods footer s{color:#c4c1dd}
 #phase .phase-goods footer :is(span,s){margin-left:auto;text-align:right}
-#phase .phase-price{min-width:88px;min-height:44px;padding:8px 14px;background:var(--mint);color:#0c1a2c;font-weight:800;font-size:16px}
+#phase .phase-price{min-width:84px;min-height:42px;padding:8px 14px;background:var(--mint);box-shadow:var(--key);color:#0c1a2c;font-weight:800;font-size:16px}
 #phase .phase-goods footer>.phase-price{margin-left:auto}
 #phase .phase-goods footer>:is(span,s)+.phase-price{margin-left:4px}
 #phase .phase-price:not(:disabled):hover{background:#a6fbeb}
 
-#phase .phase-juices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
-#phase .phase-juices button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:11px;background:var(--card);min-height:66px;font-size:15px;line-height:1.35}
-#phase .phase-juices button:not(:disabled):hover{background:#2d2a5a}
-#phase .phase-juices img{width:44px;height:44px}
+#phase .phase-juices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:13px}
+#phase .phase-juices button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:15px;align-items:center;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--rim);min-height:66px;font-size:15px;line-height:1.35}
+#phase .phase-juices button:not(:disabled):hover{background:#3d3673}
+#phase .phase-juices img{width:40px;height:40px}
 #phase .phase-juices b{color:#fff}
 #phase .phase-juices em{display:inline}
 #phase .phase-juices small{display:block;font-size:14px;font-weight:600;color:var(--soft)}
-#phase .phase-juices button:disabled :is(b,em,small){color:#b9b6d3}
+#phase .phase-juices button:disabled :is(b,em,small){color:#c9c6e0}
 #phase .phase-juices button:disabled img{opacity:.45}
 #phase .phase-shard{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:66px}
 
-#phase .phase-slots{display:grid;grid-template-columns:repeat(7,minmax(0,62px));gap:clamp(7px,1.2vw,12px)}
+#phase .phase-slots{display:grid;grid-template-columns:repeat(7,minmax(0,60px));gap:clamp(12px,1.3vw,15px)}
 #phase .phase-slots :is(button,span){position:relative;aspect-ratio:1;border-radius:8px;background:none}
-#phase .phase-slots span{box-shadow:inset 0 0 0 1px var(--line)}
+#phase .phase-slots span{background:var(--deep);box-shadow:0 0 0 3.5px var(--ink)}
 #phase .phase-slots img{width:100%;height:100%}
-#phase .phase-slots button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:4px}
-#phase .phase-slots kbd{position:absolute;right:-3px;bottom:-3px;padding:3px 5px;background:var(--bar);border-radius:5px;font-size:13px}
+#phase .phase-slots button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:5px}
+#phase .phase-slots kbd{position:absolute;right:-5px;bottom:-5px;padding:3px 5px;background:var(--ink);border-radius:6px;font-size:13px}
 #phase .phase-own p{margin-top:10px;min-height:1.45em;font-size:15px;line-height:1.45;font-weight:600;color:var(--soft)}
 #phase .phase-own p[data-on]{color:var(--gold)}
-#phase .phase-acts{grid-column:1/-1;display:grid;gap:8px}
+#phase .phase-acts{grid-column:1/-1;display:grid;gap:13px;padding:0 3px 5px}
 
-#phase .phase-store aside{scroll-margin-bottom:84px;padding:16px;border-radius:12px;background:#0f1025}
-#phase .phase-store aside.phase-goods{display:block;padding:0}
-#phase .phase-store aside article{height:100%;background:#0f1025}
-#phase .phase-hero{height:128px;display:grid;place-items:end center;background:radial-gradient(ellipse 74px 13px at 50% calc(100% - 8px),#2f2b58 98%,#0000)}
+#phase .phase-store aside{scroll-margin-bottom:84px;padding:16px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
+#phase .phase-store aside.phase-goods{display:grid;grid-template-columns:minmax(0,1fr);padding:0}
+#phase .phase-store aside article{height:100%}
+#phase .phase-hero{height:128px;display:grid;place-items:end center;background:radial-gradient(ellipse 74px 13px at 50% calc(100% - 8px),#1f1c40 98%,#0000)}
 #phase .phase-hero svg{width:64px;height:64px;margin-bottom:8px;transform-origin:50% 92%}
 #phase dl{display:grid;gap:3px;margin-top:14px;font-size:15px;font-weight:600}
 #phase dl div{display:flex;justify-content:space-between;gap:12px}
@@ -240,15 +244,13 @@
 #phase aside[data-try] h3{display:flex;align-items:center;gap:12px;min-height:44px}
 #phase aside[data-try] img{width:44px;height:44px;border-radius:8px}
 #phase .phase-store aside[data-try] dl{font-size:14px;margin-top:8px}
-#phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:#15142e;font-size:14px}
+#phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:var(--deep);font-size:14px}
 #phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px 24px;min-height:44px;margin:0}
 #phase .phase-prize .phase-change div{gap:8px}
-#phase .phase-grow{background:#101021;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
+#phase .phase-grow{background:var(--card);box-shadow:var(--rim);border-radius:13px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
 #phase .phase-grow h3{display:flex;align-items:center;gap:10px;font-size:15px;min-height:28px}
 #phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
 #phase .phase-grow h3 small[data-list]{white-space:normal;line-height:1.35}
-#phase .phase-grow kbd{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#16302f;color:var(--mint);font:800 14px/1 Manrope,sans-serif}
-#phase .phase-grow div+div kbd{background:#2b2150;color:#c9b0ff}
 #phase .phase-grow dl{gap:10px;margin-top:10px}
 #phase .phase-grow dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}
 #phase .phase-grow dt{color:inherit}
@@ -256,7 +258,7 @@
 #phase .phase-grow dd b{color:var(--mint);font-weight:700;white-space:nowrap}
 #phase .phase-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 26px;margin:16px 0 10px;text-align:left;font-size:14px}
 @media (max-width:420px){#phase .phase-stats{gap:5px 14px}#phase .phase-stats div{gap:4px}}
-#phase .phase-next{position:sticky;bottom:0;z-index:2;background:var(--ground)}
+#phase .phase-next{position:sticky;bottom:0;z-index:2;padding:0 3px;background:var(--ground);box-shadow:-9px 0 var(--ground),9px 0 var(--ground)}
 @media (max-width:999px){
   #phase .phase-store>header{gap:8px 10px}
   #phase .phase-store>header button{padding-inline:13px}
@@ -267,31 +269,38 @@
   #phase .phase-next{order:4}
 }
 @media (min-width:1000px){
-  #phase .phase-store{grid-template-columns:minmax(0,1fr) 266px;gap:12px 20px;min-height:100%;align-content:center;padding-inline:24px;padding-bottom:14px}
+  #phase .phase-store{grid-template-columns:minmax(0,1fr) 266px;gap:14px 22px;min-height:100%;align-content:center;padding-inline:24px;padding-bottom:14px}
   #phase .phase-store>header{padding:10px 0 0}
-  #phase .phase-side{display:grid;gap:10px;grid-column:2;grid-row:2/span 3;align-content:start}
+  #phase .phase-side{display:grid;gap:14px;grid-column:2;grid-row:2/span 3;align-content:start}
   #phase .phase-own{align-self:start}
   #phase .phase-hero{height:100px}
   #phase .phase-store aside{padding:12px 16px}
   #phase .phase-store dl{gap:2px;margin-top:10px}
   #phase .phase-store aside :is(article,dl){font-size:15px}
-  #phase .phase-store aside.phase-goods article{min-height:347px;padding:14px}
+  #phase .phase-store aside.phase-goods article{min-height:341px;padding:14px}
   #phase .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #phase .phase-store>.phase-goods article{padding:12px;gap:8px 12px}
-  #phase .phase-juices{grid-template-columns:minmax(0,1fr);gap:6px}
-  #phase .phase-juices button{grid-template-columns:36px minmax(0,1fr);min-height:48px;padding:5px 8px;gap:10px;line-height:1.3}
-  #phase .phase-juices img{width:36px;height:36px}
+  #phase .phase-store>.phase-goods article{padding:12px;gap:8px 13px}
+  #phase .phase-juices{grid-template-columns:minmax(0,1fr);gap:9px}
+  #phase .phase-juices button{grid-template-columns:32px minmax(0,1fr);min-height:45px;padding:4px 10px;gap:13px;line-height:1.25}
+  #phase .phase-juices img{width:32px;height:32px}
   #phase .phase-shard button{flex:1 1 100%}
-  #phase .phase-own{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
-  #phase .phase-slots{grid-template-columns:repeat(7,56px)}
+  #phase .phase-own{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;padding:7px 0 7px 5px}
+  #phase .phase-slots{grid-template-columns:repeat(7,54px);gap:17px}
   #phase .phase-own p{margin:0}
   #phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding-top:10px}
   #phase .phase-next .phase-start{margin:0;min-height:46px}
 }
+@media (min-width:1000px) and (min-height:840px){#phase .phase-store aside{min-height:400px}}
+@media (min-width:1000px) and (max-height:839px){
+  #phase .phase-store{row-gap:11px}
+  #phase .phase-store>.phase-goods{gap:12px 14px}
+  #phase .phase-store>.phase-goods article{padding:10px 12px}
+  #phase .phase-own{padding-block:4px}
+}
 @media (min-width:1000px) and (max-width:1159px){ /* an iPad on its side: long names and both buttons still fit */
   #phase .phase-store h2 span{display:none}
   #phase .phase-store>.phase-goods article{grid-template-columns:56px minmax(0,1fr)}
-  #phase .phase-store>.phase-goods .phase-shot{width:56px;height:56px}
+  #phase .phase-store>.phase-goods .phase-shot{width:52px;height:52px}
   #phase .phase-store>.phase-goods h3{font-size:16px}
 }
 @media (min-width:1200px) and (max-width:1399px){
@@ -312,11 +321,12 @@
 
 /* --- One of three --- */
 #phase .phase-prize{display:grid;gap:22px;align-content:center;justify-items:center;min-height:100%;max-width:1040px;margin:auto;padding:22px 16px}
+#phase :is(.phase-prize,.phase-room) h2{text-shadow:var(--bold);letter-spacing:-.01em}
 #phase .phase-prize h2{font-size:clamp(26px,4vw,36px)}
-#phase .phase-prize .phase-goods{width:100%;grid-template-columns:minmax(0,1fr);gap:14px}
-#phase .phase-prize article{background:#28224f}
-#phase .phase-prize article[data-on]{outline:3px solid var(--mint)}
-#phase .phase-prize article button{grid-column:1/-1;min-height:46px;background:var(--mint);color:#0c1a2c;font-weight:800;font-size:16px}
+#phase .phase-prize .phase-goods{width:100%;grid-template-columns:minmax(0,1fr);gap:18px}
+#phase .phase-prize article{background:#342e64}
+#phase .phase-prize article[data-on]{outline:4px solid var(--mint);outline-offset:3px}
+#phase .phase-prize article button{grid-column:1/-1;min-height:46px;margin:4px 3px 3px;box-shadow:var(--key);background:var(--mint);color:#0c1a2c;font-weight:800;font-size:16px}
 #phase .phase-prize article button:hover{background:#a6fbeb}
 #phase .phase-give{width:min(100%,520px);text-align:center;font-weight:600}
 #phase .phase-give .phase-slots{margin-top:14px;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -328,14 +338,14 @@
 @media (min-width:640px){
   #phase .phase-prize .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}
   #phase .phase-prize article{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;justify-items:center;text-align:center;padding:24px 20px 18px}
-  #phase .phase-prize .phase-shot{width:112px;height:112px;margin-bottom:6px}
+  #phase .phase-prize .phase-shot{width:108px;height:108px;margin-bottom:8px}
   #phase .phase-prize h3{font-size:20px}
   #phase .phase-prize article button{justify-self:stretch}
 }
 
 /* --- Lobby --- */
 /* Before and after a run: figure on the left, menu in the middle, rank on the right */
-#phase .phase-cover[data-stage]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(480px,44vw) minmax(0,1fr);gap:0 clamp(16px,3vw,48px);align-items:center;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#1d1a3c,#0e0f22 78%)}
+#phase .phase-cover[data-stage]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(480px,44vw) minmax(0,1fr);gap:0 clamp(16px,3vw,48px);align-items:center;align-items:safe center;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#33305b,#1c1b3a 82%)}
 #phase [data-stage] .phase-card{width:100%;margin:0;padding:24px clamp(18px,2.6vw,38px) 22px}
 #phase .phase-top{grid-column:1/-1;display:flex;justify-content:space-between;min-height:46px}
 #phase .phase-top{gap:10px;flex-wrap:wrap}
@@ -345,13 +355,15 @@
 #phase .phase-top [data-act=renew]>svg{color:inherit}
 #phase :is(.phase-top,.phase-left,.phase-right)>button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;border-radius:12px;color:#ece9fb;font-size:15px;font-weight:700}
 #phase :is(.phase-top,.phase-left,.phase-right)>button>svg{flex:none;width:20px;height:20px;color:var(--lilac)}
-#phase :is(.phase-left,.phase-right)>button{background:#1d1a3f;box-shadow:inset 0 0 0 1px #4a4478}
-#phase :is(.phase-top,.phase-left,.phase-right)>button:hover{background:#2d2a5a}
+#phase :is(.phase-left,.phase-right)>button{background:#443c80;box-shadow:var(--key)}
+#phase :is(.phase-left,.phase-right)>button>svg{color:#e2d3ff}
+#phase :is(.phase-left,.phase-right)>button:hover{background:#544b9a}
+#phase .phase-top>button:hover{background:#ffffff14}
 #phase :is(.phase-left,.phase-right){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-width:0}
 #phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06;margin:0 calc((100% - min(100%,56vh,460px))/2) 10px}
 #phase .phase-stand>div{position:absolute;inset:0}
 #phase .phase-stand>div>*{position:absolute}
-#phase .phase-stand i{inset:-8% -14% 4%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.13}
+#phase .phase-stand i{inset:-8% -14% 4%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.16}
 #phase .phase-portal{left:3%;bottom:0;width:94%;transform-origin:50% 50%}
 #phase .phase-stand>div>div{left:9%;bottom:6%;width:82%;aspect-ratio:1}
 #phase .phase-stand span,#phase .phase-stand div>svg:not(.phase-portal){position:absolute;inset:0;width:100%;height:100%}
@@ -366,22 +378,34 @@
 #phase .phase-stand .phase-ring{z-index:-1;inset:auto;left:0;top:3%;width:100%;aspect-ratio:1}
 #phase .phase-ring>*{position:absolute}
 #phase .phase-ring>svg{inset:0;width:100%;height:100%}
-#phase .phase-stand .phase-ring i{inset:auto;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#1d1a3f;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.7}
-#phase .phase-ring button{width:max(32px,15%);aspect-ratio:1;translate:-50% -50%;border-radius:22%;box-shadow:0 0 0 5px #15142c}
+#phase .phase-stand .phase-ring i{inset:auto;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2.5px var(--ink);opacity:1}
+#phase .phase-ring button{width:max(32px,15%);aspect-ratio:1;translate:-50% -50%;border-radius:22%}
 #phase .phase-ring button:after{content:"";position:absolute;inset:-6px}
-#phase .phase-ring img{display:block;width:100%;height:100%;border-radius:22%;box-shadow:0 0 0 1.5px #6b5fae;transition:box-shadow .2s}
-#phase .phase-ring .prisma img{box-shadow:0 0 0 1.5px #ffd6f5}
-#phase .phase-ring [data-on] img{box-shadow:0 0 0 2.5px var(--mint)}
-#phase .phase-tell{width:min(100%,400px);height:168px;text-align:center}
+#phase .phase-ring img{display:block;width:100%;height:100%;border-radius:22%;box-shadow:0 0 0 2px #d9b566,0 0 0 5.5px var(--ink)}
+#phase .phase-ring .teil img{box-shadow:0 0 0 2px #a19cc9,0 0 0 5.5px var(--ink)}
+#phase .phase-ring .prisma img{box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
+#phase .phase-ring .fluch img{box-shadow:0 0 0 2px #ff5470,0 0 0 5.5px var(--ink)}
+#phase .phase-ring [data-on]>img{box-shadow:0 0 0 3px var(--mint),0 0 0 6.5px var(--ink)}
+/* Your combos. The one you point at stays bright, on the ring and down here. */
+#phase .phase-ring g{transition:opacity .2s}
+#phase .phase-ring[data-tied] g:not([data-on]){opacity:.15}
+#phase .phase-ties{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,460px)}
+#phase .phase-ties button{position:relative;display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px 4px 8px;border-radius:9px;background:#302b60;box-shadow:0 0 0 2.5px var(--ink);font-size:14px;line-height:1.2;transition:background .2s}
+#phase .phase-ties button:after{content:"";position:absolute;inset:-6px -5px}
+#phase .phase-ties [data-on]{background:#544b9a}
+#phase .phase-tell{width:min(100%,400px);height:196px;text-align:center}
 #phase .phase-tell h2{font-size:20px;line-height:1.3}
 #phase .phase-tell :is(p,.phase-trial){text-wrap:balance}
-#phase .phase-tell p{font-size:14px;font-weight:600;line-height:1.5;color:#dcdaf0;margin-top:6px}
+#phase .phase-tell p{font-size:14px;font-weight:600;line-height:1.5;color:#e8e6f6;margin-top:6px}
+#phase .phase-tell p.phase-legend{margin-top:11px}
+#phase [data-stage=pause] .phase-left{--big:min(100%,(100dvh - 312px - var(--low,0px))/1.06,460px);gap:12px}
+#phase [data-stage=pause] .phase-stand{width:var(--big);margin:0 calc((100% - var(--big))/2)}
 #phase .phase-tell .phase-trial{margin-top:12px}
 #phase .phase-tape{display:block;width:min(100%,320px);margin:10px auto 0}
 #phase .phase-tape text{font-family:inherit;letter-spacing:0}
 #phase [data-stage=pause] .phase-news span{padding:4px 10px;font-size:13px}
 #phase [data-stage=pause] .phase-news img{width:22px;height:22px}
-@media (max-height:760px){
+@media (max-height:800px){
   #phase [data-stage=pause] .phase-card{padding-block:16px 14px}
   #phase [data-stage=pause] h1{font-size:40px}
   #phase [data-stage=pause] .phase-tape{width:min(100%,280px);margin-top:4px}
@@ -395,26 +419,27 @@
 #phase .phase-crest svg{position:absolute;inset:0;width:100%;aspect-ratio:1}
 #phase .phase-crest svg+svg{inset:15% 15% auto;width:70%}
 #phase .phase-crest span{position:absolute;right:3%;bottom:-3%;width:21%;aspect-ratio:1}
-#phase .phase-peak h2{font-size:clamp(30px,3.6vw,50px);font-style:italic;letter-spacing:-.05em;line-height:1.15}
-#phase .phase-peak strong{display:block;font-size:clamp(36px,4.6vw,66px);font-weight:800;letter-spacing:-.04em;line-height:1.15;color:var(--mint)}
+#phase .phase-peak h2{font-size:clamp(30px,3.6vw,50px);font-style:italic;letter-spacing:-.03em;line-height:1.2;text-shadow:var(--bold)}
+#phase .phase-peak strong{display:block;font-size:clamp(36px,4.6vw,66px);font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--mint);text-shadow:var(--bold)}
 #phase .phase-peak p{font-size:15px;font-weight:600;line-height:1.5;color:var(--soft)}
 #phase .phase-peak b{color:#fff}
 #phase .phase-rules p{font-size:14px;line-height:1.5;font-weight:600;color:#dcdaf0}
 #phase .phase-right>button{margin-top:6px}
 @media (min-width:900px) and (max-width:1249px){
-  #phase .phase-rules{left:auto;right:0;z-index:2;width:400px;padding:14px;border-radius:16px;background:#17152f;box-shadow:0 0 0 1px #4a4478,0 24px 60px #080915}
+  #phase .phase-rules{left:auto;right:0;z-index:2;width:400px;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}
 }
 @media (max-width:639px),(max-width:899px) and (min-height:511px){
   #phase .phase-cover[data-stage]{grid-template:auto auto auto/repeat(2,minmax(0,1fr));gap:4px 12px;align-items:end}
   #phase [data-stage] .phase-card{grid-column:1/-1;grid-row:3;justify-self:center;width:min(100%,520px);margin-top:12px;padding:16px 18px 14px}
   #phase .phase-stand{width:min(100%,21vh,230px);margin:0 calc((100% - min(100%,21vh,230px))/2)}
   #phase .phase-top{align-self:start}
-  #phase .phase-cover[data-stage=pause]{grid-template-rows:auto auto max-content auto}
+  #phase .phase-cover[data-stage=pause]{grid-template-rows:auto auto max-content max-content auto}
   #phase [data-stage=pause] .phase-left{display:contents}
-  #phase [data-stage=pause] .phase-tell{grid-column:1/-1;grid-row:3;justify-self:center;width:min(100%,460px);height:auto;min-height:104px;margin-top:10px}
+  #phase [data-stage=pause] .phase-ties{grid-column:1/-1;grid-row:3;justify-self:center;margin-top:16px}
+  #phase [data-stage=pause] .phase-tell{grid-column:1/-1;grid-row:4;justify-self:center;width:min(100%,460px);height:auto;min-height:104px;margin-top:14px}
   #phase [data-stage=pause] .phase-stand{grid-area:2/1}
   #phase [data-stage=pause] .phase-right{grid-area:2/2}
-  #phase [data-stage=pause] .phase-card{grid-row:4}
+  #phase [data-stage=pause] .phase-card{grid-row:5}
   #phase .phase-top:not(:has(button:not([hidden]))){display:none}
   #phase .phase-crest{width:min(78%,max(15vh,104px),150px)}
   #phase :is(.phase-peak,.phase-rules){transition:none}
@@ -428,8 +453,8 @@
 /* The start button stays in sight while the card scrolls */
 @media (max-width:899px),(max-height:510px){
   #phase [data-stage] .phase-card{overflow:clip}
-  #phase [data-stage] .phase-start{position:sticky;z-index:1;bottom:-6px;margin-bottom:0;box-shadow:0 0 0 12px #111228,0 20px 0 12px #111228}
-  #phase [data-stage] .phase-start[data-second]{position:relative;margin-top:10px;box-shadow:none}
+  #phase [data-stage] .phase-start{position:sticky;z-index:1;bottom:0;margin-bottom:0;box-shadow:var(--key),0 0 0 14px #262350,0 26px 0 12px #262350}
+  #phase [data-stage] .phase-start[data-second]{position:relative;margin-top:16px;box-shadow:var(--key)}
 }
 @media (min-width:640px) and (max-height:510px){
   #phase .phase-cover[data-stage]{align-items:start}
@@ -438,17 +463,18 @@
   #phase .phase-stand{width:min(100%,44vh);margin:0 calc((100% - min(100%,44vh))/2) 4px}
   #phase .phase-crest{width:min(100%,36vh)}
   #phase [data-stage=pause] .phase-stand{width:min(100%,40vh);margin:0 calc((100% - min(100%,40vh))/2)}
+  #phase .phase-ties button{justify-content:center;width:34px;padding:0;gap:0;font-size:0} /* only the bolts, the name comes with a tap */
   #phase .phase-tell h2{font-size:17px}
   #phase .phase-tell p{margin-top:3px;line-height:1.4}
   #phase .phase-tell .phase-trial{margin-top:4px;font-size:13px;line-height:1.35}
   #phase .phase-tell .phase-legend kbd{padding:4px 8px}
   #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
-  #phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#17152f;box-shadow:0 0 0 1px #4a4478,0 24px 60px #080915}
+  #phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}
 }
-#phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1vw,10px);margin:14px 0 12px}
-#phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#1a1839}
-#phase .phase-row button:hover{background:#2d2a5a}
-#phase .phase-row button[aria-pressed=true]{background:#352f66;box-shadow:inset 0 0 0 2px var(--mint)}
+#phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(9px,1.2vw,13px);margin:16px 3px 14px}
+#phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#262350;box-shadow:var(--rim)}
+#phase .phase-row button:hover{background:#443c80}
+#phase .phase-row button[aria-pressed=true]{background:#4d4590;box-shadow:inset 0 0 0 3px var(--mint),var(--rim)}
 #phase .phase-row svg{width:78%;height:78%}
 #phase .phase-row [data-locked] svg{opacity:.32}
 #phase .phase-row button:hover svg{transform:translateY(-3px)}
@@ -460,34 +486,32 @@
 #phase .phase-pick dl div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
 #phase .phase-pick dd{font-weight:600;line-height:1.45;color:#e8e6f6}
 #phase .phase-pick dd b{color:var(--gold);margin-right:4px}
-#phase .phase-pick kbd{display:grid;place-items:center;width:30px;height:28px;border-radius:7px;background:#162631;color:#83ffe5}
-#phase .phase-pick kbd[data-r]{background:#2c2420;color:var(--gold)}
 #phase .phase-pick dt svg{display:block;width:20px;height:20px;margin:4px 5px;color:var(--gold)}
-#phase .phase-meter{display:block;height:6px;margin-top:8px;border-radius:3px;background:#37345a;overflow:hidden}
+#phase .phase-meter{display:block;height:8px;margin:9px 3px 3px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2.5px var(--ink);overflow:hidden}
 #phase .phase-meter u{display:block;height:100%;background:var(--lilac);transform-origin:0 50%}
 #phase .phase-list>.phase-meter{margin-bottom:14px}
 #phase .phase-pick>.phase-meter{max-width:300px;margin:12px auto}
 #phase .phase-pick dd small,#phase .phase-trial small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--soft)}
 #phase .phase-trial{max-width:380px;margin:16px auto 0;font-size:14px;font-weight:600;line-height:1.45;color:#e8e6f6}
 #phase .phase-trial b{display:block;color:var(--gold)}
-#phase .phase-start:disabled{background:#2b2850;color:#bfbcd8}
-#phase .phase-start[data-second]{background:#3b3570;color:#f6f7ff;margin-top:4px}
-#phase .phase-start[data-second]:hover{background:#4a4389}
+#phase .phase-start:disabled{background:#302b60;color:#cfcce4}
+#phase .phase-start[data-second]{background:#443c80;color:#f6f7ff;margin-top:12px}
+#phase .phase-start[data-second]:hover{background:#544b9a}
 #phase .phase-start[data-act=quit]{min-height:44px;margin-bottom:0;font-size:15px}
 #phase .phase-start[data-sure]{background:#ff9aa6;color:#241019}
 #phase .phase-start[data-sure]:hover{background:#ffb4bd}
-#phase .phase-news{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+#phase .phase-news{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin-top:14px}
 #phase .phase-news p{flex-basis:100%;max-width:none;margin:0;color:var(--gold)}
-#phase .phase-news span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:#2d2a5a;font-size:14px}
+#phase .phase-news span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:#443c80;box-shadow:0 0 0 2.5px var(--ink);font-size:14px}
 #phase .phase-news img{width:28px;height:28px;border-radius:5px}
 
 /* --- Cores, upgrades and combos in the shop --- */
 #phase .phase-cores{color:var(--lilac);font-size:15px}
 #phase .phase-cores b{font-size:20px;font-weight:800}
-#phase .phase-store [data-do=upgrade]{min-height:44px;padding:8px 16px;background:var(--lilac);color:#181127;font-weight:800}
+#phase .phase-store [data-do=upgrade]{min-height:42px;padding:8px 16px;background:var(--lilac);box-shadow:var(--key);color:#181127;font-weight:800}
 #phase .phase-store [data-do=upgrade]:not(:disabled):hover{background:#e0d0ff}
 #phase .phase-acts small{font-size:14px;color:var(--gold)}
-#phase .phase-slots button>small{position:absolute;left:-3px;top:-3px;padding:2px 5px;border-radius:5px;background:var(--bar);color:var(--lilac);font-size:13px;line-height:1.2}
+#phase .phase-slots button>small{position:absolute;left:-5px;top:-5px;padding:2px 5px;border-radius:6px;background:var(--ink);color:var(--lilac);font-size:13px;line-height:1.2}
 #phase .phase-give .phase-slots button>small{position:static;background:none;color:var(--gold)}
 #phase .phase-slots{position:relative}
 /* Lightning around the items of a combo. Three pictures take turns, one is always to be seen. */
@@ -506,7 +530,7 @@
 #phase .phase-pot button:nth-of-type(1){left:3%}
 #phase .phase-pot button:nth-of-type(2){right:3%}
 #phase .phase-pot img{width:100%;height:100%}
-#phase .phase-pot button:not(:has(img)){border:2px dashed #6b62a5}
+#phase .phase-pot button:not(:has(img)){background:var(--deep);box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-pot .phase-done{left:50%;top:-4%;width:20%;margin-left:-10%}
 #phase .phase-pot :is(.phase-hot,.phase-run){opacity:0;transition:opacity .8s ease}
 #phase .phase-pot[data-one] .phase-run:first-of-type,#phase .phase-pot[data-two] .phase-run:last-of-type{opacity:1}
@@ -517,18 +541,19 @@
 #phase .phase-forge .phase-goods h3{font-size:18px}
 #phase .phase-forge .phase-slots{width:100%;justify-content:center}
 #phase .phase-forge .phase-slots button[data-on]{opacity:.28}
+#phase .phase-forge .phase-slots [data-on] small{display:none}
 #phase .phase-forge .phase-slots button:disabled{opacity:.4}
-#phase .phase-forge>footer{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-#phase .phase-forge>footer button{min-height:48px;padding:0 clamp(12px,3.6vw,24px);border-radius:9px;font-weight:800;font-size:16px}
+#phase .phase-forge>footer{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding-bottom:6px}
+#phase .phase-forge>footer button{min-height:48px;padding:0 clamp(12px,3.6vw,24px);border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}
 #phase .phase-forge>footer .phase-go{background:var(--mint);color:#0c1a2c}
-#phase .phase-forge>footer .phase-go:disabled{background:#2c2954;color:#c4c1dd}
+#phase .phase-forge>footer .phase-go:disabled{background:#302b60;color:#cfcce4}
 @media (max-height:760px){
   #phase .phase-forge{gap:10px;padding-block:12px}
   #phase .phase-pot{width:min(100%,400px)}
 }
 @media (max-width:699px){#phase .phase-forge .phase-goods{min-height:204px}}
 @media (max-height:510px) and (min-width:640px){
-  #phase .phase-forge{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 24px;padding:10px 16px}
+  #phase .phase-forge{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:15px 24px;padding:10px 16px}
   #phase .phase-forge>h2{font-size:22px;grid-area:1/1}
   #phase .phase-forge>p{grid-area:2/1;font-size:14px}
   #phase .phase-pot{grid-area:3/1/5;width:min(100%,340px)}
@@ -543,7 +568,7 @@
 #phase .phase-learn header small{font-size:15px;color:var(--gold)}
 #phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}
 #phase .phase-learn header b{color:#fff}
-#phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
+#phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
 #phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}
 #phase .phase-learn article>p{padding:0 4px}
 #phase .phase-learn h3{padding:0 4px;font-size:20px}
@@ -576,41 +601,43 @@
 #phase .phase-plan{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 #phase .phase-plan>svg{position:absolute;left:0;top:0;overflow:visible}
 #phase .phase-road:after{content:"";position:absolute;z-index:1;inset:-2px;pointer-events:none;box-shadow:inset 0 0 22px 8px var(--ground)}
-#phase .phase-hint{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,80%);padding:9px 14px;border-radius:11px;background:#0f1025;box-shadow:0 0 0 1px #4a4478,0 10px 26px #0b0c1c;text-align:center;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6;pointer-events:none;opacity:0;transition:opacity .18s}
+#phase .phase-hint{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,80%);padding:9px 14px;border-radius:12px;background:#342e64;box-shadow:0 0 0 4px var(--ink);text-align:center;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6;pointer-events:none;opacity:0;transition:opacity .18s}
 #phase .phase-hint b{display:block;color:#fff;font-size:15px}
 #phase .phase-hint span{display:block}
 #phase .phase-hint[data-on]{opacity:1}
-#phase .phase-plan line{stroke:#4f4a7c;stroke-width:2}
-#phase .phase-plan line[data-next]{stroke:#a59be0}
-#phase .phase-plan line[data-been]{stroke:var(--mint);stroke-width:3}
-#phase .phase-plan button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#2a2756;color:#d5d1ee;box-shadow:0 0 0 5px var(--ground)}
-#phase .phase-plan button svg{width:22px;height:22px;fill:currentColor}
+#phase .phase-plan line{stroke:#6d64ad;stroke-width:4;stroke-linecap:round}
+#phase .phase-plan line[data-next]{stroke:#f0ebff}
+#phase .phase-plan line[data-been]{stroke:var(--mint)}
+#phase .phase-plan line[data-ink]{stroke:var(--ink);stroke-width:10}
+#phase .phase-plan button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#4d4590;color:#fff;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-plan button svg{width:25px;height:25px;fill:currentColor}
+#phase .phase-plan button:not(.boss) svg{stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
 #phase .phase-plan button:after{content:"";position:absolute;inset:-5px}
-#phase .phase-plan .boss{width:60px;height:60px;margin:-30px;background:#3a2348}
-#phase .phase-plan .boss svg{width:46px;height:46px}
-#phase .phase-plan .stop{border-radius:13px;background:#1d3a4a}
+#phase .phase-plan .boss{width:64px;height:64px;margin:-32px;background:#6b3163}
+#phase .phase-plan .boss svg{width:52px;height:52px}
+#phase .phase-plan .stop{border-radius:13px;background:#2b6077}
 #phase .phase-plan .warm{color:#ffb98a}
 #phase .phase-plan .gold{color:var(--gold)}
 #phase .phase-plan .lilac{color:var(--lilac)}
 #phase .phase-plan .mint{color:var(--mint)}
 #phase .phase-plan .red{color:#ff9daa}
-#phase .phase-plan .foe{background:#5a1a30;color:#ff9daa}
-#phase .phase-plan [data-state=off]{background:#1e1c3d;color:#757099}
+#phase .phase-plan .foe{background:#8f2445;color:#ff9daa}
+#phase .phase-plan [data-state=off]{background:#2a2750;color:#8f8abb}
 #phase .phase-plan [data-state=off].boss svg{opacity:.35}
-#phase .phase-plan line[data-off]{stroke:#2e2b52}
-#phase .phase-plan [data-state=open]:hover{background:#5d53b4}
-#phase .phase-plan [data-state=been]{background:#1f4a52;color:#d9fff8}
+#phase .phase-plan line[data-off]{stroke:#3a3668}
+#phase .phase-plan [data-state=been]{background:#1f6a66;color:#d9fff8}
 #phase .phase-plan [data-state=here]{background:var(--mint);color:#0c1a2c}
-#phase .phase-plan [data-state=open]:not(.foe){background:#4a4192}
-#phase .phase-plan [data-state=open]{box-shadow:0 0 0 5px var(--ground),0 0 0 7px #fff}
-#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 5px var(--ground),0 0 0 8px var(--mint)}
+#phase .phase-plan [data-state=open]:not(.foe){background:#7468d4}
+#phase .phase-plan [data-state=open]:hover{background:#877bea}
+#phase .phase-plan [data-state=open]{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink)}
+#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 5px var(--mint),0 0 0 9px var(--ink)}
 /* You, on your way from room to room */
 #phase .phase-walker{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 #phase .phase-walker:before{content:"";position:absolute;left:-13px;top:6px;width:26px;height:8px;border-radius:50%;background:#070815a0}
 #phase .phase-walker svg{position:absolute;left:-26px;top:-38px;width:52px;height:52px}
 #phase .phase-chart:not([data-trip]) [data-state=here] svg{opacity:0}
 /* What you have chosen. Nothing is there before that. */
-#phase .phase-chart>footer{position:absolute;z-index:3;inset:auto 0 max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:22px;width:min(720px,100% - 24px);margin:auto;padding:13px 14px 13px 20px;border-radius:16px;background:#0f1025;box-shadow:0 0 0 1px #4a4478,0 12px 30px #0b0c1c}
+#phase .phase-chart>footer{position:absolute;z-index:3;inset:auto 0 max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:22px;width:min(720px,100% - 24px);margin:auto;padding:13px 16px 13px 20px;border-radius:16px;background:#342e64;box-shadow:0 0 0 5px var(--ink)}
 #phase .phase-chart>footer:empty{display:none}
 #phase .phase-chart>footer>div{flex:1;min-width:0}
 #phase .phase-chart>footer div p{font-weight:600;line-height:1.45;color:#e8e6f6}
@@ -619,15 +646,15 @@
 
 /* --- Stops on the way --- */
 #phase .phase-room{display:grid;gap:16px;align-content:center;justify-items:center;min-height:100%;max-width:580px;margin:auto;padding:26px 18px;text-align:center}
-#phase .phase-sign{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:#2a2756;color:var(--gold)}
-#phase .phase-sign svg{width:42px;height:42px}
+#phase .phase-sign{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#443c80;box-shadow:0 0 0 5px var(--ink);color:var(--gold)}
+#phase .phase-sign svg{width:46px;height:46px;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;paint-order:stroke}
 #phase .phase-room h2{font-size:clamp(25px,4vw,32px)}
 #phase .phase-room>p{font-size:17px;line-height:1.5;font-weight:600;color:#e8e6f6;min-height:3em}
-#phase .phase-choices{display:grid;gap:10px;width:100%}
-#phase .phase-choices button:not(.phase-start){display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 18px;text-align:left;background:#302b61;font-size:16px;line-height:1.4}
-#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#433c85}
-#phase .phase-choices button:disabled{background:#211f45;color:#b9b6d3}
-#phase .phase-choices img{width:42px;height:42px;border-radius:7px}
+#phase .phase-choices{display:grid;gap:15px;width:100%;padding:0 3px 6px}
+#phase .phase-choices button:not(.phase-start){display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 18px;text-align:left;background:#3d3673;box-shadow:var(--key);border-radius:12px;font-size:16px;line-height:1.4}
+#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#4d4590}
+#phase .phase-choices button:disabled{background:#2c2857;color:#c9c6e0}
+#phase .phase-choices img{width:40px;height:40px;margin:2px;border-radius:7px;box-shadow:var(--rim)}
 #phase .phase-choices button:disabled img{opacity:.45}
 
 /* --- The file --- */
@@ -635,32 +662,34 @@
 #phase .phase-book>header{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 0;background:var(--ground)}
 #phase .phase-book nav{display:flex;flex-wrap:wrap;gap:4px}
 #phase .phase-book header button{min-height:44px;padding:0 13px;color:#dcd8ef;font-size:15px}
-#phase .phase-book header button:hover{background:#ffffff14}
-#phase .phase-book nav [aria-pressed=true]{background:#3b3570;color:#fff}
-#phase .phase-book [data-do=close]{margin-left:auto;background:#3b3570}
+#phase .phase-book header button:not([aria-pressed=true]):hover{background:#ffffff14}
+#phase .phase-book nav [aria-pressed=true]{background:#443c80;box-shadow:var(--rim);color:#fff}
+#phase .phase-book header [data-do=close]{margin:0 3px 0 auto;min-height:42px;background:#443c80;box-shadow:var(--key)}
+#phase .phase-book header [data-do=close]:hover{background:#544b9a}
 #phase .phase-pages{display:grid;gap:20px;align-items:start}
 #phase .phase-list h3{margin:20px 0 10px}
 #phase .phase-list h3:first-child{margin-top:6px}
 #phase .phase-list h3 small{margin-left:6px;font-size:14px;color:var(--soft)}
-#phase .phase-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:9px}
-#phase .phase-tiles button{aspect-ratio:1;border-radius:9px;background:#211f45;display:grid;place-items:center;overflow:hidden}
+#phase .phase-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:13px;padding:3px}
+#phase .phase-tiles button{aspect-ratio:1;border-radius:10px;background:var(--card);box-shadow:var(--rim);display:grid;place-items:center;overflow:hidden}
+#phase .phase-tiles button:has(.phase-blank){background:#1b1936}
 #phase .phase-tiles :is(img,svg){width:100%;height:100%;display:block}
 #phase .phase-tiles svg{width:80%;height:80%}
-#phase .phase-tiles button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:2px}
-#phase .phase-blank{color:#aaa6cc;font-size:18px;font-weight:800}
-#phase .phase-book ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px}
-#phase .phase-book li{padding:13px 15px;border-radius:11px;background:#1c1a3a;color:var(--soft)}
+#phase .phase-tiles button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:3px}
+#phase .phase-blank{color:#d0cce8;font-size:18px;font-weight:800}
+#phase .phase-book ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
+#phase .phase-book li{padding:13px 15px;border-radius:12px;background:#1b1936;box-shadow:var(--rim);color:var(--soft)}
 #phase .phase-book li[data-on]{background:var(--card)}
-#phase .phase-book li[data-near]{box-shadow:inset 0 0 0 1.500px var(--lilac)}
+#phase .phase-book li[data-near]{box-shadow:inset 0 0 0 2px var(--lilac),var(--rim)}
 #phase .phase-book li p{font-size:15px;line-height:1.45;font-weight:600}
 #phase .phase-book li[data-on] p{color:#e8e6f6}
 #phase h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:16px;font-weight:800;color:#fff}
 #phase h4 svg{width:20px;height:20px;fill:currentColor;color:var(--gold);flex:none}
-#phase h4 img{width:34px;height:34px;border-radius:6px}
-#phase .phase-pair{display:flex;align-items:center;gap:8px;margin:4px 0 8px;color:var(--gold)}
-#phase .phase-pair img{width:44px;height:44px;border-radius:7px}
-#phase .phase-book aside{padding:14px;border-radius:12px;background:#0f1025}
-#phase .phase-book aside article{background:none;padding:0}
+#phase h4 img{width:34px;height:34px;margin:2px;border-radius:6px;box-shadow:0 0 0 2.5px var(--ink)}
+#phase .phase-pair{display:flex;align-items:center;gap:11px;margin:7px 3px 10px;color:var(--gold)}
+#phase .phase-pair img{width:42px;height:42px;border-radius:7px;box-shadow:var(--rim)}
+#phase .phase-book aside{padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
+#phase .phase-book aside article{background:none;box-shadow:none;padding:0}
 #phase .phase-book aside ul{grid-template-columns:minmax(0,1fr);margin-top:14px}
 #phase .phase-book aside p{line-height:1.45;font-weight:600}
 @media (min-width:900px){
@@ -670,7 +699,7 @@
 }
 @media (max-width:899px){
   #phase .phase-pages:has(aside) .phase-list{padding-bottom:8px}
-  #phase .phase-book aside{position:sticky;bottom:0;max-height:46dvh;overflow:auto;box-shadow:0 -12px 30px #0b0c1c}
+  #phase .phase-book aside{position:sticky;bottom:0;max-height:46dvh;overflow:auto}
 }
 @media (max-width:560px){
   #phase .phase-store h2 span{display:none}
@@ -684,11 +713,14 @@
   #phase .phase-options{margin-top:0}
 }
 @media (max-height:510px){
-  #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ground)}
+  #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ink)}
+  #phase .phase-plan button:not(.boss) svg{width:21px;height:21px}
   #phase .phase-plan .boss{width:50px;height:50px;margin:-25px}
-  #phase .phase-plan .boss svg{width:38px;height:38px}
-  #phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px var(--ground),0 0 0 5px #fff}
-  #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ground),0 0 0 6px var(--mint)}
+  #phase .phase-plan .boss svg{width:42px;height:42px}
+  #phase .phase-plan line{stroke-width:3}
+  #phase .phase-plan line[data-ink]{stroke-width:8}
+  #phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+  #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 4px var(--mint),0 0 0 7px var(--ink)}
 }
 @media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{bottom:max(6px,env(safe-area-inset-bottom));padding-block:7px}#phase .phase-chart>header{padding-block:8px 4px}}
 
@@ -699,8 +731,7 @@
   #phase .phase-foot{flex-wrap:wrap;height:auto;gap:10px;padding-block:10px max(10px,env(safe-area-inset-bottom))}
   #phase .phase-life{flex-basis:100%;max-width:none;display:flex;align-items:center;gap:10px}
   #phase .phase-life p{margin:0;order:1}
-  #phase .phase-life small{display:none}
-  #phase .phase-life i{flex:1}
+  #phase .phase-life canvas{flex:1;min-width:0;width:0}
   #phase .phase-keys{margin:auto;min-width:0;gap:5px}
   #phase .phase-keys button{flex:0 1 54px;width:54px;min-width:0;height:54px}
 }
