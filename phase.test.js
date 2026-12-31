@@ -8,6 +8,7 @@ import { byId, items, val, values } from './phase-shift/items.js'
 import { figure } from './phase-shift/figures.js'
 import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
+import { formOf, forms, offers } from './phase-shift/awake.js'
 import { boltsOf, bonds, tied, tints } from './phase-shift/bolts.js'
 import { closer, lastHit } from './phase-shift/cinema.js'
 import { drawStone, placeOf, places } from './phase-shift/places.js'
@@ -1621,6 +1622,103 @@ test('seven items at +5 open an eighth place, for the rest of the run', () => {
   delete old.wide
   old.bag = plain.slice(0,7).map(i => ({id:i.id,up:shop.top}))
   assert.equal(shop.places(newGame(960,570,dice(1),{load:old})),8)
+})
+
+test('once in a run an item at +5 wakes up, and that opens the eighth place as well', () => {
+  const g = field(45,2), ids = ['sonnenklinge','wechselklinge']
+  g.state = 'shop'
+  g.purse = 1e6
+  g.cores = shop.wakePrice+30
+  shop.openShop(g)
+  for (const id of ids) shop.put(g,id).up = shop.top-1
+  const [form] = offers(g.bag[0]).slice(-1)
+  assert.ok(!shop.canWake(g,0) && !shop.wake(g,0,form),'only at the highest step')
+  assert.ok(shop.upgrade(g,0))
+  assert.equal(shop.places(g),7)
+  const {cores} = g
+  assert.ok(!shop.wake(g,0,'nothing'))
+  assert.ok(shop.wake(g,0,form))
+  assert.equal(g.cores,cores-shop.wakePrice)
+  assert.equal(shop.places(g),8)
+  assert.ok(shop.undo(g))
+  assert.deepEqual([shop.places(g),g.cores,g.bag[0].live,g.woken],[7,cores,undefined,''])
+  g.cores = shop.wakePrice-1
+  assert.ok(!shop.wake(g,0,form),'it has its price')
+  g.cores = 500
+  assert.ok(shop.wake(g,0,form))
+  assert.ok(shop.upgrade(g,1))
+  assert.ok(!shop.canWake(g,1),'only once')
+  // Later on seven items at +5 do not open another one, and the run remembers
+  for (const i of items.filter(i => i.k==='tank' && !i.key && !i.boot).slice(0,5)) shop.put(g,i.id).up = shop.top
+  g.refresh()
+  assert.equal(shop.places(g),8)
+  const next = newGame(960,570,dice(1),{load:g.pack()})
+  assert.equal(next.bag[0].live.form,form)
+  assert.ok(next.on.some(([b,on]) => b===next.bag[0].live && on===formOf[form].on))
+  assert.ok(shop.places(next)===8 && !shop.canWake(next,1))
+  // In the furnace it stays awake, whichever side it is on
+  assert.equal(shop.alloy(g.bag[0],g.bag[1]).live.form,form)
+  const other = shop.alloy(g.bag[1],g.bag[0])
+  assert.ok(other.live.form===form && !other.mate.live)
+  assert.ok(shop.sell(g,0))
+  assert.ok(!shop.canWake(g,0) && shop.places(g)===8,'sold is sold')
+})
+
+test('every item has three ways to wake up, and all of them work in a fight', () => {
+  const digits = s => (s.replace(/(\d),(\d)/g,'$1.$2').match(/\d+(\.\d+)?/g) ?? []).sort().join(), taken = new Set(), hits = new Set()
+  for (const f of forms) assert.ok(f.de && f.en && f.text.de && digits(f.text.de)===digits(f.text.en),f.id)
+  assert.equal(new Set(forms.map(f => f.de)).size,forms.length)
+  for (const i of items.filter(i => !['teil','klein','saft'].includes(i.k))) {
+    const list = offers({id:i.id})
+    assert.ok(list.length===3 && new Set(list).size===3 && list.every(id => formOf[id]),i.id)
+    assert.equal(list.includes('load'),!!i.key,i.id)
+    const id = list.find(id => !taken.has(id))
+    if (!id) continue
+    taken.add(id)
+    const g = build({hero:'hunter',level:14,bag:[{id:i.id,up:5,form:id}],talents:[]},{random:dice(3)}), hall = yard(g,true), {harm} = g, own = g.bag[0]
+    g.harm = (o, n, kind, ...x) => { if (kind==='item') hits.add(id); return harm(o,n,kind,...x) }
+    assert.equal(own.live.form,id)
+    for (let t = 0; t<9*60; t++) {
+      hall.step(1/60)
+      const o = g.near(g.hero,900)[0]
+      if (o) { g.focus = o; g.cast('q',o); if (own.key) g.cast(own.key,o) }
+      g.tick(1/60)
+      g.hero.hp = Math.max(g.hero.hp,g.hero.max/2)
+    }
+    assert.ok(g.pets.some(p => p.awake && p.of===own.live),id+' is there')
+    assert.ok(Number.isFinite(g.hero.hp) && g.foes.every(o => Number.isFinite(o.hp)),id)
+  }
+  assert.equal(taken.size,forms.length)
+  for (const id of ['carousel','boomerang','hand','blade','cloud','meteor','whirl','heart']) assert.ok(hits.has(id),id+' hits')
+  // The twin of an item counts twice, a curse only once
+  const v = form => build({hero:'hunter',level:11,bag:[{id:'sonnenklinge',up:5,form}],talents:[]}).v.cd
+  assert.equal(v('twin')-200,2*(v()-200))
+  // Two uses in a row
+  const k = items.find(i => i.k==='koennen'), g = build({hero:'hunter',level:11,bag:[{id:k.id,up:5,form:'load'}],talents:[]}), b = g.bag[0]
+  g.call('dummy',{x:g.hero.x+90,y:g.hero.y,born:0})
+  assert.ok(g.cast(b.key,g.foes[0]))
+  assert.ok(g.hero.cd[b.key]<.5)
+  g.hero.cd[b.key] = 0
+  assert.ok(g.cast(b.key,g.foes[0]))
+  assert.ok(g.hero.cd[b.key]>2)
+})
+
+test('a hit that is far too strong sends an enemy flying, but only for the eyes', () => {
+  const g = field(5,4), hit = (much, more = {}) => {
+    g.fx = []
+    const o = Object.assign(g.call('dummy',{x:g.hero.x+120,y:g.hero.y,born:0}),{hp:100,max:100},more)
+    g.harm(o,much,'pure')
+    return [o,g.fx.filter(f => f.kind==='flung')]
+  }
+  const [weak,none] = hit(130), [o,[f]] = hit(100*(1+tune.fling)+5), [,[far]] = hit(4000)
+  assert.ok(weak.dead && !none.length,'a normal defeat stays as it is')
+  assert.ok(o.dead && f.id==='dummy' && Math.cos(f.a)>.8,'away from you')
+  assert.ok(far.far>f.far)
+  assert.equal(hit(4000,{boss:true})[1].length,0,'nobody throws a boss')
+  for (let i = 0; i<20; i++) g.harm(Object.assign(g.call('dummy',{x:300,y:200,born:0}),{hp:100,max:100}),4000,'pure')
+  assert.equal(g.fx.filter(f => f.kind==='flung').length,7,'never too many at once')
+  g.calm = true
+  assert.equal(hit(4000)[1].length,0,'and none without motion')
 })
 
 test('the shop knows which item makes a combo with yours', () => {

@@ -196,6 +196,11 @@
 /* Two items in one: the second picture lies over the first, cut from corner to corner */
 #phase .phase-half{position:absolute!important;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)!important;box-shadow:none!important}
 #phase .phase-seam{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;background:linear-gradient(to bottom right,transparent 48.4%,#fff3d0 49.2%,#fff3d0 50.8%,transparent 51.6%)!important;pointer-events:none}
+/* An item that has woken up glows softly */
+#phase .phase-awake{position:absolute!important;inset:-5px;border:2.5px solid #ffe9b0;border-radius:24%;box-shadow:0 0 12px 1px #ffd36b;pointer-events:none;animation:phase-breathe 2.8s ease-in-out infinite alternate}
+@keyframes phase-breathe{from{opacity:.5}to{opacity:1}}
+#phase .phase-wakes{display:block;margin-top:5px}
+#phase .phase-wakes b{color:#ffe9b0}
 #phase .phase-goods .sold{background:#1b1936;color:var(--soft)}
 #phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}
@@ -537,8 +542,8 @@
 /* --- Cores, upgrades and combos in the shop --- */
 #phase .phase-cores{color:var(--lilac);font-size:15px}
 #phase .phase-cores b{font-size:20px;font-weight:800}
-#phase .phase-store [data-do=upgrade]{min-height:42px;padding:8px 16px;background:var(--lilac);box-shadow:var(--key);color:#181127;font-weight:800}
-#phase .phase-store [data-do=upgrade]:not(:disabled):hover{background:#e0d0ff}
+#phase .phase-store :is([data-do=upgrade],[data-do=rouse]){min-height:42px;padding:8px 16px;background:var(--lilac);box-shadow:var(--key);color:#181127;font-weight:800}
+#phase .phase-store :is([data-do=upgrade],[data-do=rouse]):not(:disabled):hover{background:#e0d0ff}
 #phase .phase-acts small{font-size:14px;color:var(--gold)}
 #phase .phase-slots button>small{position:absolute;left:-5px;top:-5px;padding:2px 5px;border-radius:6px;background:var(--ink);color:var(--lilac);font-size:13px;line-height:1.2}
 #phase .phase-give .phase-slots button>small{position:static;background:none;color:var(--gold)}
@@ -547,7 +552,7 @@
 #phase .phase-bolts{position:absolute;left:-25%;top:-25%;width:150%;aspect-ratio:1;pointer-events:none}
 #phase .phase-bolts svg{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:phase-bolt 3.6s linear infinite}
 @keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
+@media (prefers-reduced-motion:reduce){#phase .phase-awake{animation:none}#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
 /* --- The furnace --- */
 #phase .phase-forge{gap:16px;max-width:760px;align-content:start;padding-top:clamp(16px,11vh,110px)} /* nothing moves when the card appears */
@@ -599,14 +604,18 @@
 #phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}
 #phase .phase-learn header b{color:#fff}
 #phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
+#phase .phase-twin{display:flex;align-items:center;justify-content:center;gap:6%;aspect-ratio:16/9;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
+#phase .phase-twin img{width:27%;height:auto;border-radius:22%;box-shadow:0 0 0 2px #ffe9b0,0 0 0 6px var(--ink)}
+#phase .phase-learn>footer button{min-height:46px;padding:0 22px;border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}
+#phase .phase-prize article button:disabled{background:#2c2857;color:#c9c6e0}
 #phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}
-#phase .phase-learn article>p{padding:0 4px}
+#phase .phase-learn .phase-goods article>p{padding:0 4px}
 #phase .phase-learn h3{padding:0 4px;font-size:20px}
 @media (max-width:699px){
   #phase .phase-learn{align-content:start;gap:14px}
   #phase .phase-learn article{grid-template-columns:42% minmax(0,1fr)!important;grid-template-rows:auto 1fr auto!important;gap:8px 12px}
-  #phase .phase-learn canvas{grid-row:1/3;align-self:center}
-  #phase .phase-learn article>p{grid-column:2;font-size:14px;padding:0}
+  #phase .phase-learn :is(canvas,.phase-twin){grid-row:1/3;align-self:center}
+  #phase .phase-learn .phase-goods article>p{grid-column:2;font-size:14px;padding:0}
   #phase .phase-learn h3{padding:0;font-size:17px}
 }
 @media (max-height:510px) and (min-width:700px){
@@ -614,8 +623,9 @@
   #phase .phase-learn header{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}
   #phase .phase-learn h2{font-size:22px}
   #phase .phase-learn article{gap:7px;padding:10px}
-  #phase .phase-learn canvas{aspect-ratio:22/9;object-fit:cover}
-  #phase .phase-learn article>p{font-size:14px;line-height:1.35}
+  #phase .phase-learn :is(canvas,.phase-twin){aspect-ratio:22/9;object-fit:cover}
+  #phase .phase-twin img{width:20%}
+  #phase .phase-learn .phase-goods article>p{font-size:14px;line-height:1.35}
   #phase .phase-learn h3{font-size:17px}
 }
 

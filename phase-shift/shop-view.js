@@ -1,11 +1,14 @@
 // How the shop and the choice of one out of three look. What can happen in there is in shop.js.
+import { formOf, offers } from './awake.js'
 import { bolts, boltsOf, bonds, tints } from './bolts.js'
 import { chances, inside } from './combos.js'
+import { play, stage } from './demo.js'
 import { figure } from './figures.js'
 import { ink } from './ink.js'
 import { byId, items, val } from './items.js'
+import { placeOf } from './places.js'
 import { scaling } from './scales.js'
-import { block, buy, canSwap, canUpgrade, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, places, roll, rollPrice, sell, sellPrice, shardPrice, skip, swap, take, top, trying, undo, upgrade, upgradePrice } from './shop.js'
+import { block, buy, canSwap, canUpgrade, canWake, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, places, roll, rollPrice, sell, sellPrice, shardPrice, skip, swap, take, top, trying, undo, upgrade, upgradePrice, wake, wakePrice } from './shop.js'
 import { think } from './tip.js'
 import { image, picture, sheet, shot, speaker, yields } from './view.js'
 
@@ -24,7 +27,7 @@ const star = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l3.7 7.9
 
 // root: the empty element for it · leave: called when the next wave is about to start
 export function shelves(root, g, {t, number, sound, done}) {
-  let picked = -1, note = '', wanted = '', fresh = [], shown = -1, high = 0 // shown: the card whose values are compared
+  let waking = false, picked = -1, note = '', wanted = '', fresh = [], shown = -1, high = 0 // shown: the card whose values are compared
   const narrow = matchMedia('(max-width:999px)')
   const tall = [] // a sold card keeps its height, so nothing below it moves
   const {name,say,plus,pieces,about,title,tale} = speaker(t,number)
@@ -88,7 +91,17 @@ export function shelves(root, g, {t, number, sound, done}) {
     const free = canSwap(g,picked), more = canUpgrade(g,picked), up = b.up || 0
     return `<aside class="phase-goods"><article class="${i.k}"><span class="phase-shot">${shot(b)}</span><div><h3>${title(b)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${pieces(yields(b,up),more ? yields(b,up+1) : undefined)}</p></div>
       <div class="phase-tale"><p>${tale(b,more)}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}${stand ? `<em>${stand}</em>` : ''}</p>${bonds(g,b,{t,say})}</div>
-      <div class="phase-acts">${canUpgrade(g,picked) ? button('upgrade',picked,`${t('Verbessern','Upgrade')} <b>${upgradePrice(g,b)} ◆</b>`,{off:upgradePrice(g,b)>g.cores,more:`aria-label="${t('Verbessern für','Upgrade for')} ${upgradePrice(g,b)} ${t('Kerne','cores')}"`}) : b.up===top ? `<small>${t('Höchste Stufe','Highest step')}</small>` : ''}${both.some(b => b.id==='wundertuete' && !b.rolled) ? button('again',picked,t('Werte neu würfeln','Reroll its values')) : ''}${free ? button('swap',picked,t('Gegen ein anderes tauschen','Swap for another one')) : ''}${button('sell',picked,`${t('Verkaufen für','Sell for')} ${number(sellPrice(b,g))}`)}</div></article></aside>`
+      <div class="phase-acts">${canUpgrade(g,picked) ? button('upgrade',picked,`${t('Verbessern','Upgrade')} <b>${upgradePrice(g,b)} ◆</b>`,{off:upgradePrice(g,b)>g.cores,more:`aria-label="${t('Verbessern für','Upgrade for')} ${upgradePrice(g,b)} ${t('Kerne','cores')}"`}) : canWake(g,picked) ? button('rouse',undefined,t('Erwecken','Awaken')) : b.up===top ? `<small>${b.live ? t('Erwacht','Awake') : t('Höchste Stufe','Highest step')}</small>` : ''}${both.some(b => b.id==='wundertuete' && !b.rolled) ? button('again',picked,t('Werte neu würfeln','Reroll its values')) : ''}${free ? button('swap',picked,t('Gegen ein anderes tauschen','Swap for another one')) : ''}${button('sell',picked,`${t('Verkaufen für','Sell for')} ${number(sellPrice(b,g))}`)}</div></article></aside>`
+  }
+  // An item wakes up: three things it could do from then on, each in a small fight
+  function rouse() {
+    const b = g.bag[picked], place = placeOf(g.wave)
+    return `<div class="phase-prize phase-learn" style="--glow:${place.glow};--edge:${place.edge}">
+      <header><small>${t('Einmal im Lauf','Once in a run')}${g.wide ? '' : ` · ${t('dazu ein achter Platz','with an eighth place')}`}</small><h2 id="phase-title" tabindex="-1">${t(`${title(b)} erwacht`,`${title(b)} wakes up`)}</h2></header>
+      <div class="phase-goods">${offers(b).map(id => { const f = formOf[id]
+        return `<article>${f.still ? `<span class="phase-twin">${image(b.id)}${image(b.id)}</span>` : `<canvas data-form="${id}" aria-hidden="true"></canvas>`}<h3>${t(f.de,f.en)}</h3><p>${say(t(f.text.de,f.text.en))}</p>
+          ${button('wake',id,`${t('Erwecken','Awaken')} <b>${wakePrice} ◆</b>`,{off:g.cores<wakePrice,more:`aria-label="${t(f.de,f.en)}: ${t(`Erwecken für ${wakePrice} Kerne`,`Awaken for ${wakePrice} cores`)}"`})}</article>` }).join('')}</div>
+      <footer>${button('sleep',undefined,`← ${t('Zurück','Back')}`)}</footer></div>`
   }
   // What an item would change, before you buy it. Wide: in the column with your values. Narrow: in its card.
   // On the page with one of three it has a line of its own.
@@ -177,10 +190,16 @@ export function shelves(root, g, {t, number, sound, done}) {
   function show(focus) {
     note = (note+news()).trim()
     const more = g.state==='shop' && g.wide===1
-    if (more) { g.wide = 2; note = (note+' '+t('Alles auf +5: Du bekommst einen achten Platz.','Everything at +5: you get an eighth place.')).trim() }
+    if (more) { g.wide = 2; note = (note+' '+(g.woken ? t('Du bekommst einen achten Platz.','You get an eighth place.') : t('Alles auf +5: Du bekommst einen achten Platz.','Everything at +5: you get an eighth place.'))).trim() }
     const top = root.scrollTop
-    root.innerHTML = g.state==='prize' ? prize() : shop()
+    root.innerHTML = g.state==='prize' ? prize() : waking ? rouse() : shop()
     shown = -1
+    if (waking) {
+      const still = g.calm || matchMedia('(prefers-reduced-motion:reduce)').matches
+      play(root,[...root.querySelectorAll('canvas[data-form]')].map(o => stage(o,{hero:g.kit.id,wave:g.wave,awake:[g.bag[picked].id,o.dataset.form],calm:still})),still)
+      root.scrollTop = 0
+      return root.querySelector('h2').focus({preventScroll:true})
+    }
     steady()
     grown()
     root.scrollTop = focus==='start' ? 0 : top
@@ -246,7 +265,17 @@ export function shelves(root, g, {t, number, sound, done}) {
       sound('sell')
     } else if (what==='upgrade') {
       if (!upgrade(g,at)) return
-      note = g.wide===1 ? '' : t(`${called} ist jetzt +${g.bag[at].up}.`,`${called} is now +${g.bag[at].up}.`)
+      note = g.wide===1 ? '' : t(`${called} ist jetzt +${g.bag[at].up}`,`${called} is now +${g.bag[at].up}`)+(canWake(g,at) ? t(' und kann erwachen.',' and can wake up.') : '.')
+      sound('prize')
+    } else if (what==='rouse' || what==='sleep') {
+      waking = what==='rouse'
+      note = ''
+      wanted = '[data-do=rouse]'
+      sound('roll')
+    } else if (what==='wake') {
+      if (!wake(g,picked,id)) return
+      waking = false
+      note = t(`${title(g.bag[picked])} ist erwacht.`,`${title(g.bag[picked])} has woken up.`)
       sound('prize')
     } else if (what==='pick') picked = picked===at ? -1 : at
     else if (what==='drink') {

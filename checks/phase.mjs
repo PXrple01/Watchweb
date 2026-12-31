@@ -2,6 +2,7 @@
 //   node checks/phase.mjs [runs] [skill 0 to 1] [style] [first wave] [figure] [moon 0 to 2]
 // It only sees what you see: warnings, shots and enemies, and it needs a moment to react.
 import { finale, newGame, tune } from '../phase-shift/game.js'
+import { offers } from '../phase-shift/awake.js'
 import { byId } from '../phase-shift/items.js'
 import * as shop from '../phase-shift/shop.js'
 import { choices } from '../phase-shift/map.js'
@@ -59,7 +60,13 @@ export function shopper(g, style) {
     break
   }
   if (g.shop.shard) shop.choose(g,0)
-  // Cores go into the best item first
+  // Cores go into one item until it wakes up, then into the best ones first
+  if (!g.woken) {
+    const at = g.bag.map((b, at) => at).filter(at => shop.canUpgrade(g,at) || shop.canWake(g,at)).sort((a, b) => (g.bag[b].up || 0)-(g.bag[a].up || 0) || worth(g.bag[b].id)-worth(g.bag[a].id))[0]
+    while (at!==undefined && shop.upgrade(g,at));
+    if (at!==undefined && shop.canWake(g,at)) shop.wake(g,at,offers(g.bag[at])[1+Math.floor(g.random()*2)])
+  }
+  if (g.woken || g.wave>60)
   for (let n = 0; n<20; n++) {
     const at = g.bag.map((b, at) => at).filter(at => shop.canUpgrade(g,at)).sort((a, b) => worth(g.bag[b].id)-(g.bag[b].up || 0)*2-worth(g.bag[a].id)+(g.bag[a].up || 0)*2)[0]
     if (at===undefined || !shop.upgrade(g,at)) break

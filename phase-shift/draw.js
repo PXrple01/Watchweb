@@ -71,6 +71,9 @@ function sticker(id) {
 }
 const hitTone = '#ffffffc0', iceTone = '#9fe6ff99', goldTone = '#ffdc94b0'
 
+// A way that is thrown back at both ends
+const fold = (x, a, b) => { const w = Math.max(1,b-a), k = ((x-a)%(2*w)+2*w)%(2*w); return a+(k>w ? 2*w-k : k) }
+
 // bare: only the figure, without its life bar
 export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false, own = {}, name = () => '', bare = false} = {}) {
   const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave)
@@ -129,6 +132,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const up = p.high ?? 0, age = (p.life ?? 9)-p.left, k = calm || p.of ? 1 : Math.min(1,.4+age/.3), r = (p.r+2)*k
     if (p.string) { c.beginPath(); c.moveTo(hero.x+4,hero.y-hero.r); c.quadraticCurveTo(hero.x+9,p.y+30,p.x,p.y+r-1); c.strokeStyle = ink; c.lineWidth = 2; c.stroke() }
     else oval(p.x,p.y+(p.flat ? 3 : p.r*.8),p.r*.95,p.r*.34,'#07081599')
+    if (p.awake) { const y = p.y-up-p.r*.2; disc(p.x,y,r+3.6,ink); disc(p.x,y,r+1.8,'#ffdc94') }
     stamp(p.id,p.x,p.y-up-(p.flat ? 0 : p.r*.2),r,a)
   }
   function chalk(p, a) { // a circle drawn by hand, stroke by stroke
@@ -497,6 +501,19 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const t = clamp(f.left/f.end,0,1)
     if (f.kind==='strike') continue
     if (extra.effects[f.kind]) { extra.effects[f.kind](f,t); continue }
+    if (f.kind==='flung') { // it flies off, bounces off the edge, comes to rest and is gone
+      const s = 1-t, way = f.far*(1-(1-s)**2.4), x = fold(f.x+Math.cos(f.a)*way,f.r,g.width-f.r), y = fold(f.y+Math.sin(f.a)*way,f.r,g.height-f.r), up = Math.abs(Math.sin(Math.min(1,s*1.18)*Math.PI*1.5))*46*(1-s)**1.3
+      if (s<.17) { const k = .55+.45*Math.min(1,s/.05); solid(Array.from({length:16},(_, i) => { const b = i/16*TAU+f.seed, q = ahead(f,b,(i%2 ? .9 : 1.65)*f.r*k); return [q.x,q.y] }),'#fff3d0',Math.min(1,(.17-s)/.06)) }
+      if (s<.45) for (const i of [-1,0,1]) { const b = ahead({x,y:y-up},f.a+TAU/4,i*f.r*.55), e = ahead(b,f.a,-(46+(i ? 0 : 26))*(1-s/.45)), n = ahead(b,f.a,-f.r*.7); line(n.x,n.y,e.x,e.y,shade(white,.6*(1-s/.45)),2.6) }
+      const a = Math.min(1,t/.22)
+      oval(x,y+f.r*.8,f.r*.9,f.r*.28,shade('#070815',.6*a))
+      c.save()
+      c.translate(x,y-up)
+      c.rotate(f.turn*(1-(1-s)**2))
+      image(f.id,0,0,f.r*2.8,f.flip,s<.09 ? hitTone : '',a)
+      c.restore()
+      continue
+    }
     if (f.kind==='pic') { const k = calm ? 1 : clamp((1-t)/.16,0,1), s = k*k*(3-2*k); stamp(f.id,hero.x,Math.max(26,hero.y-hero.r*3-44+(1-s)*10),24*(.7+.3*s),Math.min(1,s+.1,t/.25)); continue }
     if (f.kind==='word') {
       const pop = calm ? 1 : f.crit ? 1+.35*Math.max(0,t-.72)/.28 : 1, x = f.x, y = f.y-(calm ? 0 : (f.end-f.left)*rise)

@@ -1,4 +1,5 @@
 // Small helpers for all pages of the game: map, rooms, shop and the file.
+import { formOf } from './awake.js'
 import { byId, gifts, pow, val, waits } from './items.js'
 import { cooldown } from './math.js'
 
@@ -31,7 +32,9 @@ export function speaker(t, number) {
   const name = id => t(byId[id].de,byId[id].en)
   // The same for something in your bag. Two items that were melted together have both names, values and texts.
   const title = b => name(b.id)+(b.mate ? ` & ${name(b.mate.id)}` : '')
-  const tale = (b, more) => [b,b.mate].filter(Boolean).map(b => about(byId[b.id],b,more)).filter(Boolean).join('<br>')
+  const tale = (b, more) => [...[b,b.mate].filter(Boolean).map(b => about(byId[b.id],b,more)),b.live ? wakes(b.live.form) : ''].filter(Boolean).join('<br>')
+  // What it can do since it has woken up
+  const wakes = id => `<span class="phase-wakes"><b>${t(formOf[id].de,formOf[id].en)}:</b> ${say(t(formOf[id].text.de,formOf[id].text.en))}</span>`
   return {t,number,percent,say,plus,pieces,name,about,title,tale}
 }
 
@@ -49,7 +52,7 @@ export function yields(b, up = b.up || 0) {
   return out
 }
 // Its picture. Two items share one, from corner to corner.
-export const shot = b => image(b.id)+(b.mate ? image(b.mate.id).replace('<img ','<img class="phase-half" ')+'<i class="phase-seam"></i>' : '')
+export const shot = b => image(b.id)+(b.mate ? image(b.mate.id).replace('<img ','<img class="phase-half" ')+'<i class="phase-seam"></i>' : '')+(b.live ? '<em class="phase-awake"></em>' : '')
 
 // Signs of the rooms and of the menu, 24 x 24
 const sign = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd"/></svg>`

@@ -1,5 +1,6 @@
 // The rules of Phase Shift, without picture and sound. index.js shows what happens in here.
 // phase.test.js and checks/phase.mjs play it without a page.
+import { living } from './awake.js'
 import { inside, linksOf } from './combos.js'
 import { bossOrder, kinds, levelOf, roster } from './foes.js'
 import { heroOf } from './heroes.js'
@@ -42,6 +43,7 @@ export const tune = {
   par: units => 12.5+1.9*units, // seconds until the pace bar is empty. Slow enough that careful playing still pays
   bossPar: w => 60+.5*w,
   drain: p => .07*p/(p+30), // the share of your life that p percent of your damage give you back in one second, at most
+  fling: 1, // a hit that did this much more than an enemy's whole life sends it flying
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
   rage: late => 1+Math.max(0,late)*.012, // once the bar is empty every further second makes hits harder
@@ -66,7 +68,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // wide: an eighth place for items. 0: not yet, 1: brand-new, 2: the shop has told you
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,part:0,all:1,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
-    bag:[],wide:practice ? 2 : 0,juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
+    bag:[],wide:practice ? 2 : 0,woken:'',juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
     moon,trophy:'',parcel:null,will, // the last boss that fell, what an enemy carries around, what your last run has left you
     drag:1,lean:null,chord:{now:'',last:'',n:0}, // how slow everyone else is, the rock next to you, the ability you have just used and the one before
@@ -189,7 +191,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.plain = own() // the values of your figure without any help
     g.reach = g.plain.range // how far it attacks then
     kit.on.stat?.(g.plain,g.self,g)
-    if (!g.wide && complete(g.bag)) g.wide = 1
+    if (!g.wide && (g.woken || complete(g.bag))) g.wide = 1
     copies()
     const ids = inside(g.bag).map(b => b.id), now = ids.join()
     if (now!==g.packed) { // two items that fit together
@@ -227,7 +229,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   function working(pairs) {
     const bag = inside(g.bag)
     for (const b of bag) if (byId[b.id].k==='fluch') b.free = pairs.some(c => c.need.includes(b.id)) // the curse is broken
-    const list = [[g.self,kit.on,{s:{}}],...g.talents.map(b => [b,talentOf[b.id].on,{s:{}}]),...bag.map(b => [b,byId[b.id].on,byId[b.id]]),...pairs.map(c => [g.links[c.id] ?? {},c.on,{s:{}}])]
+    const list = [[g.self,kit.on,{s:{}}],...g.talents.map(b => [b,talentOf[b.id].on,{s:{}}]),...bag.map(b => [b,byId[b.id].on,byId[b.id]]),...g.bag.filter(b => b.live).flatMap(living),...pairs.map(c => [g.links[c.id] ?? {},c.on,{s:{}}])]
     if (bag.some(b => b.id==='verstaerker')) for (const c of pairs) list.push([g.links[c.id+' 2'] ??= {},c.on,{s:{}}]) // every combo once more
     if (g.way) list.push([g.road,g.way.on,{s:{}}])
     if (g.twist) list.push([g.rule,g.twist.on,{s:{}}])
@@ -514,7 +516,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       for (const [b,on] of g.on) on.kill?.(g,o,b)
     }
     g.spark(o.x,o.y,o.c,o.r*2.7,.32)
-    g.fx.push({kind:'bits',x:o.x,y:o.y,c:o.c,r:o.r,n:o.boss ? 34 : o.units>=1 ? 12 : 6,end:.55,left:.55,seed:random()})
+    if (!fling(o)) g.fx.push({kind:'bits',x:o.x,y:o.y,c:o.c,r:o.r,n:o.boss ? 34 : o.units>=1 ? 12 : 6,end:.55,left:.55,seed:random()})
     g.say(o.boss ? 'bossdown' : o.units>=.6 ? 'kill' : 'pop')
     if (!g.calm && (o.boss || o.elite || o.units>=2) && g.time-(g.stopped || -9)>.5) { g.stop = o.boss ? .14 : .045; g.stopped = g.time }
     if (o.elite==='bomb') g.warn({from:o.id,how:'burst',x:o.x,y:o.y,tx:o.x,ty:o.y,r:92,end:.75,hit:1.1,c:'#ff8a4c'})
@@ -527,6 +529,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     }
     // The last one of the wave: the page shows this moment slowly.
     if (!practice && !o.silent && !g.queue.length && !g.foes.some(x => x.hp>0) && !g.plans.some(p => p.waits)) { g.final = {x:o.x,y:o.y-o.r,boss:!!o.boss}; g.stop = 0 }
+  }
+  // A hit that was far too strong sends them flying. Only for the eyes, and only a few at once.
+  function fling(o) {
+    const k = (o.over || 0)/o.max
+    if (g.calm || o.boss || !(k>=tune.fling) || g.fx.filter(f => f.kind==='flung').length>=7) return false
+    const a = angle(hero,o)+(random()-.5)*.5
+    return g.fx.push({kind:'flung',id:o.id,x:o.x,y:o.y,a,r:o.r,c:o.c,far:Math.min(430,150+95*Math.log2(1+k)),turn:(Math.cos(a)<0 ? -1 : 1)*(1.25+Math.round(1+random()))*TAU,flip:hero.x<o.x,end:1.05,left:1.05,seed:random()})
   }
   // You got back at the boss that had defeated you: many cores, and a prismatic item if the next wave brings none anyway
   function revenge(o) {
@@ -1302,7 +1311,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','wide','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will','moon']) plain[k] = g[k]
+    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','wide','woken','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will','moon']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }

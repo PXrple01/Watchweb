@@ -1,12 +1,14 @@
 // The shop after every fifth wave and the choice after every 20th, without their looks.
 // A place in the bag is {id, key, ...counters of the item}.
+import { formOf, offers } from './awake.js'
 import { combos, inside } from './combos.js'
 import { common } from './craft.js'
 import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
 
 export const slots = 7
-// One more place for the rest of the run, as soon as you carry seven items and all of them are at +5
+// One more place for the rest of the run, as soon as one of your items has woken up, or when you carry seven items
+// and all of them are at +5
 export const places = g => slots+(g.wide ? 1 : 0)
 export const complete = bag => bag.length>=slots && bag.every(b => b.up>=top)
 export const has = (g, id) => inside(g.bag).some(b => b.id===id)
@@ -129,7 +131,7 @@ export function openShop(g, small = false) {
   g.refresh()
 }
 
-const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag,wide:g.wide,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
+const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag,wide:g.wide,woken:g.woken,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
 // least: the step it has at least · alone: not into the backpack
 export function put(g, id, use = [], {least = 0, alone = false} = {}) {
   const up = Math.max(least,...use.map(n => g.bag[n].up || 0))
@@ -213,7 +215,7 @@ export function choose(g, at) {
   return true
 }
 // Trade coin: another item of about the same price
-export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && common(i) && !g.bag[at].mate && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
+export const canSwap = (g, at) => { const i = byId[g.bag[at]?.id]; return !!i && common(i) && !g.bag[at].mate && !g.bag[at].live && i.id!=='tauschmuenze' && g.shop.swapped<worthOf(g,'tauschmuenze') }
 export function swap(g, at) {
   if (!canSwap(g,at)) return false
   const b = g.bag[at], i = byId[b.id]
@@ -234,7 +236,7 @@ export const top = 5
 const steps = [4,7,11,16,22]
 export const upgradePrice = (g, b) => Math.ceil(steps[b.up || 0]*(1-worthOf(g,'werkzeugtasche')/100))
 export const canUpgrade = (g, at) => !!g.bag[at] && !simple.includes(byId[g.bag[at].id].k) && (g.bag[at].up || 0)<top
-const spent = b => steps.slice(0,b.up || 0).reduce((n, x) => n+x,0)
+const spent = b => steps.slice(0,b.up || 0).reduce((n, x) => n+x,b.live ? wakePrice : 0)
 export function upgrade(g, at, free = false) {
   const b = g.bag[at], price = canUpgrade(g,at) && upgradePrice(g,b)
   if (!price || !free && price>g.cores) return false
@@ -243,6 +245,20 @@ export function upgrade(g, at, free = false) {
   if (b.mate) b.mate.up = b.up
   g.count('upgrades')
   if (b.up===top) g.count('perfect')
+  g.refresh()
+  return true
+}
+// Once in a run one of those at the highest step can wake up. What it can do then is in awake.js.
+export const wakePrice = 60
+export const canWake = (g, at) => !g.woken && !!g.bag[at] && !simple.includes(byId[g.bag[at].id].k) && g.bag[at].up>=top
+export function wake(g, at, form) {
+  const b = g.bag[at]
+  if (!canWake(g,at) || g.cores<wakePrice || !offers(b).includes(form) || !formOf[form]) return false
+  save(g)
+  g.cores -= wakePrice
+  b.live = {form}
+  g.woken = b.id
+  g.count('woken')
   g.refresh()
   return true
 }
@@ -262,13 +278,14 @@ export function again(g, at) {
 export const meltAt = 30
 export const canMelt = b => !!b && !b.mate && !byId[b.id].holds && !byId[b.id].lends && !simple.includes(byId[b.id].k)
 // What would come out
-export const alloy = (a, b) => ({...a,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1),mate:{...b,up:Math.min(top,Math.max(a.up || 0,b.up || 0)+1)}})
+export const alloy = (a, b) => {
+  const up = Math.min(top,Math.max(a.up || 0,b.up || 0)+1), {live,...mate} = b
+  return {...a,...live && {live},up,mate:{...mate,up}}
+}
 export function melt(g, one, two) {
   const a = g.bag[one], b = g.bag[two]
   if (g.state!=='melt' || one===two || !canMelt(a) || !canMelt(b)) return false
-  const {up,mate} = alloy(a,b)
-  a.up = up
-  a.mate = mate
+  Object.assign(a,alloy(a,b))
   g.bag.splice(two,1)
   g.count('melts')
   g.refresh()
