@@ -235,7 +235,7 @@ export function stage(tilt, most) {
       if (o.hp<=0 || o.away) continue
       const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tall = o.r*2.45*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1)
       lie()
-      under(o.x,o.y,o.r*(up ? .7 : .95),.5)
+      if (o.gone>0) under(o.x,o.y,o.r*.95,.5) // field.gd gives everyone else a shadow that fits the feet
       if (o.hue) { arc(o.x,o.y,o.r*1.12,ink,6); arc(o.x,o.y,o.r*1.12,o.hue==='red' ? '#ff5f6f' : '#5fb4ff',3) }
       if (o.elite) hoop(o.x,o.y,o.r*1.25,marks[o.elite].c,2.5)
       if (g.focus===o) arc(o.x,o.y,o.r*1.5,white,2.2)
@@ -251,7 +251,7 @@ export function stage(tilt, most) {
         for (const {a,k} of stars(o.reel,calm)) if (k>.3) bodies.push({id:'star',x:wx(o.x+Math.cos(a)*o.r*1.05),z:wz(o.y+Math.sin(a)*o.r*.95),y:(up+o.r*2.5)*U,k:(.2+o.r*.0085)*k,yaw:0,roll:Math.cos(a)*.5,a:1,tone:none})
       }
       foes.push(one)
-      ;(o.parts ?? []).forEach((q, i) => { lie(); under(q.x,q.y,o.r*.7,.4); foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
+      ;(o.parts ?? []).forEach((q, i) => { foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
       if (guarded) { const wide = o.id==='shield' ? 1.1 : 1.25; lie(6); hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide) } // the side that is protected
       if (o.spin>0) { fly(); for (let i = 0; i<2; i++) { const q = ahead(o,o.age*7+i*Math.PI,o.r+16); hoop(q.x,q.y,7,'#ffd68a',4,.5,o.age*7) } }
       stand(o.y+o.r*.4)
@@ -273,7 +273,6 @@ export function stage(tilt, most) {
       for (let i = 0; i<n*2; i++) disc(hero.x+Math.cos(turn+i/n*Math.PI)*r,hero.y+Math.sin(turn+i/n*Math.PI)*r,2.6,'#ffe9b8')
     }
     lie()
-    under(hero.x,hero.y,hero.r*1.2,.5)
     const gone = hero.gone>0, rug = g.pets.some(p => p.kind==='rug'), chestY = hero.y-19
     fly()
     for (const [w] of g.on) if (w.id==='kreisklingen' && w.r) for (let i = 0; i<3; i++) { const a = w.a+i*TAU/3, q = ahead(hero,a,w.r); hoop(q.x,q.y,11,'#eef2ff',4,.45,a+.4) }

@@ -17,7 +17,8 @@ var loose := {} ## kind: nodes that are used again and again
 var stickers: Array[MeshInstance3D] = []
 var stones: Array[Node3D] = []
 var stone_key := ""
-var contact := Contact.new()
+var contact := Contact.new() ## below the stones
+var shadow := Contact.new() ## below everyone who moves
 var place := ""
 var facing := PI / 2
 var time := 0.0
@@ -29,6 +30,7 @@ func _init() -> void:
 	add_child(ground)
 	add_child(air)
 	add_child(contact)
+	add_child(shadow)
 
 ## half: how large the field is, nothing on the ground goes further
 func fit(half: Vector2) -> void:
@@ -41,7 +43,9 @@ func show_moment(now: Dictionary, layers: String, dt: float) -> void:
 	air.show_rows(Rules.numbers(layers + "air"), int(now.air))
 	place = now.place
 	_show_hero(now.me, dt)
-	_show_foes(now.foes, dt)
+	var spots := actor.touches(0.8 * U)
+	_show_foes(now.foes, dt, spots)
+	shadow.show_spots(spots)
 	_show_loose(now.bodies)
 	_show_stickers(now.stamps)
 	_show_stones(now.rocks)
@@ -73,6 +77,7 @@ func _show_hero(me: Dictionary, dt: float) -> void:
 		actor = Actor.new(id)
 		actor.large = 1.28
 		add_child(actor.node)
+		on_ground(actor.node)
 		facing = me.yaw
 		Portraits.picture("eyes:" + id, 158, false, null) # ready before R is pressed for the first time
 	var before := facing
@@ -82,10 +87,24 @@ func _show_hero(me: Dictionary, dt: float) -> void:
 			actor.hurt = 1.0
 		actor.seen_hurts = me.hurts
 	actor.move(dt, Vector2(me.vx, me.vz), turned(facing), angle_difference(before, facing), me.do)
-	actor.stand(Vector3(me.x, me.y, me.z), turned(facing), 0.8 * U)
+	actor.stand(Vector3(me.x, me.y - sunk("hero:" + actor.id, turned(facing), 0.2) * 0.8 * U, me.z), turned(facing), 0.8 * U)
 	dye(actor.node, tone_of(me.tone))
 
-func _show_foes(list: Array, dt: float) -> void:
+## Tells the paint where the ground is: it gets darker close to it, and the black line never runs into it
+static func on_ground(node: Node3D, ground := Plane(Vector3.UP, 0)) -> void:
+	for m: MeshInstance3D in node.get_meta("parts").values():
+		m.set_instance_shader_parameter("ground", Vector4(ground.x, ground.y, ground.z, ground.d))
+
+## Who leans back would stand on the back edge of its sole. That far it has to go down, so that the front edge touches the ground.
+static func sunk(id: String, yaw: float, lean: float) -> float:
+	var foot: Array = Bodies.feet.get(id, [])
+	if foot.size() < 9:
+		return 0.0
+	var c := cos(yaw)
+	var s := sin(yaw)
+	return maxf(0, foot[6] * c - foot[5] * s + Vector2(foot[7] * s, foot[8] * c).length()) * sin(lean)
+
+func _show_foes(list: Array, dt: float, spots: Array) -> void:
 	var here := {}
 	for f: Dictionary in list:
 		var key: String = str(f.n)
@@ -96,6 +115,7 @@ func _show_foes(list: Array, dt: float) -> void:
 			node = null
 		if not node:
 			node = Bodies.make(f.id)
+			on_ground(node)
 			node.set_meta("id", f.id)
 			node.set_meta("yaw", float(f.yaw))
 			node.set_meta("step", randf() * TAU)
@@ -115,10 +135,13 @@ func _show_foes(list: Array, dt: float) -> void:
 		node.set_meta("yaw", yaw)
 		var grown: float = f.k * U * float(f.born)
 		var hop := absf(sin(step)) * 0.06 * much * float(f.k)
-		node.position = Vector3(f.x, f.y + hop, f.z)
 		# They lean back a little, so that you see their faces from above, and look to you. In its film a boss looks right at you
 		var shy: float = 1 - film if f.boss else 1.0
-		node.basis = Basis(Vector3.RIGHT, -0.38 * (0.45 + 0.55 * shy)) * Basis(Vector3.UP, clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) * shy + camera_side * (1 - shy) if not f.id in ["shield", "beetle"] else turned(yaw)) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
+		var lean := 0.38 * (0.45 + 0.55 * shy)
+		var look: float = clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) * shy + camera_side * (1 - shy) if not f.id in ["shield", "beetle"] else turned(yaw)
+		node.position = Vector3(f.x, f.y + hop - (0.0 if f.y > 0 else sunk(f.id, look, lean) * grown), f.z)
+		node.basis = Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, look) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
+		spots.append(Contact.spot(f.id, node.position, f.y + hop, look, grown))
 		node.scale = Vector3(grown, grown * (1 + 0.02 * sin(step * 0.5)), grown)
 		if f.has("reel"): # a very strong hit has knocked it off balance: soft clay that sways on its feet
 			var r: Dictionary = f.reel

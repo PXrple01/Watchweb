@@ -228,20 +228,113 @@ func _settle(p: Dictionary) -> void:
 			p[key] = was[key].slerp(p[key], k) if p[key] is Quaternion else lerp(was[key], p[key], k)
 	was = p
 
+## The outermost corners of a weapon, so that it is quick to see how low it hangs
+static func _corners(mesh: Mesh) -> PackedVector3Array:
+	if not mesh.has_meta("corners"):
+		var all: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var out := PackedVector3Array()
+		for x in [-1, 0, 1]:
+			for y in [-1, 0, 1]:
+				for z in [-1, 0, 1]:
+					var to := Vector3(x, y, z)
+					var best := all[0]
+					for p in all:
+						if p.dot(to) > best.dot(to):
+							best = p
+					if not best in out:
+						out.append(best)
+		mesh.set_meta("corners", out)
+	return mesh.get_meta("corners")
+
+const SLICE := 1.5 ## so high is one ring of a shape
+const SIDES := 24
+
+## How far a part of the body reaches to each side, ring by ring from the bottom to the top
+static func _shape(mesh: Mesh) -> Dictionary:
+	if not mesh.has_meta("shape"):
+		var box := mesh.get_aabb()
+		var rings := ceili(box.size.y / SLICE) + 1
+		var far := PackedFloat32Array()
+		far.resize(rings * SIDES)
+		for p: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var i := roundi((p.y - box.position.y) / SLICE) * SIDES + posmod(roundi(atan2(p.x, p.z) / TAU * SIDES), SIDES)
+			far[i] = maxf(far[i], Vector2(p.x, p.z).length())
+		for i in far.size(): # where no corner was
+			if not far[i]:
+				var a := i % SIDES
+				far[i] = maxf(far[i - a + (a + 1) % SIDES], far[i - a + (a + SIDES - 1) % SIDES])
+		mesh.set_meta("shape", {"far": far, "rings": rings, "low": box.position.y})
+	return mesh.get_meta("shape")
+
+## How much a place has to go to the outside so that it is not in a shape any more
+static func _inside(shape: Dictionary, at: Vector3) -> float:
+	var high: float = (at.y - shape.low) / SLICE
+	if high <= 0 or high >= shape.rings - 1:
+		return 0.0
+	var around := fposmod(atan2(at.x, at.z) / TAU * SIDES, SIDES)
+	var r := int(high) * SIDES
+	var a := int(around) % SIDES
+	var b := (a + 1) % SIDES
+	var k := around - int(around)
+	var far: PackedFloat32Array = shape.far
+	return lerpf(lerpf(far[r + a], far[r + b], k), lerpf(far[r + SIDES + a], far[r + SIDES + b], k), high - int(high)) - Vector2(at.x, at.z).length()
+
+## Places all over a weapon, without the hand
+static func _skin(mesh: Mesh) -> PackedVector3Array:
+	if not mesh.has_meta("skin"):
+		var out := PackedVector3Array()
+		var seen := {}
+		for p: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var cell := (p / 3.4).round()
+			if p.length() > 4.2 and not seen.has(cell):
+				seen[cell] = true
+				out.append(p)
+		mesh.set_meta("skin", out)
+	return mesh.get_meta("skin")
+
+## The way a weapon has to go so that it is neither in the head nor in the body
+func _free(tool: String, grip: Basis, end: Vector3, body: Basis) -> Vector3:
+	var push := Vector3.ZERO
+	var most := 0.0
+	for part: Array in [["head", Basis(Vector3.UP, was.twist * 0.1)], ["body", Basis(Vector3.UP, was.twist)]]:
+		var shape := _shape(parts[part[0]].mesh)
+		var to: Basis = part[1].inverse()
+		var from: Vector3 = to * (end - body * _home(part[0]))
+		var turned := to * grip
+		for p in _skin(parts[tool].mesh):
+			var at := from + turned * p
+			var deep := _inside(shape, at) + 0.8
+			if deep > most:
+				most = deep
+				push = part[1] * Vector3(at.x, 0, at.z).normalized() * deep
+	return push
+
 ## Puts the hands with their weapons in place and lets the sleeves reach for them. Answers where the hands really are.
 func _hold(p: Dictionary, body: Basis) -> Array:
 	var ends := []
 	for a: Array in [["left", "toolL", p.L, p.l, "padL"], ["right", "toolR", p.R, p.r, "padR"]]:
 		var from: Vector3 = body * _home(a[0])
 		var rest: Vector3 = _home(a[1]) - _home(a[0])
-		var to: Vector3 = a[2] - from
-		var far := clampf(to.length() / rest.length(), 0.7, 1.7) # clay can be stretched, but not without end
 		var line := rest.normalized()
+		var grip := Basis(a[3]).scaled(Vector3.ONE * large)
+		var low := 1e9 # how far the weapon hangs down below the hand
+		for corner in _corners(parts[a[1]].mesh):
+			low = minf(low, (grip * corner).y)
+		var to: Vector3 = a[2] - from
+		var far := 1.0
+		var end := from
+		for go in 4: # no weapon ever goes into the ground, the head or the body: the hand gives way as far as it has to
+			far = clampf(to.length() / rest.length(), 0.7, 1.9) # clay can be stretched, but not without end
+			end = from + to.normalized() * rest.length() * far
+			var away := _free(a[1], grip, end, body) if go < 3 else Vector3.ZERO
+			away.y += maxf(0, 2.2 - (end.y + low + p.up))
+			if away == Vector3.ZERO:
+				break
+			to = end + away - from
 		var along := Basis(Vector3(1 + (far - 1) * line.x * line.x, (far - 1) * line.x * line.y, (far - 1) * line.x * line.z), Vector3((far - 1) * line.x * line.y, 1 + (far - 1) * line.y * line.y, (far - 1) * line.y * line.z), Vector3((far - 1) * line.x * line.z, (far - 1) * line.y * line.z, 1 + (far - 1) * line.z * line.z))
 		var turned := Quaternion(line, to.normalized())
 		parts[a[0]].transform = Transform3D(Basis(turned) * along, from)
-		var end := from + to.normalized() * rest.length() * far
-		parts[a[1]].transform = Transform3D(Basis(a[3]).scaled(Vector3.ONE * large), end)
+		parts[a[1]].transform = Transform3D(grip, end)
 		ends.append(end)
 		if parts.has(a[4]): # the plate on the shoulder only follows a little
 			parts[a[4]].transform = Transform3D(body * Basis(Quaternion.IDENTITY.slerp(turned, 0.25)), from)
@@ -433,6 +526,24 @@ func _smash(at: float, before: float, after: float, high: float) -> Dictionary:
 		"R": Vector3(-11, 27, -2).lerp(Vector3(-7, 15, 13), down), "r": _tilt(-0.8).slerp(_tilt(1.9), down),
 		"L": Vector3(10, 18, 8).lerp(Vector3(8, 12.5, 8.5), down), "l": _tilt(-0.35 * (1 - down)),
 		"twist": 0.15 * down, "lean": Vector2(lerpf(-0.2, 0.34, down), 0), "up": sin(up * (1 - down) * PI * 0.5) * high, "tall": 1.05 - 0.19 * down * (1 - _soft(at / 0.22))}
+
+## Where it touches the ground: a soft spot below the body and a dark one below each foot that stands, see contact.gd
+func touches(size: float, y := 0.0) -> Array:
+	var up := node.position.y - y
+	var out := [Contact.spot("hero:" + id, node.position, maxf(0, up), node.basis.get_euler().y, size)]
+	if not parts.has("legL"):
+		return out
+	for i in [2, 3]: # its robe is wider than its feet
+		out[0][i] = maxf(out[0][i] * 1.3, 14.5 * size)
+	out[0][5] *= 0.6
+	for leg: String in ["legL", "legR"]:
+		var box: AABB = parts[leg].mesh.get_aabb()
+		var at: Transform3D = node.transform * parts[leg].transform
+		var sole: Vector3 = at * Vector3(box.get_center().x, box.position.y, box.get_center().z)
+		var near := 1 - smoothstep(0.02, 0.22, sole.y - y)
+		if near > 0.01:
+			out.append([Vector3(sole.x, y + 0.013, sole.z), node.basis.get_euler().y, box.size.x * size * 0.85 + 0.03, box.size.z * size * 0.8 + 0.03, 0.85 * near, 1.0])
+	return out
 
 ## Puts the figure where it stands. size: how large one of its points is
 func stand(at: Vector3, look: float, size: float, tip := -0.2) -> void:

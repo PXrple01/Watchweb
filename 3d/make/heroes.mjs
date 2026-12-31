@@ -81,7 +81,7 @@ const hunter = () => {
     ...feet,
     body:[turned(robe,lit,{deep:.88}),
       wrap(part(robe,6.1,20),-.08,.08,'#8fb0c9',{out:.35}),
-      wrap(part(robe,10.6,12.8),0,1,dark,{out:.7,thick:1.2}),
+      wrap(part(robe,10.4,13),0,1,dark,{out:1,thick:2}),
       shift(turned(bend([[7.2,-1],[9.8,.6],[9.6,2.8],[7.8,5]],4),deep,{deep:.94}),0,18.8,0)],
     cape:[cape([[14.4,-15.4],[13,-9.6],[10.8,-4],[7.8,0]],t => .285-t*.05,cloak),
       // his quiver
@@ -110,7 +110,7 @@ const bulwark = () => {
     ...feet,
     body:[turned(coat,lit,{deep:.86}),
       wrap(part(coat,5.6,20),t => -.1+t*.03,t => .1-t*.03,dim,{deep:.86,out:.4}),
-      wrap(part(coat,9.6,13),0,1,gold,{gloss:1,deep:.86,out:.8,thick:1.3})],
+      wrap(part(coat,9.4,13.2),0,1,gold,{gloss:1,deep:.86,out:1.2,thick:2.4})],
     cape:[cape([[13.6,-14.6],[12.8,-9],[11.2,-4],[8.6,0]],t => .3-t*.05,blue,{deep:1.02,out:1.4})],
     head:[turned(helm,lit,{...on,...metal}),
       // the slit he looks through
@@ -119,9 +119,9 @@ const bulwark = () => {
       stretch(tube(bend([[0,2.6,12.4],[0,10,10],[0,14.6,4],[0,15,-3],[0,11.4,-9.4],[0,4,-12.8]],5),t => .5+3.2*Math.sin(Math.PI*(.12+t*.8)),gold,{n:18,...round}),.72,1,1)],
     ...sleeves,
     padL:pauldron(lit,1),padR:pauldron(lit,-1),
-    toolL:[hand(dark,3.1),...shift([slab(tall(.96),1.8,dark,{at:.9}),slab(tall(1.07),3.6,gold,{at:3,gloss:1}),slab(tall(.92),3,dim,{at:4.2,gloss:.7}),slab(tall(.7),2.6,lit,{at:5.4,gloss:.7}), // a shield as tall as he is
-      shift(turnX(lathe(bend([[4.6,0],[4.2,1.4],[2.4,2.6],[0,3]],4),4,gold,{line:0,glow:.15,gloss:1}),TAU/4),0,1.6,6.2)],-.6,.2,1)],
-    toolR:[hand(dark,3.3),shift(drum(1.4,19,14,'#7a5a86',round),0,-6,0),shift(turnZ(shift(drum(4.4,11,24,dim,{...round,...metal}),0,-5.5,0),TAU/4),0,13.4,0),shift(turnZ(shift(drum(4.9,2.6,24,gold,{...round,gloss:1}),0,-1.3,0),TAU/4),0,13.4,0)],
+    toolL:[hand(dark,3.1),...shift([slab(tall(.96),1.8,dark,{at:.9}),slab(tall(1.07),3.6,gold,{at:3,gloss:1}),slab(tall(.9),3.6,dim,{at:4.8,gloss:.7}),slab(tall(.68),3.2,lit,{at:6.5,gloss:.7}), // a shield as tall as he is. Every layer comes half out of the one below, or its edge would fray
+      shift(turnX(lathe(bend([[4.6,0],[4.2,1.4],[2.4,2.6],[0,3]],4),4,gold,{line:0,glow:.15,gloss:1}),TAU/4),0,1.6,7.4)],-.6,.2,1)],
+    toolR:[hand(dark,3.3),shift(drum(1.4,17.4,14,'#7a5a86',round),0,-4.4,0),shift(turnZ(shift(drum(4.4,11,24,dim,{...round,...metal}),0,-5.5,0),TAU/4),0,13.4,0),shift(turnZ(shift(drum(4.9,2.6,24,gold,{...round,gloss:1}),0,-1.3,0),TAU/4),0,13.4,0)],
     turn:{toolR:b => turnZ(turnX(b,.3),.42)},
     hold:{head:[0,32,0],cape:[0,21,0],...at,...held,padL:held.left,padR:held.right}
   }
@@ -164,13 +164,13 @@ const dancer = () => {
       ...Array.from({length:4},(_, i) => folds(wrap(part(skirt,5.7,13.6),i/4-.0625,i/4+.0625,lit,{deep:.9,out:.3}))),
       shift(turned(bend([[6,-.4],[7.2,.6],[7,2],[5.6,2.8]],4),dim),0,13,0)],
     head:[turned(scarf,lit),
-      wrap(part(scarf,-5.4,4.2),t => -.18-.02*Math.sin(t*Math.PI),t => .18+.02*Math.sin(t*Math.PI),night,{...on,out:.4,rim:0}),
-      ...pair({...shift(flat([[1.6,1],[7.2,3.1],[7,.3],[2,-1]],1.4,mint,{at:x => Math.sqrt(1-(x/12)**2)*11.1,rim:0}),0,-.6,.6),glow:1}),
-      wrap(part(scarf,4.2,7),0,1,dim,{...on,out:.6}),
+      wrap(part(scarf,-5.4,4.2),t => -.18-.02*Math.sin(t*Math.PI),t => .18+.02*Math.sin(t*Math.PI),night,{...on,out:.8,thick:3,rim:0}),
+      ...pair({...shift(flat([[1.6,1],[7.2,3.1],[7,.3],[2,-1]],1.4,mint,{at:x => Math.sqrt(1-(x/12)**2)*11.1,rim:0}),0,-.6,1),glow:1}),
+      wrap(part(scarf,4,7.2),0,1,dim,{...on,out:1.3,thick:3.4}),
       shift(orb(4.2,hair),0,8.4,-8.8)],
     // two long ribbons of hair
-    tail:[band([[0,0,0],[2.2,-1.6,-5],[4.4,-6.4,-9.4],[5,-13,-11.4],[7,-19,-13]],[4,5.4,5,3.6,.8],hair)],
-    tail2:[band([[0,0,0],[-2.4,-3.4,-3.6],[-3.6,-9,-6],[-2.6,-15,-7.6]],[3.4,4.6,3.8,.8],'#e0677f')],
+    tail:[band([[0,0,0],[2.2,-1.6,-5],[4.4,-6.4,-9.4],[5,-13,-11.4],[7,-19,-13]],[4,5.4,5.2,4.2,2.6],hair)],
+    tail2:[band([[0,0,0],[-2.4,-3.4,-3.6],[-3.6,-9,-6],[-2.6,-15,-7.6]],[3.4,4.6,4,2.4],'#e0677f')],
     ...sleeves,toolL:[hand(cloth,2.4),blade()],toolR:[hand(cloth,2.4),blade()],
     turn:Object.fromEntries([['toolR',1],['toolL',-1]].map(([k,s]) => [k,b => turnY(turnZ(turnY(b,s*TAU/4),s*2.33),s*.55)])),
     hold:{...held,head:[0,31.6,0],tail:[0,7.6,-10.6],tail2:[-1,7,-10.4],...at},on:{tail:'head',tail2:'head'}
@@ -179,7 +179,7 @@ const dancer = () => {
 // A flat band along points in space, w: how wide it is at each of them. It is bent softly from point to point.
 function band(points, w, color) {
   const at = (list, t) => { const i = Math.min(list.length-2,Math.floor(t)), k = t-i, p = [list[Math.max(0,i-1)],list[i],list[i+1],list[Math.min(list.length-1,i+2)]], f = (a, b, c, d) => .5*(2*b+(c-a)*k+(2*a-5*b+4*c-d)*k*k+(3*b-a-3*c+d)*k*k*k); return Array.isArray(p[0]) ? p[0].map((_, q) => f(p[0][q],p[1][q],p[2][q],p[3][q])) : f(...p) }
-  const steps = 20, around = 14, sides = [], row = Array.from({length:steps+1},(_, i) => { const t = i/steps*(points.length-1), p = at(points,Math.min(t,points.length-1.0001)), q0 = at(points,Math.max(0,Math.min(t,points.length-1.0001)-.05)), q1 = at(points,Math.min(t+.05,points.length-1.0001)), long = Math.hypot(q1[1]-q0[1],q1[2]-q0[2]) || 1, up = [(q1[2]-q0[2])/long,-(q1[1]-q0[1])/long], k = Math.max(.3,at(w,Math.min(t,w.length-1.0001)))/2, d = Math.min(1.3,.4+k*.35); return Array.from({length:around},(_, q) => { const a = q/around*TAU; return [p[0]-Math.cos(a)*k,p[1]+Math.sin(a)*d*up[0],p[2]+Math.sin(a)*d*up[1]] }) })
+  const steps = 20, around = 14, sides = [], row = Array.from({length:steps+1},(_, i) => { const t = i/steps*(points.length-1), p = at(points,Math.min(t,points.length-1.0001)), q0 = at(points,Math.max(0,Math.min(t,points.length-1.0001)-.05)), q1 = at(points,Math.min(t+.05,points.length-1.0001)), long = Math.hypot(q1[1]-q0[1],q1[2]-q0[2]) || 1, up = [(q1[2]-q0[2])/long,-(q1[1]-q0[1])/long], k = Math.max(.3,at(w,Math.min(t,w.length-1.0001)))/2, d = Math.min(1.4,.6+k*.35); return Array.from({length:around},(_, q) => { const a = q/around*TAU; return [p[0]-Math.cos(a)*k,p[1]+Math.sin(a)*d*up[0],p[2]+Math.sin(a)*d*up[1]] }) })
   for (let k = 0; k<steps; k++) for (let i = 0; i<around; i++) { const j = (i+1)%around; sides.push([row[k][i],row[k][j],row[k+1][j],row[k+1][i]].reverse()) }
   sides.push(row[0],[...row.at(-1)].reverse())
   return solid(sides,color,{smooth:true,line:0,crease:75})
@@ -205,7 +205,7 @@ const swarm = () => {
       ...face(glow,{y:-1.6,z:4.2,r:9.6,wide:4.5,up:.4,h:3,slant:-.95})],
     feelers:pair([tube(bend([[0,0,0],[1.6,4,1.2],[3.6,7.4,3],[6.6,9.4,5]],5),t => .95-.3*t,'#d8f29a',{n:12,...round}),shift(orb(2.1,'#f1ffd0',{glow:.7}),6.8,9.8,5.4)]),
     ...sleeves,
-    toolL:[hand(deep,2.6),tube([[0,-12,1],[0,-5,.5],...bend([[0,0,0],[0,12,-1],[-1,15.4,-.6],[-3.4,17.6,0],[-6,16.8,0],[-6.6,13.6,0]],5)],1.2,'#a5835a',{n:14,...round}),shift(orb(1.9,glow,{glow:.7}),-3.4,14,0)],
+    toolL:[hand(deep,2.6),tube([[0,-12,1],[0,-5,.5],...bend([[0,0,0],[0,12,-1],[1,15.4,-.6],[3.4,17.6,0],[6,16.8,0],[6.6,13.6,0]],5)],1.2,'#a5835a',{n:14,...round}),shift(orb(2.7,glow,{glow:.7}),3.7,13.7,0)],
     toolR:[hand(deep,2.6)],
     // the beetle that sits on the shoulder
     pet:[orb(4.6,'#8a63d8',{squash:.8}),shift(orb(2.8,'#c9a9ff'),0,.6,4.2),...pair({...shift(ball(.8,'#ffffff',{n:10,rows:6,line:0,rim:0}),1.2,1.4,6.4),glow:1}),wrap(globe(4.6).map(([r,y]) => [r,y*.8]).slice(3,-3),.485,.515,'#5d3fae',{deep:1,out:.2,rim:0})],

@@ -16,11 +16,13 @@ uniform float varnish = 1.0; // the land shines less than the figures
 varying vec3 spot;
 varying vec2 light_and_gloss; // how much light gets there (make/shade.mjs) and how much it shines
 varying float open;
+varying float above; // how far it is to the ground, in parts of the body
 
 void vertex() {
 	light_and_gloss = UV.yx;
 	spot = VERTEX * dents;
-	VERTEX = flowing(VERTEX);
+	VERTEX = resting(flowing(VERTEX), MODEL_MATRIX, 0.02);
+	above = (dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, ground.xyz) - ground.w) / max(length(MODEL_MATRIX[1].xyz), 0.0001);
 }
 
 void fragment() {
@@ -30,6 +32,11 @@ void fragment() {
 	// Where little light gets in, the colour turns deeper, not grey
 	open = smoothstep(0.1, 0.92, light_and_gloss.x);
 	c *= mix(vec3(0.34, 0.25, 0.44), vec3(1.0), mix(1.0, open, 1.0 - glow));
+	// The ground takes light away: whoever stands on it gets darker towards the feet, most where it looks down
+	vec3 straight = in_world(INV_VIEW_MATRIX, NORMAL);
+	float low = (1.0 - smoothstep(0.0, 15.0, above)) * (0.62 - 0.38 * straight.y) * (1.0 - glow);
+	c *= mix(vec3(1.0), vec3(0.3, 0.22, 0.42), low * low * 0.35 + low * 0.55);
+	open *= 1.0 - 0.6 * low;
 	// Large soft dents and a few smaller ones
 	vec3 p = spot + sin(spot.yzx * 0.23 + 1.3) * 2.6; // bent, or the dents would stand in rows
 	vec3 bump = vec3(cos(p.y * 0.47 + p.z * 0.31), cos(p.z * 0.43 + p.x * 0.35), cos(p.x * 0.45 + p.y * 0.29)) * 0.085

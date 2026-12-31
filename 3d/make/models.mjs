@@ -48,10 +48,14 @@ function make(model, how, land) {
     out.push([name,n,round.length,...(hold[name] ?? [0,0,0]),...on[name] || frame[name] ? [on[name] ?? ''] : [],...(frame[name]?.flat() ?? []).map(v => Math.round(v*1e5)/1e5)])
     rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,round)
   }
-  // Where it touches the ground: middle and half width, for the soft shadow below it
-  const foot = [1e9,-1e9,1e9,-1e9]
-  if (land) for (const {pos,at} of list) for (let i = 0; i<pos.length; i += 3) if (pos[i+1]+at[1]<.22) { const x = pos[i]+at[0], z = pos[i+2]+at[2]; foot[0] = Math.min(foot[0],x); foot[1] = Math.max(foot[1],x); foot[2] = Math.min(foot[2],z); foot[3] = Math.max(foot[3],z) }
-  return {out,foot:foot[1]>=foot[0] ? [(foot[0]+foot[1])/2,(foot[2]+foot[3])/2,(foot[1]-foot[0])/2,(foot[3]-foot[2])/2].map(v => Math.round(v*1000)/1000) : null,data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
+  // Where it touches the ground, for the soft shadow below it: middle and half width. Figures lean back in the fight,
+  // so they also say how low they start and how large their sole is (field.gd puts its front edge on the ground).
+  const still = list.filter(g => !/^(tool|arrow|spell|string|orbit|pet|wing|wheel)/.test(g.name))
+  const box = under => { const b = [1e9,-1e9,1e9,-1e9]; for (const {pos,at} of still) for (let i = 0; i<pos.length; i += 3) if (pos[i+1]+at[1]<under) { const x = pos[i]+at[0], z = pos[i+2]+at[2]; b[0] = Math.min(b[0],x); b[1] = Math.max(b[1],x); b[2] = Math.min(b[2],z); b[3] = Math.max(b[3],z) } return b[1]<b[0] ? null : [(b[0]+b[1])/2,(b[2]+b[3])/2,(b[1]-b[0])/2,(b[3]-b[2])/2] }
+  let low = 1e9, high = -1e9
+  for (const {pos,at} of still) for (let i = 1; i<pos.length; i += 3) { low = Math.min(low,pos[i]+at[1]); high = Math.max(high,pos[i]+at[1]) }
+  const foot = land ? box(.22) : [...box(low+(high-low)*.25),low,...box(low+(high-low)*.05)]
+  return {out,foot:foot && foot.map(v => Math.round(v*1000)/1000),data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
 }
 
 // Answers with the bytes of one file. A few helpers work at the same time.

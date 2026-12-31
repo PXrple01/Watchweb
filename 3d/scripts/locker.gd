@@ -15,6 +15,7 @@ class Rider:
 	var id := ""
 	var spot := Node3D.new()
 	var disc: Node3D
+	var shadow := Contact.new()
 	var actor: Actor
 	var yaw := 0.0
 	var squash := 0.0 ## a soft spring for the landing
@@ -74,6 +75,7 @@ func _fill(all: Array) -> void:
 		for part: MeshInstance3D in r.disc.get_meta("parts").values() + r.actor.node.get_meta("parts").values():
 			part.set_instance_shader_parameter("rim", 0.036)
 		r.spot.add_child(r.disc)
+		r.spot.add_child(r.shadow)
 		r.spot.add_child(r.actor.node)
 		stage.add_child(r.spot)
 		riders.append(r)
@@ -206,6 +208,10 @@ func _ride(r: Rider, n: int, dt: float) -> void:
 	r.actor.move(dt, Vector2(-flight * 0.5, 0), r.yaw)
 	r.actor.stand(Vector3(0, r.squash * 0.2, 0), r.yaw, Bodies.U, 0.0)
 	r.actor.node.scale.y *= 1 + r.squash * 0.9
+	if r.spot.visible:
+		r.shadow.show_spots(r.actor.touches(Bodies.U))
+		var up := r.spot.basis.y.normalized()
+		Field.on_ground(r.actor.node, Plane(up, up.dot(r.spot.position)))
 	# Who waits far behind stands in the evening light
 	var dusk := clampf((1 - cos(u / riders.size() * TAU)) * 0.24 - 0.08, 0, 0.4)
 	var tone := Color(0.8, 0.76, 0.88, 0.94) if not r.free else Color(1, 1, 1, 0)

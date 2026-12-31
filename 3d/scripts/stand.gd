@@ -9,6 +9,7 @@ var id := ""
 var time := 0.0
 var dim := false
 var plinth: Node3D
+var shadow := Contact.new()
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,6 +38,7 @@ func _init() -> void:
 	for part: MeshInstance3D in plinth.get_meta("parts").values():
 		part.set_instance_shader_parameter("rim", 0.03)
 	stage.add_child(plinth)
+	stage.add_child(shadow)
 
 ## faint: it is still locked, so it is made of grey clay that nobody has painted yet · c: the colour of the figure
 func show_figure(name_of: String, faint: bool, c: String) -> void:
@@ -51,6 +53,7 @@ func show_figure(name_of: String, faint: bool, c: String) -> void:
 	stage.add_child(actor.node)
 	for part: MeshInstance3D in actor.node.get_meta("parts").values():
 		part.set_instance_shader_parameter("rim", 0.042)
+	Field.on_ground(actor.node)
 	Field.dye(actor.node, Color(0.8, 0.76, 0.88, 0.94) if dim else Color(1, 1, 1, 0))
 	if not dim:
 		actor.do_it("hello")
@@ -61,3 +64,4 @@ func _process(dt: float) -> void:
 		var yaw := 0.35 + sin(time * 0.5) * 0.16
 		actor.move(dt, Vector2.ZERO, yaw)
 		actor.stand(Vector3.ZERO, yaw, Bodies.U, 0.0)
+		shadow.show_spots(actor.touches(Bodies.U))

@@ -183,6 +183,17 @@ Code: `boom` in `sounds.js`, die Aufnahme für 3D in `3d/sounds/boom.wav`. Zwei 
 
 Code: `entrance` in `cinema.js` sagt mit `who`, wo der Boss steht und wie groß er ist. In 3D `_film` und `_beside` in `3d/scripts/rig.gd`, `field.gd`, `main.gd`, dazu `data-film` in `3d/rules/main.js`.
 
+### [x] 11. Kontaktschatten, Boden und Waffen in 3D
+
+Wunsch: Kontaktschatten, Shader und alle Figuren noch einmal kontrollieren. Betrifft nur 3D, an den Regeln ändert sich nichts.
+
+- Der Schatten kommt aus der Fläche, mit der eine Figur wirklich auf dem Boden steht (die untersten 25 % und 5 % des Modells), nicht mehr aus ihrem Trefferkreis. Bei den eigenen Figuren liegt ein weicher Fleck unter der Kleidung und ein dunkler unter jedem Fuß, der gerade steht. Wer fliegt, hat einen kleinen, blassen Schatten.
+- Eine geneigte Figur wird so weit abgesenkt, dass sie den Boden berührt. Körper und Outline legen sich am Boden an, statt darin abgeschnitten zu werden. Nach unten hin wird die Knete auf den letzten 15 Punkten dunkler.
+- Keine Waffe geht mehr durch Kopf, Körper oder Boden, in keiner Bewegung: Die Hand weicht so weit aus, wie es nötig ist. Der Haken am Stab der Schwarmkönigin zeigt jetzt nach außen.
+- Im Hauptmenü und im Spind stehen die Figuren genauso fest auf ihrem Podest.
+
+Code: `foot` in `3d/make/models.mjs`, `3d/scripts/contact.gd`, `on_ground` und `sunk` in `field.gd`, `touches`, `_free` und `_hold` in `actor.gd`, `resting` in `3d/shaders/flow.gdshaderinc`. `3d/tools/pierce.tscn` prüft alle Waffen in allen Bewegungen.
+
 ### Als Nächstes
 
 Nichts Offenes. Erst wieder etwas bauen, wenn es gewünscht wird.
@@ -214,7 +225,7 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 - `npm run build`, dann `node --test` im Hauptordner.
 - `node checks/phase.mjs 8 0.7` lässt einen Test-Spieler spielen und zeigt, ob das Spiel zu leicht oder zu schwer geworden ist.
 - `node 3d/make/check.mjs` probiert in den Regeln der 3D-Fassung jedes Item, jede Kombo, jede Fähigkeit, jeden Gegner, jeden Raum und jede besondere Welle aus. Mit einem Namen dahinter nur eine Gruppe, zum Beispiel `combos`. Dasselbe mit echtem Bild macht `3d/tools/all.tscn`.
-- `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht Teile an Figuren, die durch andere hindurchgehen.
+- `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht schwarze Punkte und Löcher in Figuren. `godot --headless --path . res://tools/pierce.tscn` sucht Waffen, die in Kopf oder Körper stecken.
 - Ansehen bei 1783 × 868, auf dem iPad und auf dem Handy, auf Deutsch und auf Englisch.
 
 ## Die 3D-Fassung bauen und hochladen
