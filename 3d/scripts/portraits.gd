@@ -3,6 +3,8 @@ extends Node
 ## Small pictures of everything that is made of clay: figures, enemies, signs of the ranks, moons, trees.
 ## Each one is drawn once and then stays as a picture.
 
+const WIDE := 60 / 9.8 ## how wide the picture of the eyes is, the strip in cinema.js has the same
+
 static var all := {} ## name: [picture, how large]
 static var making := {} ## name: [stage, how large, after how many drawn frames]
 static var home: Portraits
@@ -20,7 +22,11 @@ func _process(_dt: float) -> void:
 		var m: Array = making[key]
 		if Engine.get_frames_drawn() < m[2] + 2:
 			continue
-		var image := _cut(m[0].get_texture().get_image(), m[1])
+		var image: Image = m[0].get_texture().get_image()
+		if key.begins_with("eyes:"):
+			image.resize(int(m[1] * WIDE), m[1], Image.INTERPOLATE_LANCZOS)
+		else:
+			image = _cut(image, m[1])
 		image.generate_mipmaps()
 		all[key] = [ImageTexture.create_from_image(image), m[1]]
 		m[0].queue_free()
@@ -40,7 +46,7 @@ static func _cut(image: Image, want: int) -> Image:
 	out.resize(want, want, Image.INTERPOLATE_LANCZOS)
 	return out
 
-## id: hero:hunter, runner, rank:Iron, moon:half, world:blossom1 · grey: clay that nobody has painted yet
+## id: hero:hunter, runner, rank:Iron, moon:half, world:blossom1, eyes:hunter (from close by, size is how high) · grey: clay that nobody has painted yet
 ## Gives nothing for the first moment. The page is drawn again when the picture is finished.
 static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Texture2D:
 	var key := id + ("*" if grey else "")
@@ -65,6 +71,8 @@ static func light(stage: SubViewport, much := 1.0) -> void:
 	stage.add_child(sun)
 
 static func _stage(id: String, want: int, grey: bool) -> SubViewport:
+	if id.begins_with("eyes:"):
+		return _close(id.substr(5), want)
 	var stage := SubViewport.new()
 	stage.size = Vector2i.ONE * mini(want * 4, 1200)
 	stage.transparent_bg = true
@@ -108,6 +116,33 @@ static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	eye.near = 0.01
 	eye.far = large * 8
 	eye.position.z = large * 4
+	stage.add_child(eye)
+	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
+	home.add_child(stage)
+	return stage
+
+## Only the eyes of a figure, as large as in a comic. Nothing is in front of the face.
+static func _close(id: String, want: int) -> SubViewport:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(int(want * 2 * WIDE), want * 2)
+	stage.transparent_bg = true
+	stage.own_world_3d = true
+	stage.gui_disable_input = true
+	stage.msaa_3d = Viewport.MSAA_4X
+	light(stage, 1.25)
+	var body := Bodies.make("hero:" + id, "figures", 1)
+	var parts: Dictionary = body.get_meta("parts")
+	for part: String in parts:
+		parts[part].set_instance_shader_parameter("rim", 0.6)
+		if part in ["left", "right", "toolL", "toolR", "padL", "padR", "orbit", "pet"]:
+			parts[part].visible = false
+	stage.add_child(body)
+	var eye := Camera3D.new()
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.size = 12.5
+	eye.near = 0.01
+	eye.far = 400
+	eye.position = Vector3(0, parts.head.position.y + 0.4, 200)
 	stage.add_child(eye)
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 	home.add_child(stage)

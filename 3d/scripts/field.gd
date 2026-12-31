@@ -72,6 +72,7 @@ func _show_hero(me: Dictionary, dt: float) -> void:
 		actor.large = 1.28
 		add_child(actor.node)
 		facing = me.yaw
+		Portraits.picture("eyes:" + id, 158, false, null) # ready before R is pressed for the first time
 	var before := facing
 	facing = lerp_angle(facing, me.yaw, 1 - exp(-dt * (34 if me.do.on or me.do.cast < 0.2 else 17))) # faster to an enemy than into a new direction
 	if me.hurts != actor.seen_hurts:

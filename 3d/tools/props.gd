@@ -16,7 +16,7 @@ func _ready() -> void:
 			out = a.substr(4)
 			continue
 		var w := a.split(":")
-		var size: Vector2 = {"title": Vector2(760, 210), "medal": Vector2(330, 330), "tape": Vector2(420, 170), "ring": Vector2(300, 300)}.get(w[0], Vector2(150, 150))
+		var size: Vector2 = {"title": Vector2(760, 210), "medal": Vector2(330, 330), "tape": Vector2(420, 170), "ring": Vector2(300, 300), "eyes": Vector2(960, 157)}.get(w[0], Vector2(150, 150))
 		if at.x + size.x > get_viewport().get_visible_rect().size.x:
 			at = Vector2(10, at.y + tall)
 			tall = 0
@@ -30,7 +30,7 @@ func _ready() -> void:
 		else:
 			var p := TextureRect.new()
 			p.draw.connect(func() -> void:
-				var one := Portraits.picture(a.trim_suffix("*"), 75, a.ends_with("*"), p)
+				var one := Portraits.picture(a.trim_suffix("*"), 157 if w[0] == "eyes" else 75, a.ends_with("*"), p)
 				if p.texture != one:
 					p.texture = one)
 			p.position = at

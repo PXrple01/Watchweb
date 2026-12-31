@@ -53,7 +53,7 @@ const arms = (c, left, right, how, from = shoulder) => ({left:arm(c,left,how),ri
 const shoulder = {left:[8,19.4,.6],right:[-8,19.4,.6]}
 
 // Two eyes that glow in a dark face. The face is a flat ball in the opening of the hood.
-const eye = (w = 5.6, h = 2.5, slant = 1.3) => plate([[-w/2,h/2+slant],[-w/2,-h/2+slant*.4],[w/2,-h/2-slant*.25],[w/2,h/2-slant*.55]],1.6,mint,{cut:.3,line:0,rim:0})
+const eye = (w = 5.6, h = 2.5, slant = -1.1) => plate([[-w/2,h/2+slant],[-w/2,-h/2+slant*.4],[w/2,-h/2-slant*.25],[w/2,h/2-slant*.55]],1.6,mint,{cut:.3,line:0,rim:0})
 function face(c, {y = 0, z = 6.4, r = 9.2, wide = 4.6, up = .2, w, h, slant} = {}) {
   const look = p => Math.sqrt(Math.max(0,1-((p[0])/r)**2-((p[1]-y)/(r*.92))**2))*r*.62+z
   const one = {...move(shift(eye(w,h,slant),wide,y+up,0),p => [p[0],p[1],p[2]+look(p)+.25]),color:c,glow:1}
@@ -88,7 +88,7 @@ const hunter = () => {
       shift(turnZ([drum(3.1,12,20,'#7a5a86',{cut:.08,...round}),shift(turned(bend([[3.2,0],[3.7,.8],[3.2,1.6]],3),gold),0,9.6,0),...[[-1.1,.7],[1.2,-.5],[.2,1.2]].map(([x,z]) => shift(orb(1.05,mint,{squash:1.3}),x,12.2,z))],.6),4.4,-14.6,-13.2)],
     head:[open(move(orb(12.6,lit),([x,y,z]) => { const up = soft(y,1,12.6); return [x*(1-up*.16),y+up*up*2.6,z*1.02-up*3.4] })),
       opening(dim),
-      ...face(mint,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.6}),
+      ...face(mint,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.6,slant:-1.1}),
       // feathers at the side of the hood, so you see at once where he looks
       ...pair(shift(turnY(turnZ([feather(1.12,cloak),shift(turnZ(feather(.94,mix(cloak,'#ffffff',.38)),-.62),.6,-1.6,1)],-.42),.5),10.8,2.6,-2.6))],
     ...sleeves,
@@ -140,7 +140,7 @@ const weaver = () => {
     cape:[cape([[14.4,-16],[12.6,-10],[10.2,-4],[7.4,0]],t => .32-t*.07,deep,{deep:.98,out:1.2})],
     head:[open(move(orb(12.6,lit),([x,y,z]) => { const up = soft(y,-1,12.6); return [x*(1-up*.42),y+up*up*5.6,z*(1-up*.42)-up*up*4.4] })),
       opening(dim),
-      ...face(pink,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.3,h:2.9,slant:.7})],
+      ...face(pink,{y:-1.2,z:3.8,r:9.6,wide:4.5,up:.3,h:2.9,slant:-.95})],
     // the tip of the hood bends and swings
     tail:[tube(bend([[-.2,-4.4,.5],[0,-1,-.3],[.8,2.4,-1.2],[2.8,5,-2],[5.6,5.6,-2.2],[7.8,3.8,-1.6]],5),t => 4.3*(1-t)**.8+.9,lit,{n:22,...round}),shift(orb(1.5,dim),7.9,3.6,-1.5)],
     ...sleeves,toolL:[hand(deep,2.6)],toolR:[hand(deep,2.6)],
@@ -202,7 +202,7 @@ const swarm = () => {
       // stripes on the hood, like a shell
       ...[-.62,0,.62].map(a => wrap(part(hood,-7,10.4),.5+a*.16-.022,.5+a*.16+.022,dim,{deep:1,out:.35,rim:0})),
       opening(dim,-1.6,7),
-      ...face(glow,{y:-1.6,z:4.2,r:9.6,wide:4.5,up:.4,h:3,slant:.9})],
+      ...face(glow,{y:-1.6,z:4.2,r:9.6,wide:4.5,up:.4,h:3,slant:-.95})],
     feelers:pair([tube(bend([[0,0,0],[1.6,4,1.2],[3.6,7.4,3],[6.6,9.4,5]],5),t => .95-.3*t,'#d8f29a',{n:12,...round}),shift(orb(2.1,'#f1ffd0',{glow:.7}),6.8,9.8,5.4)]),
     ...sleeves,
     toolL:[hand(deep,2.6),tube([[0,-12,1],[0,-5,.5],...bend([[0,0,0],[0,12,-1],[-1,15.4,-.6],[-3.4,17.6,0],[-6,16.8,0],[-6.6,13.6,0]],5)],1.2,'#a5835a',{n:14,...round}),shift(orb(1.9,glow,{glow:.7}),-3.4,14,0)],

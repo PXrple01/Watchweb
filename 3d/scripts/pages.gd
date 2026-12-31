@@ -323,7 +323,7 @@ class Leaf:
 				11:
 					Draw.clay(self, c, clips)
 				12:
-					var one := Portraits.picture(c[5], maxf(c[3], c[4]), c[6] > 0, self)
+					var one := Portraits.picture(c[5], minf(c[3], c[4]) if c[5].begins_with("eyes") else maxf(c[3], c[4]), c[6] > 0, self)
 					if one:
 						draw_texture_rect(one, Rect2(c[1], c[2], c[3], c[4]), false, Color(c[7] as String))
 				13:

@@ -13562,7 +13562,7 @@ function bodyOf(o) {
   const room = o.parentElement?.classes()
   if (room?.includes('boss') && !room.includes('strange')) return o.body3 = bosses.get(/: (.+), \S+ \d+/.exec(o.parentElement.get('aria-label') ?? '')?.[1]) ?? null
   const name = o.querySelector('linearGradient')?.get('id')?.replace(/-[ab]$/,'').replace(/^scar-/,'')
-  if (name) return o.body3 = named.get(name) ?? null
+  if (name) return o.body3 = o.closest('.phase-strip') ? 'eyes:'+named.get(name).slice(5) : named.get(name) ?? null
   if (o.get('viewBox')==='0 0 100 100' && !o.closest('.phase-ring')) return o.body3 = 'rank:'+(ranked.get([...o.querySelectorAll('path')].at(-1)?.get('fill')) ?? '')
   return o.body3 = null
 }
@@ -13743,6 +13743,7 @@ function paint(root, first) {
       if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
       else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
       else if (real3) { put([shapes.spot,near(x),near(y),near(box.w),near(box.h),real3[0],0,real3[1]]); if (real3[0]==='tape' || real3[0]==='ring') drawing(box,x,y,put,real3[0]); else return }
+      else if (body?.startsWith('eyes')) put([shapes.portrait,near(x),near(y),near(box.w),near(box.h),body,0,'#ffffff'])
       else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
       else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
       else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)

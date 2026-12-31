@@ -82,7 +82,7 @@ Wunsch: Ein viel zu starker Treffer schleudert den Gegner weg, statt ihn nur ver
 
 Code: `fling` in `game.js`, `flung` in `draw.js`. Test: „sends an enemy flying“.
 
-### [ ] 3. Ult-Auftritt
+### [x] 3. Ult-Auftritt
 
 Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur auf, wie im Anime.
 
@@ -91,7 +91,7 @@ Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur
 - Er verdeckt nie die Figur: Steht sie oben, kommt er unten, sonst oben. Er ist höchstens 158 Punkte hoch.
 - Nur wenn die Ult wirklich losgeht, und nie mit „weniger Bewegung“.
 
-Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`.
+Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`. In 3D sind die Augen eine Nahaufnahme der Knetfigur: `_close` in `3d/scripts/portraits.gd`.
 
 ### [x] 4. Zweite Ult
 
