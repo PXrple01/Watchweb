@@ -1567,6 +1567,62 @@ test('the last enemy of a level brings the next one at once', () => {
   assert.ok(g.v.hp>life && g.hero.hp<=g.v.hp)
 })
 
+test('life out of damage has a limit that grows with the percent', () => {
+  // Someone whose hits are huge, for twenty seconds. How much of the whole life comes back in one second?
+  const rate = (ls, hit = 5e4) => {
+    const g = field(60,3), o = g.call('dummy',{x:300,y:300,born:0,life:1e9})
+    let sum = 0
+    g.heal = n => { sum += n }
+    g.v.ls = ls
+    for (let i = 0; i<20*60; i++) { g.time += 1/60; if (i%15===0) { o.hp = 1e9; o.ar = 0; g.harm(o,hit,'aa',false) } }
+    return sum/20/g.hero.max
+  }
+  const list = [4,10,20,40].map(ls => rate(ls))
+  for (let i = 1; i<4; i++) assert.ok(list[i]>list[i-1]*1.15,'more Life Steal has to be worth it: '+list)
+  assert.ok(list[0]<.011 && list[3]<.05,'nobody stands still and lives for ever: '+list)
+  assert.ok(Math.abs(rate(10,20)-20*.1*4/field(60,3).hero.max)<.0005,'small hits give back exactly what the item says')
+  // Abilities have their own limit
+  const g = field(60,3), o = g.call('dummy',{x:300,y:300,born:0,life:1e9})
+  shop.put(g,'saugkerze')
+  g.hero.hp = 1
+  g.spell(o,1e6,'q')
+  assert.ok(g.hero.hp>1 && g.hero.hp<g.hero.max*.1)
+})
+
+test('seven items at +5 open an eighth place, for the rest of the run', () => {
+  const g = field(45,2), plain = items.filter(i => i.k==='tank' && !i.key && !i.boot).slice(0,9)
+  g.state = 'shop'
+  g.purse = g.cores = 1e6
+  shop.openShop(g)
+  for (const i of plain.slice(0,7)) shop.put(g,i.id).up = shop.top
+  g.bag[6].up = shop.top-1
+  g.refresh()
+  assert.equal(shop.places(g),7)
+  assert.equal(shop.block(g,plain[7].id),'full')
+  assert.ok(shop.upgrade(g,6))
+  assert.equal(shop.places(g),8)
+  assert.ok(shop.undo(g))
+  assert.equal(shop.places(g),7,'taking the last step back closes it again')
+  assert.ok(shop.upgrade(g,6))
+  g.shop.cards = [{id:plain[7].id},{id:plain[8].id}]
+  assert.ok(shop.buy(g,0))
+  assert.equal(g.bag.length,8)
+  assert.equal(shop.block(g,plain[8].id),'full','there is only one more')
+  shop.sell(g,0)
+  assert.equal(shop.places(g),8,'it stays open')
+  assert.equal(shop.places(newGame(960,570,dice(1),{load:g.pack()})),8,'also after loading')
+  // An item that can not reach +5 does not count, and a run from before gets its place right away
+  const h = field(45,2)
+  for (const i of [...plain.slice(0,6),items.find(i => i.k==='klein')]) shop.put(h,i.id).up = shop.top
+  delete h.bag[6].up
+  h.refresh()
+  assert.equal(shop.places(h),7)
+  const old = g.pack()
+  delete old.wide
+  old.bag = plain.slice(0,7).map(i => ({id:i.id,up:shop.top}))
+  assert.equal(shop.places(newGame(960,570,dice(1),{load:old})),8)
+})
+
 test('the shop knows which item makes a combo with yours', () => {
   const two = combos.find(c => c.need.length===2), three = combos.find(c => c.need.length===3), bag = (...ids) => ids.map(id => ({id}))
   assert.ok(chances(bag(two.need[0]),two.need[1]).full.includes(two))

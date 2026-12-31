@@ -171,7 +171,7 @@ export const items = [
     {hit:(g, o, b) => { g.harm(o,15+val(b)/100*g.v.ap,'item') }}],
   ['saugkerze','Saugkerze','Siphon Candle',2900,{ap:45,hp:200},'ap ls',
     'Fähigkeiten heilen dich um {8+0.7} % ihres Schadens.','Abilities heal you for {}% of their damage.',
-    {skill:(g, o, b, n) => g.heal(n*val(b)/100,true)}],
+    {skill:(g, o, b, n) => g.drain(n,val(b),b.id)}],
   ['spiegelprisma','Spiegelprisma','Mirror Prism',3000,{ap:45,ha:10},'ap ha',
     'Jedes dritte Q kommt gleich noch einmal, umsonst und mit {100+8} % Kraft.','Every third Q comes again at once, for free and with {}% power.',
     {cast:(g, b, key) => { if (key!=='q') return; b.n = ((b.n || 0)+1)%3; if (!b.n) g.echoQ(val(b)/100,.25) }}],
