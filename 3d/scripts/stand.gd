@@ -51,7 +51,7 @@ func show_figure(name_of: String, faint: bool, c: String) -> void:
 	stage.add_child(actor.node)
 	for part: MeshInstance3D in actor.node.get_meta("parts").values():
 		part.set_instance_shader_parameter("rim", 0.042)
-	Field.dye(actor.node, Color(0.6, 0.58, 0.66, 0.92) if dim else Color(1, 1, 1, 0))
+	Field.dye(actor.node, Color(0.8, 0.76, 0.88, 0.94) if dim else Color(1, 1, 1, 0))
 	if not dim:
 		actor.do_it("hello")
 

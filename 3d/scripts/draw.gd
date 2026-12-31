@@ -63,6 +63,28 @@ static func clay(on: CanvasItem, c: Array, clips: Array) -> void:
 		index.append_array([0, i, i + 1])
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), index, points, _one(packed, points.size()), places)
 
+## A roll of clay from one place to another: [13, x, y, x, y, how thick, colour]
+static func rope(on: CanvasItem, c: Array) -> void:
+	var from := Vector2(c[1], c[2])
+	var to := Vector2(c[3], c[4])
+	var h := roundf(c[5])
+	var w := roundf(from.distance_to(to) + h)
+	if w < 2 or w > 4095:
+		return
+	var tone := Color(c[6] as String)
+	var turn := (to - from).angle()
+	var along := (to - from).normalized()
+	var down := Vector2(-along.y, along.x)
+	var room := 12.0
+	var points := PackedVector2Array()
+	var places := PackedVector2Array()
+	for p: Vector2 in [Vector2(-room, -room), Vector2(w + room, -room), Vector2(w + room, h + room), Vector2(-room, h + room)]:
+		points.append(from + along * (p.x - h / 2) + down * (p.y - h / 2))
+		places.append(p + Vector2(8192, 8192))
+	# Which way it points goes along instead of its number, so that the light still comes from the upper left
+	var packed := Color(w * 4096 + h, tone.r8 * 65536 + tone.g8 * 256 + tone.b8, floorf(h / 2) + 7 * 128 + 4 * 32768 + posmod(roundi(turn / TAU * 64), 64) * 262144, 1)
+	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]), points, _one(packed, 4), places)
+
 ## A line all around on the inside of the box: [2, x, y, w, h, corners, how wide, colour]
 static func ring(on: CanvasItem, c: Array) -> void:
 	var s := _style(c[5], "ring%s%s" % [c[6], c[7]])

@@ -15,11 +15,11 @@ func _ready() -> void:
 	var pages: Pages = null
 	for p: Array in list:
 		if pages:
-			pages.queue_free()
+			pages.free()
 		pages = Pages.new()
 		add_child(pages)
 		pages.take(p[3], null, {}, 0)
-		for i in 4:
+		for i in 8:
 			await get_tree().process_frame
 		if args.has("tree"):
 			tell(pages, 0)

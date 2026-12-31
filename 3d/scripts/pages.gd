@@ -118,9 +118,9 @@ func _search(c: Array) -> LineEdit:
 	var e := LineEdit.new()
 	e.add_theme_font_override("font", Look.font(int(c[10])))
 	e.add_theme_font_size_override("font_size", roundi(c[9]))
-	e.add_theme_color_override("font_color", Color("#f6f7ff"))
-	e.add_theme_color_override("font_placeholder_color", Look.SOFT)
-	e.add_theme_color_override("caret_color", Look.MINT)
+	e.add_theme_color_override("font_color", Color(c[12] as String))
+	e.add_theme_color_override("font_placeholder_color", Color(Color(c[12] as String), 0.8))
+	e.add_theme_color_override("caret_color", Color(c[12] as String))
 	e.add_theme_constant_override("minimum_character_width", 0)
 	for s: String in ["normal", "focus", "read_only"]:
 		var none := StyleBoxEmpty.new()
@@ -270,6 +270,8 @@ class Leaf:
 					if c.size() > 9 and c[9]:
 						long = maxf(long, c[9][-1] + c[4] * 2)
 					r = Rect2(c[1] - c[4], c[2] - c[4] * 1.3, long + c[4] * 2, c[4] * 2)
+				13:
+					r = Rect2(c[1], c[2], c[3] - c[1], c[4] - c[2]).abs().grow(c[5] + 14)
 				7:
 					r = Rect2(c[1][0][0], c[1][0][1], 0, 0)
 					for p: Array in c[1]:
@@ -321,8 +323,11 @@ class Leaf:
 				11:
 					Draw.clay(self, c, clips)
 				12:
-					var from := Vector2(c[1], c[2])
-					draw_texture_rect(Portraits.picture(c[5], maxf(c[3], c[4]), c[6] > 0), Rect2(from, Vector2(c[3], c[4])), false)
+					var one := Portraits.picture(c[5], maxf(c[3], c[4]), c[6] > 0, self)
+					if one:
+						draw_texture_rect(one, Rect2(c[1], c[2], c[3], c[4]), false, Color(c[7] as String))
+				13:
+					Draw.rope(self, c)
 				10:
 					var a := Vector2(c[1], c[2])
 					var b := Vector2(c[3], c[4])

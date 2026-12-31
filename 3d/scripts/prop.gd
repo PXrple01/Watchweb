@@ -23,7 +23,7 @@ func _init(what: String) -> void:
 	stage.msaa_3d = Viewport.MSAA_4X
 	stage.gui_disable_input = true
 	add_child(stage)
-	Portraits.light(stage, 1.5 if what == "title" else 1.15)
+	Portraits.light(stage, 2.3 if what == "title" else 1.4)
 	eye.fov = 14
 	eye.near = 10
 	eye.far = 4000
@@ -59,7 +59,7 @@ func fill(room: Vector2, with: Array) -> void:
 			_tape(with[0])
 		"ring":
 			var roll := MeshInstance3D.new()
-			roll.mesh = coil(42, 1.7, deg_to_rad(212), deg_to_rad(-32), Color(with[0] as String).lerp(Color("#3d3578"), 0.45))
+			roll.mesh = coil(42, 1.7, deg_to_rad(212), deg_to_rad(-32), Color(with[0] as String).lerp(Color("#ffffff"), 0.15))
 			roll.material_override = Bodies.paint(4)
 			roll.set_instance_shader_parameter("rim", 1.3)
 			holder.add_child(roll)
@@ -79,7 +79,7 @@ func _medal(with: Array) -> void:
 	var from := deg_to_rad(225.0)
 	var long := deg_to_rad(270.0)
 	var part: float = clampf(with[1], 0, 1)
-	for a: Array in [[1.0, 2.5, Color("#5a50a8"), 0.0, 4]] + ([[part, 3.3, _bright(with[3]), 1.6, 5]] if part > 0.004 else []):
+	for a: Array in [[1.0, 2.5, Color("#cbbcf5"), 0.0, 4]] + ([[part, 3.3, _bright(with[3]), 1.6, 5]] if part > 0.004 else []):
 		var roll := MeshInstance3D.new()
 		roll.mesh = coil(46, a[1], from, from - long * a[0], a[2])
 		roll.material_override = Bodies.paint(a[4])
@@ -95,7 +95,7 @@ func _medal(with: Array) -> void:
 
 static func _bright(c: String) -> Color:
 	var out := Color(c)
-	return out.lightened(clampf(0.85 - out.v, 0, 0.5))
+	return out.lightened(clampf(0.7 - out.v, 0, 0.3))
 
 ## part: how much of the run is over
 func _tape(part: float) -> void:

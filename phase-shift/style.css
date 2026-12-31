@@ -277,7 +277,7 @@
 #phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px 24px;min-height:44px;margin:0}
 #phase .phase-prize .phase-change div{gap:8px}
 #phase .phase-grow{background:var(--card);box-shadow:var(--rim);border-radius:13px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
-#phase .phase-grow h3{display:flex;align-items:center;gap:10px;font-size:15px;min-height:28px}
+#phase .phase-grow h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:15px;min-height:28px}
 #phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
 #phase .phase-grow h3 small[data-list]{white-space:normal;line-height:1.35}
 #phase .phase-grow dl{gap:10px;margin-top:10px}

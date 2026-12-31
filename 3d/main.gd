@@ -141,7 +141,7 @@ func _stage(what: Dictionary) -> void:
 	phase = what.moon
 	# Between the figure and the card there is room for the moon, on a phone it stands behind the figure
 	var wide := get_viewport().get_visible_rect().size.aspect()
-	land.sky.moon(Vector2(-10.5 * minf(1, wide / 1.9), 8.6) if wide > 1 else Vector2(2.6, 10.5), 2.7, phase)
+	land.sky.moon(Vector2(-10.4 * minf(1, wide / 1.9), 9.0) if wide > 1 else Vector2(2.6, 10.5), 2.5, phase)
 
 func _do(orders: Array, loud: float) -> void:
 	noise.loud(loud)

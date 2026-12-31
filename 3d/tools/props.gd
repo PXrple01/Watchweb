@@ -29,13 +29,16 @@ func _ready() -> void:
 			o.fill(Vector2(1.08, 1.08), [w[1], float(w[2]), ranks[i + 1] if i < 9 else "", tones[i]] if w[0] == "medal" else [float(w[1])] if w[0] == "tape" else ["#78f6df"] if w[0] == "ring" else [0])
 		else:
 			var p := TextureRect.new()
-			p.texture = Portraits.picture(a.trim_suffix("*"), 75, a.ends_with("*"))
+			p.draw.connect(func() -> void:
+				var one := Portraits.picture(a.trim_suffix("*"), 75, a.ends_with("*"), p)
+				if p.texture != one:
+					p.texture = one)
 			p.position = at
 			p.size = size
 			add_child(p)
 		at.x += size.x
 		tall = maxf(tall, size.y)
-	for i in 5:
+	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out)

@@ -59,7 +59,7 @@ for (const [name,{metal,gem:stone,n}] of Object.entries(looks)) {
 const holes = [[-.36,.3,.23],[.3,.36,.17],[-.3,-.36,.17],[.36,-.2,.25],[.02,.02,.11],[.05,-.64,.12]]
 const moon = c => lump([ball3(0,0,0,17),...holes.map(([x,y,r]) => { const z = Math.sqrt(1-x*x-y*y); return ball3(x*18.4,y*18.4,z*18.4,r*16,{cut:true}) })],c,{blend:1.6,bump:.008,wave:.3,cells:34,gloss:.2})
 const cut = (b, right) => ({...b,sides:b.sides.map(s => s.map(([x,y,z]) => [right ? Math.max(.15,x) : Math.min(-.15,x),y,z]))})
-const dark = '#6a5fc0', light = '#fff0bd'
+const dark = '#a593ea', light = '#ffe9a6'
 models['moon:new'] = {body:[moon(dark)]}
 models['moon:full'] = {body:[moon(light)]}
 models['moon:half'] = {body:[cut(moon(dark),false),cut(moon(light),true)]}
@@ -67,20 +67,20 @@ models['moon:half'] = {body:[cut(moon(dark),false),cut(moon(light),true)]}
 // --- The tape of the pause. In the drawing of the browser version it is 300 wide and 84 high, the middle is 0 ---
 const plaque = (w, h, r) => [[1,1],[-1,1],[-1,-1],[1,-1]].flatMap(([u,v], q) => Array.from({length:6},(_, i) => { const a = q*TAU/4+i/5*TAU/4; return [u*(w/2-r)+Math.cos(a)*r,v*(h/2-r)+Math.sin(a)*r] }))
 const raise = (b, z) => { for (let i = 2; i<b.mesh.pos.length; i += 3) b.mesh.pos[i] += z; return b }
-const screw = (x, y) => [shift(turnX(drum(4.2,3.4,18,'#b7a6ea',{...round}),Math.PI/2),x,y,9),shift(plate([[-3,-.8],[3,-.8],[3,.8],[-3,.8]],1,'#3b3372'),x,y,13)]
+const screw = (x, y) => [shift(turnX(drum(4.2,3.4,18,'#fff0d6',{...round}),Math.PI/2),x,y,9),shift(plate([[-3,-.8],[3,-.8],[3,.8],[-3,.8]],1,'#b56a86'),x,y,13)]
 const flat = (w, h, r, depth, c, more) => slab([plaque(w,h,r)],depth,c,{cells:60,round:depth*.45,bump:.35,wave:40,...more})
-models.tape = {body:[flat(300,88,19,24,'#5a4fae',{gloss:.2}),raise(flat(272,62,30,8,'#1c1940',{seed:3}),9.5),...[[-141,35],[141,35],[-141,-35],[141,-35]].flatMap(([x,y]) => screw(x,y))].flat(9)}
+models.tape = {body:[flat(300,88,19,24,'#ffafc6',{gloss:.2}),raise(flat(272,62,30,8,'#fff4e2',{seed:3,glow:.4}),9.5),...[[-141,35],[141,35],[-141,-35],[141,-35]].flatMap(([x,y]) => screw(x,y))].flat(9)}
 // The reels turn by themselves and lie on top, so they are bodies of their own
 models['tape:reel'] = {
   hold:{hub:[0,0,40]}, // away from the reel, or its middle would be dark
-  reel:[turnX(drum(30,7,44,'#8474dc',{cut:.12,...round}),Math.PI/2)],
-  hub:[turnX(lathe([[6,0],[12.4,0],[13,2],[12.4,4],[6,4]],36,'#e6dcff',{hole:true,...round}),Math.PI/2),...Array.from({length:6},(_, i) => turnZ(shift(plate([[-1.5,0],[1.5,0],[1.3,4.4],[-1.3,4.4]],4,'#e6dcff'),0,5.4,2),i*TAU/6))].flat(9)
+  reel:[turnX(drum(30,7,44,'#a48df0',{cut:.12,...round}),Math.PI/2)],
+  hub:[turnX(lathe([[6,0],[12.4,0],[13,2],[12.4,4],[6,4]],36,'#ffffff',{hole:true,...round}),Math.PI/2),...Array.from({length:6},(_, i) => turnZ(shift(plate([[-1.5,0],[1.5,0],[1.3,4.4],[-1.3,4.4]],4,'#ffffff'),0,5.4,2),i*TAU/6))].flat(9)
 }
 
 // --- The round table a figure stands on. ring gets the colour of the figure ---
 const hoop = (r, y, thick, c, more) => tube(bend(Array.from({length:40},(_, i) => [Math.cos(i/40*TAU)*r,y,Math.sin(i/40*TAU)*r]).concat([[r,y,0]]),1),thick,c,{n:10,...round,...more})
 const dish = (list, c, more) => lathe(list,64,c,{...round,...more})
 models.plinth = {
-  body:[dish([[31,-9],[36,-8.6],[37.5,-6],[36.6,-3],[34.6,-1.4],[0,-1.4]],'#6d61b4'),dish([[27,-14],[32,-13.6],[33,-11],[31.6,-8.4],[27,-8.4]],'#4a4187'),dish([[34.2,-3.2],[36.4,-2.6],[36.9,-1.2],[35.8,.2],[34,.3],[32.9,-.6],[32.8,-1.6]],'#e2a34b',{hole:true,gloss:.7}),dish([[25.4,-2],[0,-.7]],'#7d70c6')].flat(9),
+  body:[dish([[31,-9],[36,-8.6],[37.5,-6],[36.6,-3],[34.6,-1.4],[0,-1.4]],'#c3b2fb'),dish([[27,-14],[32,-13.6],[33,-11],[31.6,-8.4],[27,-8.4]],'#9d87e6'),dish([[34.2,-3.2],[36.4,-2.6],[36.9,-1.2],[35.8,.2],[34,.3],[32.9,-.6],[32.8,-1.6]],'#ffc861',{hole:true,gloss:.7}),dish([[25.4,-2],[0,-.7]],'#efe6ff')].flat(9),
   ring:[dish([[25,-2],[29.4,-2],[30,-1],[29.2,-.1],[25.4,-.1],[24.7,-1]],'#ffffff',{hole:true,glow:.55})]
 }

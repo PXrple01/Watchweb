@@ -3,14 +3,16 @@
 import { rank, tiers } from '../../phase-shift/game.js'
 import { kinds as foes } from '../../phase-shift/foes.js'
 import { heroes } from '../../phase-shift/heroes.js'
+import { places } from '../../phase-shift/places.js'
 import { emblem, tint } from '../../phase-shift/ranks.js'
+import { inked } from './style.js'
 import { Move, Text, turn, world } from './page.js'
 import { heavy, rolled, textWidth } from './place.js'
 import { colour, extraRules, kinds, length, real, start, within } from './style.js'
 
 const sharp = 1
 const near = n => Math.round(n*100)/100, clear = c => c.endsWith('00') && c.length===9
-export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10,clay:11,portrait:12}
+export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10,clay:11,portrait:12,rope:13}
 
 // --- Drawings ------------------------------------------------------------------------------------------------
 
@@ -23,7 +25,7 @@ function ways(box, x, y, put, solo) {
       const all = {...Object.fromEntries(l.attrs)}
       for (const [k,v] of extraRules(l)) all[k] = v
       const n = k => near(+all[k]), c = colour((all.stroke ?? 'none').replace(/^var\((.+)\)$/,(_, k) => s.vars[k] ?? 'none'),s.color)
-      if (!clear(c)) (l.moved3 ? solo(l,x,y) : put)([shapes.line,near((l.moved3 ? 0 : x)+n('x1')),near((l.moved3 ? 0 : y)+n('y1')),near((l.moved3 ? 0 : x)+n('x2')),near((l.moved3 ? 0 : y)+n('y2')),n('stroke-width'),c])
+      if (!clear(c)) (l.moved3 ? solo(l,x,y) : put)([globalThis.plain3 ? shapes.line : shapes.rope,near((l.moved3 ? 0 : x)+n('x1')),near((l.moved3 ? 0 : y)+n('y1')),near((l.moved3 ? 0 : x)+n('x2')),near((l.moved3 ? 0 : y)+n('y2')),n('stroke-width'),c.slice(0,7)])
     }
   })
 }
@@ -51,7 +53,7 @@ function write(o, s, words) {
 // How loud it is: a row of small rolls of clay
 function bars({o,w,h}, x, y, put) {
   const [,,vw,vh] = o.get('viewBox').split(/[ ,]+/).map(Number), kx = w/vw, ky = h/vh
-  for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffc45e' : '#4a4289',0,0,2,1]) }
+  for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffb83d' : '#b8a8e0',0,0,2,1]) }
 }
 // Where a drawing goes: it may be larger than its box, because lines can stand over the edge
 // bare: something of real clay stands there. Of the tape only the words are left, of the ring only the lightning
@@ -71,7 +73,7 @@ function drawing(box, x, y, put, bare) {
   }
   if (bare!=='tape') put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
   for (const w of o.words3) {
-    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
+    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : bare==='tape' ? inked(colour(w.get('fill') ?? '#fff')) : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
     const wide = textWidth(text,style), at = w.get('text-anchor')
     put([shapes.text,near(x0+(parseFloat(w.get('x'))-view[0])*kx-(at==='middle' ? wide/2 : at==='end' ? wide : 0)),near(y0+(parseFloat(w.get('y'))-view[1])*ky),text,near(size),heavy(weight),0,c,0])
   }
@@ -83,14 +85,44 @@ function drawing(box, x, y, put, bare) {
 // the signs of the ranks have a colour that no other one has.
 const lastFill = text => [...text.matchAll(/fill="(#[^"]+)"/g)].at(-1)?.[1], ranked = new Map(tiers.map(([,name]) => [lastFill(emblem(name)),name]))
 const named = new Map([...heroes.map(h => 'hero:'+h.id),...Object.keys(foes)].map(id => [id.replace(':','-'),id]))
+const bosses = new Map(Object.entries(foes).flatMap(([id,k]) => [[k.de,id],[k.en,id]]))
 function bodyOf(o) {
   if (o.body3!==undefined && o.bodyStamp3===o.stamp3) return o.body3
   o.bodyStamp3 = o.stamp3
   if (o.classes().includes('phase-moon')) return o.body3 = 'moon:'+(o.querySelectorAll('path').length ? 'half' : o.querySelectorAll('circle')[1].get('fill')==='#ffe7ae' ? 'full' : 'new')
+  const room = o.parentElement?.classes()
+  if (room?.includes('boss') && !room.includes('strange')) return o.body3 = bosses.get(/: (.+), \S+ \d+/.exec(o.parentElement.get('aria-label') ?? '')?.[1]) ?? null
   const name = o.querySelector('linearGradient')?.get('id')?.replace(/-[ab]$/,'').replace(/^scar-/,'')
   if (name) return o.body3 = named.get(name) ?? null
   if (o.get('viewBox')==='0 0 100 100' && !o.closest('.phase-ring')) return o.body3 = 'rank:'+(ranked.get([...o.querySelectorAll('path')].at(-1)?.get('fill')) ?? '')
   return o.body3 = null
+}
+// What grows beside the ways of the map: small bodies of the land you are in, away from everything you can press.
+// Each place has its own colour of the ground and its own things: [name, how large]
+const lands = {
+  dusk:['#cbbcf2',['blossom1',92],['blossom2',84],['bush1',50],['blossom4',88],['stone1',44],['lantern',60],['bush2',48]],
+  frost:['#bcdcf3',['fir1',92],['fir2',84],['ice1',58],['fir3',88],['cliff1',62],['heap1',46],['hut',74]],
+  moss:['#bfe5cc',['mushroom1',80],['fern1',56],['mushroom2',72],['pillar1',74],['mossrock1',50],['mushroom3',66],['root1',58]],
+  ember:['#f6cdb9',['columns1',74],['burnt1',84],['lavarock1',54],['columns2',68],['brazier',56],['burnt2',78],['vent',56]],
+  reef:['#d6c2f6',['crystal1',72],['coral',64],['starstone',58],['crystal2',68],['arch',82],['crystal3',62],['beacon',62]]}
+const placeAt = o => places.find(p => p.map===o.styles['--ground'])?.id ?? 'dusk'
+function scenery(plan) {
+  if (plan.land3 && plan.landStamp3===plan.stamp3) return plan.land3
+  const spots = plan.children.filter(b => b.tag==='button').map(b => [parseFloat(b.styles.left),parseFloat(b.styles.top)]), out = [], [,...kinds] = lands[placeAt(plan.closest('.phase-chart'))]
+  const ways = plan.querySelectorAll('line').map(l => ['x1','y1','x2','y2'].map(k => +l.get(k)))
+  const free = (x, y) => { let far = 1e9; for (const [a,b] of spots) far = Math.min(far,Math.hypot(x-a,y-b)-26); for (const [a,b,c,d] of ways) { const u = c-a, v = d-b, t = Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v || 1))); far = Math.min(far,Math.hypot(x-a-u*t,y-b-v*t)) } return far }
+  let seed = 11
+  const chance = () => (seed = seed*16807%2147483647)/2147483647
+  if (spots.length) {
+    const [l,r,o,u] = [Math.min(...spots.map(p => p[0]))-420,Math.max(...spots.map(p => p[0]))+420,Math.min(...spots.map(p => p[1]))-300,Math.max(...spots.map(p => p[1]))+300]
+    for (let y = o; y<u; y += 96) for (let x = l; x<r; x += 118) {
+      const px = x+chance()*80, py = y+chance()*60, [name,size] = kinds[Math.floor(chance()*chance()*kinds.length)], large = size*(.85+chance()*.3)
+      if (chance()<.62 || free(px,py)<large*.62+8 || out.some(([,a,b]) => Math.hypot(a-px,b-py)<88)) continue
+      out.push([name,px,py,large])
+    }
+  }
+  plan.landStamp3 = plan.stamp3
+  return plan.land3 = out.sort((a, b) => a[2]-b[2])
 }
 // What takes the place of a whole part of a page: the name of the game, the sign of your rank and the tape of the pause
 function prop(o) {
@@ -100,7 +132,7 @@ function prop(o) {
     const name = o.parentElement.querySelector('h2').textContent, at = tiers.findIndex(([,n]) => n===name), arcs = o.querySelectorAll('circle').map(q => parseFloat(q.get('stroke-dasharray')))
     return ['medal',[name,at===tiers.length-1 ? 1 : arcs[2] ? near(arcs[2]/arcs[0]) : 0,tiers[at+1]?.[1] ?? '',tint(name)]]
   }
-  if (o.tag==='svg' && o.parentElement?.classes().includes('phase-ring')) return ['ring',[colour('currentColor',o.box3.s.color).slice(0,7)]]
+  if (o.tag==='svg' && o.parentElement?.classes().includes('phase-ring')) return ['ring',[o.box3.s.raw.slice(0,7)]]
   if (c.includes('phase-tape')) return ['tape',[near(1-(parseFloat(o.querySelector('circle').get('r'))**2-225)/864)]]
   return null
 }
@@ -153,7 +185,7 @@ const ink = '#05050cff', deep = c => parseInt(c.slice(1,3),16)*.3+parseInt(c.sli
 function knead(box, x, y, w, h, put) {
   const {s,o} = box, list = s.shadow ?? [], rings = list.filter(([dx,dy,blur,,,inside]) => !inside && !dx && !dy && !blur).sort((a, b) => a[3]-b[3]), line = rings.at(-1)
   if (s.clay==='flat') return false
-  if (s.clay==='table' && s.back) { put([shapes.clay,Math.round(x),Math.round(y),Math.round(w),Math.round(h),0,s.back.slice(0,7),0,0,3,0]); return true }
+  if (s.clay==='table' && s.back) { put([shapes.clay,Math.round(x),Math.round(y),Math.round(w),Math.round(h),0,o?.styles['--ground'] ? lands[placeAt(o)][0] : s.back.slice(0,7),0,0,3,0]); return true }
   const own = s.back?.endsWith('ff') ? s.back : null, seed = (o?.id3 ?? 5)*7%31
   const lay = (x, y, w, h, r, c, line, thick, kind) => put([shapes.clay,Math.round(x),Math.round(y),Math.round(x+w)-Math.round(x),Math.round(y+h)-Math.round(y),near(Math.min(127,Array.isArray(r) ? Math.max(...r) : r)),c.slice(0,7),line,thick,kind,seed])
   if (s.clay==='roll' && own) { lay(x,y,w,h,corners(s,w,h),own,0,0,2); return true }
@@ -232,10 +264,14 @@ export function paint(root, first) {
       if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
       if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
       const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
+      if (!globalThis.plain3 && o?.classes().includes('phase-plan')) for (const [name,px,py,size] of scenery(o)) {
+        put([shapes.blend,near(px-size*.4),near(py-size*.13),near(size*.8),near(size*.24),0,[1,.5,.5,.5,.5,[[0,'#3c2a6e80'],[.45,'#3c2a6e50'],[1,'#3c2a6e00']]]])
+        put([shapes.portrait,near(px-size/2),near(py-size*.88),near(size),near(size),'world:'+name,0,'#ffffff'])
+      }
       const real3 = o && !globalThis.plain3 ? prop(o) : null, body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
-      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.color.slice(0,7)])
+      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
       else if (real3) { put([shapes.spot,near(x),near(y),near(box.w),near(box.h),real3[0],0,real3[1]]); if (real3[0]==='tape' || real3[0]==='ring') drawing(box,x,y,put,real3[0]); else return }
-      else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0]) }
+      else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
       else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
       else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)
       else if (o?.tag==='svg') drawing(box,x,y,put)
@@ -298,14 +334,14 @@ function input(o, s, x, y, box, put) {
   if (type==='checkbox') {
     const on = o.checked
     if (!globalThis.plain3) {
-      put([shapes.clay,Math.round(x-1),Math.round(y-1),20,20,7,on ? '#78f6df' : '#1c1940',2.5,0,on ? 0 : 1,3])
+      put([shapes.clay,Math.round(x-1),Math.round(y-1),20,20,7,on ? '#78e9cd' : '#fffaf2',2.5,0,on ? 0 : 1,3])
       if (on) put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#0d2422ff'])
       return
     }
     put([shapes.box,near(x),near(y),18,18,4,on ? '#c9affeff' : '#8f86bdff'])
     if (!on) put([shapes.box,near(x+1.5),near(y+1.5),15,15,3,'#17152fff'])
     else put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#17152fff'])
-  } else if (type==='search') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'search',o.id3,o.get('value') ?? '',o.get('placeholder') ?? '',near(s.size),heavy(s.weight),near(real(s.padding[3],box.w))])
+  } else if (type==='search') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'search',o.id3,o.get('value') ?? '',o.get('placeholder') ?? '',near(s.size),heavy(s.weight),near(real(s.padding[3],box.w)),s.color])
 }
 
 // --- Changes that happen softly -----------------------------------------------------------------------------------------------

@@ -3,11 +3,49 @@ extends Node
 ## Small pictures of everything that is made of clay: figures, enemies, signs of the ranks, moons, trees.
 ## Each one is drawn once and then stays as a picture.
 
-static var all := {} ## name: [stage, how large]
+static var all := {} ## name: [picture, how large]
+static var making := {} ## name: [stage, how large, since which frame]
 static var home: Portraits
+static var waiting: Array[CanvasItem] = [] ## drawn again as soon as their pictures are there
 
 func _init() -> void:
 	home = self
+	making.clear()
+
+## The stage is only there for a moment. Then a plain picture stays, which needs far less memory.
+func _process(_dt: float) -> void:
+	if making.is_empty():
+		return
+	for key: String in making.keys():
+		var m: Array = making[key]
+		if Engine.get_process_frames() < m[2] + 2:
+			continue
+		var image: Image = m[0].get_texture().get_image()
+		image.generate_mipmaps()
+		all[key] = [ImageTexture.create_from_image(image), m[1]]
+		m[0].queue_free()
+		making.erase(key)
+	if making.is_empty():
+		for o in waiting:
+			if is_instance_valid(o):
+				o.queue_redraw()
+		waiting.clear()
+
+## id: hero:hunter, runner, rank:Iron, moon:half, world:blossom1 · grey: clay that nobody has painted yet
+## Gives nothing for the first moment. The page is drawn again when the picture is finished.
+static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Texture2D:
+	var key := id + ("*" if grey else "")
+	var want := clampi(int(ceilf(size * Pages.sharp * 2 / 32.0)) * 32, 64, 640)
+	var there: bool = all.has(key)
+	if there and all[key][1] >= want:
+		return all[key][0]
+	if not making.has(key) or making[key][1] < want:
+		if making.has(key):
+			making[key][0].queue_free()
+		making[key] = [_stage(id, want, grey), want, Engine.get_process_frames()]
+	if not page in waiting:
+		waiting.append(page)
+	return all[key][0] if there else null
 
 ## The same light for everything that stands on a page
 static func light(stage: SubViewport, much := 1.0) -> void:
@@ -17,22 +55,15 @@ static func light(stage: SubViewport, much := 1.0) -> void:
 	sun.light_energy = much
 	stage.add_child(sun)
 
-## id: hero:hunter, runner, rank:Iron, moon:half, world:blossom1 · grey: clay that nobody has painted yet
-static func picture(id: String, size: float, grey: bool) -> Texture2D:
-	var key := id + ("*" if grey else "")
-	var want := clampi(int(ceilf(size * Pages.sharp * 2 / 32.0)) * 32, 64, 640)
-	if all.has(key) and all[key][1] >= want:
-		return all[key][0].get_texture()
-	if all.has(key):
-		all[key][0].queue_free()
+static func _stage(id: String, want: int, grey: bool) -> SubViewport:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(want, want)
 	stage.transparent_bg = true
 	stage.own_world_3d = true
 	stage.gui_disable_input = true
 	stage.msaa_3d = Viewport.MSAA_4X
-	light(stage)
 	var world := id.begins_with("world:")
+	light(stage, 1.7 if world else 1.25)
 	var body := Bodies.make(id.trim_prefix("world:"), "worlds" if world else "menus" if id.begins_with("rank:") or id.begins_with("moon:") else "figures", 1)
 	var box := AABB()
 	var some := false
@@ -51,7 +82,7 @@ static func picture(id: String, size: float, grey: bool) -> Texture2D:
 		if world:
 			part.material_override = Bodies.paint(-1)
 	if grey:
-		Field.dye(body, Color(0.6, 0.58, 0.66, 0.92))
+		Field.dye(body, Color(0.8, 0.76, 0.88, 0.94))
 	var middle := box.get_center()
 	var figure := not id.begins_with("rank:") and not id.begins_with("moon:")
 	var turn := Node3D.new()
@@ -71,5 +102,4 @@ static func picture(id: String, size: float, grey: bool) -> Texture2D:
 	stage.add_child(eye)
 	stage.render_target_update_mode = SubViewport.UPDATE_ONCE
 	home.add_child(stage)
-	all[key] = [stage, want]
-	return stage.get_texture()
+	return stage

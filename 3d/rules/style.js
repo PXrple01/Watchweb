@@ -99,6 +99,37 @@ export function colour(text, own = '#ffffffff') {
   return out
 }
 
+// The pages of the 3D version are bright and pastel (day:on in extra.css). Dark boxes turn into pastel ones of the same
+// colour, bright letters into dark ones. Letters end at least 6 to 1 apart from what they stand on.
+const shine = c => { const [r,g,b] = parts(c).map(v => (v /= 255)<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4); return .2126*r+.7152*g+.0722*b }
+function hsl(c) {
+  const [r,g,b] = parts(c).map(v => v/255), most = Math.max(r,g,b), least = Math.min(r,g,b), l = (most+least)/2, d = most-least
+  return [d ? (most===r ? (g-b)/d+6 : most===g ? (b-r)/d+2 : (r-g)/d+4)%6*60 : 260,d ? d/(1-Math.abs(2*l-1)) : 0,l]
+}
+const mixed = (h, s, l) => { const f = n => { const k = (n+h/30)%12; return hex(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))) }; return '#'+f(0)+f(8)+f(4) }
+const inks = new Map(), pastels = new Map()
+// Letters
+export function inked(c) {
+  if (inks.has(c)) return inks.get(c)
+  let [h,s,l] = hsl(c), out = c
+  if (shine(c)>.06) {
+    if (l>.8 && s*(1-Math.abs(2*l-1))<.2) out = (l>.93 ? '#2b2140' : '#483d62')+c.slice(7)
+    else { s = Math.min(.9,Math.max(.55,s)); while (l>.02 && shine(out = mixed(h,s,l))>.045) l -= .01; out += c.slice(7) }
+  }
+  inks.set(c,out)
+  return out
+}
+// Boxes. What is black stays black
+export function bright(c) {
+  if (pastels.has(c)) return pastels.get(c)
+  const [h,s,l] = hsl(c), k = c.slice(7)
+  let out = c
+  if (k!=='ff' && l>.9) out = '#2b2140'+k
+  else if (l>=.07 && shine(c)<.36) out = h>20 && h<62 ? mixed(h+4,.95,.8)+k : mixed(h,Math.max(.55,Math.min(.9,s*1.6)),l<.2 ? .87 : l<.3 ? .94 : .86)+k
+  pastels.set(c,out)
+  return out
+}
+
 // --- The rules of the style sheet -------------------------------------------------------------------------------
 
 const every = {own:{},before:{},after:{}} // all rules, by what the element must have at least
@@ -227,14 +258,14 @@ function spread(k, v, put) {
   if (k==='border-bottom-left-radius') { put('radius','0 0 0 '+v); return }
   put(k,v)
 }
-const down = ['color','size','weight','italic','spacing','line','align','upper','white','balance','bold','seen','pointer','fill','stroke','strokeWidth','strokeCap','strokeJoin','paintOrder','cursor']
+const down = ['color','size','weight','italic','spacing','line','align','upper','white','balance','bold','seen','pointer','fill','stroke','strokeWidth','strokeCap','strokeJoin','paintOrder','cursor','raw','day','night']
 const zero = [0,0,0,0]
 // What is true if nobody says anything
 const plain = {display:'inline',position:'static',top:'auto',right:'auto',bottom:'auto',left:'auto',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:zero,padding:zero,border:zero,borderColor:null,radius:null,
   back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,isolate:false,float:false,overX:'visible',overY:'visible',clip:null,ratio:null,turn:null,shift:null,origin:null,order:0,
   rowGap:0,columnGap:0,wrap:false,column:false,grow:0,shrink:1,basis:'auto',alignItems:'normal',safe:false,alignSelf:'auto',alignContent:'normal',justifyContent:'normal',justifyItems:'normal',justifySelf:'auto',
   rows:null,columns:null,row:null,col:null,lift:0,strike:false,cover:false,clay:null,ease:null,play:null,content:null}
-const root = {...plain,color:'#f6f7ffff',size:15,weight:700,italic:false,spacing:0,line:1.4,align:'left',upper:false,white:'normal',balance:false,bold:false,seen:true,pointer:true,fill:'#000000ff',stroke:'none',strokeWidth:'1',strokeCap:'butt',strokeJoin:'miter',paintOrder:'normal',cursor:'default',vars:{},parent:null}
+const root = {...plain,color:'#f6f7ffff',raw:'#f6f7ffff',day:false,night:false,size:15,weight:700,italic:false,spacing:0,line:1.4,align:'left',upper:false,white:'normal',balance:false,bold:false,seen:true,pointer:true,fill:'#000000ff',stroke:'none',strokeWidth:'1',strokeCap:'butt',strokeJoin:'miter',paintOrder:'normal',cursor:'default',vars:{},parent:null}
 
 const fill = (v, vars) => { for (let n = 0; v.includes('var(') && n<9; n++) { const at = v.lastIndexOf('var('), end = v.indexOf(')',at), [name,...rest] = v.slice(at+4,end).split(','); v = v.slice(0,at)+(vars[name.trim()] ?? rest.join(',') ?? '')+v.slice(end+1) } return v }
 
@@ -247,7 +278,13 @@ function compute(lists, parent, tag) {
   const take = (k, to, how = v => v) => { const v = d[k]; if (v===undefined) return; s[to] = v==='inherit' ? parent[to] : how(v) }
   take('font-size','size',v => v==='smaller' ? parent.size/1.2 : length(v).f(parent.size,parent.size))
   const em = s.size, long = v => v==='auto' || v==='none' || v==='max-content' || v==='min-content' || v==='fit-content' ? v : measure(v,em)
-  take('color','color',v => colour(v,parent.color))
+  take('day','day',v => v==='on') // only in extra.css
+  take('text-shadow','bold',v => v!=='none')
+  take('color','raw',v => colour(v,parent.raw))
+  take('background-color','back',v => { const c = colour(v,s.raw); return c.endsWith('00') ? null : s.day ? bright(c) : c })
+  if (s.day && s.back?.endsWith('ff')) s.night = shine(s.back)<.02
+  // White letters with a thick black line stay as they are
+  s.color = s.day && !s.night && !s.bold ? inked(s.raw) : s.raw
   const paint = v => colour(v,s.color)
   take('font-weight','weight',v => v==='bolder' ? parent.weight>=600 ? 900 : 700 : v==='bold' ? 700 : v==='normal' ? 400 : +v)
   take('font-style','italic',v => v==='italic')
@@ -256,11 +293,12 @@ function compute(lists, parent, tag) {
   take('text-align','align',v => v==='start' ? 'left' : v==='end' ? 'right' : v)
   take('text-transform','upper',v => v==='uppercase')
   take('white-space','white'); take('text-wrap','balance',v => v==='balance')
-  take('text-shadow','bold',v => v!=='none')
   take('text-decoration','strike',v => v==='line-through')
   take('visibility','seen',v => v!=='hidden'); take('pointer-events','pointer',v => v!=='none'); take('cursor','cursor')
   take('fill','fill',v => v==='none' ? v : paint(v)); take('stroke','stroke',v => v==='none' ? v : paint(v))
-  take('stroke-width','strokeWidth'); take('stroke-linecap','strokeCap'); take('stroke-linejoin','strokeJoin'); take('paint-order','paintOrder')
+  take('stroke-width','strokeWidth')
+  if (tag==='svg' && s.stroke==='#05050cff' && parseFloat(s.strokeWidth)>=3) { if (s.fill===s.color) s.fill = s.raw; s.color = s.raw } // signs with a thick line as well
+  take('stroke-linecap','strokeCap'); take('stroke-linejoin','strokeJoin'); take('paint-order','paintOrder')
   take('display','display'); take('position','position')
   if (s.position==='absolute' || s.position==='fixed') if (s.display==='inline' || s.display==='inline-block') s.display = tag==='svg' || tag==='img' || tag==='canvas' ? s.display : 'block'
   for (const k of ['top','right','bottom','left','width','height','min-width','min-height']) take(k,camel(k),long)
@@ -269,8 +307,7 @@ function compute(lists, parent, tag) {
   four3('margin','margin',long); four3('padding','padding',long); four3('border','border',v => length(v).f(em,0))
   if (s.border.some(n => n>0)) s.borderColor = sides.map(x => paint(d['border-'+x+'-color'] ?? 'currentColor'))
   take('radius','radius',v => split(v).map(long))
-  take('background-color','back',v => { const c = paint(v); return c.endsWith('00') ? null : c })
-  if (d['background-image'] && d['background-image']!=='none') s.backImage = split(d['background-image'],',').filter(v => v.includes('gradient(')).map(v => gradient(v,paint,em)).filter(Boolean)
+  if (d['background-image'] && d['background-image']!=='none') s.backImage = split(d['background-image'],',').filter(v => v.includes('gradient(')).map(v => gradient(v,v => colour(v,s.raw),em)).filter(Boolean)
   take('box-shadow','shadow',v => v==='none' ? null : split(v,',').map(x => { const p = split(x), inside = p.includes('inset'), n = p.filter(y => /^[-.\d]/.test(y)).map(y => length(y).f(em,0)), c = p.find(y => !/^[-.\d]/.test(y) && y!=='inset'); return [n[0],n[1],n[2] ?? 0,n[3] ?? 0,paint(c ?? 'currentColor'),inside] }))
   if (d.outline && d.outline!=='0') { const p = split(d.outline); s.outline = [length(p[0]).f(em,0),length(d['outline-offset'] ?? '0').f(em,0),paint(p[2])] }
   take('opacity','opacity',Number); take('z-index','z',v => v==='auto' ? null : +v)

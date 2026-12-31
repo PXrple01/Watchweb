@@ -38,11 +38,11 @@ void fragment() {
 	vec2 cell = floor(p * 0.9), q = fract(p * 0.9) - 0.5;
 	float r = dot_of(cell);
 	float star = step(0.8, r) * (1.0 - smoothstep(0.03, 0.05 + 0.05 * r, length(q - (vec2(dot_of(cell + 3.0), dot_of(cell + 9.0)) - 0.5) * 0.7)));
-	c += vec3(0.8, 0.8, 1.0) * star * smoothstep(0.35, 0.8, up) * (0.45 + 0.25 * sin(TIME * 0.5 + r * 50.0));
+	c = mix(c, vec3(1.0, 0.98, 0.92), star * smoothstep(0.35, 0.8, up) * (0.6 + 0.25 * sin(TIME * 0.5 + r * 50.0)));
 	// The moon: a flat ball of clay with a thick black line
 	vec2 m = (p - moon.xy) / moon.z;
 	float d = length(m) + (hills(m * 1.3 + 3.0) - 0.5) * 0.05, w = fwidth(d);
-	c += mix(low, vec3(1.0, 0.9, 0.7), min(phase, 1.0)) * (0.1 + 0.08 * phase) * exp(-max(d - 1.0, 0.0) * 2.4);
+	c += mix(low, vec3(1.0, 0.9, 0.7), min(phase, 1.0)) * (0.05 + 0.08 * phase) * exp(-max(d - 1.0, 0.0) * 2.4);
 	if (d < 1.2) {
 		float z = sqrt(max(0.0, 1.0 - d * d));
 		vec3 n = normalize(vec3(m, z * 0.9 + 0.12));
@@ -57,7 +57,7 @@ void fragment() {
 		}
 		vec2 bump = vec2(hills(m * 3.0 + 0.1) - hills(m * 3.0 - 0.1), hills(m * 3.0 + 7.1) - hills(m * 3.0 + 6.9)) * 1.6;
 		n = normalize(n + vec3(-lean - bump, 0.0) * 0.8);
-		vec3 bright = vec3(1.0, 0.86, 0.6), night = vec3(0.31, 0.28, 0.58);
+		vec3 bright = vec3(1.0, 0.9, 0.66), night = vec3(0.6, 0.5, 0.88);
 		float day = smoothstep(-0.03, 0.03, m.x + 0.03 * sin(m.y * 5.0) - (1.0 - phase) * 1.15); // the light comes from the right
 		vec3 tone = mix(night, bright, day);
 		tone = mix(tone, tone * vec3(0.8, 0.68, 0.72), dent);
@@ -71,9 +71,9 @@ void fragment() {
 	vec2 n1, n2;
 	float a = heaps(vec2(p.x + TIME * 0.02, p.y - 2.7), 5.4, 3.0, n1), b = heaps(vec2(p.x - TIME * 0.03, p.y - 0.3), 4.0, 8.0, n2);
 	float wa = fwidth(p.y) * 1.2;
-	vec3 far = mix(low, cloud, 0.35) * (0.84 + 0.24 * smoothstep(-0.2, 1.0, n1.y - n1.x * 0.45));
+	vec3 far = mix(low, cloud, 0.45) * (0.9 + 0.12 * smoothstep(-0.2, 1.0, n1.y - n1.x * 0.45));
 	c = mix(c, mix(low, far, smoothstep(0.05, 0.3, up)), smoothstep(-wa, wa, a));
-	vec3 near = mix(low, cloud, 0.62) * (0.8 + 0.3 * smoothstep(-0.2, 1.0, n2.y - n2.x * 0.45));
+	vec3 near = mix(low, cloud, 0.8) * (0.9 + 0.12 * smoothstep(-0.2, 1.0, n2.y - n2.x * 0.45));
 	c = mix(c, mix(low, near, smoothstep(0.0, 0.2, up)), smoothstep(-wa, wa, b));
 	ALBEDO = c;
 	ALPHA = smoothstep(foot, foot + 1.3, p.y);
