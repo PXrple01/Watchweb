@@ -83,8 +83,9 @@ func _resized() -> void:
 func _frame() -> void:
 	var window := get_viewport().get_visible_rect().size
 	rig.half = size * Bodies.U / 2
-	var top := 96.0 / window.y
-	var low := 90.0 / window.y
+	# On a phone that lies on its side the field needs every bit of the height
+	var top := minf(96.0 / window.y, 0.155)
+	var low := minf(90.0 / window.y, 0.14)
 	rig.free = Rect2(0.06, top, 0.88, 1 - top - low)
 	rig.frame(window)
 	land.fit(rig.half)
@@ -171,7 +172,7 @@ func _do(orders: Array, loud: float) -> void:
 func _mouse_mode() -> void:
 	if mode != "play":
 		held = false
-	var want := Input.MOUSE_MODE_CONFINED if held and not Store.touch() else Input.MOUSE_MODE_VISIBLE
+	var want := Input.MOUSE_MODE_CONFINED if held and not Store.touch() and not OS.has_feature("web") else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want:
 		Input.mouse_mode = want
 

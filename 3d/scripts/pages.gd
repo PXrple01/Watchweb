@@ -339,15 +339,16 @@ class Leaf:
 ## with a roll in it, and a thin one for the way to the next level.
 class Gauge:
 	extends Control
-	const K := 1.18 ## a bit larger than in the browser
+	var tall := 1.18 ## a bit larger than in the browser, but not on a low window
 	var pages: Pages
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _ready() -> void:
 		material = Pages.surface
 	func _roll(r: Array, tone: String, line: float, kind: int) -> void:
-		Draw.clay(self, [11, roundf(r[0]), roundf(r[1] * K), roundf(r[2]), roundf(r[3] * K), 30, tone, line, 0, kind, 5], [])
+		Draw.clay(self, [11, roundf(r[0]), roundf(r[1] * tall), roundf(r[2]), roundf(r[3] * tall), 30, tone, line, 0, kind, 5], [])
 	func _draw() -> void:
+		tall = 1.0 if get_viewport_rect().size.y <= 510 else 1.18
 		var all: Array = pages.strip.get("rects", [])
 		if all.size() < 3:
 			return
@@ -368,4 +369,4 @@ class Gauge:
 				_roll(r, "#" + tone.to_html(false), 0, 2)
 			else:
 				var from := maxf(r[0], tray[0] + 2)
-				draw_rect(Rect2(from, r[1] * K, minf(r[0] + r[2], tray[0] + tray[2] - 2) - from, r[3] * K), tone)
+				draw_rect(Rect2(from, r[1] * tall, minf(r[0] + r[2], tray[0] + tray[2] - 2) - from, r[3] * tall), tone)
