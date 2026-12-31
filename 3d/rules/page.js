@@ -22,9 +22,10 @@ export const world = {
   shown:new Map(), // how everything that moves looks right now
   over:null,held:null,focus:null,keys:false // the element below the mouse, the one that is pressed, the one that the keyboard is on
 }
+let stamps = 0 // every change gets its own number, so that none is overlooked
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
 // Something is different in this element, so everything around it has to look again. on: if it stands on the page
-export function touch(o) { version++; const stamp = version; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
+export function touch(o) { version++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
 const mark = (o, words) => { const old = version; if (touch(o)) world.dirty.add(o); if (words) version = old }
 
 // --- What a selector means -------------------------------------------------------------------------------

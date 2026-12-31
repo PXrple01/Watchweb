@@ -124,6 +124,10 @@ test('enemies also find their way on the field of a phone', () => {
   }
 })
 
+test('every ultimate ability has its own picture', () => {
+  for (const h of heroes) for (const end of ['','-2']) assert.ok(existsSync(`phase-shift/ults/${h.id}${end}.webp`),h.id+end+' has no picture')
+})
+
 test('every item is complete in both languages and has its picture', () => {
   assert.equal(new Set(items.map(i => i.id)).size,items.length)
   assert.ok(items.length>=100)

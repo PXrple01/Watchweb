@@ -23,10 +23,11 @@ var seen_acts := -1
 var seen_hurts := -1
 var lift := 0.0
 var spin := 0.0
+var surf := 0.0 ## 1: it stands on a disc that flies, see locker.gd
 
-func _init(name_of: String) -> void:
+func _init(name_of: String, stamp := 1) -> void:
 	id = name_of
-	node = Bodies.make("hero:" + id, "figures", 1)
+	node = Bodies.make("hero:" + id, "figures", stamp)
 	parts = node.get_meta("parts")
 	_cloth("cape", 0.0)
 	_cloth("tail", 0.0)
@@ -53,7 +54,7 @@ func move(dt: float, speed: Vector2, yaw: float, turned := 0.0) -> void:
 	time += dt
 	since += dt
 	hurt = maxf(0, hurt - dt * 5)
-	var fast := minf(1.6, speed.length())
+	var fast := minf(1.6, speed.length()) * float(surf <= 0.0)
 	run = lerpf(run, minf(1, fast), 1 - exp(-dt * 11))
 	# the front of the figure is +z in its own space
 	var own := Vector2(speed.x * cos(yaw) - speed.y * sin(yaw), speed.x * sin(yaw) + speed.y * cos(yaw))
@@ -104,6 +105,12 @@ func _pose() -> void:
 		lift += all.up * k
 		spin = all.spin
 		tall += all.tall * k
+	if surf > 0.01: # arms out, deep in the knees, like on a board
+		var sway := sin(time * 5.0) * 0.12
+		left = left.lerp(Vector3(-0.25, 0, 1.2 + sway), surf)
+		right = right.lerp(Vector3(0.25, 0, -1.2 + sway), surf)
+		body = body.lerp(Vector3(0.16, 0, -way.x * 0.2), surf)
+		tall -= 0.07 * surf
 	head.x += -hurt * 0.3
 	body.x += -hurt * 0.22
 	_turn("left", left)
@@ -113,7 +120,7 @@ func _pose() -> void:
 		if parts.has(l[0]):
 			var leg: Node3D = parts[l[0]]
 			var off_ground := clampf(lift / 9.0 - 0.35, 0, 1)
-			leg.rotation = Vector3(-l[1] * 0.85 * run * (forward if absf(forward) > 0.25 else 0.4) + off_ground * 0.5, 0, l[1] * way.x * 0.4 * run)
+			leg.rotation = Vector3(-l[1] * 0.85 * run * (forward if absf(forward) > 0.25 else 0.4) + off_ground * 0.5, 0, l[1] * way.x * 0.4 * run + (0.26 if l[0] == "legL" else -0.26) * surf)
 			leg.position = leg.get_meta("home") + Vector3(0, maxf(0, l[2]) * 2.6 * run, 0)
 	if parts.has("orbit"):
 		parts.orbit.rotation.y = time * 0.9 + (0.0 if since > 0.8 else sin(since / 0.8 * PI) * 1.2)
@@ -157,7 +164,7 @@ static func _along(t: float, row: Array) -> Variant:
 
 ## Everything a figure can do. k says how much it counts against running and standing.
 func _doing() -> Dictionary:
-	var long := {"aa": 0.36, "q": 0.5, "r": 0.85, "d": 0.3, "skill": 0.5, "hello": 0.95}.get(act, 0.0) as float
+	var long := {"aa": 0.36, "q": 0.5, "r": 0.85, "d": 0.3, "skill": 0.5, "hello": 2.0}.get(act, 0.0) as float
 	if since >= long:
 		return {}
 	var t := since / long
@@ -173,6 +180,12 @@ func _doing() -> Dictionary:
 		out.right = Vector3(0.3, 0, -0.3)
 		out.body = Vector3(-0.1, 0.2, 0)
 		out.up = sin(t * PI) * 2
+		return out
+	if act == "hello": # a calm greeting: one arm goes up and waves, the feet stay where they are
+		out.k = _soft(since / 0.4) * (1 - _soft((t - 0.66) / 0.34))
+		out.right = Vector3(-0.35, 0, -2.25 + 0.2 * sin(since * 6.5))
+		out.left = Vector3(0, 0, 0.22)
+		out.body = Vector3(0.07 * sin(t * PI), 0.0, 0.05)
 		return out
 	match id:
 		"hunter":

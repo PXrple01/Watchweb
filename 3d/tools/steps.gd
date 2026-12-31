@@ -16,9 +16,9 @@ func _ready() -> void:
 	add_child(main)
 
 func _process(dt: float) -> void:
-	Rules.ask("clock", {"by": dt * 1000})
 	if busy:
 		return
+	Rules.ask("clock", {"by": dt * 1000})
 	wait -= dt
 	RenderingServer.render_loop_enabled = steps and steps[0][0] == "shot" and wait < 0.1
 	if wait > 0:
@@ -69,6 +69,18 @@ func _process(dt: float) -> void:
 				Rules.ask("press", {"find": ["[data-act=play]", "[data-do=take]", "[data-do=enter]", "[data-do=room][data-state=open]", "[data-do=next]", "[data-do=leave]", "[data-do=on]", "[data-do=choose]", "[data-do=give]", "button[data-at]"]})
 				wait = 0.25
 				steps.push_front(["play", s[1] - 1])
+		"film": # ["film", "name", how many pictures]: one picture after the other, 30 for every second
+			busy = true
+			RenderingServer.render_loop_enabled = true
+			for i in int(s[2]):
+				RenderingServer.render_loop_enabled = false # every second picture is not needed
+				Rules.ask("clock", {"by": 1000.0 / 60})
+				await get_tree().process_frame
+				RenderingServer.render_loop_enabled = true
+				Rules.ask("clock", {"by": 1000.0 / 60})
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s/%s.%03d.jpg" % [args.out, s[1], i], 0.9)
+			busy = false
 		"shot":
 			busy = true
 			await RenderingServer.frame_post_draw

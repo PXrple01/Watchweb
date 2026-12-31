@@ -226,6 +226,8 @@ function decorate(box, x, y, w, h, put) {
 const only = /^scale[XY]\(([-\d.e]+)\)$/
 const stretch = o => { const t = o?.styles.transform; return t && !o.moved3 && !o.childNodes.length ? only.exec(t) : null }
 const moves = s => s.ease && (s.ease.opacity || s.ease.transform || s.ease.all)
+// The name of a picture in 3d/items, see build.mjs
+const file = path => { const m = /(items|ults)\/([\w-]+)\.webp/.exec(path ?? ''); return m && (m[1]==='ults' ? 'ult-' : '')+m[2] }
 const alone = ({o,s}) => !!(s.turn && !stretch(o) || o?.styles.transform && !stretch(o) || s.opacity!==1 || moves(s) || s.play || s.position==='sticky' || o?.moved3)
 const scrolls = s => s.overY==='auto' || s.overY==='scroll'
 
@@ -268,14 +270,15 @@ export function paint(root, first) {
         put([shapes.portrait,near(px-size/2),near(py-size*.88),near(size),near(size),'world:'+name,0,'#ffffff'])
       }
       const real3 = o && !globalThis.plain3 ? prop(o) : null, body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
-      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
+      if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
+      else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
       else if (real3) { put([shapes.spot,near(x),near(y),near(box.w),near(box.h),real3[0],0,real3[1]]); if (real3[0]==='tape' || real3[0]==='ring') drawing(box,x,y,put,real3[0]); else return }
       else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
       else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
       else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)
       else if (o?.tag==='svg') drawing(box,x,y,put)
-      else if (o?.tag==='img') { const name = /items\/([\w-]+)\.webp/.exec(o.get('src') ?? '')?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
-      else if (o?.styles.backgroundImage) { const name = /items\/([\w-]+)\.webp/.exec(o.styles.backgroundImage)?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.tag==='img') { const name = file(o.get('src')); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.styles.backgroundImage) { const name = file(o.styles.backgroundImage); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
       else if (o?.tag==='canvas') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'canvas',o.id3])
       else if (o?.tag==='input') input(o,s,x,y,box,put)
     }

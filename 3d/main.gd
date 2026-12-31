@@ -11,6 +11,7 @@ var marks := Marks.new()
 var pages := Pages.new()
 var noise := Sounds.new()
 var lens := Lens.new()
+var locker := Locker.new()
 var mode := ""
 var scale_now := 1.0
 var size := Vector2(960, 570)
@@ -34,13 +35,14 @@ func _ready() -> void:
 	add_child(field)
 	add_child(rig)
 	rig.make_current()
-	for layer: Array in [[lens, 0], [marks, 1], [pages, 2]]:
+	for layer: Array in [[lens, 0], [locker, 1], [marks, 1], [pages, 2]]:
 		var c := CanvasLayer.new()
 		c.layer = layer[1]
 		add_child(c)
 		c.add_child(layer[0])
 	add_child(noise)
 	marks.rig = rig
+	locker.sound.connect(noise.play)
 	add_child(_air())
 	pages.wrote.connect(func(id: int, text: String) -> void: Rules.ask("input", {"id": id, "value": text}))
 	_measure()
@@ -69,6 +71,7 @@ func _measure() -> void:
 	var w := get_window()
 	var real := Vector2(w.size)
 	scale_now = clampf(minf(real.y / HIGH, real.x / 1240.0) if real.x > real.y else real.x / 480.0, 0.6, 4)
+	scale_now = maxf(scale_now, 0.8 * DisplayServer.screen_get_scale(w.current_screen)) # letters stay large enough to read on a phone
 	w.content_scale_factor = scale_now
 	Pages.sharp = scale_now
 
@@ -126,6 +129,7 @@ func _process(dt: float) -> void:
 	lens.visible = mode != "shop"
 	if lens.visible:
 		lens.look(rig, land.haze)
+	locker.show_team(f.team if mode == "start" else null, dt, Store.calm())
 	pages.take(f.pages, f.gauge, f.small, dt)
 	_do(f.orders, f.loud)
 	if store_dirty:

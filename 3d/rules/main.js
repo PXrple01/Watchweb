@@ -4,6 +4,7 @@ import { openArena } from '../../phase-shift/index.js'
 import { moons } from '../../phase-shift/moons.js'
 import { placeOf, places } from '../../phase-shift/places.js'
 import { beat, body, document, fillStore, fire, window, world } from './page.js'
+import { locker, lockerKey, turn } from './locker.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
 import { click, hit, pointer, press, see, soon, update, wheel } from './view.js'
@@ -65,8 +66,8 @@ const acts = {
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
     if (world.dirty.size) leaving()
-    const now = mode(), at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
-    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at}
+    const now = mode(), team = now==='start' ? locker() : locker() && null, at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
+    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at,team}
   },
   size({width, height, touch, calm}) {
     Object.assign(world,{width,height,touch,calm})
@@ -89,6 +90,7 @@ const acts = {
   },
   wheel({x, y, by}) { wheel(x,y,by) },
   key({key, code, down, back}) {
+    if (down && lockerKey(key)) return
     if (down && press(key,back)) return
     fire(down ? 'keydown' : 'keyup',world.focus?.isConnected ? world.focus : body.children[0],{key,code})
   },

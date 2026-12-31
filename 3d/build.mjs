@@ -49,4 +49,5 @@ for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:tru
 }
 // The pictures of the items and the letters are the same as in the browser
 for (const name of readdirSync(game('items'))) if (name.endsWith('.webp')) write('items/'+name,readFileSync(game('items/'+name)))
+for (const name of readdirSync(game('ults'))) write('items/ult-'+name,readFileSync(game('ults/'+name)))
 write('fonts/manrope.woff2',readFileSync(game('manrope.woff2')))

@@ -20,8 +20,8 @@
 #phase .phase-head button:hover{background:var(--lav2)}
 #phase .phase-foot{background:none;box-shadow:none}
 @media (min-width:721px) and (min-height:511px){#phase .phase-foot{height:80px;padding-bottom:8px}#phase .phase-keys button{width:52px;height:50px}#phase .phase-keys{gap:14px}}
-@media (max-width:720px){#phase .phase-life p{min-width:104px}}
 #phase .phase-life p{font-size:16px;font-weight:800;text-shadow:var(--bold)}
+@media (max-width:720px){#phase .phase-life p{flex:0 0 164px;padding:7px 8px;border-radius:12px;background:#1a1035e0;font-size:13.5px}}
 #phase .phase-life canvas{height:38px}
 #phase .phase-bag{gap:12px}
 #phase .phase-bag span{width:42px;height:42px;border-radius:14px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
@@ -34,6 +34,7 @@
 #phase .phase-keys [data-tool]{background-color:#392d70}
 #phase .phase-keys kbd{font-size:21px}
 #phase .phase-keys [data-tool] kbd{background:var(--ink);border-radius:9px 0 0}
+#phase .phase-keys [data-skill=r]:not([data-rank="0"]) kbd{width:26px;height:26px;padding:4px 0 0 5px;border-radius:16px 0 10px}
 #phase .phase-keys i{background:#0b0c1cd0;border-radius:17px}
 #phase .phase-keys span{font-size:19px;text-shadow:var(--bold)}
 #phase .phase-keys [data-rank="0"] span{font-size:13px;text-shadow:none}
@@ -83,6 +84,70 @@
 #phase .phase-peak{--big:min(100%,36vh,330px);flex:none;width:min(100%,350px);margin:calc(var(--big)*.62) calc((100% - min(100%,350px))/2) 10px;padding:0 18px 18px;border-radius:30px;background:var(--slab);box-shadow:var(--board)}
 #phase .phase-crest{width:var(--big);margin:calc(var(--big)*-.62) auto 0}
 #phase .phase-rules{padding:16px 18px;border-radius:26px;background:var(--slab);box-shadow:var(--board)}
+
+/* --- The start menu: only what you need to begin. All else is behind the gear or in the locker --- */
+@media (min-width:900px){
+  #phase .phase-cover[data-stage=start]:not([data-locker]){grid-template-columns:minmax(0,1fr) min(440px,40vw) minmax(0,1fr)}
+  #phase [data-stage=start]:not([data-locker]) :is(.phase-left,.phase-card,.phase-right){margin-top:34px}
+}
+#phase [data-stage=start] .phase-card>small,#phase [data-stage=start]:not([data-locker]) :is(.phase-about dl,.phase-peak p){display:none}
+#phase [data-stage=start] .phase-pick{min-height:0}
+#phase [data-stage=start]:not([data-locker]) .phase-about{min-height:0;margin-top:6px}
+#phase [data-stage=start] .phase-pick h2{font-size:28px;font-weight:800}
+#phase [data-stage=start] .phase-moons{margin-top:6px}
+#phase [data-stage=start] .phase-row{margin-top:18px}
+#phase .phase-kit{display:flex;justify-content:center;gap:16px;margin:14px auto 4px;padding:0;background:none}
+#phase .phase-kit[hidden],#phase [data-locker] .phase-kit{display:none}
+#phase .phase-kit :is(kbd,.phase-ult){flex:none;width:46px;height:46px;border-radius:15px;font-size:20px;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-kit kbd{display:grid;place-items:center;background:#1f6f6a;color:#fff}
+#phase .phase-kit kbd+kbd{background:#5746a8}
+#phase [data-stage=start] .phase-start{min-height:62px;margin-top:22px;font-size:19px}
+#phase [data-stage=start] .phase-start[data-second]{min-height:52px;margin-top:14px;font-size:16px}
+/* Behind the gear */
+#phase [data-stage=start] .phase-top{position:absolute;z-index:6;right:16px;top:12px;flex-direction:column;align-items:stretch;gap:12px;padding:0}
+#phase [data-stage=start] .phase-top>*{display:none}
+#phase [data-stage=start] .phase-top>[data-act=tune]{display:grid;place-items:center;width:52px;height:48px;padding:0;align-self:flex-end}
+#phase .phase-top>[data-act=tune] svg{width:26px;height:26px;color:#fff}
+#phase [data-stage=start] .phase-top[data-open]{width:300px;padding:14px;border-radius:28px;background:var(--slab);box-shadow:var(--board)}
+#phase [data-stage=start] .phase-top[data-open]>:not([hidden],[data-act=tune],.phase-options){display:flex;width:100%;margin:0;min-height:46px}
+#phase [data-locker] .phase-top{display:none!important}
+#phase [data-stage=start] .phase-top[data-open]>.phase-options{display:flex;order:-1;margin:0}
+#phase [data-stage=start] .phase-top[data-open]>[data-act=tune]{order:-2}
+
+/* --- The locker: the boards step aside, and all six figures fly on their ring (rules/locker.js, scripts/locker.gd) --- */
+#phase [data-stage=start] .phase-stand i{display:none}
+#phase .phase-left>[data-act=spin],#phase [data-stage] .phase-done{display:none}
+#phase .phase-cover[data-locker]{grid-template-columns:minmax(0,1fr) min(430px,36vw)}
+#phase [data-locker] :is(.phase-right,.phase-left>button){display:none}
+#phase [data-locker] .phase-card>*{display:none}
+#phase [data-locker] .phase-card>:is(.phase-pick,.phase-done){display:block}
+#phase [data-locker] .phase-card{order:2;align-self:center;padding-top:20px}
+#phase [data-locker] .phase-pick h2{font-size:26px}
+#phase [data-locker] .phase-two{gap:8px 24px;margin-bottom:8px}
+#phase [data-locker] .phase-card .phase-about dd button{display:grid;justify-items:center;gap:9px}
+#phase [data-locker] .phase-two .phase-ult{width:46px;height:46px;border-radius:13px}
+#phase [data-locker] .phase-left{align-self:stretch;align-content:center;position:relative}
+#phase [data-locker] .phase-stand{--big:min(78%,66dvh);width:var(--big);margin:0 calc((100% - var(--big))/2) 0}
+#phase [data-locker] .phase-left>[data-act=spin]{position:absolute;bottom:26px;left:50%;display:grid;place-items:center;width:62px;height:54px;min-height:0;margin-left:-76px;padding:0;border-radius:20px}
+#phase [data-locker] .phase-left>[data-act=spin]+[data-act=spin]{margin-left:14px}
+#phase [data-locker] [data-act=spin] svg{width:28px;height:28px;color:#fff}
+@media (max-width:639px),(max-width:899px) and (min-height:511px){
+  #phase .phase-cover[data-locker]{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+  #phase [data-locker] .phase-left{grid-area:2/1}
+  #phase [data-locker] .phase-card{grid-area:3/1;margin-top:0}
+  #phase [data-locker] .phase-stand{--big:min(64%,34dvh)}
+  #phase [data-locker] .phase-left>[data-act=spin]{bottom:14px}
+  #phase [data-stage=start]:not([data-locker]) .phase-left{position:relative}
+  #phase [data-stage=start]:not([data-locker]) .phase-left>[data-act=locker]{position:absolute;right:0;top:0;width:42px;min-height:40px;padding:0;justify-content:center}
+  #phase [data-stage=start]:not([data-locker]) .phase-left>[data-act=locker] span{display:none}
+}
+
+@media (max-height:510px){
+  #phase [data-stage=start] h1{height:54px;margin:-40px 0 4px}
+  #phase [data-stage=start] .phase-row{margin-top:8px}
+  #phase [data-locker] .phase-card{margin-top:8px}
+  #phase .phase-life canvas{height:32px}
+}
 
 /* --- Pause --- */
 #phase .phase-stand .phase-ring i{width:22px;height:22px;margin:-11px;background:#2b2358;box-shadow:0 0 0 3.5px var(--ink);clay:dent}
