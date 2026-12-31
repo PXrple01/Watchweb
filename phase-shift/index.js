@@ -16,9 +16,10 @@ import * as rooms from './rooms.js'
 import { clamp } from './math.js'
 import { slots, toolKeys } from './shop.js'
 import { shelves } from './shop-view.js'
-import { play as sound, quiet, setSound, soundOn, wake } from './sounds.js'
+import { play as sound, quiet, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
 import { picture, sheet, speaker, symbol, worth } from './view.js'
+import { sample, slider, wire } from './volume.js'
 
 // Three numbers, shared by the game's own page and PurpleOS. Points count differently since there
 // is a shop, so the numbers of the first version stay untouched under their old name.
@@ -374,7 +375,7 @@ export function openArena(lang) {
     ${!end || game.ult ? '' : `<div class="phase-trial"><b>${t(game.kit.ult.de,game.kit.ult.en)}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
     <div class="phase-options">
       ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
-      <label><input type="checkbox" data-option="sound" ${soundOn() ? 'checked' : ''}>${t('Töne','Sounds')}</label>
+      ${slider('game',lang)}
     </div>
     ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
     ${waits ? `<button class="phase-start" data-act="continue">${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
@@ -531,7 +532,7 @@ export function openArena(lang) {
   on(root,'focusin',e => { if (mode==='pause' && e.target.matches('[data-item]:focus-visible')) tell(Number(e.target.dataset.item)) })
   on(root,'pointerout',e => { if (mode==='start' && e.target.closest?.('.phase-row') && !e.relatedTarget?.closest?.('.phase-row')) look(shown) })
   on(root,'pointerout',e => { if (mode==='pause' && e.pointerType==='mouse' && e.target.closest?.('.phase-stand') && !e.relatedTarget?.closest?.('.phase-stand')) tell(-1) })
-  on(root,'change',e => { if (e.target.dataset.option==='sound') setSound(e.target.checked) })
+  wire(root,{signal:events.signal,done:sample})
   on(root,'contextmenu',e => e.preventDefault())
   on(root,'pointerdown',e => {
     if (mode!=='play') return

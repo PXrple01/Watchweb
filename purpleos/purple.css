@@ -148,3 +148,20 @@
 @keyframes twinkle{0%,30%{opacity:.08;transform:scale(.6)}100%{opacity:.95;transform:scale(1.1)}}
 @media(max-width:980px){#desktop .os-date,#desktop header strong,#desktop nav button[data-cmd=search]{display:none}#desktop .os-tray{margin-left:auto}}
 @media(max-width:580px){#desktop .os-tray{display:none}#desktop nav{padding-left:45px;gap:2px}#desktop nav button,#desktop nav button:last-child{width:min(11vw,42px)}.os-start{padding-inline:10px}.os-start footer{margin-inline:-10px}.os-start [data-app]{width:88px}}
+/* Volume: the bars of an old television, in the corner and in the settings */
+.os-volume{position:absolute;z-index:4;right:12px;bottom:65px;width:min(94vw,350px);padding:10px 16px 10px 10px;background:var(--glass);border-radius:10px;border:1px solid #ffffff30;box-shadow:0 20px 65px #07051888;animation:open-os .22s ease-out}
+.os-volume[hidden]{display:none}
+#desktop header [data-cmd=volume]{display:grid;place-items:center;margin:0 -8px;border-radius:5px}
+#desktop .volume{display:flex;align-items:center;gap:6px;min-height:52px;font-size:15px}
+#desktop .volume button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:8px}
+#desktop .volume button:hover{background:#ffffff18}
+#desktop .volume>span:not(.volume-bars){flex:none;width:52px}
+#desktop .volume-horn path+path,.volume-bars rect{transition:opacity .16s}
+#desktop [data-loud="0"] path:nth-child(2),#desktop [data-loud]:not([data-loud="2"]) path:nth-child(3),#desktop [data-loud]:not([data-loud="0"]) path:nth-child(4){opacity:0}
+#desktop .volume-bars{position:relative;flex:1;min-width:0;height:44px;padding:9px 0;border-radius:8px;cursor:pointer;touch-action:pan-y}
+#desktop .volume-bars svg{display:block;width:100%;height:26px;fill:#c9afff;stroke:none;pointer-events:none}
+.volume-bars rect:not([data-on]){opacity:.25}
+.volume-bars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+#desktop .volume-bars:has(:focus-visible){outline:2px solid #ffbc70;outline-offset:2px}
+#desktop .volume output{flex:none;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.os-body .volume{margin-bottom:4px;padding-right:14px}
