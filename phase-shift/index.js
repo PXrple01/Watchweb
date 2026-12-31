@@ -1,11 +1,13 @@
 // Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
 // to mouse, keys and fingers. openArena opens it.
-import { bolts } from './bolts.js'
+import { boltsOf } from './bolts.js'
 import { openBook } from './book-view.js'
 import { placeOf } from './places.js'
 import { choice } from './talent-view.js'
+import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit } from './cinema.js'
+import { inside } from './combos.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { outdated } from './fresh.js'
@@ -21,11 +23,11 @@ import { lookBack } from './recap.js'
 import { crest, enter, ring, runOut, tape } from './stage.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
-import { slots, toolKeys } from './shop.js'
+import { meltAt, slots, toolKeys } from './shop.js'
 import { shelves } from './shop-view.js'
 import { play as sound, quiet, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
-import { picture, sheet, speaker, symbol, worth } from './view.js'
+import { picture, sheet, shot, speaker, symbol, yields } from './view.js'
 import { sample, slider, wire } from './volume.js'
 
 // Three numbers. Points count differently since there
@@ -171,15 +173,15 @@ export function openArena(lang) {
   const size = (o, share, axis = 'X') => { const s = `scale${axis}(${clamp(share,0,1).toFixed(3)})`; if (o.style.transform!==s) o.style.transform = s }
   const name = id => t(kinds[id].de,kinds[id].en), tag = o => t(...kinds[o.id].tag ?? [kinds[o.id].de,kinds[o.id].en])
   function bag() { // pictures of your items, only after something has changed
-    const now = game.bag.map(b => b.id+(b.key ?? '')).join()+game.ult
+    const now = inside(game.bag).map(b => b.id+(b.key ?? '')).join()+game.bag.length+game.ult
     if (now===packed) return
     packed = now
-    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? `<img src="${picture(b.id)}" alt="" draggable="false">${bolts(game,b.id)}` : ''; o.className = b ? byId[b.id].k : '' })
+    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? shot(b)+boltsOf(game,b) : ''; o.className = b ? byId[b.id].k : '' })
     keys.r.o.hidden = false
     keys.r.o.dataset.rank = game.ult
     keys.r.o.setAttribute('aria-label',`R ${t(game.kit.ult.de,game.kit.ult.en)}, ${stage()}`)
     for (const k of toolKeys) {
-      const b = game.bag.find(b => b.key===k), {o} = keys[k]
+      const b = inside(game.bag).find(b => b.key===k), {o} = keys[k]
       o.hidden = !b
       o.style.backgroundImage = b ? `url("${picture(b.id)}")` : ''
       o.setAttribute('aria-label',k.toUpperCase()+(b ? ' '+t(byId[b.id].de,byId[b.id].en) : ''))
@@ -373,7 +375,7 @@ export function openArena(lang) {
     wrap.inert = true
   }
   const fade = o => { if (!still.matches) o.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out'}) }
-  const between = () => ['shop','prize','map','room','talent'].includes(game.state)
+  const between = () => ['shop','prize','map','room','talent','melt'].includes(game.state)
   // Everything between two waves: the map, a stop, an upgrade for Q, the choice and the shop
   function market(again) {
     halt('shop')
@@ -386,6 +388,7 @@ export function openArena(lang) {
     if (game.state==='map') reflow = chart(store,game,{t,number,sound,done})
     else if (game.state==='room') parlour(store,game,{t,sound,done,talk,rooms})
     else if (game.state==='talent') choice(store,game,{t,number,sound,done})
+    else if (game.state==='melt') furnace(store,game,{t,number,sound,done})
     else shelves(store,game,{t,number,sound,done})
     store.scrollTop = 0
     if (!again) fade(store)
@@ -430,7 +433,7 @@ export function openArena(lang) {
     card.innerHTML = `
     ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : 'PHASE SHIFT'}</small>
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
-      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}
+      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}</span>`).join('')}</div>` : ''}
       ${lookBack(game,{t,number,figure,picture,symbol})}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
     : `<small>PHASE SHIFT</small><h1>Pause</h1>
@@ -454,7 +457,7 @@ export function openArena(lang) {
       <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
     if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
     if (pausing) {
-      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,src:picture(b.id)})),game.bag.map(b => talk.name(b.id)),slots)
+      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),slots)
       tell(-1)
     }
     if (first) lobby()
@@ -468,19 +471,19 @@ export function openArena(lang) {
   // Below the figure: what your keys do, or what the item is that you point at
   let told
   function tell(at) {
-    const box = find('.phase-tell'), b = game.bag[at], h = game.kit, i = b && byId[b.id]
+    const box = find('.phase-tell'), b = game.bag[at], h = game.kit
     if (!box || box.firstChild && told===at) return
     const first = !box.firstChild
     told = at
     for (const o of veil.querySelectorAll('[data-item]')) o.toggleAttribute('data-on',Number(o.dataset.item)===at)
-    box.innerHTML = b ? `<h2>${talk.name(b.id)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(worth(i,b.up || 0))}</p><p>${talk.about(i,b)}</p>`
+    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}</p>`
       : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>${t(h.ult.de,h.ult.en)} ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, Kerne verstärken Werte und Fähigkeiten deiner Items. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, cores strengthen the values and abilities of your items. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
   // Two ways to the stronger ultimate ability. The bar shows the one that has come further.

@@ -11,8 +11,8 @@ import { lockOf, other, task, title, unlocks } from './unlocks.js'
 import { image, speaker, symbol } from './view.js'
 import { ways } from './ways.js'
 
-const groups = [['teil','Teile','Parts'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['prisma','Prismatisch','Prismatic']]
-const family = {teil:['ein Teil','a part'],angriff:['ein Angriffs-Item','an attack item'],magie:['ein Magie-Item','a magic item'],tank:['ein Schutz-Item','a defence item'],extra:['ein Extra','an extra'],koennen:['eine Fähigkeit','an ability'],prisma:['ein prismatisches Item','a prismatic item']}
+const groups = [['teil','Teile','Parts'],['angriff','Angriff','Attack'],['magie','Magie','Magic'],['tank','Schutz','Defence'],['extra','Extras','Extras'],['koennen','Fähigkeiten','Abilities'],['prisma','Prismatisch','Prismatic'],['fluch','Verflucht','Cursed']]
+const family = {teil:['ein Teil','a part'],angriff:['ein Angriffs-Item','an attack item'],magie:['ein Magie-Item','a magic item'],tank:['ein Schutz-Item','a defence item'],extra:['ein Extra','an extra'],koennen:['eine Fähigkeit','an ability'],prisma:['ein prismatisches Item','a prismatic item'],fluch:['ein verfluchtes Item','a cursed item']}
 const pages = [['items','Items','Items'],['combos','Kombos','Combos'],['foes','Gegner','Enemies'],['world','Räume & Wellen','Rooms & waves'],['open','Freischalten','Unlocks']]
 
 export function openBook(root, profile, {t, lang, number, done}) {

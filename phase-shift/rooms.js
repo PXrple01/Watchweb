@@ -3,21 +3,21 @@
 //
 // g.room: {id, more, said}. A choice is {de, en, item, off, run}. run answers with what happened,
 // in both languages, or with nothing if it opens something else.
-import { combos } from './combos.js'
+import { combos, inside } from './combos.js'
 import { byId, items } from './items.js'
 import { shuffle } from './math.js'
-import { canUpgrade, freeKey, openShop, put, slots, upgrade } from './shop.js'
+import { canUpgrade, freeKey, has, openShop, put, slots, upgrade } from './shop.js'
 
 const more = (g, values) => { for (const k in values) g.extra[k] = (g.extra[k] || 0)+values[k]; g.refresh() }
 const pay = (g, n) => { g.purse -= n }
 const lose = (g, share) => { g.hero.hp = Math.max(1,g.hero.hp-share*g.hero.max) }
 const worth = g => Math.round((200+45*g.wave)/50)*50 // about the points of one wave
-const best = g => g.bag.map((b, at) => ({b,at,i:byId[b.id]})).filter(q => q.i.k!=='prisma').sort((a, b) => b.i.p-a.i.p)[0]
+const best = g => g.bag.map((b, at) => ({b,at,i:byId[b.id]})).filter(q => q.i.k!=='prisma' && !q.b.mate).sort((a, b) => b.i.p-a.i.p)[0]
 const name = (id, lang) => byId[id][lang]
 const row = (id, de, en, tde, ten, options, setup) => ({id,de,en,text:{de:tde,en:ten},options,setup})
-const open = (g, test) => items.filter(i => i.k!=='saft' && !g.locked.has('item:'+i.id) && !g.bag.some(b => b.id===i.id) && test(i))
-const fits = (g, i) => !(i.boot && g.bag.some(b => byId[b.id].boot)) && !(i.key && !freeKey(g.bag))
-const present = (g, from, to) => g.pick(open(g,i => i.k!=='prisma' && i.k!=='teil' && i.p>=from && i.p<=to && fits(g,i)))?.id
+const open = (g, test) => items.filter(i => i.k!=='saft' && !g.locked.has('item:'+i.id) && !has(g,i.id) && test(i))
+const fits = (g, i) => !(i.boot && inside(g.bag).some(b => byId[b.id].boot)) && !(i.key && !freeKey(g.bag))
+const present = (g, from, to) => g.pick(open(g,i => !['prisma','teil','fluch'].includes(i.k) && i.p>=from && i.p<=to && fits(g,i)))?.id
 const got = id => [`${name(id,'de')} gehört dir.`,`${name(id,'en')} is yours.`]
 const gone = ['Du gehst weiter.','You move on.']
 const pass = {de:'Weitergehen',en:'Move on',run:() => gone}
@@ -85,9 +85,9 @@ export const events = [
   row('watch','Der Uhrmacher','The Watchmaker','„Zeit ist das Einzige, was ich verkaufe.“','“Time is the only thing I sell.”',g => [
     {de:'600 Punkte: +12 % Cooldown Reduction',en:'600 points: +12% Cooldown Reduction',off:g.purse<600,run:() => { pay(g,600); more(g,{ha:14}); return ['Tick, tick, tick.','Tick, tick, tick.'] }},
     {de:'600 Punkte: +14 % Attack Speed',en:'600 points: +14% Attack Speed',off:g.purse<600,run:() => { pay(g,600); more(g,{as:14}); return ['Tack, tack, tack.','Tock, tock, tock.'] }},pass]),
-  row('jester','Der Gaukler','The Trickster','Er wirft deine Sachen in die Luft. „Alle? Oder keins?“','They juggle your things. “All of them? Or none?”',g => { const n = g.bag.filter(b => ['angriff','magie','tank'].includes(byId[b.id].k)).length; return [
+  row('jester','Der Gaukler','The Trickster','Er wirft deine Sachen in die Luft. „Alle? Oder keins?“','They juggle your things. “All of them? Or none?”',g => { const n = g.bag.filter(b => !b.mate && ['angriff','magie','tank'].includes(byId[b.id].k)).length; return [
     {de:'Alle: jedes Angriffs-, Magie- und Schutz-Item wird ein zufälliges anderes',en:'All: every attack, magic and defence item becomes a random other one',off:n<1,run:() => {
-      g.bag = g.bag.map(b => { const i = byId[b.id]; if (!['angriff','magie','tank'].includes(i.k)) return b; const x = g.pick(open(g,x => ['angriff','magie','tank'].includes(x.k) && Math.abs(x.p-i.p)<=500)); return x ? {id:x.id,up:(b.up || 0)+(b.up<5 || !b.up ? 1 : 0)} : b })
+      g.bag = g.bag.map(b => { const i = byId[b.id]; if (b.mate || !['angriff','magie','tank'].includes(i.k)) return b; const x = g.pick(open(g,x => ['angriff','magie','tank'].includes(x.k) && Math.abs(x.p-i.p)<=500)); return x ? {id:x.id,up:(b.up || 0)+(b.up<5 || !b.up ? 1 : 0)} : b })
       const seen = new Set(); g.bag = g.bag.filter(b => byId[b.id].k==='teil' || !seen.has(b.id) && seen.add(b.id))
       g.refresh()
       return ['Hoppla. Alles neu, und jedes eine Stufe besser.','Whoops. All new, and each one step better.'] }},pass] }),

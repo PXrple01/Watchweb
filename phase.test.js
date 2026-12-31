@@ -157,6 +157,7 @@ for (const [name,test1] of [['attack and part',i => ['teil','angriff'].includes(
 
 test('100 waves: a shop after every fifth, one of three prismatic items after every 20th', () => {
   const g = newGame(960,570,dice(4)), seen = {shop:[],prize:[]}
+  let melted = 0
   g.calm = true
   for (let i = 0; i<99999 && g.state!=='won'; i++) {
     if (g.state==='fight') {
@@ -167,6 +168,7 @@ test('100 waves: a shop after every fifth, one of three prismatic items after ev
       continue
     }
     if (g.state==='talent') { assert.equal(new Set(g.offer).size,3); assert.ok(g.learn(g.offer[0])); continue }
+    if (g.state==='melt') { assert.ok(g.wave>=shop.meltAt); shop.pass(g); melted++; continue }
     seen[g.state].push(g.wave)
     if (g.state==='prize') {
       shop.openPrize(g)
@@ -184,6 +186,7 @@ test('100 waves: a shop after every fifth, one of three prismatic items after ev
   assert.deepEqual([...seen.shop,...seen.prize].sort((a, b) => a-b),Array.from({length:19},(_, i) => 5+5*i))
   assert.equal(g.bag.length,3)
   assert.equal(g.talents.length,3)
+  assert.equal(melted,1)
 })
 
 test('the shop: parts lower the price, seven places, selling, taking back and rerolling', () => {
@@ -227,6 +230,109 @@ test('the shop: parts lower the price, seven places, selling, taking back and re
   assert.ok(shop.rollPrice(g)>price)
   g.purse = 0
   assert.ok(!shop.roll(g) && !shop.drink(g,'heiltrank'))
+})
+
+test('the furnace turns two items into one that can do what both could', () => {
+  const g = newGame(960,570,dice(4)), plain = items.filter(i => ['angriff','magie'].includes(i.k) && !i.key).slice(0,6), tool = items.find(i => i.k==='koennen' && i.key==='we')
+  g.wave = shop.meltAt
+  for (const i of [...plain,tool]) shop.put(g,i.id)
+  g.bag[1].up = 2
+  assert.ok(shop.block({...g,purse:1e5},items.find(i => i.k==='tank').id)==='full')
+  g.state = 'fight'
+  assert.equal(shop.melt(g,1,6),false) // only at the furnace
+  g.state = 'melt'
+  assert.equal(shop.melt(g,1,1),false)
+  const before = g.values(g.bag), {key} = g.bag[6], b = shop.melt(g,1,6)
+  assert.equal(g.state,'shop')
+  assert.equal(g.bag.length,6)
+  assert.deepEqual([b.id,b.mate.id,b.up,b.mate.up,b.mate.key],[plain[1].id,tool.id,3,3,key])
+  for (const i of [...plain,tool]) assert.ok(shop.has(g,i.id),i.id)
+  for (const k in tool.s) assert.ok(g.v[k]>=before[k],k)
+  assert.ok(g.tools(true).includes(key))
+  assert.equal(shop.canMelt(b),false)
+  assert.equal(shop.sellPrice(b),shop.sellPrice({id:b.id})+shop.sellPrice({id:tool.id}))
+  g.cores = 99
+  shop.openShop(g)
+  assert.ok(shop.upgrade(g,1))
+  assert.deepEqual([g.bag[1].up,g.bag[1].mate.up],[4,4])
+  assert.ok(shop.undo(g))
+  assert.deepEqual([g.bag[1].up,g.bag[1].mate.up],[3,3])
+  // It is still one after a break, and both halves are written down
+  const back = newGame(960,570,dice(3),{load:JSON.parse(JSON.stringify(g.pack()))})
+  assert.deepEqual(back.bag,g.bag)
+  assert.ok(back.melted)
+  const talk = speaker(de => de,String)
+  assert.ok(talk.title(b).includes(plain[1].de) && talk.title(b).includes(tool.de))
+  assert.ok(talk.tale(b).includes('<br>'))
+  g.state = 'fight'
+  g.foes = []
+  for (const id of ['jumper','fan','shield']) g.call(id)
+  play(g,8,(g, t) => { g.hero.hp = g.hero.max; if (t%.5<.02) for (const k of ['q',...shop.toolKeys]) g.cast(k,g.foes[0] ?? {x:500,y:200}) })
+  healthy(g,'melted')
+  // Two halves of a combo work from inside one item
+  const c = combos.find(c => c.need.length===2 && c.need.every(id => byId[id].k!=='teil')), h = newGame(960,570,dice(4))
+  h.state = 'melt'
+  for (const id of c.need) shop.put(h,id)
+  assert.ok(shop.melt(h,0,1) && h.pairs.some(p => p.id===c.id))
+})
+
+test('one single hit never takes nearly everything, not even with a curse', () => {
+  const g = newGame(960,570,dice(4))
+  shop.put(g,'blutschwur')
+  g.wave = 60
+  g.power = 5*g.hero.max // far more than you have
+  assert.ok(g.hurt(1,null))
+  assert.equal(g.state,'dead') // five times your life is still too much
+  const h = newGame(960,570,dice(4))
+  shop.put(h,'blutschwur')
+  h.power = 1.2*h.hero.max
+  assert.ok(h.hurt(1,null))
+  assert.equal(h.state,'fight')
+  assert.ok(h.hero.hp>.3*h.hero.max && h.hero.hp<.4*h.hero.max)
+  // A small hit is what it was
+  h.hero.safe = 0
+  h.power = .1*h.hero.max
+  const before = h.hero.hp
+  h.hurt(1,null)
+  assert.ok(Math.abs(before-h.hero.hp-.1*h.hero.max)<1)
+})
+
+test('every cursed item has a price, and one other item breaks the curse', () => {
+  const cursed = items.filter(i => i.k==='fluch')
+  assert.ok(cursed.length>=12)
+  for (const i of cursed) {
+    for (const lang of ['de','en']) assert.equal(i.text[lang].split('^').length,2,i.id)
+    const mine = combos.filter(c => c.need.includes(i.id))
+    assert.equal(mine.length,1,i.id)
+    const g = newGame(960,570,dice(4))
+    shop.put(g,i.id)
+    const {hp,ms,flash,bait,dmg} = g.v
+    assert.equal(g.bag[0].free,false)
+    const talk = speaker(de => de,String)
+    assert.ok(talk.tale(g.bag[0]).includes('phase-curse') && !talk.tale(g.bag[0]).includes('data-free'))
+    // Only looking at it in the shop does not break it
+    g.values([...g.bag,...mine[0].need.filter(id => id!==i.id).map(id => ({id}))])
+    assert.equal(g.bag[0].free,false)
+    for (const id of mine[0].need) if (id!==i.id) shop.put(g,id)
+    assert.equal(g.bag[0].free,true,i.id)
+    assert.ok(talk.tale(g.bag[0]).includes('data-free'))
+    if (i.id==='blutschwur') assert.ok(g.v.hp>hp*1.6)
+    if (i.id==='bleikrone') assert.ok(g.v.ms>ms+20)
+    if (i.id==='rastuhr') assert.equal(g.v.flash*2,flash)
+    if (i.id==='koeder') assert.ok(g.v.bait<bait)
+    if (i.id==='einzelgaenger') assert.ok(g.v.dmg>dmg-.1)
+  }
+  // They lie in the shop from wave 10 on, never as a present and never by chance
+  let found = 0
+  for (let n = 0; n<60; n++) {
+    const g = newGame(960,570,dice(n+1))
+    g.wave = n%2 ? 30 : 5
+    shop.openShop(g)
+    const some = g.shop.cards.filter(c => byId[c.id].k==='fluch').length
+    assert.ok(some<=(n%2))
+    found += some
+  }
+  assert.ok(found>=4 && found<=20,'found '+found)
 })
 
 test('juices last until the next shop, shards stay', () => {
