@@ -22,6 +22,6 @@ static func font(weight := 700, italic := false) -> Font:
 		f.variation_opentype = {tag.name_to_tag("wght"): weight}
 		f.opentype_features = {tag.name_to_tag("tnum"): 1}
 		if italic:
-			f.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.25, 1), Vector2.ZERO)
+			f.variation_transform = Transform2D(Vector2(1, 0.25), Vector2(0, 1), Vector2.ZERO)
 		_fonts[key] = f
 	return _fonts[key]

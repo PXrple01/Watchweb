@@ -1,7 +1,7 @@
 // Finds the place and the size of everything on a page, the way a browser does it: text, boxes in a row (flex),
 // boxes in columns (grid) and boxes that lie on top. All sizes go from edge to edge, with padding and border.
 import { Text, world } from './page.js'
-import { pseudoOf, real, styleOf } from './style.js'
+import { pseudoOf, real, size, start, styleOf, wayNow, within } from './style.js'
 import { letters } from './texts.js'
 
 const sum = list => list.reduce((a, b) => a+b,0)
@@ -42,13 +42,18 @@ class Box {
 export function build(o, parent) {
   const s = styleOf(o,parent)
   if (s.display==='none' || o.attrs.has('hidden')) return null
-  const box = new Box(o,s,[])
-  if (!box.solid) box.kids = kidsOf(o,s)
+  // Nothing in it and nothing around it is different: then it keeps its box, with everything that has been worked out
+  const old = o.box3, now = wayNow()
+  if (old && old.s===s && old.way===now && old.stamp===o.stamp3 && old.size===size) { old.item = false; return old }
+  const box = o.box3 = new Box(o,s,[])
+  box.way = now; box.stamp = o.stamp3; box.size = size
+  if (!box.solid) box.kids = within(o,() => kidsOf(o,s))
   return box
 }
 function kidsOf(o, s) {
   const out = []
-  const extra = which => { const p = pseudoOf(o,which,s); if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
+  const extra = which => // before and after stand inside, but their rules look at the element itself
+  { const p = pseudoOf(o,which,s); if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
   extra('before')
   for (const c of o.childNodes) {
     if (isText(c)) { if (c.text) out.push({text:c.text,s}); continue }
@@ -59,9 +64,9 @@ function kidsOf(o, s) {
   extra('after')
   return out
 }
-const pads = s => [s.padding[0]+s.border[0],s.padding[1]+s.border[1],s.padding[2]+s.border[2],s.padding[3]+s.border[3]]
-const padsOf = (s, base) => typeof s.padding.find(p => typeof p==='function')==='function' ? s.padding.map((p, i) => real(p,base ?? 0)+s.border[i]) : pads(s)
-const margins = (s, base) => s.margin===none ? none : s.margin.map(m => m==='auto' ? 0 : real(m,base ?? 0))
+const share = list => list.some(p => typeof p==='function')
+const padsOf = s => s.pads ??= share(s.padding) ? null : s.padding.map((p, i) => p+s.border[i]), padsBy = (s, base) => padsOf(s) ?? s.padding.map((p, i) => real(p,base ?? 0)+s.border[i])
+const margins = (s, base) => (s.edges ??= share(s.margin) ? null : s.margin.map(m => m==='auto' ? 0 : m)) ?? s.margin.map(m => m==='auto' ? 0 : real(m,base ?? 0))
 const rolls = v => v!=='visible' && v!=='clip' // can be scrolled, so it may be smaller than what is in it
 const known = (v, base) => typeof v==='number' ? v : typeof v==='function' && base!==null && base!==undefined ? v(base) : null
 const clampW = (s, w, base) => { const most = known(s.maxWidth,base), least = known(s.minWidth,base); if (most!==null) w = Math.min(w,most); if (least!==null) w = Math.max(w,least); return Math.max(0,w) }
@@ -87,7 +92,7 @@ function natural(box) {
 
 function range(box) {
   if (box.range) return box.range
-  const {s} = box, p = sum([1,3].map(i => padsOf(s,0)[i]))
+  const {s} = box, p = sum([1,3].map(i => padsBy(s,0)[i]))
   let r
   if (box.solid) {
     const h = known(s.height,null), k = shape(box), w = typeof s.width==='number' ? s.width : h!==null && k ? h*k : natural(box)[0]
@@ -131,6 +136,18 @@ function rowsOf(box) {
   close()
   return box.rows = out
 }
+// The words of a text, with null for the space between. A word can also break after a dash.
+const cutUp = new Map()
+function bitsOf(text, whole) {
+  const key = (whole ? '1' : '0')+text
+  let out = cutUp.get(key)
+  if (!out) {
+    out = text.split(/([ \n\t\r]+)/).filter(Boolean).map(b => ' \n\t\r'.includes(b[0]) ? null : whole || !/[-–—]/.test(b) ? [b] : b.split(/(?<=[^\s\d+-][-–—])(?=[^\s\d])/))
+    if (cutUp.size>3000) cutUp.clear()
+    cutUp.set(key,out)
+  }
+  return out
+}
 // Pieces that stay together: {parts, w, space: how wide the gap after it is, stop: a new line comes after it}
 function pieces(list, own, cw = null) {
   const units = [], floats = [], loose = []
@@ -140,11 +157,8 @@ function pieces(list, own, cw = null) {
   function walk(k, mark) {
     if (k.text!==undefined) {
       const {s} = k, text = s.upper ? k.text.toUpperCase() : k.text
-      for (const bit of text.split(/([ \n\t\r]+)/)) {
-        if (!bit) continue
-        if (/^[ \n\t\r]/.test(bit)) { if (blank) continue; blank = true; const w = textWidth(' ',s); if (s.white==='nowrap') { unit.parts.push({text:' ',s,w,mark}); unit.w += w } else cut(w); continue }
-        // a word can also break after a dash
-        const halves = s.white==='nowrap' ? [bit] : bit.split(/(?<=[^\s\d+-][-–—])(?=[^\s\d])/)
+      for (const halves of bitsOf(text,s.white==='nowrap')) {
+        if (!halves) { if (blank) continue; blank = true; const w = textWidth(' ',s); if (s.white==='nowrap') { unit.parts.push({text:' ',s,w,mark}); unit.w += w } else cut(w); continue }
         halves.forEach((t, i) => { put({text:t,s,w:textWidth(t,s),mark}); if (i<halves.length-1) cut() })
       }
       return
@@ -162,7 +176,7 @@ function pieces(list, own, cw = null) {
       return
     }
     // an element inside of the line, perhaps with some room next to it and a colour behind it
-    const m = margins(k.s,0), p = padsOf(k.s,0), at = {box:k,up:mark}
+    const m = margins(k.s,0), p = padsBy(k.s,0), at = {box:k,up:mark}
     if (m[3]+p[3]) put({w:m[3]+p[3],mark:at,skip:m[3],s:k.s})
     for (const c of k.kids) walk(c,at)
     if (m[1]+p[1]) { unit.parts.push({w:m[1]+p[1],mark:at,last:m[1],s:k.s}); unit.w += m[1]+p[1] }
@@ -252,21 +266,35 @@ function widthIn(box, base, room, tight) {
 // Margins of the first and the last block go through the edge of a plain box
 const open = box => !box.item && !box.solid && box.s.display==='block' && box.s.overY==='visible' && !box.out && box.o?.tag!=='button'
 function edge(box, i, base) {
-  const own = margins(box.s,base)[i], p = padsOf(box.s,base)
+  const own = margins(box.s,base)[i], p = padsBy(box.s,base)
   if (!open(box) || p[i] || i===2 && box.s.height!=='auto') return own
   const rows = rowsOf(box).filter(r => !r.block?.out), k = i ? rows.at(-1) : rows[0]
   return k?.block ? Math.max(own,edge(k.block,i,base)) : own
 }
+const flexible = s => typeof s.height==='function' || typeof s.minHeight==='function' || typeof s.maxHeight==='function'
 // Lays out everything in a box that is w wide. h: how high it is, if that is already clear. bh: the height that 100% means
 export function lay(box, w, h, bh) {
-  const key = w+'|'+h+'|'+bh
+  const {s} = box
+  if (!flexible(s)) bh = null
+  const key = w+'|'+(h ?? '')+'|'+bh, free = h===null || h===undefined
   if (box.key===key) return
-  box.key = key
+  // Often asked twice: how high it wants to be, and then with the height it gets. Both answers stay.
+  if (free && box.nat?.[0]===w && box.nat[2]===bh) { box.key = key; box.w = w; box.h = box.nat[1]; box.wait = box.laid!==key; return }
+  if (box.laid===key) { box.key = key; box.h = box.laidH; box.wait = false; return }
+  const old = box.laid && box.w===w && !box.solid && !free && !box.deep && s.display!=='grid' && s.display!=='flex' && box.o?.tag!=='button'
+  box.key = box.laid = key; box.wait = false
+  if (old) { box.h = box.laidH = h; return } // only the box gets higher
+  work(box,w,h,bh)
+  box.laidH = box.h
+  if (free) box.nat = [w,box.h,bh]
+}
+function work(box, w, h, bh) {
   const {s} = box
   box.w = w
   if (h===null || h===undefined) { h = known(s.height,bh); const k = shape(box); if (h===null && k) h = w/k; if (h!==null) h = clampH(s,h,bh) }
   if (box.solid) { box.h = h ?? clampH(s,natural(box)[1],bh); return }
-  const p = padsOf(s,w), cw = Math.max(0,w-p[1]-p[3])
+  const p = padsBy(s,w), cw = Math.max(0,w-p[1]-p[3])
+  box.deep = box.kids.some(k => k.text===undefined && flexible(k.s))
   let ch = h===null ? null : Math.max(0,h-p[0]-p[2])
   const run = () => { box.lines = []; return s.display==='grid' ? grid(box,cw,ch) : s.display==='flex' ? flex(box,cw,ch) : flow(box,cw,ch) }
   let high = run()
@@ -286,7 +314,7 @@ export function lay(box, w, h, bh) {
 function flow(box, cw, ch) {
   let y = 0, last = 0, first = true
   box.floor = 0
-  const through = open(box), p = padsOf(box.s,cw)
+  const through = open(box), p = padsBy(box.s,cw)
   for (const row of rowsOf(box)) {
     if (!row.block) { y += last; last = 0; first = false; y += flowText(box,row.list,cw,y,ch); continue }
     const k = row.block
@@ -320,7 +348,7 @@ function items(box) {
   for (const k of out) k.item = true
   return box.cells = out.map((k, i) => [k,i]).sort((a, b) => a[0].s.order-b[0].s.order || a[1]-b[1]).map(([k]) => k)
 }
-const bare = {display:'block',position:'static',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:none,padding:none,border:none,back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,overX:'visible',overY:'visible',ratio:null,turn:null,shift:null,order:0,grow:0,shrink:1,basis:'auto',alignSelf:'auto',justifySelf:'auto',row:null,col:null,radius:null,ease:null,play:null,isolate:false,clip:null}
+const bare = {pads:undefined,edges:undefined,kept:undefined,display:'block',position:'static',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:none,padding:none,border:none,back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,overX:'visible',overY:'visible',ratio:null,turn:null,shift:null,order:0,grow:0,shrink:1,basis:'auto',alignSelf:'auto',justifySelf:'auto',row:null,col:null,radius:null,ease:null,play:null,isolate:false,clip:null}
 
 // --- In a row -----------------------------------------------------------------------------------------------------------------
 
@@ -508,13 +536,15 @@ function grid(box, cw, ch) {
 
 // Gives every box its place on the page. hold: the box that things with a place of their own hold on to
 function settle(box, x, y, hold) {
+  if (box.wait) { box.wait = false; box.laid = box.key; work(box,box.w,null,box.nat[2]); box.laidH = box.h }
   box.ax = x; box.ay = y
   const {s} = box
   if (s.position==='relative') { box.ax = x += (known(s.left,hold.w) ?? -(known(s.right,hold.w) ?? 0)); box.ay = y += (known(s.top,hold.h) ?? -(known(s.bottom,hold.h) ?? 0)) }
+  if (s.shift && !globalThis.still3) { box.ax = x += real(s.shift[0],box.w); box.ay = y += real(s.shift[1] ?? 0,box.h) }
   const mine = s.position!=='static' || s.turn || s.shift ? box : hold
   if (mine===box) box.free = []
   box.low = box.h; box.right = box.w
-  const p = padsOf(s,box.w)
+  const p = padsBy(s,box.w)
   const each = k => {
     if (k.out) { k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
     settle(k,x+k.x,y+k.y,mine)
@@ -541,29 +571,10 @@ function loose(k, hold) {
   settle(k,x,y,hold)
   if (s.position==='absolute') for (let q = k.up; q; q = q.up2) { q.low = Math.max(q.low,k.ay-q.ay+(s.overY==='visible' ? k.low : k.h)); if (q===hold) break }
 }
-// Things that stay in sight while the page scrolls. moved: how far the box around them is scrolled
-export function stick(root) {
-  const go = (box, roll, dy) => {
-    const {s} = box
-    if (roll && s.position==='sticky') {
-      const see = roll.h-roll.s.border[0]-roll.s.border[2], from = roll.ay+roll.s.border[0]+rolled(roll), up = known(s.top,see), low = known(s.bottom,see), hold = box.up2, p = padsOf(hold.s,hold.w), y = box.ay+dy
-      const gap = roll.s.padding.map(n => real(n,roll.w)), m = margins(box.s,hold.w)
-      let to = y
-      if (low!==null) to = Math.min(to,from+see-gap[2]-low-box.h)
-      if (up!==null) to = Math.max(to,from+gap[0]+up)
-      const least = hold.ay+dy+p[0]+m[0], most = hold.ay+dy+Math.max(hold.h,roll===hold ? hold.low+p[2] : 0)-p[2]-m[2]-box.h
-      to = Math.max(Math.min(least,y),Math.min(to,Math.max(y,most)))
-      box.dy = to-y
-    } else box.dy = 0
-    const next = dy+box.dy, inner = rolls(s.overY) ? box : roll
-    const list = box.cells ? [...box.cells,...box.kids.filter(k => k.out)] : box.kids
-    for (const k of list) if (k.text===undefined) go(k,inner,next)
-  }
-  go(root,null,0)
-}
 export const rolled = box => box.o?.scrollTop || 0
 // A whole page, as large as the window
 export function page(o, parent) {
+  start(o)
   const box = build(o,parent)
   if (!box) return null
   top = box

@@ -8,7 +8,6 @@ var field := Field.new()
 var rig := Rig.new()
 var land := Land.new()
 var marks := Marks.new()
-var bars := Bars.new()
 var pages := Pages.new()
 var noise := Sounds.new()
 var mode := ""
@@ -32,15 +31,14 @@ func _ready() -> void:
 	add_child(field)
 	add_child(rig)
 	rig.make_current()
-	for layer: Array in [[marks, 1], [bars, 2], [pages, 3]]:
+	for layer: Array in [[marks, 1], [pages, 2]]:
 		var c := CanvasLayer.new()
 		c.layer = layer[1]
 		add_child(c)
 		c.add_child(layer[0])
 	add_child(noise)
 	marks.rig = rig
-	pages.told.connect(func(what: String, values: Dictionary) -> void: Rules.ask(what, values))
-	bars.told.connect(func(what: String, values: Dictionary) -> void: Rules.ask(what, values))
+	pages.wrote.connect(func(id: int, text: String) -> void: Rules.ask("input", {"id": id, "value": text}))
 	_measure()
 	var lang := "de" if OS.get_locale_language() == "de" else "en"
 	Rules.ask("open", {"store": store, "lang": lang}.merged(_window()))
@@ -98,8 +96,7 @@ func _process(dt: float) -> void:
 	if now and mode == "play" and not Store.calm():
 		drift = Vector2(now.me.x / rig.half.x * 0.22, now.me.z / rig.half.y * 0.12)
 	rig.follow(now.view if now and mode == "play" else null, size, dt, drift)
-	bars.show_moment(f.hud, mode, dt)
-	pages.take(f.pages, f.moves, f.orders, f.small, mode)
+	pages.take(f.pages, f.gauge, f.small, dt)
 	_do(f.orders, f.loud)
 	if store_dirty:
 		store_dirty = false
@@ -122,13 +119,17 @@ func _do(orders: Array, loud: float) -> void:
 				else:
 					store[o[1]] = o[2]
 				store_dirty = true
+			"hold":
+				held = true
 			"full":
 				get_window().mode = Window.MODE_FULLSCREEN if o[1] else Window.MODE_WINDOWED
 			"quit":
 				_leave()
 
 func _mouse_mode() -> void:
-	var want := Input.MOUSE_MODE_CONFINED if mode == "play" and Store.hold() and not Store.touch() else Input.MOUSE_MODE_VISIBLE
+	if mode != "play":
+		held = false
+	var want := Input.MOUSE_MODE_CONFINED if held and not Store.touch() else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want:
 		Input.mouse_mode = want
 
@@ -161,32 +162,44 @@ func _input(e: InputEvent) -> void:
 		_key(e)
 	elif e is InputEventMouseMotion:
 		pointer = e.position
-		if mode == "play":
-			Rules.ask("aim", _place(pointer))
+		_point("move", e.position, 0, e.device == InputEvent.DEVICE_ID_EMULATION)
+	elif e is InputEventMouseButton:
+		var finger: bool = e.device == InputEvent.DEVICE_ID_EMULATION
+		if e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			if e.pressed and pages.writes() and not (get_viewport().gui_get_focus_owner() as Control).get_global_rect().has_point(e.position):
+				get_viewport().gui_release_focus()
+			_point("down" if e.pressed else "up", e.position, 2 if e.button_index == MOUSE_BUTTON_RIGHT else 0, finger)
+		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			Rules.ask("wheel", {"x": e.position.x, "y": e.position.y, "by": (-110 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 110) * maxf(0.2, e.factor)})
+	elif e is InputEventPanGesture:
+		Rules.ask("wheel", {"x": pointer.x, "y": pointer.y, "by": e.delta.y * 40})
+
+func _point(kind: String, at: Vector2, button: int, finger: bool) -> void:
+	var on := _place(at)
+	Rules.ask("point", {"kind": kind, "x": at.x, "y": at.y, "fx": on.x, "fy": on.y, "button": button, "touch": finger})
+
+const NAMES := {KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_KP_ENTER: "Enter", KEY_SPACE: " ", KEY_ESCAPE: "Escape", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft", KEY_RIGHT: "ArrowRight", KEY_PAGEUP: "PageUp", KEY_PAGEDOWN: "PageDown", KEY_HOME: "Home", KEY_END: "End"}
 
 func _key(e: InputEventKey) -> void:
-	if e.echo or e.alt_pressed or e.ctrl_pressed or e.meta_pressed:
+	if e.alt_pressed or e.ctrl_pressed or e.meta_pressed:
 		return
-	if pages.writes() and e.keycode != KEY_ESCAPE:
+	if pages.writes():
+		if e.pressed and e.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_TAB]:
+			get_viewport().gui_release_focus()
+			get_viewport().set_input_as_handled()
 		return
+	if e.echo and not e.keycode in [KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN]:
+		return
+	if e.keycode == KEY_F11:
+		if e.pressed:
+			Rules.ask("full")
+		return
+	var key: String = NAMES.get(e.keycode, OS.get_keycode_string(e.keycode).to_lower())
 	var code := ""
-	var key := OS.get_keycode_string(e.keycode).to_lower()
 	if e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_3:
 		code = "Digit" + str(e.physical_keycode - KEY_0)
 	elif e.physical_keycode >= KEY_KP_1 and e.physical_keycode <= KEY_KP_3:
 		code = "Numpad" + str(e.physical_keycode - KEY_KP_0)
-	if key == "f11" and e.pressed:
-		Store.set_full(get_window().mode != Window.MODE_FULLSCREEN)
-		pages.press_full()
-		return
-	if key == "escape" or code or key in ["q", "w", "e", "d", "r", "x"]:
-		if mode == "play" or key == "escape":
-			Rules.ask("key", {"key": key, "code": code, "down": e.pressed})
-			get_viewport().set_input_as_handled()
-
-func _unhandled_input(e: InputEvent) -> void:
-	if not started or mode != "play":
-		return
-	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		var values := _place(e.position).merged({"button": 2 if e.button_index == MOUSE_BUTTON_RIGHT else 0, "touch": e.device == InputEvent.DEVICE_ID_EMULATION})
-		Rules.ask("down" if e.pressed else "up", values)
+	Rules.ask("key", {"key": key, "code": code, "down": e.pressed, "back": e.shift_pressed})
+	if key in NAMES.values():
+		get_viewport().set_input_as_handled()

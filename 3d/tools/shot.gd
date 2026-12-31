@@ -36,7 +36,7 @@ func _process(dt: float) -> void:
 			wait = 0.2
 			var foe: Variant = main.now.foes[0] if main.now.foes else null
 			var at: Vector2 = Vector2(foe.x, foe.z) / Bodies.U + main.size / 2 if foe else main.size / 2
-			Rules.ask("aim", {"x": at.x, "y": at.y})
+			Rules.ask("aim", {"fx": at.x, "fy": at.y})
 			Rules.ask("key", {"key": "q", "code": "KeyQ", "down": true})
 			Rules.ask("key", {"key": "x", "code": "KeyX", "down": true})
 	if shots and time > shots[0]:

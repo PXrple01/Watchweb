@@ -1,0 +1,255 @@
+// Turns a page that has been laid out into a list of simple things to draw. Everything that can move, fade or scroll
+// by itself is a group of its own, so Godot only has to draw again what is different.
+import { Move, Text, turn, world } from './page.js'
+import { heavy, rolled, textWidth } from './place.js'
+import { colour, extraRules, kinds, length, real, start, within } from './style.js'
+
+const sharp = 1
+const near = n => Math.round(n*100)/100, clear = c => c.endsWith('00') && c.length===9
+export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10}
+
+// --- Drawings ------------------------------------------------------------------------------------------------
+
+// The ways on the map: a drawing out of nothing but lines. Each one can fade in by itself.
+function ways(box, x, y, put, solo) {
+  const {o,s} = box
+  start(o)
+  within(o,() => {
+    for (const l of o.children) {
+      const all = {...Object.fromEntries(l.attrs)}
+      for (const [k,v] of extraRules(l)) all[k] = v
+      const n = k => near(+all[k]), c = colour((all.stroke ?? 'none').replace(/^var\((.+)\)$/,(_, k) => s.vars[k] ?? 'none'),s.color)
+      if (!clear(c)) (l.moved3 ? solo(l,x,y) : put)([shapes.line,near((l.moved3 ? 0 : x)+n('x1')),near((l.moved3 ? 0 : y)+n('y1')),near((l.moved3 ? 0 : x)+n('x2')),near((l.moved3 ? 0 : y)+n('y2')),n('stroke-width'),c])
+    }
+  })
+}
+export const art = {all:new Map(),fresh:[]} // every drawing once: its text and its number
+const attrOf = {fill:'fill',stroke:'stroke','stroke-width':'stroke-width',opacity:'opacity','paint-order':'paint-order','stroke-linejoin':'stroke-linejoin','stroke-linecap':'stroke-linecap'}
+const safe = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
+const plainColour = c => c==='none' ? c : c.slice(0,7)
+function write(o, s, words) {
+  const own = s.color
+  if (o instanceof Text) return ''
+  if (o.tag==='text') { words.push(o); return '' }
+  const all = new Map(o.attrs)
+  for (const [k,v] of extraRules(o)) if (attrOf[k]) all.set(attrOf[k],v)
+  for (const [k,v] of Object.entries(o.styles)) if (attrOf[k]) all.set(attrOf[k],v)
+  let out = '<'+o.tag
+  for (let [k,v] of all) if (k!=='class' && k!=='style' && !k.startsWith('data-') && !k.startsWith('aria-')) {
+    if (v.startsWith('var(')) v = s.vars[v.slice(4,-1).trim()] ?? v
+    let n = v==='currentColor' ? plainColour(own) : /^(color-mix|rgb)/.test(v) ? colour(v,own).slice(0,7) : v
+    if (/^#[\da-f]{8}$/i.test(n) && (k==='fill' || k==='stroke' || k==='stop-color')) { out += ` ${k==='stop-color' ? 'stop' : k}-opacity="${near(parseInt(n.slice(7),16)/255)}"`; n = n.slice(0,7) }
+    if (/^#[\da-f]{4}$/i.test(n)) { out += ` ${k}-opacity="${near(parseInt(n[4],16)/15)}"`; n = n.slice(0,4) }
+    out += ` ${k}="${safe(n)}"`
+  }
+  return out+'>'+(o.childNodes.length ? within(o,() => o.childNodes.map(c => write(c,s,words)).join('')) : '')+`</${o.tag}>`
+}
+// Where a drawing goes: it may be larger than its box, because lines can stand over the edge
+function drawing(box, x, y, put) {
+  const {o,s} = box, view = (o.get('viewBox') ?? `0 0 ${o.get('width') ?? 24} ${o.get('height') ?? 24}`).split(/[ ,]+/).map(Number), flat = o.get('preserveAspectRatio')==='none'
+  const [,,vw,vh] = view, k = flat ? null : Math.min(box.w/vw,box.h/vh), kx = k ?? box.w/vw, ky = k ?? box.h/vh, x0 = x+(box.w-vw*kx)/2, y0 = y+(box.h-vh*ky)/2
+  const over = s.overX==='visible' && !flat ? Math.max(vw,vh)*.22 : 0, words = []
+  const key = o.stamp3+'|'+box.way+'|'+s.color+s.fill+s.stroke+s.strokeWidth+(s.play ? 1 : 0)
+  if (o.drawn3!==key) {
+    o.drawn3 = key
+    start(o)
+    const inner = within(o,() => o.childNodes.map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
+    const text = `<svg xmlns="http://www.w3.org/2000/svg" width="${near(vw+2*over)}" height="${near(vh+2*over)}" viewBox="${near(view[0]-over)} ${near(view[1]-over)} ${near(vw+2*over)} ${near(vh+2*over)}"><g fill="${n(s.fill)}" stroke="${n(s.stroke)}" stroke-width="${s.strokeWidth}" stroke-linejoin="${s.strokeJoin}" stroke-linecap="${s.strokeCap}"${s.paintOrder==='normal' ? '' : ` paint-order="${s.paintOrder}"`}>${inner}</g></svg>`
+    let id = art.all.get(text)
+    if (!id) { art.all.set(text,id = art.all.size+1); art.fresh.push([id,text,near(vw+2*over),near(vh+2*over)]) }
+    o.art3 = id; o.words3 = words
+  }
+  put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
+  for (const w of o.words3) {
+    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
+    const wide = textWidth(text,style), at = w.get('text-anchor')
+    put([shapes.text,near(x0+(parseFloat(w.get('x'))-view[0])*kx-(at==='middle' ? wide/2 : at==='end' ? wide : 0)),near(y0+(parseFloat(w.get('y'))-view[1])*ky),text,near(size),heavy(weight),0,c,0])
+  }
+}
+
+// --- Boxes -------------------------------------------------------------------------------------------------------
+
+function corners(s, w, h) {
+  if (!s.radius) return 0
+  const r = s.radius.map(v => real(v,Math.min(w,h))), k = Math.min(1,w/Math.max(.01,r[0]+r[1]),w/Math.max(.01,r[2]+r[3]),h/Math.max(.01,r[0]+r[3]),h/Math.max(.01,r[1]+r[2]))
+  const list = r.map(v => near(v*k))
+  return list.every(v => v===list[0]) ? list[0] : list
+}
+const wider = (r, n) => typeof r==='number' ? r ? near(Math.max(0,r+n)) : 0 : r.map(v => v ? near(Math.max(0,v+n)) : 0)
+// A gradient with everything worked out: [round, x0, y0, x1, y1, stops], places are shares of the box
+function blend(g, w, h) {
+  let line
+  if (g.round) {
+    const head = (g.head ?? '').trim(), [size,at = 'center'] = head.includes('at ') ? head.split('at ').map(t => t.trim()) : [head,'center']
+    const spot = at==='center' ? ['50%','50%'] : at.split(' '), place = (t, all) => t==='center' ? all/2 : t==='top' || t==='left' ? 0 : t==='bottom' || t==='right' ? all : length(t).f(g.em,all)
+    const cx = place(spot[0],w), cy = place(spot[1] ?? '50%',h), own = size.replace('ellipse','').replace('circle','').trim()
+    let rx, ry
+    if (own==='closest-side') { rx = Math.min(cx,w-cx); ry = Math.min(cy,h-cy) }
+    else if (own) { const [a,b = a] = own.split(' '); rx = length(a).f(g.em,w); ry = length(b).f(g.em,h) }
+    else { rx = Math.max(cx,w-cx)*Math.SQRT2; ry = Math.max(cy,h-cy)*Math.SQRT2 }
+    if (size.includes('circle')) rx = ry = Math.min(rx,ry)
+    line = [cx/w,cy/h,rx/w,ry/h]
+  } else {
+    let a = Math.PI
+    const to = /^to (\w+) ?(\w+)?/.exec(g.head ?? '')
+    if (to) a = to[2] ? Math.atan2(to.includes('right') ? h : -h,to.includes('bottom') ? -w : w) : {top:0,right:Math.PI/2,bottom:Math.PI,left:Math.PI*1.5}[to[1]]
+    else if (g.head) a = parseFloat(g.head)*Math.PI/180
+    const sin = Math.sin(a), cos = Math.cos(a), long = Math.abs(w*sin)+Math.abs(h*cos), dx = sin*long/2, dy = -cos*long/2
+    line = [.5-dx/w,.5-dy/h,.5+dx/w,.5+dy/h]
+  }
+  const long = g.round ? Math.max(line[2]*w,line[3]*h) : Math.hypot((line[2]-line[0])*w,(line[3]-line[1])*h), stops = []
+  // Colours that fade away keep their tone, otherwise they would get dark on the way
+  g.stops.forEach(([c,at], i) => {
+    const p = near(typeof at==='object' ? at.px/long : at)
+    if (!clear(c)) { stops.push([p,c]); return }
+    const before = g.stops[i-1]?.[0], after = g.stops[i+1]?.[0]
+    if (before && !clear(before)) stops.push([p,before.slice(0,7)+'00'])
+    if (after && !clear(after)) stops.push([p,after.slice(0,7)+'00'])
+    if (!(before && !clear(before)) && !(after && !clear(after))) stops.push([p,c])
+  })
+  return [g.round ? 1 : 0,...line.map(n => Math.round(n*1e4)/1e4),stops]
+}
+function decorate(box, x, y, w, h, put) {
+  const {s} = box, r = corners(s,w,h), solid = !!(s.back || s.backImage)
+  for (const [dx,dy,blur,wide,c,inside] of [...s.shadow ?? []].reverse()) {
+    if (inside || clear(c)) continue
+    if (blur) put([shapes.haze,near(x+dx-wide),near(y+dy-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),near(blur),c,0])
+    else if (solid || dx || dy) put([shapes.box,near(x+dx-wide),near(y+dy-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),c])
+    else put([shapes.ring,near(x-wide),near(y-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),near(wide),c])
+  }
+  if (s.back) put([shapes.box,near(x),near(y),near(w),near(h),r,s.back])
+  for (const g of [...s.backImage ?? []].reverse()) put([shapes.blend,near(x),near(y),near(w),near(h),r,blend(g,w,h)])
+  for (const [dx,dy,blur,wide,c,inside] of s.shadow ?? []) if (inside && !clear(c)) put(blur ? [shapes.haze,near(x),near(y),near(w),near(h),r,near(blur),c,near(wide)] : [shapes.ring,near(x),near(y),near(w),near(h),r,near(wide),c])
+  const b = s.border
+  if (s.borderColor && b.some(Boolean)) {
+    if (b.every(n => n===b[0])) { if (!clear(s.borderColor[0])) put([shapes.ring,near(x),near(y),near(w),near(h),r,near(b[0]),s.borderColor[0]]) }
+    else [[x,y,w,b[0]],[x+w-b[1],y,b[1],h],[x,y+h-b[2],w,b[2]],[x,y,b[3],h]].forEach((q, i) => { if (b[i] && !clear(s.borderColor[i])) put([shapes.box,...q.map(near),0,s.borderColor[i]]) })
+  }
+  if (s.outline?.[0]) { const [wide,off,c] = s.outline, n = wide+off; put([shapes.ring,near(x-n),near(y-n),near(w+2*n),near(h+2*n),wider(r,n),near(wide),c]) }
+}
+
+// --- The whole page ---------------------------------------------------------------------------------------------------
+
+const only = /^scale[XY]\(([-\d.e]+)\)$/
+const stretch = o => { const t = o?.styles.transform; return t && !o.moved3 && !o.childNodes.length ? only.exec(t) : null }
+const moves = s => s.ease && (s.ease.opacity || s.ease.transform || s.ease.all)
+const alone = ({o,s}) => !!(s.turn && !stretch(o) || o?.styles.transform && !stretch(o) || s.opacity!==1 || moves(s) || s.play || s.position==='sticky' || o?.moved3)
+const scrolls = s => s.overY==='auto' || s.overY==='scroll'
+
+// Answers with all groups: {id, x, y, w, h, o, t, ox, oy, parts} and more for the ones that scroll. parts holds rows of
+// things to draw and the numbers of other groups, in the right order.
+export function paint(root, first) {
+  const groups = new Map()
+  function group(id, x, y, w, h, more) { const g = {id,x:near(x),y:near(y),w:near(w),h:near(h),...more,parts:[],spots:[]}; groups.set(id,g); return g }
+  function draw(box, at) {
+    const {o,s} = box
+    let {g} = at, x0 = at.x0, y0 = at.y0, {clips} = at, later = at.later
+    const layer = alone(box)
+    if (layer) {
+      const id = o ? o.id3 : 'x'+box.owner.id3, t = o?.styles.transform ? turn(o.styles.transform) : s.turn ? turn(s.turn) : [0,0,0,0,1,1,0]
+      const [ox,oy] = s.origin ? [real(s.origin[0]==='center' ? box.w/2 : s.origin[0],box.w),real(s.origin[1]==='center' ? box.h/2 : s.origin[1] ?? box.h/2,box.h)] : [box.w/2,box.h/2]
+      const inner = group(id,box.ax-x0,box.ay-y0,box.w,box.h,{o:s.opacity,t,ox:near(ox),oy:near(oy),box})
+      g.parts.push(id); g.spots.push({group:inner})
+      const dx = box.ax-x0, dy = box.ay-y0
+      clips = clips.map(c => typeof c[4]==='number' || Array.isArray(c[4]) ? [c[0]-dx,c[1]-dy,...c.slice(2)] : c.map(([x,y]) => [x-dx,y-dy]))
+      if (s.turn || o?.styles.transform) clips = []
+      g = inner; x0 = box.ax; y0 = box.ay
+    }
+    const own = layer || s.z!==null || s.isolate || s.position!=='static'
+    if (own) later = []
+    const x = box.ax-x0, y = box.ay-y0
+    let now = '[]', set = JSON.stringify(clips)
+    const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } return r }
+    const put = c => { const r = run(), want = JSON.stringify(clips); if (r.clip!==want && c[0]!==shapes.text) { r.clip = want; r.push([shapes.clip,clips]) } r.push(c) }
+    if (s.clip) clips = [...clips,Array.isArray(s.clip) ? s.clip.map(([px,py]) => [near(x+px*box.w),near(y+py*box.h)]) : [near(x+s.clip.inset.at(3 % s.clip.inset.length)*box.w),near(y+s.clip.inset[0]*box.h),near(box.w*(1-s.clip.inset.at(3 % s.clip.inset.length)-s.clip.inset.at(1 % s.clip.inset.length))),near(box.h*(1-s.clip.inset[0]-s.clip.inset.at(2 % s.clip.inset.length))),0]]
+    if (s.seen) {
+      const m = stretch(o)
+      let {w,h} = box, sx = x, sy = y
+      if (m) { const k = +m[1], [ox,oy] = s.origin ? s.origin.map((v, i) => real(v,i ? h : w)) : [w/2,h/2]; if (o.styles.transform.startsWith('scaleX')) { sx += ox*(1-k); w *= k } else { sy += oy*(1-k); h *= k } }
+      if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
+      if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
+      const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
+      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0])
+      else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
+      else if (o?.tag==='svg') drawing(box,x,y,put)
+      else if (o?.tag==='img') { const name = /items\/([\w-]+)\.webp/.exec(o.get('src') ?? '')?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.styles.backgroundImage) { const name = /items\/([\w-]+)\.webp/.exec(o.styles.backgroundImage)?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.tag==='canvas') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'canvas',o.id3])
+      else if (o?.tag==='input') input(o,s,x,y,box,put)
+    }
+    if (box.solid) return
+    // What is inside
+    let inner = {g,x0,y0,clips,later}
+    if (scrolls(s) || s.overX==='hidden' && (!s.radius || real(s.radius[0],100)===0) && (s.overY==='hidden' || s.overY==='clip')) {
+      const b = s.border, high = Math.max(box.h,box.low+padBottom(box)), w = box.w-b[1]-b[3], h = box.h-b[0]-b[2]
+      const win = group('s'+(o?.id3 ?? box.owner.id3),x+b[3],y+b[0],w,h,{clip:true,roll:scrolls(s) ? rolled(box) : 0,long:near(high),o:1,box})
+      if (o) { o.long3 = Math.max(0,high-b[0]-b[2]-h); if (o.scrolled>o.long3) { o.scrolled = o.long3; win.roll = o.long3 } }
+      g.parts.push(win.id); g.spots.push({group:win})
+      inner = {g:win,x0:box.ax+b[3],y0:box.ay+b[0],clips:[],later}
+    } else if ((s.overX==='hidden' || s.overX==='clip') && s.overX!=='visible') inner = {...inner,clips:[...clips,[near(x),near(y),near(box.w),near(box.h),corners(s,box.w,box.h)]]}
+    const top = inner.g!==g ? {...inner,later:[]} : inner
+    lines(box,top,put)
+    const list = box.cells ? [...box.cells,...box.kids.filter(k => k.out)] : box.kids
+    if (own || top!==inner) for (const k of list) under(k,top)
+    for (const k of list) each(k,top)
+    const last = top.later
+    if (own || top!==inner) { last.sort((a, b) => (a[0].s.z ?? 0)-(b[0].s.z ?? 0)); for (const [k,to] of last) draw(k,to) }
+  }
+  // Things that lie behind everything else in their page
+  function under(k, at) { if (k.text!==undefined || !k.s) return; if (k.s.z<0 && k.s.z!==null) draw(k,at) }
+  function each(k, at) {
+    if (k.text!==undefined) return
+    if (k.s.z!==null && k.s.z<0) return
+    if (k.s.display==='inline' && !k.solid && !k.out && !k.item) { for (const c of k.kids) each(c,at); return }
+    if (k.s.position!=='static' || k.s.z!==null) at.later.push([k,at]); else draw(k,at)
+  }
+  function lines(box, at, _) {
+    if (!box.lines?.length) return
+    const {g,x0,y0} = at, put = c => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } r.push(c) }
+    let word = null
+    const close = () => { if (word) put(word); word = null }
+    for (const l of box.lines) {
+      const x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
+      if (l.text===undefined || !l.s.seen) { close(); continue }
+      const {s} = l
+      if (s.spacing) { close(); put(spread(l.text,s,x,y)); if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color]); continue }
+      const joined = word && word[2]===near(y) && word.s===s && Math.abs(x-word.end-textWidth(' ',s))<.6
+      if (joined) { word[3] += ' '+l.text; word.end = x+l.w } else if (word && word.s===s && word[2]===near(y) && Math.abs(x-word.end)<.05) { word[3] += l.text; word.end = x+l.w }
+      else { close(); word = [shapes.text,near(x),near(y),l.text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0]; word.s = s; word.end = x+l.w }
+      if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color])
+    }
+    close()
+  }
+  const spread = (text, s, x, y) => { const at = [], list = [...text]; let part = ''; for (const c of list) { at.push(near(textWidth(part,s))); part += c } return [shapes.text,near(x),near(y),text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0,at] }
+  const main = group(first,root.ax,root.ay,root.w,root.h,{o:1})
+  draw(root,{g:main,x0:root.ax,y0:root.ay,clips:[],later:[]})
+  return groups
+}
+const padBottom = box => real(box.s.padding[2],box.w)
+function input(o, s, x, y, box, put) {
+  const type = o.get('type')
+  if (type==='checkbox') {
+    const on = o.checked
+    put([shapes.box,near(x),near(y),18,18,4,on ? '#c9affeff' : '#8f86bdff'])
+    if (!on) put([shapes.box,near(x+1.5),near(y+1.5),15,15,3,'#17152fff'])
+    else put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#17152fff'])
+  } else if (type==='search') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'search',o.id3,o.get('value') ?? '',o.get('placeholder') ?? '',near(s.size),heavy(s.weight),near(real(s.padding[3],box.w))])
+}
+
+// --- Changes that happen softly -----------------------------------------------------------------------------------------------
+
+// Starts what the style sheet moves by itself: endless movements, and soft ways from the old to the new look
+export function soften(groups, old) {
+  for (const g of groups.values()) {
+    const {box} = g, o = box?.o, s = box?.s
+    if (!o || typeof g.id==='string') continue
+    if (s.play && o.play3!==s.play[0]+s.play[1]) { o.play3 = s.play[0]+s.play[1]; new Move(o,(kinds[s.play[0]] ?? []).map(f => ({...f})),{duration:s.play[1]*1000,delay:s.play[2]*1000,iterations:Infinity,alternate:s.play[0]==='phase-breathe',easing:s.play[0]==='phase-breathe' ? 'ease-in-out' : 'linear',fill:'backwards'}) }
+    const was = old?.get(g.id)
+    if (!was || !s.ease) continue
+    for (const k of ['opacity','transform']) {
+      const e = s.ease[k] ?? s.ease.all, a = k==='opacity' ? was.o : was.t, b = k==='opacity' ? g.o : g.t
+      if (!e || !e[0] || String(a)===String(b)) continue
+      new Move(o,[k==='opacity' ? {opacity:a} : {turn:a},k==='opacity' ? {opacity:b} : {turn:b}],{duration:e[0]*1000,delay:e[1]*1000,easing:e[2] ?? 'ease',fill:'backwards',soft:k})
+    }
+  }
+}

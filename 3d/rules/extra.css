@@ -1,0 +1,5 @@
+/* What looks different in the 3D version. Everything else comes from phase-shift/style.css. */
+#phase .phase-field{background:none}
+#phase .phase-ground{display:none}
+#phase .phase-head{background:linear-gradient(#17152ff2,#17152fb8 70%,#17152f00);box-shadow:none;height:64px;padding-bottom:10px}
+#phase .phase-foot{background:linear-gradient(#17152f00,#17152fb8 30%,#17152ff2);box-shadow:none;height:78px;padding-top:12px}

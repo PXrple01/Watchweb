@@ -1,7 +1,7 @@
 // Reads phase-shift/style.css and says for every element how it should look. So the menus of the 3D version follow
 // the same file as the ones in the browser. It knows what that file uses, not everything there is.
-import { fitsOne, parse, world } from './page.js'
-import { sheet } from './texts.js'
+import { fitsOne, parse, valued, world } from './page.js'
+import { extra, sheet } from './texts.js'
 
 // --- Numbers with a unit ------------------------------------------------------------------------------------
 
@@ -101,9 +101,11 @@ export function colour(text, own = '#ffffffff') {
 
 // --- The rules of the style sheet -------------------------------------------------------------------------------
 
-const buckets = {}, pseudo = {before:{},after:{}}
-export const stillness = {} // the names of the endless movements and how long they take
-let count = 0
+const every = {own:{},before:{},after:{}} // all rules, by what the element must have at least
+let active = {}, count = 0
+export const kinds = {} // the movements that never end: @keyframes
+// What must stand around an element before a rule is worth a closer look
+const around = steps => steps.slice(0,-1).filter((q, i) => ' >'.includes(steps[i+1].link) && q.keys.length===1 && q.keys[0]!=='*' && !(i+1<steps.length && steps.slice(i+1).some(n => !' >'.includes(n.link)))).map(q => q.keys[0])
 function learn(text, media) {
   let i = 0
   while (i<text.length) {
@@ -115,13 +117,14 @@ function learn(text, media) {
     const inner = text.slice(open+1,end-1)
     i = end
     if (head.startsWith('@media')) { learn(inner,[...media,split(head.slice(6).trim(),',')]); continue }
+    if (head.startsWith('@keyframes')) { kinds[head.slice(10).trim()] = [...inner.matchAll(/([\d.%,\sfromt]+)\{([^}]*)\}/g)].flatMap(([,at,what]) => at.split(',').map(a => ({offset:a.trim()==='from' ? 0 : a.trim()==='to' ? 1 : parseFloat(a)/100,...Object.fromEntries(split(what,';').map(d => d.split(':').map(x => x.trim())))}))).sort((a, b) => a.offset-b.offset); continue }
     if (head.startsWith('@')) continue
     const list = split(inner,';').map(d => { const at = d.indexOf(':'), k = d.slice(0,at).trim(); let v = d.slice(at+1).trim(); const strong = v.endsWith('!important'); if (strong) v = v.slice(0,-10).trim(); return [k,v,strong] })
     const soft = list.filter(d => !d[2]), hard = list.filter(d => d[2])
     for (const steps of parse(head.replace(/\s+/g,' '))) {
       if (steps.pseudo==='placeholder') continue
-      const to = steps.pseudo ? pseudo[steps.pseudo] : buckets, w = steps.weight[0]*1e4+steps.weight[1]*100+steps.weight[2]
-      for (const [d,more] of [[soft,0],[hard,1e7]]) if (d.length) { const rule = {id:++count,steps,media,list:d,rank:more+w+count/1e5}; for (const k of steps.keys) (to[k] ??= []).push(rule) }
+      const to = every[steps.pseudo ?? 'own'], w = steps.weight[0]*1e4+steps.weight[1]*100+steps.weight[2]
+      for (const [d,more] of [[soft,0],[hard,1e7]]) if (d.length) { const rule = {id:++count,steps,media,list:d,rank:more+w+count/1e5,need:around(steps)}; for (const k of steps.keys) (to[k] ??= []).push(rule) }
     }
   }
 }
@@ -148,13 +151,41 @@ usual.input = [['display','inline-block']]
 usual.output = []
 usual.canvas = [['display','inline']]
 
-function rulesFor(o, from) {
-  const out = [], seen = new Set()
-  const look = k => { const list = from[k]; if (list) for (const r of list) if (!seen.has(r.id) && fitsWindow(r.media) && fitsOne(o,r.steps)) { seen.add(r.id); out.push(r) } }
-  look('*'); look(o.tag)
-  for (const c of o.classes()) look('.'+c)
-  for (const k of o.attrs.keys()) look(k==='id' ? '#'+o.get('id') : '['+k)
-  return out.sort((a, b) => a.rank-b.rank)
+// Only the rules that count for this size of the window
+function sift() {
+  for (const k of Object.keys(every)) for (const loose of [true,false]) { const to = active[k+loose] = new Map(); for (const [key,list] of Object.entries(every[k])) { const left = list.filter(r => r.steps.loose===loose && fitsWindow(r.media)); if (left.length) to.set(key,left) } }
+}
+// What stands around the element that is being looked at
+let path = new Map(), turn = 0
+const keysOf = o => o.keys3 ??= [o.tag,...o.classes().map(c => '.'+c),...[...o.attrs.keys()].map(k => k==='id' ? '#'+o.get('id') : '['+k)]
+// The element in one line, as far as a selector can see it
+const signOf = o => { if (!o.sign3) { let text = keysOf(o).join(); for (const k of o.attrs.keys()) if (valued.has(k)) text += '|'+o.attrs.get(k); o.sign3 = text } return o.sign3 }
+const signs = new Map([['',0]]), way = [0] // the same for everything around it: a number for each different way through the page
+export const wayNow = () => way.at(-1)
+const enter = o => {
+  for (const k of keysOf(o)) path.set(k,(path.get(k) ?? 0)+1)
+  const text = way.at(-1)+'>'+signOf(o)
+  let n = signs.get(text)
+  if (n===undefined) signs.set(text,n = signs.size)
+  way.push(n)
+}
+const leave = o => { way.pop(); for (const k of keysOf(o)) path.set(k,path.get(k)-1) }
+export const within = (o, run) => { enter(o); const out = run(); leave(o); return out }
+export function start(o) { path = new Map(); way.length = 1; turn++; const up = []; for (let p = o.parentElement; p; p = p.parentElement) up.unshift(p); up.forEach(enter) }
+function pick(o, from, out) {
+  const look = list => { if (list) next: for (const r of list) { for (const k of r.need) if (!path.get(k)) continue next; if (!out.includes(r) && fitsOne(o,r.steps)) out.push(r) } }
+  look(from.get('*'))
+  for (const k of keysOf(o)) look(from.get(k))
+  return out
+}
+function rulesFor(o, kind) {
+  const up = o.parentElement ?? o
+  if (up.turn3!==turn) { up.turn3 = turn; up.like3 = new Map() }
+  const same = kind+signOf(o)
+  let list = up.like3.get(same)
+  if (!list) up.like3.set(same,list = pick(o,active[kind+true],[]))
+  const out = pick(o,active[kind+false],[...list])
+  return out.length>1 ? out.sort((a, b) => a.rank-b.rank) : out
 }
 
 // --- From words to values ------------------------------------------------------------------------------------------
@@ -239,7 +270,7 @@ function compute(lists, parent, tag) {
   if (s.border.some(n => n>0)) s.borderColor = sides.map(x => paint(d['border-'+x+'-color'] ?? 'currentColor'))
   take('radius','radius',v => split(v).map(long))
   take('background-color','back',v => { const c = paint(v); return c.endsWith('00') ? null : c })
-  if (d['background-image'] && d['background-image']!=='none') s.backImage = split(d['background-image'],',').filter(v => v.includes('gradient(')).map(v => gradient(v,paint,em))
+  if (d['background-image'] && d['background-image']!=='none') s.backImage = split(d['background-image'],',').filter(v => v.includes('gradient(')).map(v => gradient(v,paint,em)).filter(Boolean)
   take('box-shadow','shadow',v => v==='none' ? null : split(v,',').map(x => { const p = split(x), inside = p.includes('inset'), n = p.filter(y => /^[-.\d]/.test(y)).map(y => length(y).f(em,0)), c = p.find(y => !/^[-.\d]/.test(y) && y!=='inset'); return [n[0],n[1],n[2] ?? 0,n[3] ?? 0,paint(c ?? 'currentColor'),inside] }))
   if (d.outline && d.outline!=='0') { const p = split(d.outline); s.outline = [length(p[0]).f(em,0),length(d['outline-offset'] ?? '0').f(em,0),paint(p[2])] }
   take('opacity','opacity',Number); take('z-index','z',v => v==='auto' ? null : +v)
@@ -262,7 +293,7 @@ function compute(lists, parent, tag) {
   take('grid-row','row',spot); take('grid-column','col',spot)
   take('vertical-align','lift',v => /^[-.\d]/.test(v) ? length(v).f(em,0) : 0)
   s.cover = d['object-fit']==='cover'
-  if (d.transition && d.transition!=='none') { const e = {}; for (const t of split(d.transition,',')) { const [name,time,...rest] = split(t); e[name] = [seconds(time),seconds(rest.find(r => /^[.\d]+m?s$/.test(r)) ?? '0s')] } s.ease = e }
+  if (d.transition && d.transition!=='none') { const e = {}; for (const t of split(d.transition,',')) { const [name,time,...rest] = split(t); e[name] = [seconds(time),seconds(rest.find(r => /^[.\d]+m?s$/.test(r)) ?? '0s'),rest.find(r => /^(ease|linear|cubic)/.test(r))] } s.ease = e }
   if (d.animation && d.animation!=='none') { const p = split(d.animation); s.play = [p[0],seconds(p[1]),seconds(d['animation-delay'] ?? '0s')] }
   if (d.content!==undefined) s.content = d.content.slice(1,-1)
   return s
@@ -278,8 +309,9 @@ function tracks(v, em) {
 }
 // [kind, where from, where to or how large, stops]
 function gradient(v, paint, em) {
-  const inner = split(v.slice(v.indexOf('(')+1,-1),','), stops = [], round = v.startsWith('radial')
+  const inner = [...split(v.slice(v.indexOf('(')+1,-1),',')], stops = [], round = v.startsWith('radial')
   let head = null
+  if (/,,|,\)$/.test(v)) return null // a colour that nobody has set
   if (!/^(#|rgb|transparent|var|current|color)/.test(inner[0])) head = inner.shift()
   for (const t of inner) { const [c,a] = split(t); stops.push([paint(c),a===undefined ? null : a.endsWith('%') ? parseFloat(a)/100 : {px:parseFloat(a)}]) }
   if (stops[0][1]===null) stops[0][1] = 0
@@ -288,25 +320,33 @@ function gradient(v, paint, em) {
   return {round,head,stops,em}
 }
 
+const none = []
+
 // --- What everybody asks for ------------------------------------------------------------------------------------------
 
-learn(sheet.replace(/\/\*[^]*?\*\//g,''),[])
+for (const css of globalThis.plain3 ? [sheet] : [sheet,extra]) learn(css.replace(/\/\*[^]*?\*\//g,''),[])
+sift()
 const top = new Map()
 export function styleOf(o, parent) {
-  const rules = rulesFor(o,buckets), own = Object.entries(o.styles).filter(([k]) => k!=='transform').map(([k,v]) => [k.startsWith('--') ? k : k.replace(/[A-Z]/g,c => '-'+c.toLowerCase()),v])
+  const rules = rulesFor(o,'own'), own = Object.keys(o.styles).length ? Object.entries(o.styles).filter(([k]) => k!=='transform').map(([k,v]) => [k.startsWith('--') ? k : k.replace(/[A-Z]/g,c => '-'+c.toLowerCase()),v]) : none
   const key = o.tag+' '+rules.map(r => r.id).join()+(own.length ? '|'+own.join(';') : ''), box = (parent ?? {}).kept ??= new Map()
   let s = parent ? box.get(key) : top.get(key)
   if (!s) { s = compute([usual[o.tag] ?? [],...rules.map(r => r.list),own],parent ?? root,o.tag); (parent ? box : top).set(key,s) }
   return s
 }
 export function pseudoOf(o, which, parent) {
-  const rules = rulesFor(o,pseudo[which])
+  const rules = rulesFor(o,which)
   if (!rules.length) return null
   const key = which+rules.map(r => r.id).join(), box = parent.kept ??= new Map()
   if (!box.has(key)) box.set(key,compute(rules.map(r => r.list),parent,'span'))
   const s = box.get(key)
   return s.content===null ? null : s
 }
+// What the style sheet says about one part of a drawing, without what it gets from around it
+export const extraRules = o => rulesFor(o,'own').flatMap(r => r.list).filter(([k]) => k!=='transition')
 // A new window size changes everything that was worked out before
-export const forget = () => top.clear()
+export let size = 0
+export const forget = () => { size++; top.clear(); sift() }
 export { root }
+// The style of an element far up, with everything around it
+export function styleUp(o) { if (!o) return null; const up = styleUp(o.parentElement); start(o); return styleOf(o,up) }

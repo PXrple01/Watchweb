@@ -3,14 +3,14 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-// first: where it starts · instead: {file: another file that takes its place} · page: this module stands in for the browser
-export function bundle(first, {instead = {}, page}) {
+// first: where it starts · instead: {file: another file that takes its place} · own: {file: text to use for it} · page: this module stands in for the browser
+export function bundle(first, {instead = {}, own = {}, page}) {
   const modules = new Map(), parts = new Map(), wanted = [], order = [], short = path => path.split('/').slice(-2).join('/')
   function read(path) {
     if (modules.has(path)) return
     modules.set(path,'')
     const needs = [], shows = [], passed = [] // passed: names that only come through from somewhere else
-    let text = readFileSync(path,'utf8')
+    let text = own[path] ?? readFileSync(path,'utf8')
     const at = name => { const to = resolve(dirname(path),name); return instead[to] ?? to }
     text = text.replace(/^import \* as (\w+) from '([^']+)'$/gm,(_, name, from) => { const to = at(from); needs.push(to); return `let ${name}; $need('${short(to)}',m => { ${name} = m })` })
     text = text.replace(/^import \{([^}]+)\} from '([^']+)'$/gm,(_, names, from) => {

@@ -1,0 +1,45 @@
+class_name Stand
+extends SubViewportContainer
+## The large figure in the menus: the same body as on the field, on a stage of its own.
+
+var stage := SubViewport.new()
+var eye := Camera3D.new()
+var body: Node3D
+var id := ""
+var time := 0.0
+var dim := false
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stretch = true
+	stage.transparent_bg = true
+	stage.own_world_3d = true
+	stage.msaa_3d = Viewport.MSAA_4X
+	stage.handle_input_locally = false
+	stage.gui_disable_input = true
+	add_child(stage)
+	eye.fov = 20
+	stage.add_child(eye)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.9, 0.6, 0)
+	stage.add_child(sun)
+	eye.position = Vector3(0, 1.0, 4.4)
+	eye.rotation.x = -0.1
+
+func show_figure(name_of: String, faint: bool) -> void:
+	dim = faint
+	modulate.a = 0.42 if dim else 1.0
+	if name_of == id:
+		return
+	id = name_of
+	if body:
+		body.queue_free()
+	body = Bodies.make("hero:" + id)
+	body.scale = Vector3.ONE * Bodies.U
+	stage.add_child(body)
+
+func _process(dt: float) -> void:
+	time += dt
+	if body:
+		body.rotation.y = 0.35 + sin(time * 0.5) * 0.16
+		Field.pose(body, time * 2.2, 0.06)

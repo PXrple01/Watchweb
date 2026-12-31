@@ -22,6 +22,7 @@ define('rules/page.js',($need, $out) => {
 const TAU = Math.PI*2 // nothing may be imported here, because everything else starts after this file
 
 const still = [0,0,0,0,1,1,0]
+const empty = []
 const single = new Set(['img','input','br','hr'])
 const words = {nbsp:'\u00a0',amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}
 const plain = s => s.includes('&') ? s.replace(/&(\w+|#39);/g,(all, k) => words[k] ?? all) : s
@@ -34,51 +35,85 @@ const world = {
   dirty:new Set(), // pages that have changed
   moves:new Set(), // everything that moves by itself right now
   byId:new Map(),
-  rested:new Set() // what has just come to rest
+  rested:new Set(), // elements that have just come to rest or have a new place
+  repaint:new Set(), // elements that are not in a group of their own yet, but have to look different
+  shown:new Map(), // how everything that moves looks right now
+  over:null,held:null,focus:null,keys:false // the element below the mouse, the one that is pressed, the one that the keyboard is on
 }
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
-const mark = (o, words) => { if (!words) version++; if (o.isConnected) world.dirty.add(o) }
+// Something is different in this element, so everything around it has to look again. on: if it stands on the page
+function touch(o) { version++; const stamp = version; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
+const mark = (o, words) => { const old = version; if (touch(o)) world.dirty.add(o); if (words) version = old }
 
 // --- What a selector means -------------------------------------------------------------------------------
 
 const known = new Map()
+const nth = (text, n) => { if (text==='odd') return n%2===1; if (text==='even') return n%2===0; const m = /^([+-]?\d*)n\s*([+-]\s*\d+)?$/.exec(text); if (!m) return n===+text; const a = m[1]==='' || m[1]==='+' ? 1 : m[1]==='-' ? -1 : +m[1], b = +(m[2] ?? '0').replace(/\s/g,''), k = (n-b)/a; return Number.isInteger(k) && k>=0 }
+const same = o => o.parentElement?.children.filter(c => c.tag===o.tag) ?? [o]
+const states = {
+  disabled:o => o.has('disabled'),empty:o => !o.childNodes.length,
+  'last-child':o => o.parentElement?.children.at(-1)===o,'first-child':o => o.parentElement?.children[0]===o,'only-child':o => o.parentElement?.children.length===1,
+  'first-of-type':o => same(o)[0]===o,'last-of-type':o => same(o).at(-1)===o,
+  hover:o => !!world.over && o.contains(world.over),active:o => !!world.held && o.contains(world.held),'focus-visible':o => world.focus===o && world.keys,
+  fullscreen:o => world.full && o.parentElement===body
+}
+const more = (a, b) => [0,1,2].map(i => a[i]+b[i]), most = list => list.reduce((a, b) => (a[0]-b[0] || a[1]-b[1] || a[2]-b[2])>=0 ? a : b,[0,0,0])
+const valued = new Set(['id']) // attributes whose value matters for a selector, not only that they are there
+// loose: only the element itself and what is around it decide. Then all brothers that look the same have the same rules.
+// Answers with one row of steps for every part between commas. A row also knows how strong it is (weight),
+// if it means a thing before or after the element (pseudo), and what the element must have at least (keys).
 function parse(text) {
   if (known.has(text)) return known.get(text)
   let i = 0
   const list = []
   const inner = () => { let deep = 1, from = i; while (deep) { const c = text[i++]; if (c==='(') deep++; if (c===')') deep-- } return text.slice(from,i-1) }
-  let steps = [], tests = [], link = ' '
-  const close = () => { if (tests.length) steps.push({link,tests}); tests = [] }
+  let steps, tests, link, keys
+  const fresh = () => { steps = []; steps.weight = [0,0,0]; steps.loose = true; tests = []; link = ' '; keys = ['*'] }
+  const close = () => { if (tests.length) { steps.push({link,tests,keys}); steps.keys = keys } tests = []; keys = ['*'] }
+  const add = (test, w, key) => { tests.push(test); steps.weight = more(steps.weight,w); if (key && keys[0]==='*') keys = key }
+  fresh()
+  while (text[i]===' ') i++
   while (i<text.length) {
     const c = text[i]
-    if (c===',') { close(); list.push(steps); steps = []; link = ' '; i++; while (text[i]===' ') i++; continue }
-    if (c===' ' || c==='>') { close(); link = ' '; while (text[i]===' ' || text[i]==='>') { if (text[i]==='>') link = '>'; i++ } continue }
+    if (c===',') { close(); list.push(steps); fresh(); i++; while (text[i]===' ') i++; continue }
+    if (' >+~'.includes(c)) { close(); link = ' '; while (i<text.length && ' >+~'.includes(text[i])) { if (text[i]!==' ') link = text[i]; i++ } if (link==='+' || link==='~') steps.loose = false; continue }
     if (c==='*') { tests.push(() => true); i++; continue }
-    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='); const want = v?.replace(/^["']|["']$/g,''); tests.push(o => want===undefined ? o.has(k) : o.get(k)===want); i = end+1; continue }
-    const [, sign, name] = /^([.#:]?)([\w-]+)/.exec(text.slice(i))
+    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='), want = v?.replace(/^["']|["']$/g,''); if (want!==undefined) valued.add(k); add(o => want===undefined ? o.has(k) : o.get(k)===want,[0,1,0],['['+k]); i = end+1; continue }
+    const [, sign, name] = /^(\.|#|::?|)([\w-]+)/.exec(text.slice(i))
     i += sign.length+name.length
-    if (sign==='.') tests.push(o => o.classes().includes(name))
-    else if (sign==='#') tests.push(o => o.get('id')===name)
-    else if (sign===':') {
-      if (text[i]==='(') { i++; const part = parse(inner()); tests.push(name==='not' ? o => !fits(o,part) : o => fits(o,part)) }
-      else tests.push({disabled:o => o.has('disabled'),empty:o => !o.childNodes.length,'last-child':o => o.parentElement?.children.at(-1)===o,'first-child':o => o.parentElement?.children[0]===o}[name] ?? (() => false))
-    } else tests.push(o => o.tag===name)
+    if (sign==='.') add(o => o.classes().includes(name),[0,1,0],['.'+name])
+    else if (sign==='#') add(o => o.get('id')===name,[1,0,0],['#'+name])
+    else if (sign && ['before','after','placeholder'].includes(name)) { steps.pseudo = name; steps.weight = more(steps.weight,[0,0,1]); if (!tests.length) tests.push(() => true) }
+    else if (sign && text[i]==='(') {
+      i++
+      const arg = inner()
+      if (name!=='is' && name!=='not') steps.loose = false
+      if (name==='nth-child') add(o => nth(arg,(o.parentElement?.children.indexOf(o) ?? 0)+1),[0,1,0])
+      else if (name==='nth-of-type') add(o => nth(arg,same(o).indexOf(o)+1),[0,1,0])
+      else if (name==='has') { const parts = parse(arg.replace(/^\s*>/,'')), direct = /^\s*>/.test(arg); add(o => direct ? o.children.some(k => fits(k,parts)) : inside(o,parts),most(parts.map(p => p.weight))) }
+      else { const parts = parse(arg), is = name!=='not'; if (!parts.every(p => p.loose)) steps.loose = false; add(o => fits(o,parts)===is,most(parts.map(p => p.weight)),is && parts.every(p => p.keys[0]!=='*') ? parts.flatMap(p => p.keys) : undefined) }
+    } else if (sign) { steps.loose = false; add(states[name] ?? (() => false),[0,1,0]) }
+    else add(o => o.tag===name,[0,0,1],[name])
   }
   close()
   list.push(steps)
   known.set(text,list)
   return list
 }
-function fits(o, list) {
-  const chain = (o, steps, at) => {
-    if (!steps[at].tests.every(t => t(o))) return false
-    if (!at) return true
-    if (steps[at].link==='>') return !!o.parentElement && chain(o.parentElement,steps,at-1)
-    for (let p = o.parentElement; p; p = p.parentElement) if (chain(p,steps,at-1)) return true
-    return false
-  }
-  return list.some(steps => steps.length && chain(o,steps,steps.length-1))
+const inside = (o, parts) => o.children.some(k => fits(k,parts) || inside(k,parts))
+function chain(o, steps, at) {
+  for (const t of steps[at].tests) if (!t(o)) return false
+  if (!at) return true
+  const {link} = steps[at], p = o.parentElement
+  if (!p) return false
+  if (link==='>') return chain(p,steps,at-1)
+  if (link===' ') { for (let q = p; q; q = q.parentElement) if (chain(q,steps,at-1)) return true; return false }
+  const row = p.children, i = row.indexOf(o)
+  if (link==='+') return i>0 && chain(row[i-1],steps,at-1)
+  return row.slice(0,i).some(q => chain(q,steps,at-1))
 }
+const fitsOne = (o, steps) => steps.length>0 && chain(o,steps,steps.length-1)
+const fits = (o, list) => list.some(steps => fitsOne(o,steps))
 
 // --- Elements ----------------------------------------------------------------------------------------------
 
@@ -86,6 +121,14 @@ class Text {
   constructor(text) { this.text = text }
   get textContent() { return this.text }
   remove() { this.parentElement?.drop(this) }
+}
+// Only knows boxes: the small life bar needs nothing else. They stay in a list for Godot.
+class Pen {
+  constructor(canvas) { this.canvas = canvas; this.rects = []; this.lineWidth = 1 }
+  setTransform() {}
+  clearRect() { this.rects = []; this.fresh = true }
+  fillRect(x, y, w, h) { this.rects.push([x,y,w,h,this.fillStyle]); this.fresh = true }
+  strokeRect(x, y, w, h) { const n = this.lineWidth/2; this.rects.push([x-n,y-n,w+2*n,h+2*n,this.strokeStyle]); this.fresh = true }
 }
 class Element {
   constructor(tag) {
@@ -106,19 +149,19 @@ class Element {
     this.styles = styles
     this.style = new Proxy(styles,{
       get:(_, k) => k==='setProperty' ? (n, v) => { if (styles[n]!==String(v)) { styles[n] = String(v); mark(own) } } : styles[k] ?? '',
-      set:(_, k, v) => { if (styles[k]!==String(v)) { styles[k] = String(v); k==='transform' ? world.rested.add(own.id3) : mark(own) } return true }
+      set:(_, k, v) => { if (styles[k]!==String(v)) { styles[k] = String(v); k==='transform' ? world.rested.add(own) : mark(own) } return true }
     })
   }
   get tagName() { return this.tag.toUpperCase() }
   get isConnected() { let o = this; while (o.parentElement) o = o.parentElement; return o===body }
-  get children() { return this.childNodes.filter(o => o instanceof Element) }
+  get children() { if (this.kidsAt!==version || this.kidsOf!==this.childNodes.length) { this.kidsAt = version; this.kidsOf = this.childNodes.length; this.kids3 = this.childNodes.filter(o => o instanceof Element) } return this.kids3 }
   get childElementCount() { return this.children.length }
   get firstChild() { return this.childNodes[0] ?? null }
   get lastChild() { return this.childNodes.at(-1) ?? null }
   // attributes
   has(k) { return this.attrs.has(k) }
   get(k) { return this.attrs.get(k) }
-  classes() { const c = this.attrs.get('class'); return c ? c.split(/\s+/) : [] }
+  classes() { const c = this.attrs.get('class') ?? ''; if (this.class3!==c) { this.class3 = c; this.list3 = c ? c.split(/\s+/) : [] } return this.list3 ?? empty }
   getAttribute(k) { return this.attrs.get(k) ?? null }
   hasAttribute(k) { return this.attrs.has(k) }
   setAttribute(k, v) {
@@ -126,12 +169,15 @@ class Element {
     if (k==='style') for (const s of v.split(';')) { const at = s.indexOf(':'); if (at>0) { const n = s.slice(0,at).trim(); this.styles[n.startsWith('--') ? n : camel(n)] = s.slice(at+1).trim() } }
     if (this.attrs.get(k)===v) return
     this.attrs.set(k,v)
+    this.keys3 = this.sign3 = null
     mark(this)
   }
-  removeAttribute(k) { if (this.attrs.delete(k)) mark(this) }
+  removeAttribute(k) { if (this.attrs.delete(k)) { this.keys3 = this.sign3 = null; mark(this) } }
   toggleAttribute(k, on = !this.attrs.has(k)) { if (on!==this.attrs.has(k)) on ? this.setAttribute(k,'') : this.removeAttribute(k); return on }
   get className() { return this.get('class') ?? '' }
   set className(v) { this.setAttribute('class',v) }
+  get id() { return this.get('id') ?? '' }
+  set id(v) { this.setAttribute('id',v) }
   // what stands in it
   drop(o) { const i = this.childNodes.indexOf(o); if (i>=0) { this.childNodes.splice(i,1); o.parentElement = null; mark(this) } }
   append(...list) { for (const o of list) { const n = typeof o==='string' ? new Text(o) : o; n.parentElement?.drop(n); n.parentElement = this; this.childNodes.push(n) } mark(this) }
@@ -176,21 +222,22 @@ class Element {
   // events
   addEventListener(type, run) { (this.ears[type] ??= []).push(run) }
   click() { fire('click',this) }
-  focus() { world.orders.push(['focus',this.id3]) }
+  focus() { world.look(this) }
   setPointerCapture(id) { this.holds = id }
   hasPointerCapture(id) { return this.holds===id }
-  // sizes: Godot lays out its pages by itself, so only the field and the map have one
-  get box() { const own = world.sizes?.(this); return own ?? [world.width,world.height] }
-  get clientWidth() { return this.box[0] }
-  get clientHeight() { return this.box[1] }
-  get offsetWidth() { return this.box[0] }
-  get offsetHeight() { return this.box[1] }
-  getBoundingClientRect() { const [width,height] = this.box; return {left:0,top:0,width,height,right:width,bottom:height} }
+  // sizes: only the field has one of its own, everything else is where the page has put it
+  get rect3() { const own = world.sizes?.(this); return own ? {x:0,y:0,w:own[0],h:own[1]} : world.rect(this) }
+  get clientWidth() { return Math.round(this.rect3.w) }
+  get clientHeight() { return Math.round(this.rect3.h) }
+  get offsetWidth() { return Math.round(this.rect3.w) }
+  get offsetHeight() { return Math.round(this.rect3.h) }
+  getBoundingClientRect() { const {x,y,w,h} = this.rect3; return {x,y,left:x,top:y,width:w,height:h,right:x+w,bottom:y+h} }
   get scrollTop() { return this.scrolled }
-  set scrollTop(v) { if (v===this.scrolled) return; this.scrolled = v; world.orders.push(['scroll',this.id3,v]) }
+  set scrollTop(v) { this.scrolled = v; this.goal3 = undefined }
   set scrollLeft(v) {}
-  scrollIntoView() { world.orders.push(['see',this.id3]) }
-  getContext() { return this.pen ??= {canvas:this,setTransform() {},clearRect() {},fillRect() {},strokeRect() {},fillText() {},beginPath() {},stroke() {},fill() {},moveTo() {},lineTo() {}} }
+  scrollIntoView() { world.see(this) }
+getContext() { return this.pen ??= new Pen(this) }
+  requestPointerLock() { world.orders.push(['hold']); return Promise.resolve() } // Godot keeps the mouse in the window
   requestFullscreen() { world.full = true; world.orders.push(['full',true]); fire('fullscreenchange',document); return Promise.resolve() }
   // moving
   animate(frames, time) { return new Move(this,frames,time) }
@@ -225,19 +272,6 @@ const write = o => {
   if (style) all.push(['style',style])
   return `<${o.tag}${all.map(([k,v]) => v==='' ? ' '+k+'=""' : ` ${k}="${safe(v)}"`).join('')}>${single.has(o.tag) ? '' : o.childNodes.map(write).join('')+`</${o.tag}>`}`
 }
-// The page as a list for Godot: [number, name, classes, attributes, what stands in it]. A drawing stays one piece of text.
-function list(o) {
-  if (o instanceof Text) return o.text
-  world.byId.set(o.id3,o)
-  const attrs = {}
-  for (const [k,v] of o.attrs) if (k!=='class' && k!=='style') attrs[k] = v
-  if (Object.keys(o.styles).length) attrs.style = {...o.styles}
-  if (o.styles.transform) attrs.turn = turn(o.styles.transform)
-  if (o.scrolled) attrs.scrolled = o.scrolled
-  if (o.tag==='svg') return [o.id3,'svg',o.className,{...attrs,svg:write(o)},[]]
-  return [o.id3,o.tag,o.className,attrs,o.childNodes.filter(c => !(c instanceof Text) || c.text.trim() || c.text.includes(' ') && o.childNodes.length>1).map(list)]
-}
-
 // --- Things that move by themselves ----------------------------------------------------------------------------
 
 // A transform as: x and y in pixels, x and y as a share of its size, how large both ways, turned
@@ -270,17 +304,22 @@ class Move {
     this.o = o
     this.time = {delay:0,duration:0,iterations:1,fill:'none',easing:'linear',...typeof time==='number' ? {duration:time} : time}
     const n = frames.length
-    this.frames = frames.map((f, i) => ({at:f.offset ?? (n>1 ? i/(n-1) : 1),turn:f.transform===undefined ? null : turn(f.transform),opacity:f.opacity===undefined ? null : +f.opacity,ease:f.easing}))
+    this.frames = frames.map((f, i) => ({at:f.offset ?? (n>1 ? i/(n-1) : 1),turn:f.turn ?? (f.transform===undefined ? null : turn(f.transform)),opacity:f.opacity===undefined ? null : +f.opacity,ease:f.easing}))
     if (frames[0]?.offset===undefined && frames[0]) this.frames[0].at = 0
     this.from = performance.now()
     this.finished = new Promise((yes, no) => { this.yes = yes; this.no = no })
     this.finished.catch(() => {})
     this.effect = {getTiming:() => this.time}
+    if (this.time.soft) for (const m of [...world.moves]) if (m.o===o && m.time.soft===this.time.soft) world.moves.delete(m) // the newer way counts
     world.moves.add(this)
+    if (!o.moved3) { o.moved3 = true; world.repaint.add(o) }
   }
   // Answers [opacity, transform] for this moment, or nothing when it does not touch the element
   step(now) {
-    const {delay,duration,fill} = this.time, t = (now-this.from-delay)/Math.max(1,duration), before = t<0
+    const {delay,duration,fill,iterations,alternate} = this.time
+    let t = (now-this.from-delay)/Math.max(1,duration)
+    const before = t<0
+    if (iterations===Infinity) { if (!this.o.isConnected) { world.moves.delete(this); return null } if (t>0) { const round = Math.floor(t); t -= round; if (alternate && round%2) t = 1-t } }
     if (before && fill!=='both' && fill!=='backwards') return undefined
     if (t>=1 && !this.over) { this.over = true; this.yes(this); this.onfinish?.() }
     if (t>=1 && fill!=='both' && fill!=='forwards') { world.moves.delete(this); return null }
@@ -296,23 +335,29 @@ class Move {
     return [mix('opacity'),mix('turn')]
   }
   finish() { this.from = performance.now()-this.time.delay-this.time.duration; if (!this.over) { this.over = true; this.yes(this); this.onfinish?.() } }
-  cancel() { world.moves.delete(this); world.rested.add(this.o.id3); if (!this.over) this.no(new Error('cancelled')) }
+  cancel() { world.moves.delete(this); world.rested.add(this.o); if (!this.over) this.no(new Error('cancelled')) }
 }
+// How every group of the pages looks when nothing moves it. view.js fills this in.
+const looks = new Map()
 // What everything that moves looks like now: [number, opacity, x, y, share of x and y, size, size, turned]
 function moving() {
-  const now = performance.now(), out = new Map(), rested = world.rested
+  const now = performance.now(), out = new Map(), {rested} = world
   world.rested = new Set()
   for (const m of [...world.moves]) {
-    const s = m.step(now), id = m.o.id3
-    if (s===undefined) continue
-    if (s===null) { rested.add(id); continue }
-    const one = out.get(id) ?? [id,1,...turn(m.o.styles.transform)]
-    if (s[0]!==null) one[1] = s[0]
-    if (s[1]) one.splice(2,7,...s[1])
-    out.set(id,one)
+    const s = m.step(now), {o} = m, id = o.id3, base = looks.get(id)
+    if (s===null) rested.add(o)
+    if (!s || !base) continue
+    const one = out.get(id) ?? {o:base.o,t:base.t}
+    out.set(id,{o:s[0] ?? one.o,t:s[1] ?? one.t})
   }
-  for (const id of rested) if (!out.has(id)) out.set(id,[id,1,...turn(world.byId.get(id)?.styles.transform)])
-  return [...out.values()].map(r => r.map(n => Math.round(n*1000)/1000))
+  for (const o of rested) {
+    const base = looks.get(o.id3)
+    if (!base || !base.t) { world.repaint.add(o); continue }
+    if (o.styles.transform) base.t = turn(o.styles.transform)
+    if (!out.has(o.id3)) out.set(o.id3,{o:base.o,t:base.t})
+  }
+  world.shown = out
+  return [...out].map(([id,{o,t}]) => [id,...[o,...t].map(n => Math.round(n*1000)/1000)])
 }
 
 // --- The page and its window --------------------------------------------------------------------------------------
@@ -366,7 +411,7 @@ function fire(type, o, more = {}) {
   if (!stop) run(window)
 }
 
-Object.assign($out,{world,list,moving,body,document,window,matchMedia,location,URL,localStorage,fillStore,requestAnimationFrame,cancelAnimationFrame,setTimeout,clearTimeout,beat,fire})
+Object.assign($out,{world,touch,valued,parse,fitsOne,fits,Text,Element,turn,Move,looks,moving,body,document,window,matchMedia,location,URL,localStorage,fillStore,requestAnimationFrame,cancelAnimationFrame,setTimeout,clearTimeout,beat,fire})
 })
 const {document,window,matchMedia,location,URL,localStorage,requestAnimationFrame,cancelAnimationFrame,setTimeout,clearTimeout} = $need('rules/page.js'), devicePixelRatio = 1, innerWidth = 1e9, innerHeight = 1e9
 define('phase-shift/math.js',($need, $out) => {
@@ -12125,51 +12170,1488 @@ function openArena(lang) {
 
 Object.assign($out,{scoreBook,openArena})
 })
+define('rules/texts.js',($need, $out) => {
+const sheet = "\n#phase{\n--ink:#05050c;--rim:0 0 0 3px var(--ink);--key:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);\n--bold:.075em 0 var(--ink),.065em .037em var(--ink),.038em .065em var(--ink),0 .075em var(--ink),-.037em .065em var(--ink),-.065em .037em var(--ink),-.075em 0 var(--ink),-.065em -.037em var(--ink),-.038em -.065em var(--ink),0 -.075em var(--ink),.038em -.065em var(--ink),.065em -.038em var(--ink);\n--bar:#262350;--mint:#78f6df;--lilac:#c6a9ff;--gold:#ffdc94;--soft:#d0cce8;--card:#302b60;--ground:#211f42;--deep:#17152f;\nposition:fixed;inset:0;z-index:10;isolation:isolate;overflow:hidden;outline:0;\ncolor:#f6f7ff;background:var(--bar);font:700 15px/1.4 Manrope,\"Segoe UI\",system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;\nuser-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent\n}\n#phase:fullscreen{width:100%;height:100%}\n#phase *{box-sizing:border-box}\n#phase [hidden]{display:none!important}\n#phase :is(h1,h2,h3,p,dl,dd){margin:0}\n#phase svg{fill:#000;stroke:none;stroke-width:1;width:auto;height:auto;overflow:visible}\n#phase button{appearance:none;display:block;margin:0;padding:0;border:0;min-height:0;background:none;color:inherit;font:inherit;letter-spacing:0;border-radius:9px;cursor:pointer;touch-action:manipulation}\n#phase button:disabled{cursor:default}\n#phase :focus-visible{outline:3px solid var(--mint);outline-offset:3px}\n#phase h2:focus-visible{outline:0}\n#phase kbd{font:800 14px/1 Manrope,sans-serif}\n#phase .phase-wrap{position:absolute;inset:0;isolation:isolate;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);touch-action:none}\n#phase [data-away]>*{visibility:hidden}\n#phase .phase-head,#phase .phase-foot{position:relative;z-index:1;display:flex;box-shadow:var(--rim);align-items:center;gap:clamp(10px,2vw,26px);background:var(--bar);padding-inline:max(clamp(12px,2vw,34px),env(safe-area-inset-left)) max(clamp(12px,2vw,34px),env(safe-area-inset-right))}\n#phase .phase-head{height:54px;white-space:nowrap}\n#phase .phase-head b{font-size:16px;font-weight:800;font-style:italic;letter-spacing:-.05em}\n#phase em{color:var(--lilac);font-style:inherit}\n#phase .phase-head small{font-size:14px;color:var(--soft)}\n#phase .phase-pace{display:flex;align-items:center;gap:9px}\n#phase .phase-pace i{width:clamp(52px,10vw,150px);height:10px;margin:0 3px;background:var(--deep);border-radius:3px;box-shadow:var(--rim);overflow:hidden}\n#phase .phase-head u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}\n#phase .phase-pace small:last-child{color:var(--gold);min-width:2.2em}\n#phase .phase-rank{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--lilac)}\n#phase .phase-rank svg{width:34px;height:34px;margin-block:-4px}\n#phase .phase-head strong{font-weight:800;font-size:20px;color:var(--mint)}\n#phase .phase-head button{width:44px;height:44px;font-size:18px;margin-right:-10px}\n#phase .phase-head button:hover{background:#ffffff14}\n#phase .phase-foot{height:66px}\n#phase .phase-life{flex:1 1 200px;max-width:460px;min-width:0}\n#phase .phase-life p{display:flex;justify-content:space-between;gap:10px;margin:0 6px;font-size:14px;line-height:1;white-space:nowrap}\n#phase .phase-life b{color:#ffdc94}\n#phase .phase-life canvas{position:static;height:32px;cursor:inherit;pointer-events:none}\n#phase .phase-bag{position:relative;display:flex;gap:9px;margin-left:auto}\n#phase .phase-bag span{width:36px;height:36px;border-radius:7px;background:var(--deep);box-shadow:var(--rim);position:relative}\n#phase .phase-bag img{display:block;width:100%;height:100%;border-radius:7px;clip-path:inset(0 round 7px)}\n#phase .phase-fill{position:absolute;left:4px;right:4px;bottom:3px;height:4px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink);overflow:hidden}\n#phase .phase-fill u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}\n#phase .phase-keys{display:flex;gap:11px}\n#phase .phase-keys button{position:relative;width:46px;height:46px;border-radius:10px;overflow:hidden;background:#17474a center/cover;color:#83ffe5;box-shadow:var(--rim);touch-action:none}\n#phase .phase-keys button:after{content:\"\";position:absolute;inset:0;border:2px solid;border-radius:inherit;pointer-events:none}\n#phase .phase-keys [data-skill=d]{background-color:#53401f;color:var(--gold)}\n#phase .phase-keys [data-skill=r]{background-color:#412f7a;color:#dccaff}\n#phase .phase-keys [data-tool]{color:#fff}\n#phase .phase-keys [data-tool]:after{border-color:#d9b566}\n#phase .phase-keys kbd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}\n#phase .phase-keys [data-tool] kbd{inset:auto 0 0 auto;width:21px;height:21px;padding:0 2px 2px 0;font-size:13px;background:var(--ink);border-radius:8px 0 0}\n#phase .phase-keys i{position:absolute;inset:0;background:#0b0c1cd9;transform-origin:50% 100%;transform:scaleY(0)}\n#phase .phase-keys span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}\n#phase .phase-keys button:has(span:not(:empty)) kbd{opacity:.001}\n#phase .phase-keys button:active{transform:scale(.95)}\n#phase .phase-keys em{position:absolute;inset:auto 0 5px;display:flex;justify-content:center;gap:3px}\n#phase .phase-keys em b{width:7px;height:7px;border-radius:50%;background:#7667b4;box-shadow:0 0 0 1.5px var(--ink)}\n#phase .phase-keys [data-rank=\"1\"] b:first-child,#phase .phase-keys [data-rank=\"2\"] b:not(:last-child),#phase .phase-keys [data-rank=\"3\"] b{background:var(--gold)}\n#phase .phase-keys [data-rank=\"0\"]{color:#c9c5e2;background-color:#2f2c55}\n#phase .phase-keys [data-rank=\"0\"] em{display:none}\n#phase .phase-keys button[data-skill][data-rank=\"0\"] kbd{inset:-14px 0 0;opacity:1}\n#phase .phase-keys [data-rank=\"0\"] span{inset:auto 0 5px;font-size:12px;color:inherit}\n#phase .phase-field{position:relative;overflow:hidden;background:#101226}\n#phase .phase-ground{position:absolute;inset:0;transform-origin:0 0;background-color:var(--edge);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),radial-gradient(ellipse at center,var(--glow),var(--edge));background-size:var(--cell) var(--cell),var(--cell) var(--cell),100% 100%}\n#phase canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}\n#phase .phase-note{position:absolute;top:14px;width:100%;pointer-events:none;text-align:center;font-weight:800;font-size:clamp(18px,1.9vw,25px);padding-inline:16px;letter-spacing:-.01em;text-wrap:balance;text-shadow:var(--bold);opacity:0;transition:opacity .25s}\n#phase .phase-note[data-on]{opacity:1}\n#phase .phase-note[data-gift]{color:var(--gold)}\n#phase .phase-film{position:absolute;inset:0;pointer-events:none;overflow:hidden}\n#phase .phase-film i{position:absolute;left:0;right:0;top:0;height:11%;background:#07070f;transform:scaleY(0);transform-origin:50% 0;transition:transform .8s cubic-bezier(.3,.1,.2,1)}\n#phase .phase-film i+i{top:auto;bottom:0;transform-origin:50% 100%}\n#phase .phase-film[data-on] i{transform:none}\n#phase .phase-film p{position:absolute;left:clamp(20px,6vw,96px);right:20px;bottom:calc(11% + clamp(14px,3.5vh,34px));display:grid;gap:2px;opacity:0;transform:translateX(-22px);transition:opacity .45s,transform .7s cubic-bezier(.2,.7,.2,1);text-shadow:var(--bold)}\n#phase .phase-film[data-on] p{opacity:1;transform:none;transition:opacity .8s .55s,transform 1.4s .55s cubic-bezier(.2,.7,.2,1)}\n#phase .phase-film[data-two] p{right:44%}\n#phase .phase-film small{font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}\n#phase .phase-film[data-foe] small{color:#ff9daa}\n#phase .phase-film b{font-size:clamp(40px,7vw,92px);line-height:1.05;font-style:italic;font-weight:800;letter-spacing:-.05em}\n#phase .phase-film em{font-size:clamp(17px,2vw,24px);font-weight:600;color:#e6e0fb}\n@media (prefers-reduced-motion:reduce){#phase .phase-film :is(i,p){transform:none!important;transition:opacity .3s!important}#phase .phase-film:not([data-on]) i{opacity:0}}\n#phase .phase-strip{position:absolute;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}\n#phase .phase-strip[data-on]{visibility:visible}\n#phase .phase-strip>div{position:absolute;left:-3%;width:106%;top:9%;height:clamp(78px,19%,158px);transform:rotate(-2deg)}\n#phase .phase-strip[data-low]>div{top:auto;bottom:9%}\n#phase .phase-strip>div>div{position:relative;height:100%;overflow:hidden;background:linear-gradient(var(--own) 50%,color-mix(in srgb,var(--own) 78%,#1b1740) 50%);border-block:7px solid var(--ink)}\n#phase .phase-strip svg{display:block;height:100%}\n#phase .phase-strip>div>div>svg{position:absolute;inset:0;width:100%}\n#phase .phase-strip p{position:absolute;left:50%;height:100%;aspect-ratio:60/9.8;margin:0}\n#phase .phase-strip p>svg{width:100%}\n#phase .phase-strip p>svg+svg{position:absolute;left:59%;top:18%;width:7.5%;height:46%}\n#phase .phase-pointer{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;will-change:transform}\n#phase .phase-cover{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;}\n#phase .phase-card{margin:auto;padding:26px clamp(18px,4vw,44px) 14px;width:min(480px,94vw);text-align:center;background:linear-gradient(158deg,#342e64,#262350 65%);border-radius:20px;box-shadow:0 0 0 5px var(--ink)}\n#phase .phase-card>small{letter-spacing:.24em;color:#d4beff;font-size:13px}\n#phase h1{font-size:clamp(34px,8.5vw,50px);font-weight:800;font-style:italic;letter-spacing:-.035em;line-height:1.3;text-shadow:var(--bold)}\n#phase .phase-card p{font-size:15px;line-height:1.55;font-weight:600;color:#dcdaf0;margin:10px auto 0;max-width:360px}\n#phase .phase-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px}\n#phase .phase-legend span{display:flex;align-items:center;gap:9px}\n#phase :is(.phase-legend,.phase-pick,.phase-grow) kbd{flex:none;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#83ffe5;background:#17474a;box-shadow:0 0 0 2.5px var(--ink)}\n#phase :is(.phase-legend span+span,.phase-pick [data-r],.phase-grow div+div) kbd,#phase .phase-pick kbd[data-r]{color:var(--gold);background:#53401f}\n#phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}\n#phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}\n#phase .volume{display:flex;align-items:center;gap:4px;min-height:44px;color:#ded6f8}\n#phase .volume button{display:grid;place-items:center;width:44px;height:44px}\n#phase .volume button:hover{background:#ffffff14}\n#phase .volume-horn{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}\n#phase .volume-horn path+path,#phase .volume-bars rect{transition:opacity .16s}\n#phase [data-loud=\"0\"] path:nth-child(2),#phase [data-loud]:not([data-loud=\"2\"]) path:nth-child(3),#phase [data-loud]:not([data-loud=\"0\"]) path:nth-child(4){opacity:0}\n#phase .volume-bars{position:relative;width:176px;height:44px;padding:9px 0;border-radius:8px;cursor:pointer;touch-action:pan-y}\n#phase .volume-bars svg{display:block;width:100%;height:26px;fill:#c9afff;pointer-events:none}\n#phase .volume-bars rect:not([data-on]){opacity:.25}\n#phase .volume-bars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}\n#phase .volume-bars:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}\n#phase .volume output{width:2.6em;text-align:right;font-weight:800}\n#phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}\n#phase .phase-start{width:100%;min-height:50px;margin:14px 0 9px;border-radius:12px;background:#c9afff;box-shadow:var(--key);color:#181127;font-size:16px;font-weight:800}\n#phase .phase-start:hover{background:#e0d0ff}\n#phase .phase-rules>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px 12px;font-size:14px;font-weight:700;text-align:left}\n#phase .phase-rules>div>span{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:9px}\n#phase .phase-rules>div>[data-on]{background:#443c80;box-shadow:var(--rim)}\n#phase .phase-rules>div svg{flex:none;width:34px;height:34px}\n#phase .phase-rules>div b{display:block;font-size:13px;line-height:1.25;color:#7fead7}\n#phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:35px 9px;margin-top:16px}\n#phase .phase-build span{position:relative;width:44px;height:44px}\n#phase .phase-build img{width:100%;height:100%}\n#phase .phase-build:has(>:nth-child(8)){column-gap:8px}\n#phase .phase-build:has(>:nth-child(8)) span{width:41px;height:41px}\n#phase .phase-card .phase-sworn{display:flex;align-items:center;gap:12px;margin:16px 3px 3px;max-width:none;padding:9px 14px 9px 9px;border-radius:12px;background:#571d36;box-shadow:var(--rim);color:#ffdbe0;font-size:14px;line-height:1.4;text-align:left}\n#phase .phase-sworn svg{flex:none;width:46px;height:46px}\n#phase .phase-grudge{margin-top:8px;color:#ff9daa}\n#phase .phase-recap{margin:18px 0 6px;text-align:left}\n#phase .phase-recap h2{font-size:18px;text-align:center}\n#phase .phase-recap p{margin:4px auto 0;font-size:14px;text-align:center}\n#phase .phase-recap p b{color:var(--gold)}\n#phase .phase-recap ul{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}\n#phase .phase-recap li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;font-size:15px;line-height:1.3}\n#phase .phase-recap li>span{display:block;width:38px;height:38px}\n#phase .phase-recap li>span :is(svg,img){display:block;width:100%;height:100%}\n#phase .phase-recap li>span>svg:only-child{color:var(--lilac)}\n#phase .phase-recap li small{font-size:14px;font-weight:600;color:var(--soft)}\n#phase .phase-recap li em{float:right;margin-left:10px;font-size:13px;line-height:1.5;color:var(--gold)}\n#phase .phase-recap li i{display:block;height:7px;margin:7px 2px 2px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2px var(--ink);overflow:hidden}\n#phase .phase-recap li u{display:block;height:100%;background:#ff8f9c;transform-origin:0 50%}\n#phase .phase-recap li[data-last] u{background:var(--gold)}\n#phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:16px;font-weight:800}\n#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}\n#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 2px #a19cc9,0 0 0 5px var(--ink)}\n#phase :is(.phase-goods .klein>img,.klein>.phase-shot img,.phase-slots .klein>img,.phase-build .klein>img){box-shadow:0 0 0 2px #d0885a,0 0 0 5px var(--ink)}\n#phase :is(.phase-goods .mittel>img,.mittel>.phase-shot img,.phase-slots .mittel>img,.phase-build .mittel>img,.phase-pot .mittel>img){box-shadow:0 0 0 2px #dfe5f6,0 0 0 5px var(--ink)}\n#phase :is(.phase-goods .trophaee>img,.trophaee>.phase-shot img,.phase-slots .trophaee>img,.phase-build .trophaee>img,.phase-pot .trophaee>img){box-shadow:0 0 0 2px #63e2a4,0 0 0 5px var(--ink)}\n#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}\n#phase .phase-shop{position:absolute;isolation:isolate;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);touch-action:pan-y}\n#phase .phase-store{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1220px;margin:auto;padding:0 max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}\n#phase .phase-store>*{min-width:0}\n#phase h2{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;outline:0}\n#phase .phase-store>header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;background:var(--ground);box-shadow:-9px 0 var(--ground),17px 0 var(--ground)}\n#phase .phase-store>header strong{color:var(--mint);font-size:20px;font-weight:800}\n#phase .phase-store>header [data-do=undo]{margin-left:auto}\n#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]){min-height:42px;padding:8px 16px;background:#443c80;box-shadow:var(--key);font-weight:800}\n#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]):hover{background:#544b9a}\n#phase [data-do=roll] b{color:var(--gold);font-weight:800;margin-left:4px}\n#phase .phase-store button:disabled{background:#2c2857;color:#c9c6e0}\n#phase [data-do=roll]:disabled b{color:inherit}\n#phase .phase-goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:14px}\n#phase .phase-goods article{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 16px;padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}\n#phase .phase-goods :is(article>img,.phase-shot){width:60px;height:60px;margin:3px}\n#phase .phase-shot{position:relative;display:block}\n#phase .phase-goods article:has(>.phase-star){position:relative}\n#phase .phase-star{position:absolute;z-index:1;left:-7px;top:-11px;width:34px;height:34px}\n#phase .phase-star svg{display:block;width:100%;height:100%;overflow:visible}\n#phase .phase-shot img{width:100%;height:100%}\n#phase .phase-goods .phase-fits{align-self:end;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}\n#phase .phase-goods .phase-fits[style]{color:#f3f0ff}\n#phase .phase-fits img{width:28px;height:28px;border-radius:6px}\n#phase .phase-fits[style] img{box-shadow:0 0 0 2px var(--tie)}\n#phase .phase-tie{position:absolute;inset:-9px;border:3px solid var(--tie);border-radius:15px;pointer-events:none}\n#phase .phase-goods .prisma{background:#3a2f70}\n#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-build .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 2px #ff5470,0 0 0 5px var(--ink)}\n#phase .phase-goods .fluch{background:#4a1c3a}\n#phase .phase-curse{display:block;margin-top:4px;color:#ffa9b6}\n#phase .phase-curse[data-free]{color:var(--soft);text-decoration:line-through}\n#phase .phase-half{position:absolute!important;inset:0;clip-path:polygon(100% 0,100% 100%,0 100%)!important;box-shadow:none!important}\n#phase .phase-seam{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;background:linear-gradient(to bottom right,transparent 48.4%,#fff3d0 49.2%,#fff3d0 50.8%,transparent 51.6%)!important;pointer-events:none}\n#phase .phase-awake{position:absolute!important;inset:-5px;border:2.5px solid #ffe9b0;border-radius:24%;box-shadow:0 0 12px 1px #ffd36b;pointer-events:none;animation:phase-breathe 2.8s ease-in-out infinite alternate}\n@keyframes phase-breathe{from{opacity:.5}to{opacity:1}}\n#phase .phase-wakes{display:block;margin-top:5px}\n#phase .phase-wakes b{color:#ffe9b0}\n#phase .phase-goods .sold{background:#1b1936;color:var(--soft)}\n#phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}\n#phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}\n#phase .phase-values span{display:inline-block}\n#phase .phase-goods :is(article>p,.phase-tale){grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}\n#phase .phase-bond{margin-top:9px;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6}\n#phase .phase-bond b{color:#fff;color:color-mix(in srgb,var(--tie) 60%,#fff);font-weight:800}\n#phase :is(.phase-bond,.phase-ties) svg{flex:none;width:17px;height:17px;color:var(--tie);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;paint-order:stroke}\n#phase .phase-bond svg{display:inline-block;margin:0 6px -3px 1px}\n#phase .phase-store em,#phase .phase-prize em{display:block;color:var(--gold);font-weight:700}\n#phase .phase-goods footer{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:44px;font-size:14px;color:var(--soft)}\n#phase .phase-goods footer img{width:28px;height:28px;border-radius:5px;opacity:.55;box-shadow:0 0 0 2px var(--ink)}\n#phase .phase-goods footer img[data-on]{opacity:1;box-shadow:0 0 0 2px var(--mint),0 0 0 4px var(--ink)}\n#phase .phase-goods footer s{color:#c4c1dd}\n#phase .phase-goods footer :is(span,s){margin-left:auto;text-align:right}\n#phase .phase-price{min-width:84px;min-height:42px;padding:8px 14px;background:var(--mint);box-shadow:var(--key);color:#0c1a2c;font-weight:800;font-size:16px}\n#phase .phase-goods footer>.phase-price{margin-left:auto}\n#phase .phase-goods footer>:is(span,s)+.phase-price{margin-left:4px}\n#phase .phase-price:not(:disabled):hover{background:#a6fbeb}\n#phase .phase-juices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:13px}\n#phase .phase-juices button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:15px;align-items:center;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--rim);min-height:66px;font-size:15px;line-height:1.35}\n#phase .phase-juices button:not(:disabled):hover{background:#3d3673}\n#phase .phase-juices img{width:40px;height:40px}\n#phase .phase-juices b{color:#fff}\n#phase .phase-juices em{display:inline}\n#phase .phase-juices small{display:block;font-size:14px;font-weight:600;color:var(--soft)}\n#phase .phase-juices button:disabled :is(b,em,small){color:#c9c6e0}\n#phase .phase-juices button:disabled img{opacity:.45}\n#phase .phase-shard{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:66px}\n#phase .phase-slots{--n:7;display:grid;grid-template-columns:repeat(var(--n),minmax(0,60px));gap:clamp(12px,1.3vw,15px)}\n#phase .phase-slots[data-wide]{--n:8} \n#phase .phase-slots :is(button,span){position:relative;aspect-ratio:1;border-radius:8px;background:none}\n#phase .phase-slots span{background:var(--deep);box-shadow:0 0 0 3.5px var(--ink)}\n#phase .phase-slots img{width:100%;height:100%}\n#phase .phase-slots button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:5px}\n#phase .phase-slots kbd{position:absolute;right:-5px;bottom:-5px;padding:3px 5px;background:var(--ink);border-radius:6px;font-size:13px}\n#phase .phase-own p{margin-top:10px;min-height:1.45em;font-size:15px;line-height:1.45;font-weight:600;color:var(--soft)}\n#phase .phase-own p[data-on]{color:var(--gold)}\n#phase .phase-acts{grid-column:1/-1;display:grid;gap:13px;padding:0 3px 5px}\n#phase .phase-store aside{scroll-margin-block:66px 84px;padding:16px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}\n#phase .phase-store aside.phase-goods{display:grid;grid-template-columns:minmax(0,1fr);padding:0}\n#phase .phase-store aside article{height:100%}\n#phase .phase-hero{height:128px;display:grid;place-items:end center;background:radial-gradient(ellipse 74px 13px at 50% calc(100% - 8px),#1f1c40 98%,#0000)}\n#phase .phase-hero svg{width:64px;height:64px;margin-bottom:8px;transform-origin:50% 92%}\n#phase dl{display:grid;gap:3px;margin-top:14px;font-size:15px;font-weight:600}\n#phase dl div{display:flex;justify-content:space-between;gap:12px}\n#phase dt{color:var(--soft)}\n#phase dd{font-weight:800}\n#phase dl :is([data-on],[data-better]) dd{color:#8df58a}\n#phase dl [data-worse] dd{color:#ffa3ae}\n#phase dl [data-other] dd{color:var(--gold)}\n#phase dl :is([data-better],[data-worse],[data-other]) dd{white-space:nowrap}\n#phase .phase-grow dl :is([data-better],[data-worse]) dd+dd{color:var(--soft);white-space:normal}\n#phase aside[data-try] h3{display:flex;align-items:center;gap:12px;min-height:44px}\n#phase aside[data-try] img{width:44px;height:44px;border-radius:8px}\n#phase .phase-store aside[data-try] dl{font-size:14px;margin-top:8px}\n#phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:var(--deep);font-size:14px}\n#phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px 24px;min-height:44px;margin:0}\n#phase .phase-prize .phase-change div{gap:8px}\n#phase .phase-grow{background:var(--card);box-shadow:var(--rim);border-radius:13px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}\n#phase .phase-grow h3{display:flex;align-items:center;gap:10px;font-size:15px;min-height:28px}\n#phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}\n#phase .phase-grow h3 small[data-list]{white-space:normal;line-height:1.35}\n#phase .phase-grow dl{gap:10px;margin-top:10px}\n#phase .phase-grow dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}\n#phase .phase-grow dt{color:inherit}\n#phase .phase-grow dl dd+dd{grid-column:1/-1;font-size:13px;font-weight:600;line-height:1.45;color:var(--soft)}\n#phase .phase-grow dd b{color:var(--mint);font-weight:700;white-space:nowrap}\n#phase .phase-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 26px;margin:16px 0 10px;text-align:left;font-size:14px}\n@media (max-width:420px){#phase .phase-stats{gap:5px 14px}#phase .phase-stats div{gap:4px}}\n#phase .phase-next{position:sticky;bottom:0;z-index:2;padding:0 3px;background:var(--ground);box-shadow:-9px 0 var(--ground),9px 0 var(--ground)}\n@media (max-width:999px){\n#phase .phase-store>header{gap:8px 10px}\n#phase .phase-store>header button{padding-inline:13px}\n#phase .phase-store aside{scroll-margin-top:112px}\n#phase .phase-side{display:contents}\n#phase :is(.phase-juices,.phase-shard){order:1}\n#phase .phase-own{order:2}\n#phase .phase-store :is(aside,.phase-grow){order:3}\n#phase .phase-next{order:4}\n}\n@media (min-width:1000px){\n#phase .phase-store{grid-template-columns:minmax(0,1fr) 266px;gap:14px 22px;min-height:100%;align-content:center;padding-inline:24px;padding-bottom:14px}\n#phase .phase-store>header{padding:10px 0 0}\n#phase .phase-side{display:grid;gap:14px;grid-column:2;grid-row:2/span 3;align-content:start}\n#phase .phase-own{align-self:start}\n#phase .phase-hero{height:100px}\n#phase .phase-store aside{padding:12px 16px}\n#phase .phase-store dl{gap:2px;margin-top:10px}\n#phase .phase-store aside :is(article,dl){font-size:15px}\n#phase .phase-store aside.phase-goods article{min-height:341px;padding:14px}\n#phase .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}\n#phase .phase-store>.phase-goods article{padding:12px;gap:8px 13px}\n#phase .phase-juices{grid-template-columns:minmax(0,1fr);gap:9px}\n#phase .phase-juices button{grid-template-columns:32px minmax(0,1fr);min-height:45px;padding:4px 10px;gap:13px;line-height:1.25}\n#phase .phase-juices img{width:32px;height:32px}\n#phase .phase-shard button{flex:1 1 100%}\n#phase .phase-own{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;padding:7px 0 7px 5px}\n#phase .phase-slots{grid-template-columns:repeat(var(--n),54px);gap:17px}\n#phase .phase-own p{margin:0}\n#phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding-top:10px}\n#phase .phase-next .phase-start{margin:0;min-height:46px}\n}\n@media (min-width:1000px) and (min-height:840px){#phase .phase-store aside{min-height:400px}}\n@media (min-width:1000px) and (max-height:839px){\n#phase .phase-store{row-gap:11px}\n#phase .phase-store>.phase-goods{gap:12px 14px}\n#phase .phase-store>.phase-goods article{padding:10px 12px}\n#phase .phase-own{padding-block:4px}\n}\n@media (min-width:1000px) and (max-width:1159px){ \n#phase .phase-store h2 span{display:none}\n#phase .phase-store>.phase-goods article{grid-template-columns:56px minmax(0,1fr)}\n#phase .phase-store>.phase-goods .phase-shot{width:52px;height:52px}\n#phase .phase-store>.phase-goods h3{font-size:16px}\n}\n@media (min-width:1200px) and (max-width:1399px){\n#phase .phase-grow{padding:10px 16px 12px}\n#phase .phase-grow dl{gap:5px;margin-top:6px}\n#phase .phase-grow dl div{grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline}\n#phase .phase-grow dl dd+dd{grid-area:1/2}\n#phase .phase-grow dl dd:not(dd+dd){grid-area:1/3}\n}\n@media (min-width:1400px){\n#phase .phase-store{max-width:1500px;grid-template-columns:minmax(0,1fr) 266px 256px}\n#phase .phase-store>header{grid-column:1;grid-row:1}\n#phase .phase-store>.phase-goods{grid-column:1;grid-row:2}\n#phase .phase-store>.phase-own{grid-column:1;grid-row:3}\n#phase .phase-side{grid-row:2/span 2}\n#phase .phase-grow{grid-column:3;grid-row:2/span 2;align-self:start;grid-template-columns:minmax(0,1fr)}\n}\n#phase .phase-prize{display:grid;gap:22px;align-content:center;justify-items:center;min-height:100%;max-width:1040px;margin:auto;padding:22px 16px}\n#phase :is(.phase-prize,.phase-room) h2{text-shadow:var(--bold);letter-spacing:-.01em}\n#phase .phase-prize h2{font-size:clamp(26px,4vw,36px)}\n#phase .phase-prize .phase-goods{width:100%;grid-template-columns:minmax(0,1fr);gap:18px}\n#phase .phase-prize article{background:#342e64}\n#phase .phase-prize article[data-on]{outline:4px solid var(--mint);outline-offset:3px}\n#phase .phase-prize article button{grid-column:1/-1;min-height:46px;margin:4px 3px 3px;box-shadow:var(--key);background:var(--mint);color:#0c1a2c;font-weight:800;font-size:16px}\n#phase .phase-prize article button:hover{background:#a6fbeb}\n#phase .phase-give{width:min(100%,520px);text-align:center;font-weight:600}\n#phase .phase-give .phase-slots{margin-top:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr));justify-content:center}\n#phase .phase-give .phase-slots button{aspect-ratio:auto}\n#phase .phase-give .phase-slots img{height:auto;aspect-ratio:1}\n#phase .phase-give>button{margin:14px auto 0;min-height:44px;padding:0 18px;font-weight:800;color:#dcd8ef}\n#phase .phase-give>button:hover{background:#ffffff14}\n#phase .phase-give small{display:block;margin-top:7px;font-size:13px;color:var(--gold)}\n@media (min-width:640px){\n#phase .phase-prize .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}\n#phase .phase-prize article{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;justify-items:center;text-align:center;padding:24px 20px 18px}\n#phase .phase-prize .phase-shot{width:108px;height:108px;margin-bottom:8px}\n#phase .phase-prize h3{font-size:20px}\n#phase .phase-prize article button{justify-self:stretch}\n}\n#phase .phase-cover[data-stage]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(480px,44vw) minmax(0,1fr);gap:0 clamp(16px,3vw,48px);align-items:center;align-items:safe center;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#33305b,#1c1b3a 82%)}\n#phase [data-stage] .phase-card{width:100%;margin:0;padding:24px clamp(18px,2.6vw,38px) 22px}\n#phase .phase-top{grid-column:1/-1;display:flex;justify-content:space-between;min-height:46px}\n#phase .phase-top{gap:10px;flex-wrap:wrap}\n#phase .phase-top [data-act=fullscreen]{margin-left:auto}\n#phase .phase-top [data-act=renew]{background:var(--mint);color:#0d2422}\n#phase .phase-top [data-act=renew]:hover{background:#a5fff3}\n#phase .phase-top [data-act=renew]>svg{color:inherit}\n#phase :is(.phase-top,.phase-left,.phase-right)>button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;border-radius:12px;color:#ece9fb;font-size:15px;font-weight:700}\n#phase :is(.phase-top,.phase-left,.phase-right)>button>svg{flex:none;width:20px;height:20px;color:var(--lilac)}\n#phase :is(.phase-left,.phase-right)>button{background:#443c80;box-shadow:var(--key)}\n#phase :is(.phase-left,.phase-right)>button>svg{color:#e2d3ff}\n#phase :is(.phase-left,.phase-right)>button:hover{background:#544b9a}\n#phase .phase-top>button:hover{background:#ffffff14}\n#phase :is(.phase-left,.phase-right){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-width:0}\n#phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06;margin:0 calc((100% - min(100%,56vh,460px))/2) 10px}\n#phase .phase-stand>div{position:absolute;inset:0}\n#phase .phase-stand>div>*{position:absolute}\n#phase .phase-stand i{inset:-8% -14% 4%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.16}\n#phase .phase-portal{left:3%;bottom:0;width:94%;transform-origin:50% 50%}\n#phase .phase-stand>div>div{left:9%;bottom:6%;width:82%;aspect-ratio:1}\n#phase .phase-stand span,#phase .phase-stand div>svg:not(.phase-portal){position:absolute;inset:0;width:100%;height:100%}\n#phase .phase-stand [data-dim]>div{opacity:.42}\n#phase .phase-right{position:relative}\n#phase .phase-stand[data-ring] i{inset:8% 4%}\n#phase .phase-stand[data-ring] .phase-portal{left:20%;width:60%;bottom:5%}\n#phase .phase-stand[data-ring]>div>div{left:24%;width:52%;bottom:9.5%}\n#phase .phase-stand[data-ring]{isolation:isolate}\n#phase .phase-stand[data-ring]>:not(.phase-ring){pointer-events:none}\n#phase .phase-stand .phase-ring{z-index:-1;inset:auto;left:0;top:3%;width:100%;aspect-ratio:1}\n#phase .phase-ring>*{position:absolute}\n#phase .phase-ring>svg{inset:0;width:100%;height:100%}\n#phase .phase-stand .phase-ring i{inset:auto;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2.5px var(--ink);opacity:1}\n#phase .phase-ring button{width:max(32px,15%);aspect-ratio:1;translate:-50% -50%;border-radius:22%}\n#phase .phase-ring button:after{content:\"\";position:absolute;inset:-6px}\n#phase .phase-ring img{display:block;width:100%;height:100%;border-radius:22%;box-shadow:0 0 0 2px #d9b566,0 0 0 5.5px var(--ink)}\n#phase .phase-ring .teil img{box-shadow:0 0 0 2px #a19cc9,0 0 0 5.5px var(--ink)}\n#phase .phase-ring .prisma img{box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}\n#phase .phase-ring .fluch img{box-shadow:0 0 0 2px #ff5470,0 0 0 5.5px var(--ink)}\n#phase .phase-ring [data-on]>img{box-shadow:0 0 0 3px var(--mint),0 0 0 6.5px var(--ink)}\n#phase .phase-part{position:absolute;left:50%;bottom:0;translate:-50% 60%;display:flex;align-items:center;gap:2px;padding:1px 5px;border-radius:7px;background:var(--ink);color:#fff;font:700 12px/1.3 var(--sans,inherit);white-space:nowrap}\n#phase .phase-part svg{width:11px;height:11px;color:#a9f1ff}\n#phase .phase-build .phase-part{bottom:-7px;translate:-50% 100%;padding:0;background:none}\n@media (max-width:639px),(max-height:510px),(min-width:900px) and (max-width:1249px){ \n#phase .phase-ring .phase-part{translate:-50% 6%;gap:1px;padding:0 2px;border-radius:5px;font-size:10.5px;line-height:1.2;letter-spacing:-.02em}\n#phase .phase-ring .phase-part svg{width:8px;height:8px}\n}\n#phase .phase-tell p.phase-done{color:#fff;margin-top:3px}\n#phase .phase-done span{white-space:nowrap}\n#phase .phase-done span+span{margin-left:10px}\n#phase .phase-build:has(.phase-part){margin-bottom:30px}\n#phase p.phase-key{margin-top:0;font-size:13px;font-weight:600;color:#d0cce8}\n#phase .phase-key svg{width:12px;height:12px;vertical-align:-1px;color:#a9f1ff}\n#phase .phase-ring g{transition:opacity .2s}\n#phase .phase-ring[data-tied] g:not([data-on]){opacity:.15}\n#phase .phase-ties{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,460px)}\n#phase .phase-ties button{position:relative;display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px 4px 8px;border-radius:9px;background:#302b60;box-shadow:0 0 0 2.5px var(--ink);font-size:14px;line-height:1.2;transition:background .2s}\n#phase .phase-ties button:after{content:\"\";position:absolute;inset:-6px -5px}\n#phase .phase-ties [data-on]{background:#544b9a}\n#phase .phase-tell{width:min(100%,400px);height:196px;text-align:center}\n#phase .phase-tell h2{font-size:20px;line-height:1.3}\n#phase .phase-tell :is(p,.phase-trial){text-wrap:balance}\n#phase .phase-tell p{font-size:14px;font-weight:600;line-height:1.5;color:#e8e6f6;margin-top:6px}\n#phase .phase-tell p.phase-legend{margin-top:11px}\n#phase [data-stage=pause] .phase-left{--big:min(100%,(100dvh - 312px - var(--low,0px))/1.06,460px);gap:12px}\n#phase [data-stage=pause] .phase-stand{width:var(--big);margin:0 calc((100% - var(--big))/2)}\n#phase .phase-tell .phase-trial{margin-top:12px}\n#phase .phase-tape{display:block;width:min(100%,320px);margin:10px auto 0}\n#phase .phase-tape text{font-family:inherit;letter-spacing:0}\n#phase [data-stage=pause] .phase-news span{padding:4px 10px;font-size:13px}\n#phase [data-stage=pause] .phase-news img{width:22px;height:22px}\n@media (max-height:800px){\n#phase [data-stage=pause] .phase-card{padding-block:16px 14px}\n#phase [data-stage=pause] h1{font-size:40px}\n#phase [data-stage=pause] .phase-tape{width:min(100%,280px);margin-top:4px}\n#phase [data-stage=pause] .phase-stats{gap:4px 26px;margin:12px 0 4px}\n}\n@media (min-width:900px) and (max-height:899px){#phase [data-stage=start] .phase-card{padding-block:14px 10px}}\n#phase :is(.phase-peak,.phase-rules){width:100%;text-align:center;transition:opacity .28s,visibility .28s}\n#phase .phase-rules{position:absolute;bottom:64px;left:max(0px,50% - 200px);width:min(100%,400px);max-height:calc(50vh + 110px);overflow:auto;opacity:0;visibility:hidden}\n#phase [data-rules] .phase-rules{opacity:1;visibility:visible}\n#phase [data-rules] .phase-peak{opacity:0;visibility:hidden}\n#phase .phase-crest{position:relative;width:min(100%,38vh,380px);aspect-ratio:1/.9;margin:0 auto 6px}\n#phase .phase-crest svg{position:absolute;inset:0;width:100%;aspect-ratio:1}\n#phase .phase-crest svg+svg{inset:15% 15% auto;width:70%}\n#phase .phase-crest span{position:absolute;right:3%;bottom:-3%;width:21%;aspect-ratio:1}\n#phase .phase-peak h2{font-size:clamp(30px,3.6vw,50px);font-style:italic;letter-spacing:-.03em;line-height:1.2;text-shadow:var(--bold)}\n#phase .phase-peak strong{display:block;font-size:clamp(36px,4.6vw,66px);font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--mint);text-shadow:var(--bold)}\n#phase .phase-peak p{font-size:15px;font-weight:600;line-height:1.5;color:var(--soft)}\n#phase .phase-peak b{color:#fff}\n#phase .phase-rules p{font-size:14px;line-height:1.5;font-weight:600;color:#dcdaf0}\n#phase .phase-right>button{margin-top:6px}\n@media (min-width:900px) and (max-width:1249px){\n#phase .phase-rules{left:auto;right:0;z-index:2;width:400px;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}\n}\n@media (max-width:639px),(max-width:899px) and (min-height:511px){\n#phase .phase-cover[data-stage]{grid-template:auto auto auto/repeat(2,minmax(0,1fr));gap:4px 12px;align-items:end}\n#phase [data-stage] .phase-card{grid-column:1/-1;grid-row:3;justify-self:center;width:min(100%,520px);margin-top:12px;padding:16px 18px 14px}\n#phase .phase-stand{width:min(100%,21vh,230px);margin:0 calc((100% - min(100%,21vh,230px))/2)}\n#phase .phase-top{align-self:start}\n#phase .phase-cover[data-stage=pause]{grid-template-rows:auto auto max-content max-content auto}\n#phase [data-stage=pause] .phase-left{display:contents}\n#phase [data-stage=pause] .phase-ties{grid-column:1/-1;grid-row:3;justify-self:center;margin-top:16px}\n#phase [data-stage=pause] .phase-tell{grid-column:1/-1;grid-row:4;justify-self:center;width:min(100%,460px);height:auto;min-height:104px;margin-top:14px}\n#phase [data-stage=pause] .phase-stand{grid-area:2/1}\n#phase [data-stage=pause] .phase-right{grid-area:2/2}\n#phase [data-stage=pause] .phase-card{grid-row:5}\n#phase .phase-top:not(:has(button:not([hidden]))){display:none}\n#phase .phase-crest{width:min(78%,max(15vh,104px),150px)}\n#phase :is(.phase-peak,.phase-rules){transition:none}\n#phase .phase-peak p{font-size:14px}\n#phase .phase-rules{display:none}\n#phase [data-rules] .phase-rules{display:block;position:static;width:min(100%,520px);max-height:none}\n#phase [data-rules] :is(.phase-peak,.phase-left,.phase-stand,.phase-tell){display:none}\n#phase [data-rules] .phase-right{grid-column:1/-1}\n#phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}\n}\n@media (max-width:899px),(max-height:510px){\n#phase [data-stage] .phase-card{overflow:clip}\n#phase [data-stage] .phase-start{position:sticky;z-index:1;bottom:0;margin-bottom:0;box-shadow:var(--key),0 0 0 14px #262350,0 26px 0 12px #262350}\n#phase [data-stage] .phase-start[data-second]{position:relative;margin-top:16px;box-shadow:var(--key)}\n}\n@media (min-width:640px) and (max-height:510px){\n#phase .phase-cover[data-stage]{align-items:start}\n#phase [data-stage] .phase-card{padding:14px 18px}\n#phase :is(.phase-left,.phase-right){position:sticky;top:0}\n#phase .phase-stand{width:min(100%,44vh);margin:0 calc((100% - min(100%,44vh))/2) 4px}\n#phase .phase-crest{width:min(100%,36vh)}\n#phase [data-stage=pause] .phase-stand{width:min(100%,40vh);margin:0 calc((100% - min(100%,40vh))/2)}\n#phase .phase-ties button{justify-content:center;width:34px;padding:0;gap:0;font-size:0} \n#phase .phase-tell h2{font-size:17px}\n#phase .phase-tell p{margin-top:3px;line-height:1.4}\n#phase .phase-tell .phase-trial{margin-top:4px;font-size:13px;line-height:1.35}\n#phase .phase-tell .phase-legend kbd{padding:4px 8px}\n#phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}\n#phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}\n}\n#phase .phase-moon{display:block;overflow:visible}\n#phase .phase-moons div{display:flex;justify-content:center;gap:10px;margin-top:6px}\n#phase .phase-moons button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%}\n#phase .phase-moons svg{width:32px;height:32px;transition:transform .2s,opacity .2s}\n#phase .phase-moons button:hover svg{transform:scale(1.12)}\n#phase .phase-moons [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mint)}\n#phase .phase-moons [data-locked] svg{opacity:.38}\n#phase .phase-card .phase-moons p{margin-top:2px;max-width:none;color:#fff;font-weight:700}\n#phase .phase-card>small:has(.phase-moon){display:flex;justify-content:center;align-items:center;gap:9px;text-transform:uppercase}\n#phase .phase-card>small+small{display:block;margin-top:6px;color:var(--gold)}\n#phase small .phase-moon{width:20px;height:20px}\n#phase .phase-start{display:flex;justify-content:center;align-items:center;gap:10px}\n#phase :is(.phase-start,.phase-news,.phase-book h4) .phase-moon{flex:none;width:24px;height:24px}\n#phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(9px,1.2vw,13px);margin:16px 3px 14px}\n#phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#262350;box-shadow:var(--rim)}\n#phase .phase-row button:hover{background:#443c80}\n#phase .phase-row button[aria-pressed=true]{background:#4d4590;box-shadow:inset 0 0 0 3px var(--mint),var(--rim)}\n#phase .phase-row svg{width:78%;height:78%}\n#phase .phase-row [data-locked] svg{opacity:.32}\n#phase .phase-row button:hover svg{transform:translateY(-3px)}\n#phase .phase-row svg{transition:transform .2s}\n#phase .phase-pick{min-height:371px} \n@media (max-height:800px){#phase .phase-pick{min-height:292px}}\n#phase .phase-pick h2{font-size:20px}\n#phase .phase-pick dl{gap:9px;text-align:left;margin:12px auto 0;max-width:460px}\n#phase .phase-pick dl div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}\n#phase .phase-pick dd{font-weight:600;line-height:1.45;color:#e8e6f6}\n#phase .phase-pick dd b{color:var(--gold);margin-right:4px}\n#phase .phase-pick dt svg{display:block;width:20px;height:20px;margin:4px 5px;color:var(--gold)}\n#phase .phase-meter{display:block;height:8px;margin:9px 3px 3px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2.5px var(--ink);overflow:hidden}\n#phase .phase-meter u{display:block;height:100%;background:var(--lilac);transform-origin:0 50%}\n#phase .phase-list>.phase-meter{margin-bottom:14px}\n#phase .phase-pick>.phase-meter{max-width:300px;margin:12px auto}\n#phase .phase-pick dd small,#phase .phase-trial small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--soft)}\n#phase .phase-trial{max-width:380px;margin:16px auto 0;font-size:14px;font-weight:600;line-height:1.45;color:#e8e6f6}\n#phase .phase-trial b{display:block;color:var(--gold)}\n#phase .phase-start:disabled{background:#302b60;color:#cfcce4}\n#phase .phase-start[data-second]{background:#443c80;color:#f6f7ff;margin-top:12px}\n#phase .phase-start[data-second]:hover{background:#544b9a}\n#phase .phase-start[data-act=quit]{min-height:44px;margin-bottom:0;font-size:15px}\n#phase .phase-start[data-sure]{background:#ff9aa6;color:#241019}\n#phase .phase-start[data-sure]:hover{background:#ffb4bd}\n#phase .phase-news{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin-top:14px}\n#phase .phase-news p{flex-basis:100%;max-width:none;margin:0;color:var(--gold)}\n#phase .phase-news span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:#443c80;box-shadow:0 0 0 2.5px var(--ink);font-size:14px}\n#phase .phase-news img{width:28px;height:28px;border-radius:5px}\n#phase .phase-cores{color:var(--lilac);font-size:15px}\n#phase .phase-cores b{font-size:20px;font-weight:800}\n#phase .phase-store :is([data-do=upgrade],[data-do=rouse]){min-height:42px;padding:8px 16px;background:var(--lilac);box-shadow:var(--key);color:#181127;font-weight:800}\n#phase .phase-store :is([data-do=upgrade],[data-do=rouse]):not(:disabled):hover{background:#e0d0ff}\n#phase .phase-acts small{font-size:14px;color:var(--gold)}\n#phase .phase-slots button>small{position:absolute;left:-5px;top:-5px;padding:2px 5px;border-radius:6px;background:var(--ink);color:var(--lilac);font-size:13px;line-height:1.2}\n#phase .phase-give .phase-slots button>small{position:static;background:none;color:var(--gold)}\n#phase .phase-slots{position:relative}\n#phase .phase-bolts{position:absolute;left:-25%;top:-25%;width:150%;aspect-ratio:1;pointer-events:none}\n#phase .phase-bolts svg{position:absolute;inset:0;width:100%!important;height:100%!important;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:phase-bolt 3.6s linear infinite}\n@keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}\n@media (prefers-reduced-motion:reduce){#phase .phase-awake{animation:none}#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}\n#phase .phase-forge{gap:16px;max-width:760px;align-content:start;padding-top:clamp(16px,11vh,110px)} \n#phase .phase-forge>p{max-width:560px;text-align:center;font-size:16px;font-weight:600;color:#dcd8f0}\n#phase .phase-pot{position:relative;width:min(100%,520px);aspect-ratio:520/200}\n#phase .phase-pot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}\n#phase .phase-pot :is(button,.phase-done){position:absolute;width:16.2%;aspect-ratio:1;border-radius:8px;background:none}\n#phase .phase-pot button{top:16%}\n#phase .phase-pot button:nth-of-type(1){left:3%}\n#phase .phase-pot button:nth-of-type(2){right:3%}\n#phase .phase-pot img{width:100%;height:100%}\n#phase .phase-pot button:not(:has(img)){background:var(--deep);box-shadow:0 0 0 4px var(--ink)}\n#phase .phase-pot .phase-done{left:50%;top:-4%;width:20%;margin-left:-10%}\n#phase .phase-pot :is(.phase-hot,.phase-run){opacity:0;transition:opacity .8s ease}\n#phase .phase-pot[data-one] .phase-run:first-of-type,#phase .phase-pot[data-two] .phase-run:last-of-type{opacity:1}\n#phase .phase-pot[data-one][data-two] .phase-hot{opacity:1}\n#phase .phase-forge .phase-goods{display:block;min-height:172px}\n#phase .phase-forge .phase-goods article{grid-template-columns:64px minmax(0,1fr)!important;grid-template-rows:auto auto!important;justify-items:start;text-align:left;padding:14px;gap:8px 14px}\n#phase .phase-forge .phase-goods .phase-shot{width:64px;height:64px;margin:0}\n#phase .phase-forge .phase-goods h3{font-size:18px}\n#phase .phase-forge .phase-slots{width:100%;justify-content:center}\n#phase .phase-forge .phase-slots button[data-on]{opacity:.28}\n#phase .phase-forge .phase-slots [data-on] small{display:none}\n#phase .phase-forge .phase-slots button:disabled{opacity:.4}\n#phase .phase-forge>footer{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding-bottom:6px}\n#phase .phase-forge>footer button{min-height:48px;padding:0 clamp(12px,3.6vw,24px);border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}\n#phase .phase-forge>footer .phase-go{background:var(--mint);color:#0c1a2c}\n#phase .phase-forge>footer .phase-go:disabled{background:#302b60;color:#cfcce4}\n@media (max-height:760px){\n#phase .phase-forge{gap:10px;padding-block:12px}\n#phase .phase-pot{width:min(100%,400px)}\n}\n@media (max-width:699px){#phase .phase-forge .phase-goods{min-height:204px}}\n@media (max-height:510px) and (min-width:640px){\n#phase .phase-forge{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:15px 24px;padding:10px 16px}\n#phase .phase-forge>h2{font-size:22px;grid-area:1/1}\n#phase .phase-forge>p{grid-area:2/1;font-size:14px}\n#phase .phase-pot{grid-area:3/1/5;width:min(100%,340px)}\n#phase .phase-forge .phase-goods{grid-area:1/2/4;width:100%;min-height:220px}\n#phase .phase-forge .phase-goods article{padding:10px}\n#phase .phase-forge .phase-slots{grid-area:4/2}\n#phase .phase-forge>footer{grid-area:5/1/6/3}\n}\n#phase .phase-prize>small{margin-bottom:-18px;font-size:15px;font-weight:600;color:var(--gold)}\n#phase .phase-learn header{display:grid;gap:4px;justify-items:center;text-align:center}\n#phase .phase-learn header small{font-size:15px;color:var(--gold)}\n#phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}\n#phase .phase-learn header b{color:#fff}\n#phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}\n#phase .phase-twin{display:flex;align-items:center;justify-content:center;gap:6%;aspect-ratio:16/9;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}\n#phase .phase-twin img{width:27%;height:auto;border-radius:22%;box-shadow:0 0 0 2px #ffe9b0,0 0 0 6px var(--ink)}\n#phase .phase-learn>footer button{min-height:46px;padding:0 22px;border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}\n#phase .phase-prize article button:disabled{background:#2c2857;color:#c9c6e0}\n#phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}\n#phase .phase-learn .phase-goods article>p{padding:0 4px}\n#phase .phase-learn h3{padding:0 4px;font-size:20px}\n#phase .phase-learn[data-two]{max-width:820px}\n#phase .phase-learn .phase-soft{color:var(--soft)}\n#phase .phase-card .phase-about dd button{display:inline-block;width:auto;min-height:0;margin:0;padding:4px 0 1px;box-shadow:none;background:none;font:inherit;font-weight:800;color:var(--soft);border-bottom:2px solid transparent;border-radius:0}\n#phase .phase-card .phase-about dd button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:currentColor}\n#phase .phase-about dd p{margin:3px 0 0}\n#phase .phase-learn[data-two] article{grid-template-rows:auto auto 1fr auto auto!important}\n@media (min-width:700px){#phase .phase-learn[data-two] .phase-goods{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media (max-width:699px){\n#phase .phase-learn{align-content:start;gap:14px}\n#phase .phase-learn article{grid-template-columns:42% minmax(0,1fr)!important;grid-template-rows:auto 1fr auto!important;gap:8px 12px}\n#phase .phase-learn :is(canvas,.phase-twin){grid-row:1/3;align-self:center}\n#phase .phase-learn .phase-goods article>p{grid-column:2;font-size:14px;padding:0}\n#phase .phase-learn h3{padding:0;font-size:17px}\n}\n@media (max-height:510px) and (min-width:700px){\n#phase .phase-learn{padding-block:8px;gap:8px}\n#phase .phase-learn header{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}\n#phase .phase-learn h2{font-size:22px}\n#phase .phase-learn article{gap:7px;padding:10px}\n#phase .phase-learn :is(canvas,.phase-twin){aspect-ratio:22/9;object-fit:cover}\n#phase .phase-learn[data-two] canvas{aspect-ratio:28/9}\n#phase .phase-twin img{width:20%}\n#phase .phase-learn .phase-goods article>p{font-size:14px;line-height:1.35}\n#phase .phase-learn h3{font-size:17px}\n}\n#phase .phase-chart{position:relative;display:grid;background:var(--ground);grid-template-rows:auto minmax(0,1fr);height:100%}\n#phase .phase-chart>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding:14px max(16px,2vw,env(safe-area-inset-right)) 10px max(16px,2vw,env(safe-area-inset-left));font-size:15px;color:var(--soft)}\n#phase .phase-chart>header h2{margin-right:auto;color:#fff}\n#phase .phase-chart>header h2 small{margin-left:8px;font-size:15px;font-weight:700;letter-spacing:0;color:var(--soft);white-space:nowrap}\n#phase .phase-chart>header b{color:var(--mint)}\n#phase .phase-chart>header .phase-cores b{color:var(--lilac);font-size:15px}\n#phase .phase-road{position:relative;overflow:hidden;touch-action:manipulation}\n#phase .phase-plan{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}\n#phase .phase-plan>svg{position:absolute;left:0;top:0;overflow:visible}\n#phase .phase-road:after{content:\"\";position:absolute;z-index:1;inset:-2px;pointer-events:none;box-shadow:inset 0 0 22px 8px var(--ground)}\n#phase .phase-hint{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,80%);padding:9px 14px;border-radius:12px;background:#342e64;box-shadow:0 0 0 4px var(--ink);text-align:center;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6;pointer-events:none;opacity:0;transition:opacity .18s}\n#phase .phase-hint b{display:block;color:#fff;font-size:15px}\n#phase .phase-hint span{display:block}\n#phase .phase-hint[data-on]{opacity:1}\n#phase .phase-plan line{stroke:#6d64ad;stroke-width:4;stroke-linecap:round}\n#phase .phase-plan line[data-next]{stroke:#f0ebff}\n#phase .phase-plan line[data-been]{stroke:var(--mint)}\n#phase .phase-plan line[data-ink]{stroke:var(--ink);stroke-width:10}\n#phase .phase-plan button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#4d4590;color:#fff;box-shadow:0 0 0 4px var(--ink)}\n#phase .phase-plan button svg{width:25px;height:25px;fill:currentColor}\n#phase .phase-plan button:not(.boss) svg{stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}\n#phase .phase-plan button:after{content:\"\";position:absolute;inset:-5px}\n#phase .phase-plan .boss{width:64px;height:64px;margin:-32px;background:#6b3163}\n#phase .phase-plan .boss svg{width:52px;height:52px}\n#phase .phase-plan .stop{border-radius:13px;background:#2b6077}\n#phase .phase-plan .warm{color:#ffb98a}\n#phase .phase-plan .gold{color:var(--gold)}\n#phase .phase-plan .lilac{color:var(--lilac)}\n#phase .phase-plan .mint{color:var(--mint)}\n#phase .phase-plan .red{color:#ff9daa}\n#phase .phase-plan .foe{background:#8f2445;color:#ff9daa}\n#phase .phase-plan .strange{background:#05050c;color:#fff}\n#phase .phase-plan .strange:not([data-state=here]) svg{width:34px;height:34px;stroke:none}\n#phase .phase-plan [data-state=off]{background:#2a2750;color:#8f8abb}\n#phase .phase-plan [data-state=off].boss svg{opacity:.35}\n#phase .phase-plan line[data-off]{stroke:#3a3668}\n#phase .phase-plan [data-state=been]{background:#1f6a66;color:#d9fff8}\n#phase .phase-plan [data-state=here]{background:var(--mint);color:#0c1a2c}\n#phase .phase-plan [data-state=open]:not(.foe){background:#7468d4}\n#phase .phase-plan [data-state=open]:hover{background:#877bea}\n#phase .phase-plan [data-state=open]{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink)}\n#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 5px var(--mint),0 0 0 9px var(--ink)}\n#phase .phase-walker{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}\n#phase .phase-walker:before{content:\"\";position:absolute;left:-13px;top:6px;width:26px;height:8px;border-radius:50%;background:#070815a0}\n#phase .phase-walker svg{position:absolute;left:-26px;top:-38px;width:52px;height:52px}\n#phase .phase-chart:not([data-trip]) [data-state=here] svg{opacity:0}\n#phase .phase-chart>footer{position:absolute;z-index:3;inset:auto 0 max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:22px;width:min(720px,100% - 24px);margin:auto;padding:13px 16px 13px 20px;border-radius:16px;background:#342e64;box-shadow:0 0 0 5px var(--ink)}\n#phase .phase-chart>footer:empty{display:none}\n#phase .phase-chart>footer>div{flex:1;min-width:0}\n#phase .phase-chart>footer div p{font-weight:600;line-height:1.45;color:#e8e6f6}\n#phase .phase-chart>footer .phase-values{color:var(--mint)}\n#phase .phase-chart>footer .phase-start{width:auto;margin:0;padding:0 24px;white-space:nowrap}\n#phase .phase-room{display:grid;gap:16px;align-content:center;justify-items:center;min-height:100%;max-width:580px;margin:auto;padding:26px 18px;text-align:center}\n#phase .phase-sign{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#443c80;box-shadow:0 0 0 5px var(--ink);color:var(--gold)}\n#phase .phase-sign svg{width:46px;height:46px;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;paint-order:stroke}\n#phase .phase-room h2{font-size:clamp(25px,4vw,32px)}\n#phase .phase-room>p{font-size:17px;line-height:1.5;font-weight:600;color:#e8e6f6;min-height:3em}\n#phase .phase-choices{display:grid;gap:15px;width:100%;padding:0 3px 6px}\n#phase .phase-choices button:not(.phase-start){display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 18px;text-align:left;background:#3d3673;box-shadow:var(--key);border-radius:12px;font-size:16px;line-height:1.4}\n#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#4d4590}\n#phase .phase-choices button:disabled{background:#2c2857;color:#c9c6e0}\n#phase .phase-choices img{width:40px;height:40px;margin:2px;border-radius:7px;box-shadow:var(--rim)}\n#phase .phase-choices button:disabled img{opacity:.45}\n#phase .phase-book{max-width:1220px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}\n#phase .phase-book>header{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 0;background:var(--ground)}\n#phase .phase-book nav{display:flex;flex-wrap:wrap;gap:4px}\n#phase .phase-book header button{min-height:44px;padding:0 13px;color:#dcd8ef;font-size:15px}\n#phase .phase-book header button:not([aria-pressed=true]):hover{background:#ffffff14}\n#phase .phase-book nav [aria-pressed=true]{background:#443c80;box-shadow:var(--rim);color:#fff}\n#phase .phase-book header [data-do=close]{margin:0 3px 0 auto;min-height:42px;background:#443c80;box-shadow:var(--key)}\n#phase .phase-book header [data-do=close]:hover{background:#544b9a}\n#phase .phase-pages{display:grid;gap:20px;align-items:start}\n#phase .phase-list h3{margin:20px 0 10px}\n#phase .phase-list h3:first-child{margin-top:6px}\n#phase .phase-list h3 small{margin-left:6px;font-size:14px;color:var(--soft)}\n#phase .phase-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:13px;padding:3px}\n#phase .phase-tiles button{aspect-ratio:1;border-radius:10px;background:var(--card);box-shadow:var(--rim);display:grid;place-items:center;overflow:hidden}\n#phase .phase-tiles button:has(.phase-blank){background:#1b1936}\n#phase .phase-tiles :is(img,svg){width:100%;height:100%;display:block}\n#phase .phase-tiles svg{width:80%;height:80%}\n#phase .phase-tiles button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:3px}\n#phase .phase-blank{color:#d0cce8;font-size:18px;font-weight:800}\n#phase .phase-book ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}\n#phase .phase-book li{padding:13px 15px;border-radius:12px;background:#1b1936;box-shadow:var(--rim);color:var(--soft)}\n#phase .phase-book li[data-on]{background:var(--card)}\n#phase .phase-book li[data-near]{box-shadow:inset 0 0 0 2px var(--lilac),var(--rim)}\n#phase .phase-book li p{font-size:15px;line-height:1.45;font-weight:600}\n#phase .phase-book li[data-on] p{color:#e8e6f6}\n#phase h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:16px;font-weight:800;color:#fff}\n#phase h4 svg{width:20px;height:20px;fill:currentColor;color:var(--gold);flex:none}\n#phase h4 img{width:34px;height:34px;margin:2px;border-radius:6px;box-shadow:0 0 0 2.5px var(--ink)}\n#phase .phase-pair{display:flex;align-items:center;gap:11px;margin:7px 3px 10px;color:var(--gold)}\n#phase .phase-pair img{width:42px;height:42px;border-radius:7px;box-shadow:var(--rim)}\n#phase .phase-book aside{padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}\n#phase .phase-book aside article{background:none;box-shadow:none;padding:0}\n#phase .phase-book aside ul{grid-template-columns:minmax(0,1fr);margin-top:14px}\n#phase .phase-book aside p{line-height:1.45;font-weight:600}\n@media (min-width:900px){\n#phase .phase-pages:has(aside){grid-template-columns:minmax(0,1fr) 350px}\n#phase .phase-book aside{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}\n#phase .phase-pages .phase-goods{grid-template-columns:minmax(0,1fr)}\n}\n@media (max-width:899px){\n#phase .phase-pages:has(aside) .phase-list{padding-bottom:8px}\n#phase .phase-book aside{position:sticky;bottom:0;max-height:46dvh;overflow:auto}\n}\n@media (max-width:560px){\n#phase .phase-store>header::before{content:'';flex-basis:100%;margin-top:-8px;order:1} \n#phase .phase-store>header button{order:2}\n#phase .phase-store h2 span{display:none}\n#phase .phase-own p{margin-top:18px}\n#phase .phase-chart>header h2{flex-basis:100%}\n#phase .phase-book nav{order:3;flex-basis:100%}\n#phase .phase-book header button{padding:0 10px}\n#phase .phase-chart>footer{flex-wrap:wrap;gap:10px}\n#phase .phase-chart>footer .phase-start{width:100%}\n#phase .phase-pick{min-height:268px}\n#phase .phase-options{margin-top:0}\n}\n@media (max-height:510px){\n#phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ink)}\n#phase .phase-plan button:not(.boss) svg{width:21px;height:21px}\n#phase .phase-plan .boss{width:50px;height:50px;margin:-25px}\n#phase .phase-plan .boss svg{width:42px;height:42px}\n#phase .phase-plan line{stroke-width:3}\n#phase .phase-plan line[data-ink]{stroke-width:8}\n#phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}\n#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 4px var(--mint),0 0 0 7px var(--ink)}\n}\n@media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{bottom:max(6px,env(safe-area-inset-bottom));padding-block:7px}#phase .phase-chart>header{padding-block:8px 4px}}\n#phase[data-drill] :is(.phase-pace,.phase-rank){display:none}\n#phase[data-drill] .phase-head strong{margin-left:auto}\n#phase .phase-yard>header{gap:6px 14px}\n#phase .phase-yard>header [data-do=close]{margin-right:0}\n#phase .phase-yard>header .phase-start{width:auto;margin:0 3px;padding:0 26px;color:#181127;font-size:16px}\n#phase .phase-yard>header .phase-start:not([aria-pressed=true]):hover{background:#dccbff}\n#phase .phase-yard [type=search]{flex:0 1 230px;min-width:0;height:42px;margin:0 3px;padding:0 14px;border:0;border-radius:10px;outline-offset:3px;background:var(--deep);box-shadow:var(--rim);color:#fff;font:600 16px/1.2 inherit;font-family:inherit;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}\n#phase .phase-yard [type=search]::placeholder{color:var(--soft);opacity:1}\n#phase .phase-yard .phase-goods{grid-template-columns:minmax(0,1fr)}\n#phase .phase-yard .phase-list>div+div{margin-top:22px}\n#phase .phase-yard section{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}\n#phase .phase-doll{position:relative;width:min(100%,37vh,360px)}\n#phase .phase-yard .phase-stand{width:100%;margin:0}\n#phase .phase-yard .phase-doll [data-do=clear]{position:absolute;right:3px;bottom:3px;width:42px;height:42px;display:grid;place-items:center;padding:0}\n#phase .phase-yard .phase-doll [data-do=clear][hidden]{display:none}\n#phase .phase-doll [data-do=clear] svg{width:20px;height:20px}\n#phase .phase-yard .phase-row{width:min(100%,400px);gap:10px;margin:0;padding:0 3px}\n#phase .phase-yard .phase-ties:empty{display:none}\n#phase .phase-yard .phase-stats{width:min(100%,400px);margin:2px 0 0}\n#phase .phase-tune{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}\n#phase .phase-tune label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;color:#ded6f8;cursor:pointer}\n#phase .phase-yard :is(.phase-tune button,[data-do=clear]){min-height:40px;padding:0 15px;border-radius:10px;background:#443c80;box-shadow:var(--key);color:#f6f7ff;font-size:14px;font-weight:700}\n#phase .phase-yard :is(.phase-tune button,[data-do=clear]):not(:disabled):hover{background:#544b9a}\n#phase .phase-yard .phase-tune button:disabled{background:#2c2857;color:#c9c6e0}\n#phase .phase-dial{display:flex;align-items:center}\n#phase .phase-yard .phase-dial button{width:42px;padding:0;font-size:20px;line-height:1}\n#phase .phase-dial b{min-width:82px;padding:0 6px;text-align:center;font-size:16px;font-weight:800}\n#phase .phase-yard aside .phase-dial b{min-width:48px;color:var(--gold)}\n#phase .phase-yard aside .phase-tune{justify-content:start;margin:14px 3px 3px}\n#phase .phase-yard .phase-tiles button{position:relative}\n#phase .phase-yard [data-near]:before{content:\"\";position:absolute;top:0;right:0;width:22px;height:22px;border-bottom-left-radius:9px;background:var(--ink)}\n#phase .phase-yard [data-near]:after{content:\"\";position:absolute;top:3px;right:4px;width:12px;height:16px;background:var(--gold);clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%)}\n#phase .phase-yard li{padding:0;background:none;box-shadow:none}\n#phase .phase-yard li button{display:grid;gap:5px;align-content:start;width:100%;height:100%;padding:12px 15px;border-radius:12px;background:#1b1936;box-shadow:var(--rim);color:#e8e6f6;text-align:left;font-size:15px;line-height:1.45}\n#phase .phase-yard li button:hover{background:#25224a}\n#phase .phase-yard li button[aria-pressed=true]{background:#443c80;outline:3px solid var(--mint);outline-offset:3px}\n#phase .phase-yard li b{font-size:16px;font-weight:800;color:#fff}\n#phase .phase-yard li span{font-weight:600}\n#phase .phase-yard .phase-pair{margin:4px 3px 5px}\n#phase .phase-yard .phase-pair img{width:36px;height:36px}\n#phase .phase-yard .phase-pair i{font-style:normal}\n#phase .phase-yard aside>.phase-pair{margin:10px 3px}\n#phase .phase-yard aside ul{gap:16px;padding:0 6px}\n#phase .phase-left-over{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--soft)}\n#phase .phase-left-over svg{flex:none;width:16px;height:16px;color:var(--gold);stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}\n#phase .phase-full{margin-top:10px;color:var(--gold)}\n@media (min-width:900px),(min-width:640px) and (max-height:510px){\n#phase .phase-yard{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,2.6fr) minmax(0,3.8fr) minmax(0,2.1fr);gap:0 clamp(10px,1.6vw,26px);max-width:1660px;height:100%;padding-bottom:0}\n#phase .phase-yard>header{position:static;grid-column:1/-1}\n#phase .phase-yard>:not(header){min-height:0;overflow:auto;overscroll-behavior:contain}\n#phase .phase-yard section{padding:4px 4px 16px}\n#phase .phase-yard .phase-list{padding:0 7px 20px}\n#phase .phase-yard aside{position:static;align-self:start;max-height:calc(100% - 22px);margin:3px 3px 0}\n}\n@media (max-width:1249px){#phase .phase-yard .phase-stats{grid-template-columns:minmax(0,1fr);width:min(100%,230px)}}\n@media (min-width:900px) and (max-width:1249px){\n#phase .phase-yard{grid-template-columns:minmax(0,2.6fr) minmax(0,3.6fr) minmax(0,2.4fr)}\n#phase .phase-yard .phase-row{gap:7px}\n#phase .phase-yard .phase-row button{min-height:0;border-radius:11px}\n}\n@media (max-width:899px) and (min-height:511px){\n#phase .phase-yard>header{gap:9px 10px;margin-inline:-8px;padding-inline:8px}\n#phase .phase-yard>header nav{order:4;flex-basis:auto}\n#phase .phase-yard [type=search]{order:5;flex:1}\n#phase .phase-yard aside{bottom:max(8px,env(safe-area-inset-bottom));margin:0 3px;box-shadow:var(--rim),0 -8px 0 3px var(--ground),0 14px 0 3px var(--ground)}\n#phase .phase-yard .phase-stats{display:none}\n#phase .phase-doll{width:min(100%,27vh,300px)}\n}\n@media (max-height:510px){\n#phase .phase-doll{width:min(100%,46vh)}\n#phase .phase-yard>header{padding:7px 0}\n#phase .phase-yard .phase-row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:190px}\n}\n@media (max-width:480px){#phase [data-stage=start] .phase-left{gap:9px}#phase [data-stage=start] .phase-left>button{gap:7px;padding:0 9px}}\n@media (max-width:1100px){#phase .phase-bag{display:none}#phase .phase-keys{margin-left:auto}}\n@media (max-width:720px){\n#phase .phase-head b,#phase .phase-pace small:first-child,#phase .phase-rank span{display:none}\n#phase .phase-foot{flex-wrap:wrap;height:auto;gap:10px;padding-block:10px max(10px,env(safe-area-inset-bottom))}\n#phase .phase-life{flex-basis:100%;max-width:none;display:flex;align-items:center;gap:10px}\n#phase .phase-life p{margin:0;order:1}\n#phase .phase-life canvas{flex:1;min-width:0;width:0}\n#phase .phase-keys{margin:auto;min-width:0;gap:5px}\n#phase .phase-keys button{flex:0 1 54px;width:54px;min-width:0;height:54px}\n}\n@media (max-height:510px){\n#phase .phase-head{height:42px}\n#phase .phase-foot{height:56px;flex-wrap:nowrap;padding-block:4px max(4px,env(safe-area-inset-bottom))}\n#phase .phase-life{flex-basis:200px}\n#phase .phase-keys{margin-left:auto;margin-right:0}\n#phase .phase-keys button{width:46px;height:46px}\n#phase .phase-prize .phase-shot{width:64px;height:64px;margin:0}\n#phase .phase-prize{gap:16px;padding-block:12px}\n#phase .phase-prize article{padding-block:16px 12px}\n}\n@media (max-width:380px){#phase .phase-slots{gap:4px}}\n@media (min-width:1000px) and (max-width:1199px){#phase .phase-slots[data-wide]{grid-template-columns:repeat(8,46px);gap:13px}}\n@media (max-width:639px){#phase .phase-slots[data-wide]{--n:4;gap:14px}#phase .phase-build:has(>:nth-child(8)){max-width:200px;margin-inline:auto}} \n@media (min-width:640px) and (max-width:999px) and (max-height:510px){\n#phase .phase-store{grid-template-columns:minmax(0,1fr) 150px}\n#phase .phase-store h2,#phase .phase-store>header strong{font-size:18px}\n#phase .phase-store h2 span{display:none}\n#phase .phase-store aside{scroll-margin-block:66px 10px}\n#phase .phase-store>header{gap:8px 12px}\n#phase .phase-store>header button{padding-inline:12px}\n#phase .phase-store>*,#phase .phase-side>*{grid-column:1/-1}\n#phase .phase-store>header{grid-column:1;padding:8px 0}\n#phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding:8px 0}\n#phase .phase-next .phase-start{margin:0;min-height:44px}\n}\n@media (prefers-reduced-motion:reduce){#phase .phase-note{transition:none}}\n", extra = "\n#phase .phase-field{background:none}\n#phase .phase-ground{display:none}\n#phase .phase-head{background:linear-gradient(#17152ff2,#17152fb8 70%,#17152f00);box-shadow:none;height:64px;padding-bottom:10px}\n#phase .phase-foot{background:linear-gradient(#17152f00,#17152fb8 30%,#17152ff2);box-shadow:none;height:78px;padding-top:12px}\n"
+const letters = JSON.parse("{\"600\":{\"one\":{\"0\":620,\"1\":620,\"2\":620,\"3\":620,\"4\":620,\"5\":620,\"6\":620,\"7\":620,\"8\":620,\"9\":620,\" \":200,\"!\":344.5,\"\\\"\":442,\"#\":927.5,\"$\":615,\"%\":900.5,\"&\":662.5,\"'\":244.5,\"(\":444,\")\":444,\"*\":455.5,\"+\":573.5,\",\":290.5,\"-\":420,\".\":286.5,\"/\":417.5,\":\":328,\";\":330.5,\"<\":629.5,\"=\":750,\">\":629.5,\"?\":543.5,\"@\":910.5,\"A\":658.5,\"B\":625,\"C\":730.5,\"D\":690.5,\"E\":580,\"F\":516.5,\"G\":723,\"H\":709.5,\"I\":264.5,\"J\":488.5,\"K\":629.5,\"L\":525.5,\"M\":850.5,\"N\":706.5,\"O\":740.5,\"P\":627,\"Q\":740.5,\"R\":650.5,\"S\":643.5,\"T\":603.5,\"U\":714,\"V\":628.5,\"W\":962.5,\"X\":639,\"Y\":593,\"Z\":647,\"[\":418,\"\\\\\":417.5,\"]\":418,\"^\":676.5,\"_\":660,\"`\":522.5,\"a\":569.5,\"b\":608,\"c\":568.5,\"d\":608.5,\"e\":596.5,\"f\":370.5,\"g\":608,\"h\":615,\"i\":264.5,\"j\":275.5,\"k\":524,\"l\":264.5,\"m\":882,\"n\":615,\"o\":609.5,\"p\":608,\"q\":608.5,\"r\":386.5,\"s\":536,\"t\":422.5,\"u\":615,\"v\":538,\"w\":790.5,\"x\":545,\"y\":548.5,\"z\":532.5,\"{\":439,\"|\":284.5,\"}\":439,\"~\":698,\" \":200,\"Ä\":658.5,\"Ö\":740.5,\"Ü\":714,\"ä\":569.5,\"ö\":609.5,\"ü\":615,\"ß\":622.5,\"é\":596.5,\"è\":596.5,\"á\":569.5,\"à\":569.5,\"ó\":609.5,\"í\":264.5,\"ç\":568.5,\"ñ\":615,\"„\":424.5,\"“\":424.5,\"”\":424.5,\"‚\":290.5,\"‘\":263.5,\"’\":263.5,\"–\":540,\"—\":780,\"…\":684,\"·\":253.5,\"•\":686.5,\"×\":500.5,\"→\":1008,\"←\":1008,\"↑\":716.5,\"↓\":716.5,\"✓\":884.3,\"★\":1044.9,\"♥\":593.8,\"°\":450,\"€\":671.5,\"«\":569.5,\"»\":569.5,\"−\":540,\"±\":600,\"≥\":750,\"≤\":750,\"⁄\":243,\"½\":987.5,\"¼\":1014.5,\"¾\":1011.5,\"‰\":1314,\"‑\":420,\"\":784.5},\"pairs\":{\"\\\",\":-210,\"\\\".\":-210,\"\\\"c\":-30,\"\\\"d\":-30,\"\\\"e\":-30,\"\\\"g\":-30,\"\\\"o\":-30,\"\\\"q\":-30,\"\\\"s\":-30,\"\\\"ö\":-30,\"''\":10,\"'A\":-120,\"'S\":-40,\"'a\":-30,\"'c\":-80,\"'d\":-80,\"'e\":-80,\"'g\":-30,\"'i\":30,\"'l\":30,\"'o\":-80,\"'q\":-30,\"'s\":-80,\"'Ä\":-120,\"'ä\":-30,\"'ö\":-80,\"'’\":10,\"(C\":-20,\"(G\":-53.3,\"(O\":-53.3,\"(Q\":-53.3,\"(S\":-20,\"(a\":-20,\"(c\":-40,\"(d\":-40,\"(e\":-40,\"(j\":30,\"(o\":-40,\"(q\":-40,\"(s\":-40,\"(y\":-20,\"(Ö\":-53.3,\"(ä\":-20,\"(ö\":-40,\")v\":-13.3,\")w\":-13.3,\"--\":-300,\"-A\":-20,\"-J\":-30,\"-T\":-80,\"-V\":-45,\"-W\":-45,\"-X\":-50,\"-Y\":-80,\"-x\":-20,\"-Ä\":-20,\"//\":-140,\"/a\":-30,\"/c\":-50,\"/d\":-50,\"/e\":-50,\"/m\":-30,\"/n\":-30,\"/o\":-50,\"/p\":-30,\"/s\":-30,\"/x\":-20,\"/ä\":-30,\"/ö\":-50,\":/\":-80,\"A\\\"\":-100,\"A'\":-100,\"A-\":-40,\"AA\":33.3,\"AC\":-20,\"AG\":-20,\"AO\":-20,\"AQ\":-20,\"AS\":-20,\"AT\":-60,\"AU\":-20,\"AV\":-70,\"AW\":-70,\"AY\":-60,\"Af\":-25,\"At\":-20,\"Av\":-40,\"Aw\":-40,\"Ay\":-50,\"AÄ\":33.3,\"AÖ\":-20,\"AÜ\":-20,\"A“\":-120,\"A’\":-80,\"B,\":-30,\"B.\":-30,\"BT\":-20,\"BV\":-30,\"BW\":-30,\"BX\":-30,\"BY\":-30,\"C)\":-60,\"C,\":-50,\"C.\":-50,\"CA\":-20,\"CS\":30,\"CV\":-20,\"CW\":-20,\"CX\":-30,\"CY\":-30,\"CÄ\":-20,\"D)\":-60,\"D,\":-50,\"D.\":-50,\"DA\":-20,\"DT\":-20,\"DV\":-30,\"DW\":-30,\"DX\":-30,\"DY\":-30,\"DZ\":-16.7,\"DÄ\":-20,\"EC\":-25,\"EG\":-30,\"EO\":-30,\"EQ\":-30,\"ES\":-13.3,\"EÖ\":-30,\"F,\":-115,\"F.\":-115,\"FA\":-10,\"FJ\":-33.3,\"Fa\":-20,\"Fc\":-15,\"Fd\":-15,\"Fe\":-15,\"Fo\":-15,\"Fq\":-20,\"FÄ\":-10,\"Fä\":-20,\"Fö\":-15,\"G,\":-50,\"G.\":-50,\"GA\":-20,\"GT\":-20,\"GV\":-30,\"GW\":-30,\"GX\":-30,\"GY\":-30,\"GÄ\":-20,\"IY\":-40,\"J,\":-50,\"J.\":-50,\"JA\":-20,\"JÄ\":-20,\"K \":-20,\"K-\":-50,\"KC\":-20,\"KG\":-36.7,\"KO\":-36.7,\"KQ\":-30,\"KS\":-30,\"Kc\":-40,\"Kd\":-40,\"Ke\":-40,\"Kg\":-30,\"Ko\":-40,\"Kq\":-35,\"Ks\":-20,\"Kt\":-31,\"Ku\":-35,\"Ky\":-45,\"KÖ\":-36.7,\"Kö\":-40,\"Kü\":-35,\"K“\":-20,\"L \":-50,\"L\\\"\":-120,\"L'\":-120,\"L)\":-30,\"L-\":-80,\"LG\":-20,\"LO\":-20,\"LQ\":-20,\"LT\":-100,\"LV\":-80,\"LW\":-80,\"LY\":-100,\"Lf\":-20,\"Lt\":-25,\"Lv\":-35,\"Lw\":-35,\"Ly\":-50,\"LÖ\":-20,\"L“\":-120,\"L’\":-120,\"O)\":-60,\"O,\":-50,\"O.\":-50,\"OA\":-20,\"OT\":-20,\"OV\":-30,\"OW\":-30,\"OX\":-50,\"OY\":-30,\"Ox\":-20,\"OÄ\":-20,\"P)\":-60,\"P,\":-160,\"P.\":-160,\"PA\":-50,\"PJ\":-33.3,\"PX\":-30,\"Pa\":-16.7,\"Pc\":-6.7,\"Pd\":-6.7,\"Pe\":-6.7,\"Pf\":40,\"Po\":-6.7,\"PÄ\":-50,\"Pä\":-16.7,\"Pö\":-6.7,\"Q)\":-60,\"Q,\":-30,\"Q.\":-30,\"QA\":-20,\"QT\":-20,\"QV\":-30,\"QW\":-30,\"QX\":-30,\"QY\":-30,\"Qx\":-20,\"QÄ\":-20,\"RC\":-20,\"RY\":-13.3,\"S)\":-60,\"S,\":-25,\"S.\":-25,\"SS\":15,\"SV\":-20,\"SW\":-20,\"SX\":-30,\"SY\":-30,\"Sy\":-10,\"T \":-30,\"T,\":-100,\"T-\":-100,\"T.\":-100,\"T:\":-100,\"T;\":-90,\"TA\":-20,\"TJ\":-80,\"TT\":60,\"TY\":30,\"Ta\":-70,\"Tc\":-80,\"Td\":-80,\"Te\":-80,\"Tg\":-80,\"Tm\":-50,\"Tn\":-50,\"To\":-80,\"Tp\":-50,\"Tq\":-80,\"Tr\":-50,\"Ts\":-60,\"Tu\":-50,\"Tv\":-60,\"Tw\":-60,\"Tx\":-70,\"Ty\":-70,\"Tz\":-60,\"TÄ\":-20,\"Tä\":-70,\"Tö\":-80,\"Tü\":-50,\"U,\":-20,\"U.\":-20,\"UA\":-30,\"US\":-30,\"UÄ\":-30,\"V,\":-60,\"V-\":-45,\"V.\":-60,\"V:\":-50,\"V;\":-50,\"VA\":-70,\"VC\":-20,\"VG\":-20,\"VJ\":-30,\"VO\":-20,\"VQ\":-20,\"VS\":-20,\"Va\":-45,\"Vc\":-60,\"Vd\":-60,\"Ve\":-60,\"Vg\":-45,\"Vi\":-20,\"Vl\":-20,\"Vm\":-30,\"Vn\":-30,\"Vo\":-60,\"Vp\":-30,\"Vq\":-45,\"Vs\":-30,\"Vu\":-30,\"Vv\":-30,\"Vw\":-30,\"Vx\":-30,\"Vz\":-20,\"VÄ\":-70,\"VÖ\":-20,\"Vä\":-45,\"Vö\":-60,\"Vü\":-30,\"W,\":-60,\"W-\":-45,\"W.\":-60,\"W:\":-50,\"W;\":-50,\"WA\":-70,\"WC\":-20,\"WG\":-20,\"WJ\":-30,\"WO\":-20,\"WQ\":-20,\"WS\":-20,\"Wa\":-45,\"Wc\":-60,\"Wd\":-60,\"We\":-60,\"Wg\":-45,\"Wi\":-20,\"Wl\":-20,\"Wm\":-30,\"Wn\":-30,\"Wo\":-60,\"Wp\":-30,\"Wq\":-45,\"Ws\":-30,\"Wu\":-30,\"Wv\":-30,\"Ww\":-30,\"Wx\":-30,\"Wz\":-20,\"WÄ\":-70,\"WÖ\":-20,\"Wä\":-45,\"Wö\":-60,\"Wü\":-30,\"X-\":-30,\"X/\":40,\"XC\":-30,\"XG\":-30,\"XO\":-30,\"XQ\":-30,\"XS\":-20,\"XT\":40,\"Xc\":-20,\"Xd\":-20,\"Xe\":-20,\"Xo\":-20,\"XÖ\":-30,\"Xö\":-20,\"Y \":-40,\"Y,\":-140,\"Y-\":-100,\"Y.\":-140,\"Y:\":-35,\"Y;\":-80,\"YA\":-70,\"YC\":-40,\"YG\":-40,\"YI\":-33.3,\"YJ\":-80,\"YO\":-40,\"YQ\":-40,\"YS\":-30,\"YT\":30,\"YX\":-20,\"YY\":31,\"Ya\":-80,\"Yb\":-33.3,\"Yc\":-80,\"Yd\":-80,\"Ye\":-80,\"Yg\":-80,\"Ym\":-50,\"Yn\":-50,\"Yo\":-80,\"Yp\":-50,\"Yq\":-80,\"Yr\":-40,\"Ys\":-80,\"Yu\":-40,\"Yv\":-35,\"Yw\":-35,\"Yx\":-30,\"Yy\":-35,\"Yz\":-35,\"YÄ\":-70,\"YÖ\":-40,\"Yä\":-80,\"Yö\":-80,\"Yü\":-40,\"ZT\":40,\"Zv\":-60,\"Zw\":-60,\"a\\\"\":-20,\"a'\":-20,\"a)\":-20,\"aT\":-60,\"aV\":-30,\"aW\":-30,\"aY\":-60,\"av\":-20,\"aw\":-20,\"ay\":-30,\"a“\":-30,\"a’\":-30,\"b\\\"\":-20,\"b'\":-20,\"b)\":-40,\"b,\":-20,\"b.\":-20,\"bA\":-5,\"bT\":-60,\"bV\":-30,\"bW\":-30,\"bX\":-20,\"bY\":-80,\"bs\":-10,\"bv\":-20,\"bw\":-20,\"bx\":-20,\"by\":-33.3,\"bz\":-20,\"bÄ\":-5,\"b“\":-30,\"b’\":-30,\"c\\\"\":-20,\"c'\":-20,\"c)\":-40,\"c,\":-20,\"c.\":-20,\"cT\":-60,\"cV\":-30,\"cW\":-30,\"cY\":-60,\"ca\":-6.7,\"cc\":-15,\"cd\":-15,\"ce\":-15,\"ci\":-15,\"cl\":-15,\"co\":-15,\"cy\":-20,\"cä\":-6.7,\"cö\":-15,\"c“\":-30,\"c’\":-30,\"dY\":-40,\"e(\":-26.7,\"e)\":-40,\"e,\":-20,\"e.\":-20,\"eT\":-60,\"eV\":-30,\"eW\":-30,\"eY\":-60,\"ea\":-10,\"em\":-15,\"en\":-15,\"ep\":-15,\"ev\":-20,\"ew\":-20,\"ex\":-20,\"ey\":-10,\"eä\":-10,\"f'\":30,\"f,\":-50,\"f.\":-50,\"fI\":31,\"fT\":60,\"fa\":-15,\"fb\":31,\"fc\":-20,\"fd\":-20,\"fe\":-20,\"ff\":-43.5,\"fh\":31,\"fi\":15,\"fk\":31,\"fl\":32.5,\"fo\":-20,\"fä\":-15,\"fö\":-20,\"f“\":40,\"f’\":30,\"gT\":-50,\"gY\":-50,\"g“\":-50,\"h\\\"\":-20,\"h'\":-20,\"h)\":-20,\"hT\":-60,\"h“\":-30,\"h’\":-20,\"i'\":-45,\"i’\":-45,\"k-\":-30,\"kc\":-10,\"kd\":-10,\"ke\":-10,\"ko\":-10,\"kq\":-30,\"ks\":-10,\"kö\":-10,\"l'\":-45,\"l’\":-45,\"m\\\"\":-20,\"m'\":-40,\"m)\":-20,\"mT\":-60,\"mY\":-70,\"mc\":-6.7,\"md\":-6.7,\"me\":-6.7,\"mo\":-6.7,\"my\":-20,\"mö\":-6.7,\"m“\":-20,\"m’\":-40,\"n\\\"\":-20,\"n'\":-40,\"n)\":-20,\"nT\":-60,\"nY\":-70,\"nc\":-6.7,\"nd\":-6.7,\"ne\":-6.7,\"no\":-6.7,\"ny\":-20,\"nö\":-6.7,\"n“\":-20,\"n’\":-40,\"o\\\"\":-30,\"o'\":-30,\"o)\":-40,\"o,\":-20,\"o.\":-20,\"oA\":-5,\"oT\":-60,\"oV\":-30,\"oW\":-30,\"oX\":-20,\"oY\":-80,\"os\":-10,\"ov\":-20,\"ow\":-20,\"ox\":-15,\"oy\":-20,\"oz\":-20,\"oÄ\":-5,\"o“\":-30,\"o’\":-20,\"p\\\"\":-30,\"p'\":-30,\"p)\":-40,\"p,\":-20,\"p.\":-20,\"pA\":-5,\"pT\":-60,\"pV\":-30,\"pW\":-30,\"pX\":-20,\"pY\":-80,\"ps\":-10,\"pv\":-20,\"pw\":-20,\"px\":-15,\"py\":-20,\"pz\":-20,\"pÄ\":-5,\"p“\":-30,\"p’\":-20,\"qY\":-40,\"r)\":-20,\"r,\":-80,\"r.\":-80,\"rY\":-20,\"ra\":-15,\"rc\":-10,\"rd\":-10,\"re\":-10,\"rg\":-20,\"ro\":-10,\"rs\":-20,\"ry\":-13.3,\"rä\":-15,\"rö\":-10,\"s\\\"\":-20,\"s'\":-20,\"s)\":-13.3,\"sT\":-50,\"sV\":-30,\"sW\":-30,\"sY\":-60,\"sv\":-20,\"sw\":-20,\"sx\":-20,\"sy\":-20,\"s“\":-30,\"s’\":-20,\"tY\":-20,\"tc\":-25,\"td\":-25,\"te\":-25,\"to\":-25,\"tt\":-60.5,\"ty\":-15,\"tö\":-25,\"uY\":-40,\"v(\":-40,\"v)\":-20,\"v,\":-80,\"v.\":-80,\"vA\":-26.7,\"vT\":-60,\"vY\":-35,\"va\":-30,\"vc\":-20,\"vd\":-20,\"ve\":-20,\"vg\":-20,\"vo\":-20,\"vq\":-20,\"vs\":-20,\"vy\":-5,\"vÄ\":-26.7,\"vä\":-30,\"vö\":-20,\"w(\":-40,\"w)\":-20,\"w,\":-80,\"w.\":-80,\"wA\":-26.7,\"wT\":-60,\"wY\":-35,\"wa\":-30,\"wc\":-20,\"wd\":-20,\"we\":-20,\"wg\":-20,\"wo\":-20,\"wq\":-20,\"ws\":-20,\"wy\":-5,\"wÄ\":-26.7,\"wä\":-30,\"wö\":-20,\"xT\":-50,\"xY\":-30,\"xa\":-20,\"xc\":-20,\"xd\":-20,\"xe\":-20,\"xg\":-20,\"xo\":-20,\"xq\":-20,\"xv\":-10,\"xw\":-10,\"xä\":-20,\"xö\":-20,\"y,\":-80,\"y.\":-80,\"yA\":-20,\"yT\":-40,\"yY\":-35,\"ya\":-20,\"yc\":-20,\"yd\":-20,\"ye\":-20,\"yf\":40,\"yg\":-16.7,\"yo\":-20,\"yt\":40,\"yÄ\":-20,\"yä\":-20,\"yö\":-20,\"zT\":-50,\"zY\":-35,\"za\":-30,\"zc\":-40,\"zd\":-40,\"ze\":-40,\"zo\":-40,\"zq\":-30,\"zy\":-13.3,\"zä\":-30,\"zö\":-40,\"Ä\\\"\":-100,\"Ä'\":-100,\"Ä-\":-40,\"ÄA\":33.3,\"ÄC\":-20,\"ÄG\":-20,\"ÄO\":-20,\"ÄQ\":-20,\"ÄS\":-20,\"ÄT\":-60,\"ÄU\":-20,\"ÄV\":-70,\"ÄW\":-70,\"ÄY\":-60,\"Äf\":-25,\"Ät\":-20,\"Äv\":-40,\"Äw\":-40,\"Äy\":-50,\"ÄÄ\":33.3,\"ÄÖ\":-20,\"ÄÜ\":-20,\"Ä“\":-120,\"Ä’\":-80,\"Ö)\":-60,\"Ö,\":-50,\"Ö.\":-50,\"ÖA\":-20,\"ÖT\":-20,\"ÖV\":-30,\"ÖW\":-30,\"ÖX\":-50,\"ÖY\":-30,\"Öx\":-20,\"ÖÄ\":-20,\"Ü,\":-20,\"Ü.\":-20,\"ÜA\":-30,\"ÜS\":-30,\"ÜÄ\":-30,\"ä\\\"\":-20,\"ä'\":-20,\"ä)\":-20,\"äT\":-60,\"äV\":-30,\"äW\":-30,\"äY\":-60,\"äv\":-20,\"äw\":-20,\"äy\":-30,\"ä“\":-30,\"ä’\":-30,\"ö\\\"\":-30,\"ö'\":-30,\"ö)\":-40,\"ö,\":-20,\"ö.\":-20,\"öA\":-5,\"öT\":-60,\"öV\":-30,\"öW\":-30,\"öX\":-20,\"öY\":-80,\"ös\":-10,\"öv\":-20,\"öw\":-20,\"öx\":-15,\"öy\":-20,\"öz\":-20,\"öÄ\":-5,\"ö“\":-30,\"ö’\":-20,\"üY\":-40,\"ßA\":-20,\"ßI\":-15,\"ßb\":-15,\"ßÄ\":-20,\"„G\":-30,\"„O\":-30,\"„Q\":-30,\"„T\":-80,\"„V\":-80,\"„W\":-80,\"„c\":-30,\"„d\":-30,\"„e\":-30,\"„o\":-30,\"„s\":-30,\"„v\":-80,\"„w\":-80,\"„Ö\":-30,\"„ö\":-30,\"“A\":-120,\"“J\":-120,\"“a\":-30,\"“c\":-30,\"“d\":-30,\"“e\":-30,\"“g\":-30,\"“o\":-30,\"“q\":-30,\"“s\":-30,\"“t\":30,\"“Ä\":-120,\"“ä\":-30,\"“ö\":-30,\"’'\":10,\"’A\":-120,\"’S\":-40,\"’a\":-30,\"’c\":-80,\"’d\":-80,\"’e\":-80,\"’g\":-30,\"’i\":30,\"’l\":30,\"’o\":-80,\"’q\":-30,\"’s\":-80,\"’Ä\":-120,\"’ä\":-30,\"’ö\":-80,\"’’\":10,\"–A\":10,\"–Ä\":10}},\"700\":{\"one\":{\"0\":620,\"1\":620,\"2\":620,\"3\":620,\"4\":620,\"5\":620,\"6\":620,\"7\":620,\"8\":620,\"9\":620,\" \":200,\"!\":360.5,\"\\\"\":467,\"#\":931.5,\"$\":628,\"%\":900.5,\"&\":668.5,\"'\":260.5,\"(\":453,\")\":453,\"*\":464.5,\"+\":571.5,\",\":303.5,\"-\":420,\".\":303.5,\"/\":433,\":\":342.5,\";\":343.5,\"<\":637.5,\"=\":750,\">\":637.5,\"?\":553,\"@\":913.5,\"A\":670.5,\"B\":631,\"C\":738.5,\"D\":700.5,\"E\":585,\"F\":523.5,\"G\":732,\"H\":721.5,\"I\":280.5,\"J\":500.5,\"K\":647,\"L\":533.5,\"M\":855,\"N\":718,\"O\":749.5,\"P\":638.5,\"Q\":749.5,\"R\":660,\"S\":657.5,\"T\":606.5,\"U\":720,\"V\":640.5,\"W\":975.5,\"X\":655.5,\"Y\":611.5,\"Z\":663.5,\"[\":423.5,\"\\\\\":433,\"]\":423.5,\"^\":680.5,\"_\":660,\"`\":538.5,\"a\":576,\"b\":616,\"c\":575.5,\"d\":617,\"e\":602,\"f\":378,\"g\":616,\"h\":625.5,\"i\":280.5,\"j\":288.5,\"k\":538,\"l\":280.5,\"m\":899,\"n\":625.5,\"o\":618,\"p\":616,\"q\":617,\"r\":399,\"s\":541.5,\"t\":433,\"u\":625.5,\"v\":553,\"w\":802.5,\"x\":554,\"y\":559.5,\"z\":533.5,\"{\":449,\"|\":300.5,\"}\":449,\"~\":716,\" \":200,\"Ä\":670.5,\"Ö\":749.5,\"Ü\":720,\"ä\":576,\"ö\":618,\"ü\":625.5,\"ß\":634,\"é\":602,\"è\":602,\"á\":576,\"à\":576,\"ó\":618,\"í\":280.5,\"ç\":575.5,\"ñ\":625.5,\"„\":451,\"“\":451,\"”\":451,\"‚\":303.5,\"‘\":284,\"’\":284,\"–\":540,\"—\":780,\"…\":710,\"·\":266.5,\"•\":703.5,\"×\":506.5,\"→\":1011.5,\"←\":1011.5,\"↑\":720.5,\"↓\":720.5,\"✓\":884.3,\"★\":1044.9,\"♥\":593.8,\"°\":450,\"€\":682.5,\"«\":586,\"»\":586,\"−\":540,\"±\":600,\"≥\":750,\"≤\":750,\"⁄\":258,\"½\":1014,\"¼\":1035.5,\"¾\":1028,\"‰\":1312,\"‑\":420,\"\":806.5},\"pairs\":{\"\\\",\":-210,\"\\\".\":-210,\"\\\"c\":-30,\"\\\"d\":-30,\"\\\"e\":-30,\"\\\"g\":-30,\"\\\"o\":-30,\"\\\"q\":-30,\"\\\"s\":-30,\"\\\"ö\":-30,\"''\":10,\"'A\":-120,\"'S\":-50,\"'a\":-30,\"'c\":-85,\"'d\":-85,\"'e\":-85,\"'g\":-30,\"'i\":30,\"'l\":30,\"'o\":-85,\"'q\":-30,\"'s\":-80,\"'Ä\":-120,\"'ä\":-30,\"'ö\":-85,\"'’\":10,\"(C\":-10,\"(G\":-51.7,\"(O\":-51.7,\"(Q\":-51.7,\"(S\":-10,\"(a\":-20,\"(c\":-40,\"(d\":-40,\"(e\":-40,\"(j\":30,\"(o\":-40,\"(q\":-40,\"(s\":-40,\"(y\":-25,\"(Ö\":-51.7,\"(ä\":-20,\"(ö\":-40,\")v\":-6.7,\")w\":-6.7,\"--\":-300,\"-A\":-20,\"-J\":-30,\"-T\":-80,\"-V\":-45,\"-W\":-45,\"-X\":-50,\"-Y\":-80,\"-x\":-20,\"-Ä\":-20,\"//\":-140,\"/a\":-30,\"/c\":-50,\"/d\":-50,\"/e\":-50,\"/m\":-30,\"/n\":-30,\"/o\":-50,\"/p\":-30,\"/s\":-30,\"/x\":-20,\"/ä\":-30,\"/ö\":-50,\":/\":-80,\"A\\\"\":-100,\"A'\":-100,\"A-\":-40,\"AA\":31.7,\"AC\":-20,\"AG\":-20,\"AO\":-20,\"AQ\":-20,\"AS\":-20,\"AT\":-60,\"AU\":-20,\"AV\":-70,\"AW\":-70,\"AY\":-60,\"Af\":-25,\"At\":-20,\"Av\":-40,\"Aw\":-40,\"Ay\":-50,\"AÄ\":31.7,\"AÖ\":-20,\"AÜ\":-20,\"A“\":-120,\"A’\":-80,\"B,\":-30,\"B.\":-30,\"BT\":-20,\"BV\":-30,\"BW\":-30,\"BX\":-30,\"BY\":-30,\"C)\":-60,\"C,\":-50,\"C.\":-50,\"CA\":-20,\"CS\":30,\"CV\":-20,\"CW\":-20,\"CX\":-30,\"CY\":-30,\"CÄ\":-20,\"D)\":-60,\"D,\":-50,\"D.\":-50,\"DA\":-20,\"DT\":-20,\"DV\":-30,\"DW\":-30,\"DX\":-30,\"DY\":-30,\"DZ\":-20.8,\"DÄ\":-20,\"EC\":-25,\"EG\":-30,\"EO\":-30,\"EQ\":-30,\"ES\":-6.7,\"EÖ\":-30,\"F,\":-115,\"F.\":-115,\"FA\":-10,\"FJ\":-41.7,\"Fa\":-20,\"Fc\":-15,\"Fd\":-15,\"Fe\":-15,\"Fo\":-15,\"Fq\":-20,\"FÄ\":-10,\"Fä\":-20,\"Fö\":-15,\"G,\":-50,\"G.\":-50,\"GA\":-20,\"GT\":-20,\"GV\":-30,\"GW\":-30,\"GX\":-30,\"GY\":-30,\"GÄ\":-20,\"IY\":-40,\"J,\":-50,\"J.\":-50,\"JA\":-20,\"JÄ\":-20,\"K \":-20,\"K-\":-50,\"KC\":-25,\"KG\":-38.3,\"KO\":-38.3,\"KQ\":-30,\"KS\":-30,\"Kc\":-40,\"Kd\":-40,\"Ke\":-40,\"Kg\":-30,\"Ko\":-40,\"Kq\":-35,\"Ks\":-20,\"Kt\":-31,\"Ku\":-35,\"Ky\":-45,\"KÖ\":-38.3,\"Kö\":-40,\"Kü\":-35,\"K“\":-20,\"L \":-50,\"L\\\"\":-120,\"L'\":-120,\"L)\":-30,\"L-\":-80,\"LG\":-20,\"LO\":-20,\"LQ\":-20,\"LT\":-100,\"LV\":-80,\"LW\":-80,\"LY\":-100,\"Lf\":-20,\"Lt\":-25,\"Lv\":-35,\"Lw\":-35,\"Ly\":-50,\"LÖ\":-20,\"L“\":-120,\"L’\":-120,\"O)\":-60,\"O,\":-50,\"O.\":-50,\"OA\":-20,\"OT\":-20,\"OV\":-30,\"OW\":-30,\"OX\":-50,\"OY\":-30,\"Ox\":-20,\"OÄ\":-20,\"P)\":-60,\"P,\":-160,\"P.\":-160,\"PA\":-50,\"PJ\":-41.7,\"PX\":-30,\"Pa\":-13.3,\"Pc\":-8.3,\"Pd\":-8.3,\"Pe\":-8.3,\"Pf\":40,\"Po\":-8.3,\"PÄ\":-50,\"Pä\":-13.3,\"Pö\":-8.3,\"Q)\":-60,\"Q,\":-30,\"Q.\":-30,\"QA\":-20,\"QT\":-20,\"QV\":-30,\"QW\":-30,\"QX\":-30,\"QY\":-30,\"Qx\":-20,\"QÄ\":-20,\"RC\":-25,\"RY\":-14.2,\"S)\":-60,\"S,\":-25,\"S.\":-25,\"SS\":15,\"SV\":-20,\"SW\":-20,\"SX\":-30,\"SY\":-30,\"Sy\":-10,\"T \":-30,\"T,\":-100,\"T-\":-100,\"T.\":-100,\"T:\":-100,\"T;\":-90,\"TA\":-20,\"TJ\":-80,\"TT\":60,\"TY\":30,\"Ta\":-70,\"Tc\":-80,\"Td\":-80,\"Te\":-80,\"Tg\":-80,\"Tm\":-50,\"Tn\":-50,\"To\":-80,\"Tp\":-50,\"Tq\":-80,\"Tr\":-50,\"Ts\":-60,\"Tu\":-50,\"Tv\":-60,\"Tw\":-60,\"Tx\":-70,\"Ty\":-70,\"Tz\":-60,\"TÄ\":-20,\"Tä\":-70,\"Tö\":-80,\"Tü\":-50,\"U,\":-20,\"U.\":-20,\"UA\":-30,\"US\":-30,\"UÄ\":-30,\"V,\":-60,\"V-\":-45,\"V.\":-60,\"V:\":-50,\"V;\":-50,\"VA\":-70,\"VC\":-20,\"VG\":-20,\"VJ\":-30,\"VO\":-20,\"VQ\":-20,\"VS\":-20,\"Va\":-45,\"Vc\":-60,\"Vd\":-60,\"Ve\":-60,\"Vg\":-45,\"Vi\":-20,\"Vl\":-20,\"Vm\":-30,\"Vn\":-30,\"Vo\":-60,\"Vp\":-30,\"Vq\":-45,\"Vs\":-30,\"Vu\":-30,\"Vv\":-30,\"Vw\":-30,\"Vx\":-30,\"Vz\":-20,\"VÄ\":-70,\"VÖ\":-20,\"Vä\":-45,\"Vö\":-60,\"Vü\":-30,\"W,\":-60,\"W-\":-45,\"W.\":-60,\"W:\":-50,\"W;\":-50,\"WA\":-70,\"WC\":-20,\"WG\":-20,\"WJ\":-30,\"WO\":-20,\"WQ\":-20,\"WS\":-20,\"Wa\":-45,\"Wc\":-60,\"Wd\":-60,\"We\":-60,\"Wg\":-45,\"Wi\":-20,\"Wl\":-20,\"Wm\":-30,\"Wn\":-30,\"Wo\":-60,\"Wp\":-30,\"Wq\":-45,\"Ws\":-30,\"Wu\":-30,\"Wv\":-30,\"Ww\":-30,\"Wx\":-30,\"Wz\":-20,\"WÄ\":-70,\"WÖ\":-20,\"Wä\":-45,\"Wö\":-60,\"Wü\":-30,\"X-\":-30,\"X/\":40,\"XC\":-30,\"XG\":-30,\"XO\":-30,\"XQ\":-30,\"XS\":-20,\"XT\":40,\"Xc\":-20,\"Xd\":-20,\"Xe\":-20,\"Xo\":-20,\"XÖ\":-30,\"Xö\":-20,\"Y \":-40,\"Y,\":-140,\"Y-\":-100,\"Y.\":-140,\"Y:\":-35,\"Y;\":-80,\"YA\":-70,\"YC\":-40,\"YG\":-40,\"YI\":-41.7,\"YJ\":-80,\"YO\":-40,\"YQ\":-40,\"YS\":-30,\"YT\":30,\"YX\":-20,\"YY\":31,\"Ya\":-80,\"Yb\":-41.7,\"Yc\":-80,\"Yd\":-80,\"Ye\":-80,\"Yg\":-80,\"Ym\":-50,\"Yn\":-50,\"Yo\":-80,\"Yp\":-50,\"Yq\":-80,\"Yr\":-40,\"Ys\":-80,\"Yu\":-40,\"Yv\":-35,\"Yw\":-35,\"Yx\":-30,\"Yy\":-35,\"Yz\":-35,\"YÄ\":-70,\"YÖ\":-40,\"Yä\":-80,\"Yö\":-80,\"Yü\":-40,\"ZT\":40,\"Zv\":-60,\"Zw\":-60,\"a\\\"\":-20,\"a'\":-20,\"a)\":-20,\"aT\":-60,\"aV\":-30,\"aW\":-30,\"aY\":-60,\"av\":-20,\"aw\":-20,\"ay\":-30,\"a“\":-30,\"a’\":-30,\"b\\\"\":-20,\"b'\":-20,\"b)\":-40,\"b,\":-20,\"b.\":-20,\"bA\":-12.5,\"bT\":-60,\"bV\":-30,\"bW\":-30,\"bX\":-20,\"bY\":-80,\"bs\":-12.5,\"bv\":-20,\"bw\":-20,\"bx\":-20,\"by\":-36.7,\"bz\":-20,\"bÄ\":-12.5,\"b“\":-30,\"b’\":-30,\"c\\\"\":-20,\"c'\":-20,\"c)\":-40,\"c,\":-20,\"c.\":-20,\"cT\":-60,\"cV\":-30,\"cW\":-30,\"cY\":-60,\"ca\":-8.3,\"cc\":-15,\"cd\":-15,\"ce\":-15,\"ci\":-15,\"cl\":-15,\"co\":-15,\"cy\":-20,\"cä\":-8.3,\"cö\":-15,\"c“\":-30,\"c’\":-30,\"dY\":-40,\"e(\":-33.3,\"e)\":-40,\"e,\":-20,\"e.\":-20,\"eT\":-60,\"eV\":-30,\"eW\":-30,\"eY\":-60,\"ea\":-10,\"em\":-15,\"en\":-15,\"ep\":-15,\"ev\":-20,\"ew\":-20,\"ex\":-20,\"ey\":-10,\"eä\":-10,\"f'\":30,\"f,\":-50,\"f.\":-50,\"fI\":31,\"fT\":60,\"fa\":-15,\"fb\":31,\"fc\":-20,\"fd\":-20,\"fe\":-20,\"ff\":-41.5,\"fh\":31,\"fi\":15,\"fk\":31,\"fl\":31,\"fo\":-20,\"fä\":-15,\"fö\":-20,\"f“\":40,\"f’\":30,\"gT\":-50,\"gY\":-50,\"g“\":-50,\"h\\\"\":-20,\"h'\":-20,\"h)\":-20,\"hT\":-60,\"h“\":-30,\"h’\":-20,\"i'\":-52.5,\"i’\":-52.5,\"k-\":-30,\"kc\":-10,\"kd\":-10,\"ke\":-10,\"ko\":-10,\"kq\":-30,\"ks\":-10,\"kö\":-10,\"l'\":-52.5,\"l’\":-52.5,\"m\\\"\":-20,\"m'\":-40,\"m)\":-20,\"mT\":-60,\"mY\":-70,\"mc\":-8.3,\"md\":-8.3,\"me\":-8.3,\"mo\":-8.3,\"my\":-20,\"mö\":-8.3,\"m“\":-20,\"m’\":-40,\"n\\\"\":-20,\"n'\":-40,\"n)\":-20,\"nT\":-60,\"nY\":-70,\"nc\":-8.3,\"nd\":-8.3,\"ne\":-8.3,\"no\":-8.3,\"ny\":-20,\"nö\":-8.3,\"n“\":-20,\"n’\":-40,\"o\\\"\":-30,\"o'\":-30,\"o)\":-40,\"o,\":-20,\"o.\":-20,\"oA\":-12.5,\"oT\":-60,\"oV\":-30,\"oW\":-30,\"oX\":-20,\"oY\":-80,\"os\":-12.5,\"ov\":-20,\"ow\":-20,\"ox\":-17.5,\"oy\":-20,\"oz\":-20,\"oÄ\":-12.5,\"o“\":-30,\"o’\":-20,\"p\\\"\":-30,\"p'\":-30,\"p)\":-40,\"p,\":-20,\"p.\":-20,\"pA\":-12.5,\"pT\":-60,\"pV\":-30,\"pW\":-30,\"pX\":-20,\"pY\":-80,\"ps\":-12.5,\"pv\":-20,\"pw\":-20,\"px\":-17.5,\"py\":-20,\"pz\":-20,\"pÄ\":-12.5,\"p“\":-30,\"p’\":-20,\"qY\":-40,\"r)\":-20,\"r,\":-80,\"r.\":-80,\"rY\":-20,\"ra\":-12.5,\"rc\":-10,\"rd\":-10,\"re\":-10,\"rg\":-20,\"ro\":-10,\"rs\":-20,\"ry\":-16.7,\"rä\":-12.5,\"rö\":-10,\"s\\\"\":-20,\"s'\":-20,\"s)\":-6.7,\"sT\":-50,\"sV\":-30,\"sW\":-30,\"sY\":-60,\"sv\":-20,\"sw\":-20,\"sx\":-20,\"sy\":-20,\"s“\":-30,\"s’\":-20,\"tY\":-20,\"tc\":-27.5,\"td\":-27.5,\"te\":-27.5,\"to\":-27.5,\"tt\":-59.5,\"ty\":-15,\"tö\":-27.5,\"uY\":-40,\"v(\":-40,\"v)\":-20,\"v,\":-80,\"v.\":-80,\"vA\":-33.3,\"vT\":-60,\"vY\":-35,\"va\":-30,\"vc\":-20,\"vd\":-20,\"ve\":-20,\"vg\":-20,\"vo\":-20,\"vq\":-20,\"vs\":-20,\"vy\":-5,\"vÄ\":-33.3,\"vä\":-30,\"vö\":-20,\"w(\":-40,\"w)\":-20,\"w,\":-80,\"w.\":-80,\"wA\":-33.3,\"wT\":-60,\"wY\":-35,\"wa\":-30,\"wc\":-20,\"wd\":-20,\"we\":-20,\"wg\":-20,\"wo\":-20,\"wq\":-20,\"ws\":-20,\"wy\":-5,\"wÄ\":-33.3,\"wä\":-30,\"wö\":-20,\"xT\":-50,\"xY\":-30,\"xa\":-20,\"xc\":-20,\"xd\":-20,\"xe\":-20,\"xg\":-20,\"xo\":-20,\"xq\":-20,\"xv\":-10,\"xw\":-10,\"xä\":-20,\"xö\":-20,\"y,\":-80,\"y.\":-80,\"yA\":-25,\"yT\":-40,\"yY\":-35,\"ya\":-20,\"yc\":-20,\"yd\":-20,\"ye\":-20,\"yf\":40,\"yg\":-18.3,\"yo\":-20,\"yt\":40,\"yÄ\":-25,\"yä\":-20,\"yö\":-20,\"zT\":-50,\"zY\":-35,\"za\":-30,\"zc\":-40,\"zd\":-40,\"ze\":-40,\"zo\":-40,\"zq\":-30,\"zy\":-11.7,\"zä\":-30,\"zö\":-40,\"Ä\\\"\":-100,\"Ä'\":-100,\"Ä-\":-40,\"ÄA\":31.7,\"ÄC\":-20,\"ÄG\":-20,\"ÄO\":-20,\"ÄQ\":-20,\"ÄS\":-20,\"ÄT\":-60,\"ÄU\":-20,\"ÄV\":-70,\"ÄW\":-70,\"ÄY\":-60,\"Äf\":-25,\"Ät\":-20,\"Äv\":-40,\"Äw\":-40,\"Äy\":-50,\"ÄÄ\":31.7,\"ÄÖ\":-20,\"ÄÜ\":-20,\"Ä“\":-120,\"Ä’\":-80,\"Ö)\":-60,\"Ö,\":-50,\"Ö.\":-50,\"ÖA\":-20,\"ÖT\":-20,\"ÖV\":-30,\"ÖW\":-30,\"ÖX\":-50,\"ÖY\":-30,\"Öx\":-20,\"ÖÄ\":-20,\"Ü,\":-20,\"Ü.\":-20,\"ÜA\":-30,\"ÜS\":-30,\"ÜÄ\":-30,\"ä\\\"\":-20,\"ä'\":-20,\"ä)\":-20,\"äT\":-60,\"äV\":-30,\"äW\":-30,\"äY\":-60,\"äv\":-20,\"äw\":-20,\"äy\":-30,\"ä“\":-30,\"ä’\":-30,\"ö\\\"\":-30,\"ö'\":-30,\"ö)\":-40,\"ö,\":-20,\"ö.\":-20,\"öA\":-12.5,\"öT\":-60,\"öV\":-30,\"öW\":-30,\"öX\":-20,\"öY\":-80,\"ös\":-12.5,\"öv\":-20,\"öw\":-20,\"öx\":-17.5,\"öy\":-20,\"öz\":-20,\"öÄ\":-12.5,\"ö“\":-30,\"ö’\":-20,\"üY\":-40,\"ßA\":-20,\"ßI\":-15,\"ßb\":-15,\"ßÄ\":-20,\"„G\":-30,\"„O\":-30,\"„Q\":-30,\"„T\":-80,\"„V\":-80,\"„W\":-80,\"„c\":-30,\"„d\":-30,\"„e\":-30,\"„o\":-30,\"„s\":-30,\"„v\":-80,\"„w\":-80,\"„Ö\":-30,\"„ö\":-30,\"“A\":-120,\"“J\":-120,\"“a\":-30,\"“c\":-30,\"“d\":-30,\"“e\":-30,\"“g\":-30,\"“o\":-30,\"“q\":-30,\"“s\":-30,\"“t\":30,\"“Ä\":-120,\"“ä\":-30,\"“ö\":-30,\"’'\":10,\"’A\":-120,\"’S\":-50,\"’a\":-30,\"’c\":-85,\"’d\":-85,\"’e\":-85,\"’g\":-30,\"’i\":30,\"’l\":30,\"’o\":-85,\"’q\":-30,\"’s\":-80,\"’Ä\":-120,\"’ä\":-30,\"’ö\":-85,\"’’\":10,\"–A\":5,\"–Ä\":5}},\"800\":{\"one\":{\"0\":620,\"1\":620,\"2\":620,\"3\":620,\"4\":620,\"5\":620,\"6\":620,\"7\":620,\"8\":620,\"9\":620,\" \":200,\"!\":376,\"\\\"\":492,\"#\":935,\"$\":641,\"%\":900,\"&\":674,\"'\":276,\"(\":462,\")\":462,\"*\":474,\"+\":570,\",\":316,\"-\":420,\".\":320,\"/\":448,\":\":357,\";\":356,\"<\":645,\"=\":750,\">\":645,\"?\":563,\"@\":917,\"A\":683,\"B\":637,\"C\":746,\"D\":710,\"E\":590,\"F\":530,\"G\":741,\"H\":734,\"I\":296,\"J\":513,\"K\":665,\"L\":541,\"M\":860,\"N\":729,\"O\":758,\"P\":650,\"Q\":758,\"R\":670,\"S\":671,\"T\":610,\"U\":726,\"V\":653,\"W\":989,\"X\":672,\"Y\":630,\"Z\":680,\"[\":429,\"\\\\\":448,\"]\":429,\"^\":684,\"_\":660,\"`\":555,\"a\":583,\"b\":624,\"c\":583,\"d\":625,\"e\":608,\"f\":386,\"g\":624,\"h\":636,\"i\":296,\"j\":301,\"k\":552,\"l\":296,\"m\":916,\"n\":636,\"o\":627,\"p\":624,\"q\":625,\"r\":412,\"s\":547,\"t\":444,\"u\":636,\"v\":568,\"w\":814,\"x\":563,\"y\":570,\"z\":535,\"{\":459,\"|\":316,\"}\":459,\"~\":734,\" \":200,\"Ä\":683,\"Ö\":758,\"Ü\":726,\"ä\":583,\"ö\":627,\"ü\":636,\"ß\":646,\"é\":608,\"è\":608,\"á\":583,\"à\":583,\"ó\":627,\"í\":296,\"ç\":583,\"ñ\":636,\"„\":477,\"“\":477,\"”\":477,\"‚\":316,\"‘\":305,\"’\":305,\"–\":540,\"—\":780,\"…\":736,\"·\":280,\"•\":720,\"×\":513,\"→\":1015,\"←\":1015,\"↑\":724,\"↓\":724,\"✓\":884.3,\"★\":1044.9,\"♥\":593.8,\"°\":450,\"€\":694,\"«\":603,\"»\":603,\"−\":540,\"±\":600,\"≥\":750,\"≤\":750,\"⁄\":273,\"½\":1040.5,\"¼\":1056,\"¾\":1044,\"‰\":1310,\"‑\":420,\"\":828},\"pairs\":{\"\\\",\":-210,\"\\\".\":-210,\"\\\"c\":-30,\"\\\"d\":-30,\"\\\"e\":-30,\"\\\"g\":-30,\"\\\"o\":-30,\"\\\"q\":-30,\"\\\"s\":-30,\"\\\"ö\":-30,\"''\":10,\"'A\":-120,\"'S\":-60,\"'a\":-30,\"'c\":-90,\"'d\":-90,\"'e\":-90,\"'g\":-30,\"'i\":30,\"'l\":30,\"'o\":-90,\"'q\":-30,\"'s\":-80,\"'Ä\":-120,\"'ä\":-30,\"'ö\":-90,\"'’\":10,\"(G\":-50,\"(O\":-50,\"(Q\":-50,\"(a\":-20,\"(c\":-40,\"(d\":-40,\"(e\":-40,\"(j\":30,\"(o\":-40,\"(q\":-40,\"(s\":-40,\"(y\":-30,\"(Ö\":-50,\"(ä\":-20,\"(ö\":-40,\"--\":-300,\"-A\":-20,\"-J\":-30,\"-T\":-80,\"-V\":-45,\"-W\":-45,\"-X\":-50,\"-Y\":-80,\"-x\":-20,\"-Ä\":-20,\"//\":-140,\"/a\":-30,\"/c\":-50,\"/d\":-50,\"/e\":-50,\"/m\":-30,\"/n\":-30,\"/o\":-50,\"/p\":-30,\"/s\":-30,\"/x\":-20,\"/ä\":-30,\"/ö\":-50,\":/\":-80,\"A\\\"\":-100,\"A'\":-100,\"A-\":-40,\"AA\":30,\"AC\":-20,\"AG\":-20,\"AO\":-20,\"AQ\":-20,\"AS\":-20,\"AT\":-60,\"AU\":-20,\"AV\":-70,\"AW\":-70,\"AY\":-60,\"Af\":-25,\"At\":-20,\"Av\":-40,\"Aw\":-40,\"Ay\":-50,\"AÄ\":30,\"AÖ\":-20,\"AÜ\":-20,\"A“\":-120,\"A’\":-80,\"B,\":-30,\"B.\":-30,\"BT\":-20,\"BV\":-30,\"BW\":-30,\"BX\":-30,\"BY\":-30,\"C)\":-60,\"C,\":-50,\"C.\":-50,\"CA\":-20,\"CS\":30,\"CV\":-20,\"CW\":-20,\"CX\":-30,\"CY\":-30,\"CÄ\":-20,\"D)\":-60,\"D,\":-50,\"D.\":-50,\"DA\":-20,\"DT\":-20,\"DV\":-30,\"DW\":-30,\"DX\":-30,\"DY\":-30,\"DZ\":-25,\"DÄ\":-20,\"EC\":-25,\"EG\":-30,\"EO\":-30,\"EQ\":-30,\"EÖ\":-30,\"F,\":-115,\"F.\":-115,\"FA\":-10,\"FJ\":-50,\"Fa\":-20,\"Fc\":-15,\"Fd\":-15,\"Fe\":-15,\"Fo\":-15,\"Fq\":-20,\"FÄ\":-10,\"Fä\":-20,\"Fö\":-15,\"G,\":-50,\"G.\":-50,\"GA\":-20,\"GT\":-20,\"GV\":-30,\"GW\":-30,\"GX\":-30,\"GY\":-30,\"GÄ\":-20,\"IY\":-40,\"J,\":-50,\"J.\":-50,\"JA\":-20,\"JÄ\":-20,\"K \":-20,\"K-\":-50,\"KC\":-30,\"KG\":-40,\"KO\":-40,\"KQ\":-30,\"KS\":-30,\"Kc\":-40,\"Kd\":-40,\"Ke\":-40,\"Kg\":-30,\"Ko\":-40,\"Kq\":-35,\"Ks\":-20,\"Kt\":-31,\"Ku\":-35,\"Ky\":-45,\"KÖ\":-40,\"Kö\":-40,\"Kü\":-35,\"K“\":-20,\"L \":-50,\"L\\\"\":-120,\"L'\":-120,\"L)\":-30,\"L-\":-80,\"LG\":-20,\"LO\":-20,\"LQ\":-20,\"LT\":-100,\"LV\":-80,\"LW\":-80,\"LY\":-100,\"Lf\":-20,\"Lt\":-25,\"Lv\":-35,\"Lw\":-35,\"Ly\":-50,\"LÖ\":-20,\"L“\":-120,\"L’\":-120,\"O)\":-60,\"O,\":-50,\"O.\":-50,\"OA\":-20,\"OT\":-20,\"OV\":-30,\"OW\":-30,\"OX\":-50,\"OY\":-30,\"Ox\":-20,\"OÄ\":-20,\"P)\":-60,\"P,\":-160,\"P.\":-160,\"PA\":-50,\"PJ\":-50,\"PX\":-30,\"Pa\":-10,\"Pc\":-10,\"Pd\":-10,\"Pe\":-10,\"Pf\":40,\"Po\":-10,\"PÄ\":-50,\"Pä\":-10,\"Pö\":-10,\"Q)\":-60,\"Q,\":-30,\"Q.\":-30,\"QA\":-20,\"QT\":-20,\"QV\":-30,\"QW\":-30,\"QX\":-30,\"QY\":-30,\"Qx\":-20,\"QÄ\":-20,\"RC\":-30,\"RY\":-15,\"S)\":-60,\"S,\":-25,\"S.\":-25,\"SS\":15,\"SV\":-20,\"SW\":-20,\"SX\":-30,\"SY\":-30,\"Sy\":-10,\"T \":-30,\"T,\":-100,\"T-\":-100,\"T.\":-100,\"T:\":-100,\"T;\":-90,\"TA\":-20,\"TJ\":-80,\"TT\":60,\"TY\":30,\"Ta\":-70,\"Tc\":-80,\"Td\":-80,\"Te\":-80,\"Tg\":-80,\"Tm\":-50,\"Tn\":-50,\"To\":-80,\"Tp\":-50,\"Tq\":-80,\"Tr\":-50,\"Ts\":-60,\"Tu\":-50,\"Tv\":-60,\"Tw\":-60,\"Tx\":-70,\"Ty\":-70,\"Tz\":-60,\"TÄ\":-20,\"Tä\":-70,\"Tö\":-80,\"Tü\":-50,\"U,\":-20,\"U.\":-20,\"UA\":-30,\"US\":-30,\"UÄ\":-30,\"V,\":-60,\"V-\":-45,\"V.\":-60,\"V:\":-50,\"V;\":-50,\"VA\":-70,\"VC\":-20,\"VG\":-20,\"VJ\":-30,\"VO\":-20,\"VQ\":-20,\"VS\":-20,\"Va\":-45,\"Vc\":-60,\"Vd\":-60,\"Ve\":-60,\"Vg\":-45,\"Vi\":-20,\"Vl\":-20,\"Vm\":-30,\"Vn\":-30,\"Vo\":-60,\"Vp\":-30,\"Vq\":-45,\"Vs\":-30,\"Vu\":-30,\"Vv\":-30,\"Vw\":-30,\"Vx\":-30,\"Vz\":-20,\"VÄ\":-70,\"VÖ\":-20,\"Vä\":-45,\"Vö\":-60,\"Vü\":-30,\"W,\":-60,\"W-\":-45,\"W.\":-60,\"W:\":-50,\"W;\":-50,\"WA\":-70,\"WC\":-20,\"WG\":-20,\"WJ\":-30,\"WO\":-20,\"WQ\":-20,\"WS\":-20,\"Wa\":-45,\"Wc\":-60,\"Wd\":-60,\"We\":-60,\"Wg\":-45,\"Wi\":-20,\"Wl\":-20,\"Wm\":-30,\"Wn\":-30,\"Wo\":-60,\"Wp\":-30,\"Wq\":-45,\"Ws\":-30,\"Wu\":-30,\"Wv\":-30,\"Ww\":-30,\"Wx\":-30,\"Wz\":-20,\"WÄ\":-70,\"WÖ\":-20,\"Wä\":-45,\"Wö\":-60,\"Wü\":-30,\"X-\":-30,\"X/\":40,\"XC\":-30,\"XG\":-30,\"XO\":-30,\"XQ\":-30,\"XS\":-20,\"XT\":40,\"Xc\":-20,\"Xd\":-20,\"Xe\":-20,\"Xo\":-20,\"XÖ\":-30,\"Xö\":-20,\"Y \":-40,\"Y,\":-140,\"Y-\":-100,\"Y.\":-140,\"Y:\":-35,\"Y;\":-80,\"YA\":-70,\"YC\":-40,\"YG\":-40,\"YI\":-50,\"YJ\":-80,\"YO\":-40,\"YQ\":-40,\"YS\":-30,\"YT\":30,\"YX\":-20,\"YY\":31,\"Ya\":-80,\"Yb\":-50,\"Yc\":-80,\"Yd\":-80,\"Ye\":-80,\"Yg\":-80,\"Ym\":-50,\"Yn\":-50,\"Yo\":-80,\"Yp\":-50,\"Yq\":-80,\"Yr\":-40,\"Ys\":-80,\"Yu\":-40,\"Yv\":-35,\"Yw\":-35,\"Yx\":-30,\"Yy\":-35,\"Yz\":-35,\"YÄ\":-70,\"YÖ\":-40,\"Yä\":-80,\"Yö\":-80,\"Yü\":-40,\"ZT\":40,\"Zv\":-60,\"Zw\":-60,\"a\\\"\":-20,\"a'\":-20,\"a)\":-20,\"aT\":-60,\"aV\":-30,\"aW\":-30,\"aY\":-60,\"av\":-20,\"aw\":-20,\"ay\":-30,\"a“\":-30,\"a’\":-30,\"b\\\"\":-20,\"b'\":-20,\"b)\":-40,\"b,\":-20,\"b.\":-20,\"bA\":-20,\"bT\":-60,\"bV\":-30,\"bW\":-30,\"bX\":-20,\"bY\":-80,\"bs\":-15,\"bv\":-20,\"bw\":-20,\"bx\":-20,\"by\":-40,\"bz\":-20,\"bÄ\":-20,\"b“\":-30,\"b’\":-30,\"c\\\"\":-20,\"c'\":-20,\"c)\":-40,\"c,\":-20,\"c.\":-20,\"cT\":-60,\"cV\":-30,\"cW\":-30,\"cY\":-60,\"ca\":-10,\"cc\":-15,\"cd\":-15,\"ce\":-15,\"ci\":-15,\"cl\":-15,\"co\":-15,\"cy\":-20,\"cä\":-10,\"cö\":-15,\"c“\":-30,\"c’\":-30,\"dY\":-40,\"e(\":-40,\"e)\":-40,\"e,\":-20,\"e.\":-20,\"eT\":-60,\"eV\":-30,\"eW\":-30,\"eY\":-60,\"ea\":-10,\"em\":-15,\"en\":-15,\"ep\":-15,\"ev\":-20,\"ew\":-20,\"ex\":-20,\"ey\":-10,\"eä\":-10,\"f'\":30,\"f,\":-50,\"f.\":-50,\"fI\":31,\"fT\":60,\"fa\":-15,\"fb\":31,\"fc\":-20,\"fd\":-20,\"fe\":-20,\"ff\":-40,\"fh\":31,\"fi\":15,\"fk\":31,\"fl\":29,\"fo\":-20,\"fä\":-15,\"fö\":-20,\"f“\":40,\"f’\":30,\"gT\":-50,\"gY\":-50,\"g“\":-50,\"h\\\"\":-20,\"h'\":-20,\"h)\":-20,\"hT\":-60,\"h“\":-30,\"h’\":-20,\"i'\":-60,\"i’\":-60,\"k-\":-30,\"kc\":-10,\"kd\":-10,\"ke\":-10,\"ko\":-10,\"kq\":-30,\"ks\":-10,\"kö\":-10,\"l'\":-60,\"l’\":-60,\"m\\\"\":-20,\"m'\":-40,\"m)\":-20,\"mT\":-60,\"mY\":-70,\"mc\":-10,\"md\":-10,\"me\":-10,\"mo\":-10,\"my\":-20,\"mö\":-10,\"m“\":-20,\"m’\":-40,\"n\\\"\":-20,\"n'\":-40,\"n)\":-20,\"nT\":-60,\"nY\":-70,\"nc\":-10,\"nd\":-10,\"ne\":-10,\"no\":-10,\"ny\":-20,\"nö\":-10,\"n“\":-20,\"n’\":-40,\"o\\\"\":-30,\"o'\":-30,\"o)\":-40,\"o,\":-20,\"o.\":-20,\"oA\":-20,\"oT\":-60,\"oV\":-30,\"oW\":-30,\"oX\":-20,\"oY\":-80,\"os\":-15,\"ov\":-20,\"ow\":-20,\"ox\":-20,\"oy\":-20,\"oz\":-20,\"oÄ\":-20,\"o“\":-30,\"o’\":-20,\"p\\\"\":-30,\"p'\":-30,\"p)\":-40,\"p,\":-20,\"p.\":-20,\"pA\":-20,\"pT\":-60,\"pV\":-30,\"pW\":-30,\"pX\":-20,\"pY\":-80,\"ps\":-15,\"pv\":-20,\"pw\":-20,\"px\":-20,\"py\":-20,\"pz\":-20,\"pÄ\":-20,\"p“\":-30,\"p’\":-20,\"qY\":-40,\"r)\":-20,\"r,\":-80,\"r.\":-80,\"rY\":-20,\"ra\":-10,\"rc\":-10,\"rd\":-10,\"re\":-10,\"rg\":-20,\"ro\":-10,\"rs\":-20,\"ry\":-20,\"rä\":-10,\"rö\":-10,\"s\\\"\":-20,\"s'\":-20,\"sT\":-50,\"sV\":-30,\"sW\":-30,\"sY\":-60,\"sv\":-20,\"sw\":-20,\"sx\":-20,\"sy\":-20,\"s“\":-30,\"s’\":-20,\"tY\":-20,\"tc\":-30,\"td\":-30,\"te\":-30,\"to\":-30,\"tt\":-60,\"ty\":-15,\"tö\":-30,\"uY\":-40,\"v(\":-40,\"v)\":-20,\"v,\":-80,\"v.\":-80,\"vA\":-40,\"vT\":-60,\"vY\":-35,\"va\":-30,\"vc\":-20,\"vd\":-20,\"ve\":-20,\"vg\":-20,\"vo\":-20,\"vq\":-20,\"vs\":-20,\"vy\":-5,\"vÄ\":-40,\"vä\":-30,\"vö\":-20,\"w(\":-40,\"w)\":-20,\"w,\":-80,\"w.\":-80,\"wA\":-40,\"wT\":-60,\"wY\":-35,\"wa\":-30,\"wc\":-20,\"wd\":-20,\"we\":-20,\"wg\":-20,\"wo\":-20,\"wq\":-20,\"ws\":-20,\"wy\":-5,\"wÄ\":-40,\"wä\":-30,\"wö\":-20,\"xT\":-50,\"xY\":-30,\"xa\":-20,\"xc\":-20,\"xd\":-20,\"xe\":-20,\"xg\":-20,\"xo\":-20,\"xq\":-20,\"xv\":-10,\"xw\":-10,\"xä\":-20,\"xö\":-20,\"y,\":-80,\"y.\":-80,\"yA\":-30,\"yT\":-40,\"yY\":-35,\"ya\":-20,\"yc\":-20,\"yd\":-20,\"ye\":-20,\"yf\":40,\"yg\":-20,\"yo\":-20,\"yt\":40,\"yÄ\":-30,\"yä\":-20,\"yö\":-20,\"zT\":-50,\"zY\":-35,\"za\":-30,\"zc\":-40,\"zd\":-40,\"ze\":-40,\"zo\":-40,\"zq\":-30,\"zy\":-10,\"zä\":-30,\"zö\":-40,\"Ä\\\"\":-100,\"Ä'\":-100,\"Ä-\":-40,\"ÄA\":30,\"ÄC\":-20,\"ÄG\":-20,\"ÄO\":-20,\"ÄQ\":-20,\"ÄS\":-20,\"ÄT\":-60,\"ÄU\":-20,\"ÄV\":-70,\"ÄW\":-70,\"ÄY\":-60,\"Äf\":-25,\"Ät\":-20,\"Äv\":-40,\"Äw\":-40,\"Äy\":-50,\"ÄÄ\":30,\"ÄÖ\":-20,\"ÄÜ\":-20,\"Ä“\":-120,\"Ä’\":-80,\"Ö)\":-60,\"Ö,\":-50,\"Ö.\":-50,\"ÖA\":-20,\"ÖT\":-20,\"ÖV\":-30,\"ÖW\":-30,\"ÖX\":-50,\"ÖY\":-30,\"Öx\":-20,\"ÖÄ\":-20,\"Ü,\":-20,\"Ü.\":-20,\"ÜA\":-30,\"ÜS\":-30,\"ÜÄ\":-30,\"ä\\\"\":-20,\"ä'\":-20,\"ä)\":-20,\"äT\":-60,\"äV\":-30,\"äW\":-30,\"äY\":-60,\"äv\":-20,\"äw\":-20,\"äy\":-30,\"ä“\":-30,\"ä’\":-30,\"ö\\\"\":-30,\"ö'\":-30,\"ö)\":-40,\"ö,\":-20,\"ö.\":-20,\"öA\":-20,\"öT\":-60,\"öV\":-30,\"öW\":-30,\"öX\":-20,\"öY\":-80,\"ös\":-15,\"öv\":-20,\"öw\":-20,\"öx\":-20,\"öy\":-20,\"öz\":-20,\"öÄ\":-20,\"ö“\":-30,\"ö’\":-20,\"üY\":-40,\"ßA\":-20,\"ßI\":-15,\"ßb\":-15,\"ßÄ\":-20,\"„G\":-30,\"„O\":-30,\"„Q\":-30,\"„T\":-80,\"„V\":-80,\"„W\":-80,\"„c\":-30,\"„d\":-30,\"„e\":-30,\"„o\":-30,\"„s\":-30,\"„v\":-80,\"„w\":-80,\"„Ö\":-30,\"„ö\":-30,\"“A\":-120,\"“J\":-120,\"“a\":-30,\"“c\":-30,\"“d\":-30,\"“e\":-30,\"“g\":-30,\"“o\":-30,\"“q\":-30,\"“s\":-30,\"“t\":30,\"“Ä\":-120,\"“ä\":-30,\"“ö\":-30,\"’'\":10,\"’A\":-120,\"’S\":-60,\"’a\":-30,\"’c\":-90,\"’d\":-90,\"’e\":-90,\"’g\":-30,\"’i\":30,\"’l\":30,\"’o\":-90,\"’q\":-30,\"’s\":-80,\"’Ä\":-120,\"’ä\":-30,\"’ö\":-90,\"’’\":10}},\"up\":1066,\"down\":300}")
+Object.assign($out,{sheet,letters,extra})
+})
+define('rules/style.js',($need, $out) => {
+// Reads phase-shift/style.css and says for every element how it should look. So the menus of the 3D version follow
+// the same file as the ones in the browser. It knows what that file uses, not everything there is.
+let fitsOne,parse,valued,world; $need('rules/page.js',m => { fitsOne = m.fitsOne; parse = m.parse; valued = m.valued; world = m.world })
+let extra,sheet; $need('rules/texts.js',m => { extra = m.extra; sheet = m.sheet })
+
+// --- Numbers with a unit ------------------------------------------------------------------------------------
+
+// Every length becomes a rule (em, base) => pixels. base is what 100% means. share says if it needs one.
+const sums = new Map()
+function length(text) {
+  let one = sums.get(text)
+  if (one) return one
+  let i = 0, share = false
+  const s = text.trim(), skip = () => { while (s[i]===' ') i++ }
+  const unit = {px:n => () => n,'':n => () => n,em:n => em => n*em,'%':n => { share = true; return (em, base) => n/100*base },vw:n => () => n/100*world.width,vh:n => () => n/100*world.height,dvh:n => () => n/100*world.height}
+  function part() {
+    skip()
+    if (s[i]==='(') { i++; const f = sum(); skip(); i++; return f }
+    const call = /^([a-z]+)\(/.exec(s.slice(i))
+    if (call) {
+      i += call[0].length
+      if (call[1]==='env') { const end = s.indexOf(')',i), rest = s.slice(i,end).split(',')[1]; i = end+1; return rest ? length(rest).f : () => 0 }
+      const list = [sum()]
+      skip()
+      while (s[i]===',') { i++; list.push(sum()); skip() }
+      i++
+      if (call[1]==='min') return (e, b) => Math.min(...list.map(f => f(e,b)))
+      if (call[1]==='max') return (e, b) => Math.max(...list.map(f => f(e,b)))
+      if (call[1]==='clamp') return (e, b) => Math.max(list[0](e,b),Math.min(list[1](e,b),list[2](e,b)))
+      return list[0]
+    }
+    const [all,n,u] = /^([+-]?(?:\d+\.?\d*|\.\d+))(px|em|%|vw|dvh|vh|)/.exec(s.slice(i)) ?? []
+    if (!all) throw new Error('What length is that: '+text)
+    i += all.length
+    return unit[u](+n)
+  }
+  function product() {
+    let f = part()
+    for (;;) {
+      skip()
+      if (s[i]!=='*' && s[i]!=='/') return f
+      const a = f, times = s[i++]==='*', b = part()
+      f = times ? (e, v) => a(e,v)*b(e,v) : (e, v) => a(e,v)/b(e,v)
+    }
+  }
+  function sum() {
+    let f = product()
+    for (;;) {
+      skip()
+      if ((s[i]!=='+' && s[i]!=='-') || s[i+1]!==' ') return f
+      const a = f, plus = s[i++]==='+', b = product()
+      f = plus ? (e, v) => a(e,v)+b(e,v) : (e, v) => a(e,v)-b(e,v)
+    }
+  }
+  const f = sum()
+  one = {f,share}
+  sums.set(text,one)
+  return one
+}
+// A length for the layout: a number, or a rule that still waits for its base
+const measure = (text, em) => { const {f,share} = length(text); return share ? base => f(em,base) : f(em,0) }
+const real = (v, base) => typeof v==='function' ? v(base) : v
+
+// Cuts at spaces or commas, but not inside of brackets
+const cuts = new Map()
+function split(text, at = ' ') {
+  const key = at+text
+  if (cuts.has(key)) return cuts.get(key)
+  const out = []
+  let deep = 0, now = ''
+  for (const c of text) {
+    if (c==='(') deep++
+    if (c===')') deep--
+    if (!deep && c===at) { if (now.trim()) out.push(now.trim()); now = '' } else now += c
+  }
+  if (now.trim()) out.push(now.trim())
+  cuts.set(key,out)
+  return out
+}
+
+// --- Colours -------------------------------------------------------------------------------------------------
+
+const hex = n => Math.round(Math.max(0,Math.min(255,n))).toString(16).padStart(2,'0')
+const parts = c => [1,3,5,7].map(i => parseInt(c.slice(i,i+2),16))
+const tones = new Map()
+function colour(text, own = '#ffffffff') {
+  if (text==='currentColor' || text==='currentcolor') return own
+  if (tones.has(text)) return tones.get(text)
+  let out = '#00000000'
+  if (text[0]==='#') { const t = text.slice(1), l = t.length<5 ? [...t].map(c => c+c).join('') : t; out = '#'+(l.length===6 ? l+'ff' : l).toLowerCase() }
+  else if (text.startsWith('rgb')) { const n = text.slice(text.indexOf('(')+1,-1).split(/[ ,/]+/).map(Number); out = '#'+hex(n[0])+hex(n[1])+hex(n[2])+hex((n[3] ?? 1)*255) }
+  else if (text.startsWith('color-mix')) {
+    const [, a, b] = split(text.slice(10,-1),','), [c,k] = split(a), p = parts(colour(c,own)), q = parts(colour(split(b)[0],own)), s = parseFloat(k ?? '50')/100
+    return '#'+p.map((v, i) => hex(v*s+q[i]*(1-s))).join('')
+  }
+  else if (text==='white') out = '#ffffffff'
+  else if (text==='black') out = '#000000ff'
+  tones.set(text,out)
+  return out
+}
+
+// --- The rules of the style sheet -------------------------------------------------------------------------------
+
+const every = {own:{},before:{},after:{}} // all rules, by what the element must have at least
+let active = {}, count = 0
+const kinds = {} // the movements that never end: @keyframes
+// What must stand around an element before a rule is worth a closer look
+const around = steps => steps.slice(0,-1).filter((q, i) => ' >'.includes(steps[i+1].link) && q.keys.length===1 && q.keys[0]!=='*' && !(i+1<steps.length && steps.slice(i+1).some(n => !' >'.includes(n.link)))).map(q => q.keys[0])
+function learn(text, media) {
+  let i = 0
+  while (i<text.length) {
+    const open = text.indexOf('{',i)
+    if (open<0) break
+    const head = text.slice(i,open).trim()
+    let deep = 1, end = open+1
+    while (deep) { const c = text[end++]; if (c==='{') deep++; if (c==='}') deep-- }
+    const inner = text.slice(open+1,end-1)
+    i = end
+    if (head.startsWith('@media')) { learn(inner,[...media,split(head.slice(6).trim(),',')]); continue }
+    if (head.startsWith('@keyframes')) { kinds[head.slice(10).trim()] = [...inner.matchAll(/([\d.%,\sfromt]+)\{([^}]*)\}/g)].flatMap(([,at,what]) => at.split(',').map(a => ({offset:a.trim()==='from' ? 0 : a.trim()==='to' ? 1 : parseFloat(a)/100,...Object.fromEntries(split(what,';').map(d => d.split(':').map(x => x.trim())))}))).sort((a, b) => a.offset-b.offset); continue }
+    if (head.startsWith('@')) continue
+    const list = split(inner,';').map(d => { const at = d.indexOf(':'), k = d.slice(0,at).trim(); let v = d.slice(at+1).trim(); const strong = v.endsWith('!important'); if (strong) v = v.slice(0,-10).trim(); return [k,v,strong] })
+    const soft = list.filter(d => !d[2]), hard = list.filter(d => d[2])
+    for (const steps of parse(head.replace(/\s+/g,' '))) {
+      if (steps.pseudo==='placeholder') continue
+      const to = every[steps.pseudo ?? 'own'], w = steps.weight[0]*1e4+steps.weight[1]*100+steps.weight[2]
+      for (const [d,more] of [[soft,0],[hard,1e7]]) if (d.length) { const rule = {id:++count,steps,media,list:d,rank:more+w+count/1e5,need:around(steps)}; for (const k of steps.keys) (to[k] ??= []).push(rule) }
+    }
+  }
+}
+const asks = new Map()
+function fitsWindow(media) {
+  for (const any of media) if (!any.some(q => {
+    if (!asks.has(q)) asks.set(q,split(q.replace(/ and /g,',').replace(/\s/g,''),',').map(p => p.slice(1,-1).split(':')))
+    return asks.get(q).every(([k,v]) => k==='prefers-reduced-motion' ? world.calm : k==='min-width' ? world.width>=parseFloat(v) : k==='max-width' ? world.width<=parseFloat(v) : k==='min-height' ? world.height>=parseFloat(v) : world.height<=parseFloat(v))
+  })) return false
+  return true
+}
+
+// What a browser does without being told
+const block = 'display:block'
+const usual = {}
+for (const t of ['div','section','article','header','footer','aside','nav','p','h1','h2','h3','h4','ul','li','dl','dt','dd','canvas','body']) usual[t] = [['display','block']]
+for (const t of ['h1','h2','h3','h4']) usual[t].push(['font-weight','700'])
+for (const t of ['b','strong']) usual[t] = [['font-weight','bolder']]
+for (const t of ['i','em']) usual[t] = [['font-style','italic']]
+usual.small = [['font-size','smaller']]
+usual.s = [['text-decoration','line-through']]
+usual.button = [['display','inline-block'],['text-align','center'],['cursor','pointer']]
+usual.input = [['display','inline-block']]
+usual.output = []
+usual.canvas = [['display','inline']]
+
+// Only the rules that count for this size of the window
+function sift() {
+  for (const k of Object.keys(every)) for (const loose of [true,false]) { const to = active[k+loose] = new Map(); for (const [key,list] of Object.entries(every[k])) { const left = list.filter(r => r.steps.loose===loose && fitsWindow(r.media)); if (left.length) to.set(key,left) } }
+}
+// What stands around the element that is being looked at
+let path = new Map(), turn = 0
+const keysOf = o => o.keys3 ??= [o.tag,...o.classes().map(c => '.'+c),...[...o.attrs.keys()].map(k => k==='id' ? '#'+o.get('id') : '['+k)]
+// The element in one line, as far as a selector can see it
+const signOf = o => { if (!o.sign3) { let text = keysOf(o).join(); for (const k of o.attrs.keys()) if (valued.has(k)) text += '|'+o.attrs.get(k); o.sign3 = text } return o.sign3 }
+const signs = new Map([['',0]]), way = [0] // the same for everything around it: a number for each different way through the page
+const wayNow = () => way.at(-1)
+const enter = o => {
+  for (const k of keysOf(o)) path.set(k,(path.get(k) ?? 0)+1)
+  const text = way.at(-1)+'>'+signOf(o)
+  let n = signs.get(text)
+  if (n===undefined) signs.set(text,n = signs.size)
+  way.push(n)
+}
+const leave = o => { way.pop(); for (const k of keysOf(o)) path.set(k,path.get(k)-1) }
+const within = (o, run) => { enter(o); const out = run(); leave(o); return out }
+function start(o) { path = new Map(); way.length = 1; turn++; const up = []; for (let p = o.parentElement; p; p = p.parentElement) up.unshift(p); up.forEach(enter) }
+function pick(o, from, out) {
+  const look = list => { if (list) next: for (const r of list) { for (const k of r.need) if (!path.get(k)) continue next; if (!out.includes(r) && fitsOne(o,r.steps)) out.push(r) } }
+  look(from.get('*'))
+  for (const k of keysOf(o)) look(from.get(k))
+  return out
+}
+function rulesFor(o, kind) {
+  const up = o.parentElement ?? o
+  if (up.turn3!==turn) { up.turn3 = turn; up.like3 = new Map() }
+  const same = kind+signOf(o)
+  let list = up.like3.get(same)
+  if (!list) up.like3.set(same,list = pick(o,active[kind+true],[]))
+  const out = pick(o,active[kind+false],[...list])
+  return out.length>1 ? out.sort((a, b) => a.rank-b.rank) : out
+}
+
+// --- From words to values ------------------------------------------------------------------------------------------
+
+const four = v => { const p = split(v); return [p[0],p[1] ?? p[0],p[2] ?? p[0],p[3] ?? p[1] ?? p[0]] }
+const sides = ['top','right','bottom','left']
+const camel = k => k.replace(/-(\w)/g,(_, c) => c.toUpperCase())
+// One line of the style sheet can mean several things at once
+function spread(k, v, put) {
+  if (k==='margin' || k==='padding') { const f = four(v); sides.forEach((s, i) => put(k+'-'+s,f[i])); return }
+  if (k==='inset') { const f = four(v); sides.forEach((s, i) => put(s,f[i])); return }
+  let m
+  if ((m = /^(margin|padding)-(block|inline)$/.exec(k))) { const [a,b = a] = split(v), [x,y] = m[2]==='block' ? ['top','bottom'] : ['left','right']; put(m[1]+'-'+x,a); put(m[1]+'-'+y,b); return }
+  if (k==='gap') { const [a,b = a] = split(v); put('row-gap',a); put('column-gap',b); return }
+  if (k==='border' || k==='border-block' || k==='border-bottom') {
+    const p = split(v), wide = v==='0' || v==='none' ? '0' : p[0], c = p.find(x => /^(#|rgb|color|transparent|current)/.test(x)) ?? 'currentColor'
+    for (const s of k==='border' ? sides : k==='border-block' ? ['top','bottom'] : ['bottom']) { put('border-'+s,wide); put('border-'+s+'-color',c) }
+    return
+  }
+  if (k==='border-color') { for (const s of sides) put('border-'+s+'-color',v); return }
+  if (k==='background') {
+    put('background-color','transparent'); put('background-image','none')
+    if (v==='none') return
+    if (v.includes('gradient(') || v.includes('url(')) put('background-image',v); else put('background-color',split(v)[0])
+    return
+  }
+  if (k==='flex') { const p = split(v); if (v==='none') { put('flex-grow','0'); put('flex-shrink','0'); put('flex-basis','auto') } else if (p.length===1) { put('flex-grow',p[0]); put('flex-shrink','1'); put('flex-basis','0px') } else { put('flex-grow',p[0]); put('flex-shrink',p[1]); put('flex-basis',p[2] ?? '0px') } return }
+  if (k==='grid-area') { const p = v.split('/'); put('grid-row',p[0]+(p[2] ? '/'+p[2] : '')); put('grid-column',(p[1] ?? 'auto')+(p[3] ? '/'+p[3] : '')); return }
+  if (k==='grid-template') { const [a,b] = split(v,'/'); put('grid-template-rows',a); put('grid-template-columns',b); return }
+  if (k==='overflow') { const [a,b = a] = split(v); put('overflow-x',a); put('overflow-y',b); return }
+  if (k==='place-items') { const p = v.split(' '); put('align-items',p[0]); put('justify-items',p[1] ?? p[0]); return }
+  if (k==='font') {
+    if (/(^| )inherit$/.test(v)) { for (const p of ['font-size','font-weight','line-height','font-style']) put(p,'inherit'); return } // also when only the name of the font says so
+    const [w,size] = split(v), [a,b] = size.split('/')
+    put('font-weight',w); put('font-size',a); put('line-height',b ?? 'normal'); put('font-style','normal')
+    return
+  }
+  if (k==='border-radius') { if (v==='inherit') { put('radius','inherit'); return } put('radius',four(v).map((x, i, f) => f[i]).join(' ')); return }
+  if (k==='border-bottom-left-radius') { put('radius','0 0 0 '+v); return }
+  put(k,v)
+}
+const down = ['color','size','weight','italic','spacing','line','align','upper','white','balance','bold','seen','pointer','fill','stroke','strokeWidth','strokeCap','strokeJoin','paintOrder','cursor']
+const zero = [0,0,0,0]
+// What is true if nobody says anything
+const plain = {display:'inline',position:'static',top:'auto',right:'auto',bottom:'auto',left:'auto',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:zero,padding:zero,border:zero,borderColor:null,radius:null,
+  back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,isolate:false,float:false,overX:'visible',overY:'visible',clip:null,ratio:null,turn:null,shift:null,origin:null,order:0,
+  rowGap:0,columnGap:0,wrap:false,column:false,grow:0,shrink:1,basis:'auto',alignItems:'normal',safe:false,alignSelf:'auto',alignContent:'normal',justifyContent:'normal',justifyItems:'normal',justifySelf:'auto',
+  rows:null,columns:null,row:null,col:null,lift:0,strike:false,cover:false,ease:null,play:null,content:null}
+const root = {...plain,color:'#f6f7ffff',size:15,weight:700,italic:false,spacing:0,line:1.4,align:'left',upper:false,white:'normal',balance:false,bold:false,seen:true,pointer:true,fill:'#000000ff',stroke:'none',strokeWidth:'1',strokeCap:'butt',strokeJoin:'miter',paintOrder:'normal',cursor:'default',vars:{},parent:null}
+
+const fill = (v, vars) => { for (let n = 0; v.includes('var(') && n<9; n++) { const at = v.lastIndexOf('var('), end = v.indexOf(')',at), [name,...rest] = v.slice(at+4,end).split(','); v = v.slice(0,at)+(vars[name.trim()] ?? rest.join(',') ?? '')+v.slice(end+1) } return v }
+
+function compute(lists, parent, tag) {
+  const vars = {...parent.vars}, d = {}
+  for (const list of lists) for (const [k,v] of list) if (k.startsWith('--')) vars[k] = v
+  for (const list of lists) for (const [k,v] of list) if (!k.startsWith('--')) spread(k,fill(v,vars),(p, x) => { d[p] = x })
+  const s = {...plain,parent,vars}
+  for (const k of down) s[k] = parent[k]
+  const take = (k, to, how = v => v) => { const v = d[k]; if (v===undefined) return; s[to] = v==='inherit' ? parent[to] : how(v) }
+  take('font-size','size',v => v==='smaller' ? parent.size/1.2 : length(v).f(parent.size,parent.size))
+  const em = s.size, long = v => v==='auto' || v==='none' || v==='max-content' || v==='min-content' || v==='fit-content' ? v : measure(v,em)
+  take('color','color',v => colour(v,parent.color))
+  const paint = v => colour(v,s.color)
+  take('font-weight','weight',v => v==='bolder' ? parent.weight>=600 ? 900 : 700 : v==='bold' ? 700 : v==='normal' ? 400 : +v)
+  take('font-style','italic',v => v==='italic')
+  take('letter-spacing','spacing',v => v==='normal' ? 0 : length(v).f(em,em))
+  take('line-height','line',v => v==='normal' ? 1.366 : /^[\d.]+$/.test(v) ? +v : length(v).f(em,em)/em)
+  take('text-align','align',v => v==='start' ? 'left' : v==='end' ? 'right' : v)
+  take('text-transform','upper',v => v==='uppercase')
+  take('white-space','white'); take('text-wrap','balance',v => v==='balance')
+  take('text-shadow','bold',v => v!=='none')
+  take('text-decoration','strike',v => v==='line-through')
+  take('visibility','seen',v => v!=='hidden'); take('pointer-events','pointer',v => v!=='none'); take('cursor','cursor')
+  take('fill','fill',v => v==='none' ? v : paint(v)); take('stroke','stroke',v => v==='none' ? v : paint(v))
+  take('stroke-width','strokeWidth'); take('stroke-linecap','strokeCap'); take('stroke-linejoin','strokeJoin'); take('paint-order','paintOrder')
+  take('display','display'); take('position','position')
+  if (s.position==='absolute' || s.position==='fixed') if (s.display==='inline' || s.display==='inline-block') s.display = tag==='svg' || tag==='img' || tag==='canvas' ? s.display : 'block'
+  for (const k of ['top','right','bottom','left','width','height','min-width','min-height']) take(k,camel(k),long)
+  for (const k of ['max-width','max-height']) take(k,camel(k),v => v==='none' ? null : long(v))
+  const four3 = (name, to, how) => { if (sides.some(x => d[name+'-'+x]!==undefined)) s[to] = sides.map(x => d[name+'-'+x]===undefined ? 0 : how(d[name+'-'+x])) }
+  four3('margin','margin',long); four3('padding','padding',long); four3('border','border',v => length(v).f(em,0))
+  if (s.border.some(n => n>0)) s.borderColor = sides.map(x => paint(d['border-'+x+'-color'] ?? 'currentColor'))
+  take('radius','radius',v => split(v).map(long))
+  take('background-color','back',v => { const c = paint(v); return c.endsWith('00') ? null : c })
+  if (d['background-image'] && d['background-image']!=='none') s.backImage = split(d['background-image'],',').filter(v => v.includes('gradient(')).map(v => gradient(v,paint,em)).filter(Boolean)
+  take('box-shadow','shadow',v => v==='none' ? null : split(v,',').map(x => { const p = split(x), inside = p.includes('inset'), n = p.filter(y => /^[-.\d]/.test(y)).map(y => length(y).f(em,0)), c = p.find(y => !/^[-.\d]/.test(y) && y!=='inset'); return [n[0],n[1],n[2] ?? 0,n[3] ?? 0,paint(c ?? 'currentColor'),inside] }))
+  if (d.outline && d.outline!=='0') { const p = split(d.outline); s.outline = [length(p[0]).f(em,0),length(d['outline-offset'] ?? '0').f(em,0),paint(p[2])] }
+  take('opacity','opacity',Number); take('z-index','z',v => v==='auto' ? null : +v)
+  s.isolate = d.isolation==='isolate'
+  take('float','float',v => v==='right')
+  take('overflow-x','overX'); take('overflow-y','overY')
+  if (d['clip-path']) s.clip = d['clip-path'].startsWith('polygon') ? d['clip-path'].slice(8,-1).split(',').map(p => p.trim().split(' ').map(n => parseFloat(n)/100)) : d['clip-path'].startsWith('inset(') && !d['clip-path'].includes('round') ? {inset:split(d['clip-path'].slice(6,-1)).map(n => parseFloat(n)/100)} : null
+  take('aspect-ratio','ratio',v => { if (v==='auto') return null; const [a,b = 1] = v.split('/').map(Number); return a/b })
+  take('transform','turn',v => v==='none' ? null : v)
+  take('translate','shift',v => v.split(' ').map(long))
+  take('transform-origin','origin',v => split(v).map(long))
+  take('order','order',Number)
+  take('row-gap','rowGap',long); take('column-gap','columnGap',long)
+  s.wrap = d['flex-wrap']==='wrap'; s.column = d['flex-direction']==='column'
+  take('flex-grow','grow',Number); take('flex-shrink','shrink',Number); take('flex-basis','basis',long)
+  const flat = v => v.replace('safe ','')
+  for (const k of ['align-items','align-self','align-content','justify-content','justify-items','justify-self']) take(k,camel(k),flat)
+  s.safe = d['align-items']?.startsWith('safe')
+  take('grid-template-rows','rows',v => tracks(v,em)); take('grid-template-columns','columns',v => tracks(v,em))
+  take('grid-row','row',spot); take('grid-column','col',spot)
+  take('vertical-align','lift',v => /^[-.\d]/.test(v) ? length(v).f(em,0) : 0)
+  s.cover = d['object-fit']==='cover'
+  if (d.transition && d.transition!=='none') { const e = {}; for (const t of split(d.transition,',')) { const [name,time,...rest] = split(t); e[name] = [seconds(time),seconds(rest.find(r => /^[.\d]+m?s$/.test(r)) ?? '0s'),rest.find(r => /^(ease|linear|cubic)/.test(r))] } s.ease = e }
+  if (d.animation && d.animation!=='none') { const p = split(d.animation); s.play = [p[0],seconds(p[1]),seconds(d['animation-delay'] ?? '0s')] }
+  if (d.content!==undefined) s.content = d.content.slice(1,-1)
+  return s
+}
+const seconds = t => t.endsWith('ms') ? parseFloat(t)/1000 : parseFloat(t)
+const spot = v => { const [a,b] = v.split('/').map(x => x.trim()), read = x => x===undefined || x==='auto' ? null : x.startsWith('span') ? {span:+x.slice(5)} : +x; return [read(a),read(b)] }
+// The columns or rows of a grid: [least, most] for each one
+function tracks(v, em) {
+  if (v==='none') return null
+  const one = t => { if (t.startsWith('minmax(')) { const [a,b] = split(t.slice(7,-1),','); return [size(a),size(b)] } if (t.endsWith('fr')) return ['auto',{fr:parseFloat(t)}]; const n = size(t); return [n,n] }
+  const size = t => t.endsWith('fr') ? {fr:parseFloat(t)} : t==='auto' || t==='max-content' || t==='min-content' ? t : measure(t,em)
+  return split(v).map(t => { if (!t.startsWith('repeat(')) return [one(t)]; const at = t.indexOf(','), n = t.slice(7,at).trim(), inner = split(t.slice(at+1,-1).trim()).map(one); return n.startsWith('auto') ? [{times:n,inner}] : Array.from({length:+n},() => inner).flat() }).flat()
+}
+// [kind, where from, where to or how large, stops]
+function gradient(v, paint, em) {
+  const inner = [...split(v.slice(v.indexOf('(')+1,-1),',')], stops = [], round = v.startsWith('radial')
+  let head = null
+  if (/,,|,\)$/.test(v)) return null // a colour that nobody has set
+  if (!/^(#|rgb|transparent|var|current|color)/.test(inner[0])) head = inner.shift()
+  for (const t of inner) { const [c,a] = split(t); stops.push([paint(c),a===undefined ? null : a.endsWith('%') ? parseFloat(a)/100 : {px:parseFloat(a)}]) }
+  if (stops[0][1]===null) stops[0][1] = 0
+  if (stops.at(-1)[1]===null) stops.at(-1)[1] = 1
+  stops.forEach((s, i) => { if (s[1]===null) { let j = i; while (stops[j][1]===null) j++; s[1] = stops[i-1][1]+(stops[j][1]-stops[i-1][1])/(j-i+1) } })
+  return {round,head,stops,em}
+}
+
+const none = []
+
+// --- What everybody asks for ------------------------------------------------------------------------------------------
+
+for (const css of globalThis.plain3 ? [sheet] : [sheet,extra]) learn(css.replace(/\/\*[^]*?\*\//g,''),[])
+sift()
+const top = new Map()
+function styleOf(o, parent) {
+  const rules = rulesFor(o,'own'), own = Object.keys(o.styles).length ? Object.entries(o.styles).filter(([k]) => k!=='transform').map(([k,v]) => [k.startsWith('--') ? k : k.replace(/[A-Z]/g,c => '-'+c.toLowerCase()),v]) : none
+  const key = o.tag+' '+rules.map(r => r.id).join()+(own.length ? '|'+own.join(';') : ''), box = (parent ?? {}).kept ??= new Map()
+  let s = parent ? box.get(key) : top.get(key)
+  if (!s) { s = compute([usual[o.tag] ?? [],...rules.map(r => r.list),own],parent ?? root,o.tag); (parent ? box : top).set(key,s) }
+  return s
+}
+function pseudoOf(o, which, parent) {
+  const rules = rulesFor(o,which)
+  if (!rules.length) return null
+  const key = which+rules.map(r => r.id).join(), box = parent.kept ??= new Map()
+  if (!box.has(key)) box.set(key,compute(rules.map(r => r.list),parent,'span'))
+  const s = box.get(key)
+  return s.content===null ? null : s
+}
+// What the style sheet says about one part of a drawing, without what it gets from around it
+const extraRules = o => rulesFor(o,'own').flatMap(r => r.list).filter(([k]) => k!=='transition')
+// A new window size changes everything that was worked out before
+let size = 0
+const forget = () => { size++; top.clear(); sift() }
+
+// The style of an element far up, with everything around it
+function styleUp(o) { if (!o) return null; const up = styleUp(o.parentElement); start(o); return styleOf(o,up) }
+
+Object.assign($out,{length,real,split,colour,kinds,wayNow,within,start,styleOf,pseudoOf,extraRules,size,forget,styleUp,root})
+})
+define('rules/place.js',($need, $out) => {
+// Finds the place and the size of everything on a page, the way a browser does it: text, boxes in a row (flex),
+// boxes in columns (grid) and boxes that lie on top. All sizes go from edge to edge, with padding and border.
+let Text,world; $need('rules/page.js',m => { Text = m.Text; world = m.world })
+let pseudoOf,real,size,start,styleOf,wayNow,within; $need('rules/style.js',m => { pseudoOf = m.pseudoOf; real = m.real; size = m.size; start = m.start; styleOf = m.styleOf; wayNow = m.wayNow; within = m.within })
+let letters; $need('rules/texts.js',m => { letters = m.letters })
+
+const sum = list => list.reduce((a, b) => a+b,0)
+const none = [0,0,0,0]
+
+// --- Letters ---------------------------------------------------------------------------------------------------
+
+const wide = {600:new Map(),700:new Map(),800:new Map()}
+const heavy = w => w>=800 ? 800 : w>=700 ? 700 : 600
+function textWidth(text, s) {
+  const w = heavy(s.weight), known = wide[w]
+  let n = known.get(text)
+  if (n===undefined) {
+    const {one,pairs} = letters[w]
+    n = 0
+    let last = ''
+    for (const c of text.replaceAll('tt','\ue000')) { n += (one[c] ?? 600)+(last && pairs[last+c] || 0); last = c } // two t are one letter
+    if (known.size>6000) known.clear()
+    known.set(text,n)
+  }
+  return n*s.size/1000+(s.spacing ? s.spacing*[...text].length : 0)
+}
+// How far a line with these letters goes up and down from where the letters stand
+function reach(s) {
+  const up = Math.round(letters.up/1000*s.size), low = Math.round(letters.down/1000*s.size), high = s.line*s.size, a = up+Math.floor((high-up-low)/2)
+  return [a,high-a]
+}
+
+// --- The boxes ----------------------------------------------------------------------------------------------------
+
+const solid = new Set(['svg','img','canvas','input'])
+const isText = o => o instanceof Text
+class Box {
+  constructor(o, s, kids) { this.o = o; this.s = s; this.kids = kids; this.x = this.y = this.w = this.h = 0; this.key = ''; this.solid = solid.has(o?.tag) }
+  get out() { return this.s.position==='absolute' || this.s.position==='fixed' }
+  get inline() { return this.s.display==='inline' || this.s.display==='inline-block' }
+}
+function build(o, parent) {
+  const s = styleOf(o,parent)
+  if (s.display==='none' || o.attrs.has('hidden')) return null
+  // Nothing in it and nothing around it is different: then it keeps its box, with everything that has been worked out
+  const old = o.box3, now = wayNow()
+  if (old && old.s===s && old.way===now && old.stamp===o.stamp3 && old.size===size) { old.item = false; return old }
+  const box = o.box3 = new Box(o,s,[])
+  box.way = now; box.stamp = o.stamp3; box.size = size
+  if (!box.solid) box.kids = within(o,() => kidsOf(o,s))
+  return box
+}
+function kidsOf(o, s) {
+  const out = []
+  const extra = which => // before and after stand inside, but their rules look at the element itself
+  { const p = pseudoOf(o,which,s); if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
+  extra('before')
+  for (const c of o.childNodes) {
+    if (isText(c)) { if (c.text) out.push({text:c.text,s}); continue }
+    const b = build(c,s)
+    if (!b) continue
+    if (b.s.display==='contents') out.push(...b.kids); else out.push(b)
+  }
+  extra('after')
+  return out
+}
+const share = list => list.some(p => typeof p==='function')
+const padsOf = s => s.pads ??= share(s.padding) ? null : s.padding.map((p, i) => p+s.border[i]), padsBy = (s, base) => padsOf(s) ?? s.padding.map((p, i) => real(p,base ?? 0)+s.border[i])
+const margins = (s, base) => (s.edges ??= share(s.margin) ? null : s.margin.map(m => m==='auto' ? 0 : m)) ?? s.margin.map(m => m==='auto' ? 0 : real(m,base ?? 0))
+const rolls = v => v!=='visible' && v!=='clip' // can be scrolled, so it may be smaller than what is in it
+const known = (v, base) => typeof v==='number' ? v : typeof v==='function' && base!==null && base!==undefined ? v(base) : null
+const clampW = (s, w, base) => { const most = known(s.maxWidth,base), least = known(s.minWidth,base); if (most!==null) w = Math.min(w,most); if (least!==null) w = Math.max(w,least); return Math.max(0,w) }
+const clampH = (s, h, base) => { const most = known(s.maxHeight,base), least = known(s.minHeight,base); if (most!==null) h = Math.min(h,most); if (least!==null) h = Math.max(h,least); return Math.max(0,h) }
+
+// A picture knows how wide it is compared to its height
+function shape(box) {
+  const {o,s} = box
+  if (s.ratio) return s.ratio
+  if (o?.tag==='svg') { const v = o.get('viewBox')?.split(/[ ,]+/).map(Number); return v ? v[2]/v[3] : null }
+  if (o?.tag==='img') return 1
+  return null
+}
+function natural(box) {
+  const {o} = box, n = k => parseFloat(o.get(k)) || null
+  if (o.tag==='img') return [n('width') ?? 128,n('height') ?? 128]
+  if (o.tag==='canvas') return [n('width') ?? 300,n('height') ?? 150]
+  if (o.tag==='input') return o.get('type')==='checkbox' ? [13,13] : [170,21]
+  return [n('width') ?? 300,n('height') ?? 150]
+}
+
+// --- How narrow and how wide a box can be --------------------------------------------------------------------------
+
+function range(box) {
+  if (box.range) return box.range
+  const {s} = box, p = sum([1,3].map(i => padsBy(s,0)[i]))
+  let r
+  if (box.solid) {
+    const h = known(s.height,null), k = shape(box), w = typeof s.width==='number' ? s.width : h!==null && k ? h*k : natural(box)[0]
+    r = [typeof s.width==='function' ? 0 : w,w]
+  } else if (typeof s.width==='number') r = [s.width,s.width]
+  else {
+    const h = known(s.height,null)
+    if (s.ratio && h!==null) r = [h*s.ratio,h*s.ratio]
+    else { r = inner(box); r = [r[0]+p,r[1]+p] }
+  }
+  return box.range = r.map(w => clampW(s,w,null))
+}
+const outer = (box, i) => { const m = margins(box.s,0); return range(box)[i]+m[1]+m[3] }
+function inner(box) {
+  const {s} = box
+  if (s.display==='flex' && !s.column) { const list = items(box), gap = known(s.columnGap,0) ?? 0, r = list.map(k => { const b = typeof k.s.basis==='number' ? k.s.basis : null, m = margins(k.s,0), least = outer(k,0), most = outer(k,1); return [least,Math.max(least,b===null ? most : k.s.grow ? Math.max(most,b) : b+m[1]+m[3])] }); return [s.wrap ? Math.max(0,...r.map(q => q[0])) : sum(r.map(q => q[0]))+gap*Math.max(0,list.length-1),sum(r.map(q => q[1]))+gap*Math.max(0,list.length-1)] }
+  if (s.display==='flex') { const list = items(box); return [0,1].map(i => Math.max(0,...list.map(k => outer(k,i)))) }
+  if (s.display==='grid') { const g = seat(box,null); return ['min','max'].map(mode => { const t = widths(g,null,mode); return sum(t)+g.gapX*Math.max(0,t.length-1) }) }
+  let least = 0, most = 0
+  for (const row of rowsOf(box)) {
+    if (row.block) { if (!row.block.out) { least = Math.max(least,outer(row.block,0)); most = Math.max(most,outer(row.block,1)) } continue }
+    const {units,floats} = pieces(row.list,s), side = sum(floats.map(f => outer(f,1)))
+    let line = 0, gap = 0
+    for (const u of units) { least = Math.max(least,u.w+(u.least ?? 0)); if (u.stop) { most = Math.max(most,line+side); line = 0; gap = 0; continue } line += gap+u.w; gap = u.space }
+    most = Math.max(most,line+side)
+    if (s.white==='nowrap') least = Math.max(least,most)
+  }
+  return [least,most]
+}
+const fitting = (box, room) => Math.min(Math.max(range(box)[0],room),range(box)[1])
+
+// --- Text ------------------------------------------------------------------------------------------------------------
+
+// Blocks stand below each other, everything between them runs in lines
+function rowsOf(box) {
+  if (box.rows) return box.rows
+  const out = []
+  let list = []
+  const close = () => { if (list.some(k => k.text===undefined || k.text.trim())) out.push({list}); list = [] }
+  for (const k of box.kids) if (k.text!==undefined || (k.inline || k.s.float) && !k.out) list.push(k); else if (k.out && list.length) { list.push(k) } else { close(); out.push({block:k}) }
+  close()
+  return box.rows = out
+}
+// The words of a text, with null for the space between. A word can also break after a dash.
+const cutUp = new Map()
+function bitsOf(text, whole) {
+  const key = (whole ? '1' : '0')+text
+  let out = cutUp.get(key)
+  if (!out) {
+    out = text.split(/([ \n\t\r]+)/).filter(Boolean).map(b => ' \n\t\r'.includes(b[0]) ? null : whole || !/[-–—]/.test(b) ? [b] : b.split(/(?<=[^\s\d+-][-–—])(?=[^\s\d])/))
+    if (cutUp.size>3000) cutUp.clear()
+    cutUp.set(key,out)
+  }
+  return out
+}
+// Pieces that stay together: {parts, w, space: how wide the gap after it is, stop: a new line comes after it}
+function pieces(list, own, cw = null) {
+  const units = [], floats = [], loose = []
+  let unit = {parts:[],w:0,space:0}, blank = true // blank: a space here would be at the start or after another one
+  const cut = (space = 0) => { if (unit.parts.length) { unit.space = space; units.push(unit); unit = {parts:[],w:0,space:0} } else if (space && units.length) units.at(-1).space = Math.max(units.at(-1).space,space) }
+  const put = part => { unit.parts.push(part); unit.w += part.w; blank = false }
+  function walk(k, mark) {
+    if (k.text!==undefined) {
+      const {s} = k, text = s.upper ? k.text.toUpperCase() : k.text
+      for (const halves of bitsOf(text,s.white==='nowrap')) {
+        if (!halves) { if (blank) continue; blank = true; const w = textWidth(' ',s); if (s.white==='nowrap') { unit.parts.push({text:' ',s,w,mark}); unit.w += w } else cut(w); continue }
+        halves.forEach((t, i) => { put({text:t,s,w:textWidth(t,s),mark}); if (i<halves.length-1) cut() })
+      }
+      return
+    }
+    if (k.out) { loose.push(k); unit.parts.push({w:0,loose:k}); return }
+    if (k.s.float) { floats.push(k); return }
+    if (k.o?.tag==='br') { unit.parts.push({w:0,s:k.s}); unit.stop = true; cut(); blank = true; return }
+    if (k.solid || k.s.display!=='inline') {
+      const m = margins(k.s,0), around = m[1]+m[3], own = typeof k.s.width==='function' && cw!==null ? widthIn(k,cw,cw-around,true) : cw===null || k.solid ? range(k)[1] : fitting(k,cw-around), w = own+around
+      if (k.s.white!=='nowrap' && own.white!=='nowrap') cut()
+      put({box:k,w,m,own})
+      unit.least = (unit.least ?? 0)+range(k)[0]+around-w
+      if (k.s.white!=='nowrap' && own.white!=='nowrap') cut()
+      blank = false
+      return
+    }
+    // an element inside of the line, perhaps with some room next to it and a colour behind it
+    const m = margins(k.s,0), p = padsBy(k.s,0), at = {box:k,up:mark}
+    if (m[3]+p[3]) put({w:m[3]+p[3],mark:at,skip:m[3],s:k.s})
+    for (const c of k.kids) walk(c,at)
+    if (m[1]+p[1]) { unit.parts.push({w:m[1]+p[1],mark:at,last:m[1],s:k.s}); unit.w += m[1]+p[1] }
+  }
+  for (const k of list) walk(k,null)
+  cut()
+  if (units.length) units.at(-1).space = 0
+  return {units,floats,loose}
+}
+// Breaks the pieces into lines. room(y): how much space there is at that height
+function wrap(units, room) {
+  const lines = []
+  let line = null, gap = 0, most = 0
+  for (const u of units) {
+    if (line && line.w+gap+u.w>most+.02) line = null
+    if (!line) { most = room(lines.length); lines.push(line = {units:[],w:0}); gap = 0 }
+    line.units.push(u); line.w += gap+u.w; gap = u.space
+    if (u.stop) line = null
+  }
+  return lines
+}
+function flowText(box, list, cw, y0, ch) {
+  const {s} = box, {units,floats,loose} = pieces(list,s,cw)
+  let lines = wrap(units,() => cw), side = 0, down = 0
+  if (floats.length) { // stands at the end of the last line, or below it when there is no room
+    const last = lines.at(-1), base = reach(s), high = base[0]+base[1]
+    for (const f of floats) {
+      const m = margins(f.s,cw), w = widthIn(f,cw,cw-m[1]-m[3],true)
+      lay(f,w,null,ch)
+      side += w+m[1]+m[3]
+      f.x = cw-side+m[3]; f.y = y0+m[0]+Math.max(0,lines.length-1)*high
+      if (last && last.w+side>cw) f.y += high
+      down = Math.max(down,f.y+f.h+m[2]-y0)
+    }
+  }
+  if (s.balance && lines.length>1 && lines.length<7 && !side) {
+    let low = cw/lines.length*.5, high = cw
+    for (let i = 0; i<12; i++) { const mid = (low+high)/2; if (wrap(units,() => mid).length<=lines.length && !units.some(u => u.w>mid)) high = mid; else low = mid }
+    lines = wrap(units,() => high)
+  }
+  let y = y0
+  const base = reach(s)
+  lines.forEach((line, i) => {
+    let [up,low] = base
+    const free = cw-line.w
+    let x = s.align==='center' ? Math.max(0,free/2) : s.align==='right' ? Math.max(0,free) : 0
+    for (const u of line.units) for (const p of u.parts) if (p.box) {
+      const k = p.box
+      lay(k,p.own,null,ch)
+      const own = baseOf(k,true), a = (own ?? k.h+p.m[2])+p.m[0]+k.s.lift, b = k.h+p.m[0]+p.m[2]-a
+      p.rise = a
+      up = Math.max(up,a); low = Math.max(low,b)
+    } else if (p.s) { const [a,b] = reach(p.s); up = Math.max(up,a); low = Math.max(low,b) }
+    line.y = y; line.base = y+up; line.h = up+low
+    line.units.forEach((u, n) => {
+      for (const p of u.parts) {
+        if (p.loose) { p.loose.still = [x,y]; continue }
+        if (p.box) { p.box.x = x+p.m[3]; p.box.y = line.base-p.rise+p.m[0] }
+        else if (p.text!==undefined && p.text!==' ') box.lines.push({x,y:line.base,w:p.w,text:p.text,s:p.s,mark:p.mark,line})
+        else if (p.mark && p.text===undefined) box.lines.push({x:p.skip===undefined ? x : x+p.skip,y:line.base,w:p.w-(p.skip ?? p.last ?? 0),s:p.s,mark:p.mark,line})
+        x += p.w
+      }
+      if (n<line.units.length-1) x += u.space
+    })
+    y += line.h
+  })
+  for (const k of loose) k.still ??= [0,y0]
+  box.floor = Math.max(box.floor,y0+down); box.side = side
+  return y-y0
+}
+
+// --- One box --------------------------------------------------------------------------------------------------------------
+
+// How wide a box is that stands in room, or as narrow as it can be with tight
+function widthIn(box, base, room, tight) {
+  const {s} = box, own = known(s.width,base)
+  let w = own
+  if (w===null) {
+    const h = known(s.height,null), k = shape(box)
+    if (typeof s.width==='string' && s.width!=='auto') w = range(box)[s.width==='min-content' ? 0 : 1]
+    else if (h!==null && k) w = h*k
+    else if (box.solid) w = box.o.tag==='svg' && s.display!=='inline' && !tight ? room : Math.min(natural(box)[0],Infinity)
+    else w = tight || box.o?.tag==='button' ? fitting(box,room) : room
+  }
+  return clampW(s,w,base)
+}
+// Margins of the first and the last block go through the edge of a plain box
+const open = box => !box.item && !box.solid && box.s.display==='block' && box.s.overY==='visible' && !box.out && box.o?.tag!=='button'
+function edge(box, i, base) {
+  const own = margins(box.s,base)[i], p = padsBy(box.s,base)
+  if (!open(box) || p[i] || i===2 && box.s.height!=='auto') return own
+  const rows = rowsOf(box).filter(r => !r.block?.out), k = i ? rows.at(-1) : rows[0]
+  return k?.block ? Math.max(own,edge(k.block,i,base)) : own
+}
+const flexible = s => typeof s.height==='function' || typeof s.minHeight==='function' || typeof s.maxHeight==='function'
+// Lays out everything in a box that is w wide. h: how high it is, if that is already clear. bh: the height that 100% means
+function lay(box, w, h, bh) {
+  const {s} = box
+  if (!flexible(s)) bh = null
+  const key = w+'|'+(h ?? '')+'|'+bh, free = h===null || h===undefined
+  if (box.key===key) return
+  // Often asked twice: how high it wants to be, and then with the height it gets. Both answers stay.
+  if (free && box.nat?.[0]===w && box.nat[2]===bh) { box.key = key; box.w = w; box.h = box.nat[1]; box.wait = box.laid!==key; return }
+  if (box.laid===key) { box.key = key; box.h = box.laidH; box.wait = false; return }
+  const old = box.laid && box.w===w && !box.solid && !free && !box.deep && s.display!=='grid' && s.display!=='flex' && box.o?.tag!=='button'
+  box.key = box.laid = key; box.wait = false
+  if (old) { box.h = box.laidH = h; return } // only the box gets higher
+  work(box,w,h,bh)
+  box.laidH = box.h
+  if (free) box.nat = [w,box.h,bh]
+}
+function work(box, w, h, bh) {
+  const {s} = box
+  box.w = w
+  if (h===null || h===undefined) { h = known(s.height,bh); const k = shape(box); if (h===null && k) h = w/k; if (h!==null) h = clampH(s,h,bh) }
+  if (box.solid) { box.h = h ?? clampH(s,natural(box)[1],bh); return }
+  const p = padsBy(s,w), cw = Math.max(0,w-p[1]-p[3])
+  box.deep = box.kids.some(k => k.text===undefined && flexible(k.s))
+  let ch = h===null ? null : Math.max(0,h-p[0]-p[2])
+  const run = () => { box.lines = []; return s.display==='grid' ? grid(box,cw,ch) : s.display==='flex' ? flex(box,cw,ch) : flow(box,cw,ch) }
+  let high = run()
+  if (h===null) {
+    h = clampH(s,high+p[0]+p[2],bh)
+    if (h>high+p[0]+p[2]+.01 && (s.display==='grid' || s.display==='flex')) { ch = h-p[0]-p[2]; run() }
+  }
+  box.h = h
+  box.inside = high
+  // The words on a button stand in its middle
+  const drop = box.o?.tag==='button' && s.display!=='grid' && s.display!=='flex' ? Math.max(0,(h-p[0]-p[2]-high)/2) : 0
+  for (const k of box.kids) if (k.s && !k.out && k.text===undefined) { k.x += p[3]; k.y += p[0]+drop }
+  for (const k of box.cells ?? []) if (!box.kids.includes(k)) { k.x += p[3]; k.y += p[0]+drop }
+  for (const l of box.lines) { l.x += p[3]; l.y += p[0]+drop }
+  for (const l of new Set(box.lines.map(l => l.line))) l.y += p[0]+drop
+}
+function flow(box, cw, ch) {
+  let y = 0, last = 0, first = true
+  box.floor = 0
+  const through = open(box), p = padsBy(box.s,cw)
+  for (const row of rowsOf(box)) {
+    if (!row.block) { y += last; last = 0; first = false; y += flowText(box,row.list,cw,y,ch); continue }
+    const k = row.block
+    if (k.out) { k.still = [0,y+last]; continue }
+    const m = margins(k.s,cw), top = edge(k,0,cw)
+    y += first && through && !p[0] ? 0 : Math.max(last,top)
+    const beside = y<box.floor && k.s.overX!=='visible' ? Math.max(m[1],box.side) : m[1], w = widthIn(k,cw,cw-beside-m[3],false) // next to something at the right edge
+    lay(k,w,null,ch)
+    const free = cw-w-m[1]-m[3], [,r,,l] = k.s.margin
+    k.x = m[3]+(l==='auto' ? Math.max(0,r==='auto' ? free/2 : free) : 0); k.y = y
+    y += k.h; last = edge(k,2,cw); first = false
+  }
+  return Math.max(box.floor,y+(through && !p[2] ? 0 : last))
+}
+// Where the letters of a box stand, seen from its upper edge
+function baseOf(box, end) {
+  if (box.solid) return null
+  if (box.lines?.length) { const l = end ? box.lines.at(-1) : box.lines[0]; return l.y }
+  const list = (box.cells ?? box.kids).filter(k => k.s && k.text===undefined && !k.out)
+  for (const k of end ? [...list].reverse() : list) { const b = baseOf(k,end); if (b!==null) return b+k.y }
+  return null
+}
+// The boxes of a flex or a grid: text without a box of its own gets one
+function items(box) {
+  if (box.cells) return box.cells
+  const out = []
+  let words = []
+  const close = () => { if (words.some(k => k.text.trim())) { const s = {...box.s,...bare,parent:box.s}; out.push(new Box(null,s,words)) } words = [] }
+  for (const k of box.kids) if (k.text!==undefined) words.push(k); else { close(); if (k.out) k.still = [0,0]; else out.push(k) }
+  close()
+  for (const k of out) k.item = true
+  return box.cells = out.map((k, i) => [k,i]).sort((a, b) => a[0].s.order-b[0].s.order || a[1]-b[1]).map(([k]) => k)
+}
+const bare = {pads:undefined,edges:undefined,kept:undefined,display:'block',position:'static',width:'auto',height:'auto',minWidth:'auto',minHeight:'auto',maxWidth:null,maxHeight:null,margin:none,padding:none,border:none,back:null,backImage:null,shadow:null,outline:null,opacity:1,z:null,overX:'visible',overY:'visible',ratio:null,turn:null,shift:null,order:0,grow:0,shrink:1,basis:'auto',alignSelf:'auto',justifySelf:'auto',row:null,col:null,radius:null,ease:null,play:null,isolate:false,clip:null}
+
+// --- In a row -----------------------------------------------------------------------------------------------------------------
+
+function flex(box, cw, ch) {
+  const {s} = box, list = items(box), gapX = real(s.columnGap,cw), gapY = real(s.rowGap,ch ?? 0)
+  if (s.column) {
+    let y = 0
+    const rows = list.map(k => {
+      const m = margins(k.s,cw), how = k.s.alignSelf==='auto' ? s.alignItems : k.s.alignSelf, wideOne = how==='normal' || how==='stretch', w = widthIn(k,cw,cw-m[1]-m[3],!wideOne)
+      lay(k,w,null,ch)
+      const free = cw-w-m[1]-m[3]
+      k.x = m[3]+(how==='center' || k.s.margin[1]==='auto' && k.s.margin[3]==='auto' ? free/2 : how==='end' ? free : 0)
+      k.y = y+m[0]
+      y += k.h+m[0]+m[2]+gapY
+      return k
+    })
+    const high = Math.max(0,y-(rows.length ? gapY : 0))
+    if (ch!==null && s.justifyContent==='center') for (const k of rows) k.y += Math.max(0,(ch-high)/2)
+    return high
+  }
+  const all = list.map(k => {
+    const m = margins(k.s,cw), base = k.s.basis==='auto' ? known(k.s.width,cw) ?? (known(k.s.height,ch)!==null && shape(k) ? known(k.s.height,ch)*shape(k) : range(k)[1]) : k.s.basis==='max-content' ? range(k)[1] : real(k.s.basis,cw)
+    const set = known(k.s.width,cw), least = k.s.minWidth==='auto' ? !rolls(k.s.overX) ? Math.min(range(k)[0],set ?? Infinity) : 0 : real(k.s.minWidth,cw), most = known(k.s.maxWidth,cw) ?? Infinity
+    return {k,m,base,least,most,w:Math.max(least,Math.min(most,base)),around:m[1]+m[3]}
+  })
+  const lines = []
+  let line = null, used = 0
+  for (const i of all) { const n = i.w+i.around; if (!line || s.wrap && used+gapX+n>cw+.01) { lines.push(line = []); used = n } else used += gapX+n; line.push(i) }
+  for (const l of lines) {
+    const room = cw-gapX*(l.length-1)-sum(l.map(i => i.around)), grows = sum(l.map(i => i.w))<room
+    const live = new Set(l.filter(i => { i.now = i.w; return grows ? i.k.s.grow>0 && i.base<=i.w : i.k.s.shrink>0 && i.base>=i.w }))
+    for (const i of live) i.now = i.base
+    while (live.size) {
+      const free = room-sum(l.map(i => live.has(i) ? i.base : i.now)), weight = i => grows ? i.k.s.grow : i.k.s.shrink*i.base, part = sum([...live].map(weight))
+      let over = 0
+      for (const i of live) { const want = i.base+(part ? (grows && sum([...live].map(q => q.k.s.grow))<1 ? free*weight(i) : free*weight(i)/part) : 0), n = Math.max(i.least,Math.min(i.most,want)); i.now = n; i.off = n-want; over += i.off }
+      const fixed = [...live].filter(i => over>1e-6 ? i.off>1e-6 : over<-1e-6 ? i.off<-1e-6 : true)
+      if (!fixed.length) break
+      for (const i of fixed) live.delete(i)
+    }
+  }
+  const how = i => i.k.s.alignSelf==='auto' ? s.alignItems : i.k.s.alignSelf
+  let highs = lines.map(l => {
+    let up = 0, low = 0, high = 0
+    for (const i of l) {
+      lay(i.k,i.now,null,ch)
+      i.h = i.k.h
+      if (how(i)==='baseline') { i.up = (baseOf(i.k) ?? i.k.h)+i.m[0]; up = Math.max(up,i.up); low = Math.max(low,i.h+i.m[0]+i.m[2]-i.up) } else high = Math.max(high,i.h+i.m[0]+i.m[2])
+    }
+    l.up = up
+    return Math.max(high,up+low)
+  })
+  const total = sum(highs)+gapY*Math.max(0,lines.length-1)
+  let y = 0
+  if (ch!==null) {
+    const free = ch-total
+    if (!s.wrap) highs = [ch]
+    else if (free>0) { if (s.alignContent==='normal' || s.alignContent==='stretch') highs = highs.map(h => h+free/lines.length); else if (s.alignContent==='center') y = free/2; else if (s.alignContent==='end') y = free }
+  }
+  lines.forEach((l, n) => {
+    const high = highs[n], autos = sum(l.map(i => (i.k.s.margin[3]==='auto')+(i.k.s.margin[1]==='auto')))
+    let free = cw-gapX*(l.length-1)-sum(l.map(i => i.now+i.around)), x = 0, more = 0
+    const extra = autos && free>0 ? free/autos : 0
+    if (autos && free>0) free = 0
+    if (s.justifyContent==='center') x = free/2
+    else if (s.justifyContent==='end') x = free
+    else if (s.justifyContent==='space-between' && l.length>1) more = Math.max(0,free/(l.length-1))
+    for (const i of l) {
+      const {k,m} = i, a = how(i), room = high-m[0]-m[2]
+      if ((a==='normal' || a==='stretch') && k.s.height==='auto' && !shape(k) && k.s.margin[0]!=='auto' && k.s.margin[2]!=='auto') lay(k,i.now,clampH(k.s,room,ch),ch)
+      if (k.s.margin[3]==='auto') x += extra
+      k.x = x+m[3]
+      const top = k.s.margin[0]==='auto', bottom = k.s.margin[2]==='auto'
+      k.y = y+m[0]+(top || bottom ? (top && bottom ? (room-k.h)/2 : top ? room-k.h : 0) : a==='center' ? (room-k.h)/2 : a==='end' ? room-k.h : a==='baseline' ? l.up-i.up : 0)
+      x += i.now+i.around+gapX+more+(k.s.margin[1]==='auto' ? extra : 0)
+    }
+    y += high+gapY
+  })
+  return total
+}
+
+// --- In columns -----------------------------------------------------------------------------------------------------------------
+
+// Gives every box its columns and rows
+function seat(box, cw) {
+  const {s} = box, list = items(box), gapX = real(s.columnGap,cw ?? 0), gapY = real(s.rowGap,0)
+  const open3 = (template, room, gap) => (template ?? []).flatMap(t => {
+    if (!t.times) return [t]
+    const one = sum(t.inner.map(([a,b]) => typeof b==='number' ? b : typeof a==='number' ? a : typeof a==='function' ? a(room ?? 0) : 0)), n = room===null ? 1 : Math.max(1,Math.floor((room+gap)/(one+gap)+1e-6))
+    return Array.from({length:n},() => t.inner.map(q => Object.assign([...q],{fit:t.times==='auto-fit'}))).flat()
+  })
+  let cols = open3(s.columns,cw,gapX)
+  const rows = open3(s.rows,null,gapY), taken = new Set(), used = (r, c, h, w) => { for (let i = 0; i<h; i++) for (let j = 0; j<w; j++) if (taken.has((r+i)*1000+c+j)) return true; return false }
+  const fill = (k, r, c, h, w) => { k.at = [r,c,h,w]; for (let i = 0; i<h; i++) for (let j = 0; j<w; j++) taken.add((r+i)*1000+c+j) }
+  const line = (v, n) => typeof v==='number' ? v<0 ? n+1+v : v-1 : null, want = (pair, n) => {
+    if (!pair) return [null,1]
+    const [a,b] = pair, from = line(a,n), to = line(b,n), span = a?.span ?? b?.span ?? 1
+    return from!==null ? [from,to!==null ? to-from : span] : to!==null ? [to-span,span] : [null,span]
+  }
+  const wish = list.map(k => ({k,c:want(k.s.col,Math.max(1,cols.length)),r:want(k.s.row,Math.max(1,rows.length))})), n = Math.max(1,cols.length,...wish.map(w => (w.c[0] ?? 0)+w.c[1]))
+  for (const w of wish) if (w.r[0]!==null && w.c[0]!==null) fill(w.k,w.r[0],w.c[0],w.r[1],w.c[1])
+  for (const w of wish) if (w.r[0]!==null && w.c[0]===null) { let c = 0; while (used(w.r[0],c,w.r[1],w.c[1])) c++; fill(w.k,w.r[0],c,w.r[1],w.c[1]) }
+  let r = 0, c = 0
+  for (const w of wish) {
+    if (w.r[0]!==null) continue
+    if (w.c[0]!==null) { if (w.c[0]<c) r++; c = w.c[0]; while (used(r,c,w.r[1],w.c[1])) r++ }
+    else for (;;) { if (c+w.c[1]>n) { c = 0; r++; continue } if (!used(r,c,w.r[1],w.c[1])) break; c++ }
+    fill(w.k,r,c,w.r[1],w.c[1])
+    c += w.c[1]
+  }
+  const width = Math.max(1,cols.length,...list.map(k => k.at[1]+k.at[3])), high = Math.max(rows.length,...list.map(k => k.at[0]+k.at[2]),0), auto = ['auto','auto']
+  while (cols.length<width) cols.push(auto)
+  while (rows.length<high) rows.push(auto)
+  cols = cols.filter((q, i) => !q.fit || i===0 || list.some(k => k.at[1]<=i && k.at[1]+k.at[3]>i))
+  return {box,list,cols,rows,gapX,gapY}
+}
+// The size of every column or row. of(k): [least, most] of a box, part: which numbers of k.at count
+function measure(list, tracks, part, of, room, gap, mode, stretch) {
+  const flat = v => typeof v==='function' ? v(room ?? 0) : v, soft = v => typeof v==='string' || v?.fr!==undefined
+  const t = tracks.map(([a,b]) => ({a:flat(a),b:flat(b),n:0,most:0}))
+  for (const q of t) { if (typeof q.a==='number') q.n = q.a; q.fr = q.b?.fr ?? 0; q.most = typeof q.b==='number' ? Math.max(q.n,q.b) : q.n }
+  for (const k of list) { // everything that lies in one track
+    const [at,span] = part(k)
+    if (span!==1) continue
+    const q = t[at], [least,most] = of(k)
+    if (soft(q.a)) q.n = Math.max(q.n,q.a==='max-content' ? most : least)
+    if (typeof q.b==='string') q.most = Math.max(q.most,q.n,q.b==='min-content' ? least : most)
+    if (q.fr) q.want = Math.max(q.want ?? 0,most)
+  }
+  for (const k of list) { // and what goes over more than one
+    const [at,span] = part(k)
+    if (span<2) continue
+    const mine = t.slice(at,at+span), [least,most] = of(k), gaps = gap*(span-1)
+    if (mine.some(q => q.fr)) { if (room===null) { const frs = mine.filter(q => q.fr), left = most-gaps-sum(mine.filter(q => !q.fr).map(q => q.n)), all = sum(frs.map(q => q.fr)); for (const q of frs) q.want = Math.max(q.want ?? 0,left*q.fr/all) } continue }
+    for (const [size,key] of [[least,'n'],[most,'most']]) { const can = mine.filter(q => soft(key==='n' ? q.a : q.b)), more = size-gaps-sum(mine.map(q => q[key])); if (more>0 && can.length) for (const q of can) q[key] += more/can.length }
+  }
+  for (const q of t) q.most = Math.max(q.most,q.n)
+  const gaps = gap*Math.max(0,t.length-1)
+  if (room===null) { if (mode==='max') for (const q of t) if (!q.fr) q.n = q.most }
+  else for (let guard = 0; guard<20; guard++) { const can = t.filter(q => !q.fr && q.n<q.most-1e-6), free = room-gaps-sum(t.map(q => q.n)); if (!can.length || free<1e-6) break; const step = Math.min(free/can.length,...can.map(q => q.most-q.n)); for (const q of can) q.n += step }
+  const frs = t.filter(q => q.fr)
+  if (frs.length) {
+    if (room===null) { const f = Math.max(...frs.map(q => (mode==='min' ? q.n : Math.max(q.n,q.want ?? 0))/q.fr)); for (const q of frs) q.n = Math.max(q.n,f*q.fr) }
+    else { const live = new Set(frs); for (;;) { const left = room-gaps-sum(t.filter(q => !live.has(q)).map(q => q.n)), f = Math.max(0,left)/Math.max(1,sum([...live].map(q => q.fr))), big = [...live].filter(q => q.n>f*q.fr+1e-6); if (!big.length) { for (const q of live) q.n = f*q.fr; break } for (const q of big) live.delete(q); if (!live.size) break } }
+  } else if (room!==null && stretch) { const can = t.filter(q => q.b==='auto'), free = room-gaps-sum(t.map(q => q.n)); if (free>0) for (const q of can) q.n += free/can.length }
+  return t.map(q => q.n)
+}
+const widths = (g, cw, mode) => measure(g.list,g.cols,k => [k.at[1],k.at[3]],k => { const m = margins(k.s,0), least = k.s.minWidth==='auto' ? !rolls(k.s.overX) ? range(k)[0] : 0 : typeof k.s.width==='number' ? range(k)[0] : clampW(k.s,0,0)+0; return [least+m[1]+m[3],outer(k,1)] },cw,g.gapX,mode,['normal','stretch'].includes(g.box.s.justifyContent))
+const starts = (sizes, gap, from) => { let n = from; return sizes.map(v => { const at = n; n += v+gap; return at }) }
+function grid(box, cw, ch) {
+  const {s} = box, g = seat(box,cw), cols = widths(g,cw), {gapX,gapY} = g
+  const spread = (sizes, gap, room, how) => { const free = room-sum(sizes)-gap*Math.max(0,sizes.length-1); return how==='center' ? free/2 : how==='end' ? free : 0 }
+  const xs = starts(cols,gapX,Math.max(0,spread(cols,gapX,cw,s.justifyContent)))
+  const over = (sizes, at, span, gap) => sum(sizes.slice(at,at+span))+gap*(span-1)
+  for (const k of g.list) {
+    const m = margins(k.s,cw), area = over(cols,k.at[1],k.at[3],gapX), room = area-m[1]-m[3], how = k.s.justifySelf==='auto' ? s.justifyItems : k.s.justifySelf, full = how==='normal' || how==='stretch'
+    let w = known(k.s.width,area)
+    if (w===null) w = typeof k.s.width==='string' && k.s.width!=='auto' ? range(k)[1] : k.solid ? widthIn(k,area,room,true) : full && k.s.margin[1]!=='auto' && k.s.margin[3]!=='auto' ? room : fitting(k,room)
+    w = clampW(k.s,w,area)
+    lay(k,w,null,null)
+    const free = room-w, l = k.s.margin[3]==='auto', r = k.s.margin[1]==='auto'
+    k.x = xs[k.at[1]]+m[3]+(l || r ? Math.max(0,l && r ? free/2 : l ? free : 0) : how==='center' ? free/2 : how==='end' ? free : 0)
+  }
+  const high = k => { const m = margins(k.s,cw); return k.h+m[0]+m[2] }, hows = k => k.s.alignSelf==='auto' ? s.alignItems : k.s.alignSelf
+  const least = k => { const m = margins(k.s,cw); return !rolls(k.s.overY) && k.s.minHeight!==0 ? high(k) : typeof k.s.height==='number' ? high(k) : typeof k.s.minHeight==='number' ? k.s.minHeight+m[0]+m[2] : 0 }
+  // letters in one row that stand on the same line
+  const lines = {}
+  for (const k of g.list) if (hows(k)==='baseline') { k.up = (baseOf(k) ?? k.h)+margins(k.s,cw)[0]; lines[k.at[0]] = Math.max(lines[k.at[0]] ?? 0,k.up) }
+  const tall = k => high(k)+(hows(k)==='baseline' ? lines[k.at[0]]-k.up : 0)
+  const rows = measure(g.list,g.rows,k => [k.at[0],k.at[2]],k => [Math.min(least(k),tall(k)) || (least(k) ? tall(k) : 0),tall(k)],ch,gapY,'max',['normal','stretch'].includes(s.alignContent))
+  const ys = starts(rows,gapY,ch===null ? 0 : Math.max(s.alignContent==='center' ? -Infinity : 0,spread(rows,gapY,ch,s.alignContent)))
+  for (const k of g.list) {
+    const m = margins(k.s,cw), area = over(rows,k.at[0],k.at[2],gapY), room = area-m[0]-m[2], how = hows(k), top = k.s.margin[0]==='auto', bottom = k.s.margin[2]==='auto'
+    const set = known(k.s.height,area)
+    if (set!==null) lay(k,k.w,clampH(k.s,set,area),area)
+    else if ((how==='normal' || how==='stretch') && !shape(k) && !top && !bottom && k.s.height==='auto') lay(k,k.w,clampH(k.s,room,area),area)
+    else if (known(k.s.maxHeight,area)!==null && typeof k.s.maxHeight==='function') lay(k,k.w,clampH(k.s,k.h,area),area)
+    const free = room-k.h
+    k.y = ys[k.at[0]]+m[0]+(top || bottom ? Math.max(0,top && bottom ? free/2 : top ? free : 0) : how==='center' ? (s.safe || free>0 ? Math.max(0,free/2) : free/2) : how==='end' ? free : how==='baseline' ? lines[k.at[0]]-k.up : 0)
+  }
+  return sum(rows)+gapY*Math.max(0,rows.length-1)
+}
+
+// --- What lies on top ----------------------------------------------------------------------------------------------------------
+
+// Gives every box its place on the page. hold: the box that things with a place of their own hold on to
+function settle(box, x, y, hold) {
+  if (box.wait) { box.wait = false; box.laid = box.key; work(box,box.w,null,box.nat[2]); box.laidH = box.h }
+  box.ax = x; box.ay = y
+  const {s} = box
+  if (s.position==='relative') { box.ax = x += (known(s.left,hold.w) ?? -(known(s.right,hold.w) ?? 0)); box.ay = y += (known(s.top,hold.h) ?? -(known(s.bottom,hold.h) ?? 0)) }
+  if (s.shift && !globalThis.still3) { box.ax = x += real(s.shift[0],box.w); box.ay = y += real(s.shift[1] ?? 0,box.h) }
+  const mine = s.position!=='static' || s.turn || s.shift ? box : hold
+  if (mine===box) box.free = []
+  box.low = box.h; box.right = box.w
+  const p = padsBy(s,box.w)
+  const each = k => {
+    if (k.out) { k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
+    settle(k,x+k.x,y+k.y,mine)
+    if (k.s.overY==='visible') { box.low = Math.max(box.low,k.ay-y+k.low); box.right = Math.max(box.right,k.ax-x+k.right) } else { box.low = Math.max(box.low,k.ay-y+k.h); box.right = Math.max(box.right,k.ax-x+k.w) }
+  }
+  if (box.cells) { for (const k of box.cells) each(k); for (const k of box.kids) if (k.out) each(k) }
+  else for (const k of box.kids) if (k.text===undefined) spill(k,each)
+  if (mine===box) for (const k of box.free) loose(k,box)
+}
+// Boxes inside of a line can hold more boxes
+function spill(k, each) { if (k.s.display==='inline' && !k.solid && !k.out) { for (const c of k.kids) if (c.text===undefined) spill(c,each) } else each(k) }
+let top = null
+function loose(k, hold) {
+  const {s} = k, b = hold.s.border, W = hold.w-b[1]-b[3], H = hold.h-b[0]-b[2], m = margins(s,W), l = known(s.left,W), r = known(s.right,W), t = known(s.top,H), u = known(s.bottom,H), ratio = shape(k)
+  let w = known(s.width,W), h = known(s.height,H)
+  if (h===null && t!==null && u!==null && !k.solid && s.height==='auto' && !(s.ratio && (w!==null || l!==null && r!==null))) h = H-t-u-m[0]-m[2]
+  if (h!==null) h = clampH(s,h,H)
+  if (w===null) w = typeof s.width==='string' && s.width!=='auto' ? range(k)[s.width==='min-content' ? 0 : 1] : l!==null && r!==null && !k.solid ? W-l-r-m[1]-m[3] : h!==null && ratio ? h*ratio : k.solid ? natural(k)[0] : fitting(k,W-(l ?? 0)-(r ?? 0)-m[1]-m[3])
+  w = clampW(s,w,W)
+  lay(k,w,h,H)
+  const still = k.still ?? [0,0], x0 = hold.ax+b[3], y0 = hold.ay+b[0], [mt,mr,mb,ml] = s.margin, freeX = W-(l ?? 0)-(r ?? 0)-w, freeY = H-(t ?? 0)-(u ?? 0)-k.h
+  const x = l!==null ? x0+l+(l!==null && r!==null && ml==='auto' ? mr==='auto' ? freeX/2 : freeX-m[1] : m[3]) : r!==null ? x0+W-r-m[1]-w : k.up.ax+k.pad[3]+still[0]+m[3]
+  const y = t!==null ? y0+t+(t!==null && u!==null && mt==='auto' ? mb==='auto' ? freeY/2 : freeY-m[2] : m[0]) : u!==null ? y0+H-u-m[2]-k.h : k.up.ay+k.pad[0]+still[1]+m[0]
+  settle(k,x,y,hold)
+  if (s.position==='absolute') for (let q = k.up; q; q = q.up2) { q.low = Math.max(q.low,k.ay-q.ay+(s.overY==='visible' ? k.low : k.h)); if (q===hold) break }
+}
+const rolled = box => box.o?.scrollTop || 0
+// A whole page, as large as the window
+function page(o, parent) {
+  start(o)
+  const box = build(o,parent)
+  if (!box) return null
+  top = box
+  lay(box,world.width,world.height,world.height)
+  link(box,null)
+  settle(box,0,0,box)
+  return box
+}
+function link(box, up) { box.up2 = up; for (const k of box.cells ?? box.kids) if (k.text===undefined) link(k,box); if (box.cells) for (const k of box.kids) if (k.out) link(k,box) }
+
+Object.assign($out,{heavy,textWidth,build,lay,rolled,page})
+})
+define('rules/paint.js',($need, $out) => {
+// Turns a page that has been laid out into a list of simple things to draw. Everything that can move, fade or scroll
+// by itself is a group of its own, so Godot only has to draw again what is different.
+let Move,Text,turn,world; $need('rules/page.js',m => { Move = m.Move; Text = m.Text; turn = m.turn; world = m.world })
+let heavy,rolled,textWidth; $need('rules/place.js',m => { heavy = m.heavy; rolled = m.rolled; textWidth = m.textWidth })
+let colour,extraRules,kinds,length,real,start,within; $need('rules/style.js',m => { colour = m.colour; extraRules = m.extraRules; kinds = m.kinds; length = m.length; real = m.real; start = m.start; within = m.within })
+
+const sharp = 1
+const near = n => Math.round(n*100)/100, clear = c => c.endsWith('00') && c.length===9
+const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10}
+
+// --- Drawings ------------------------------------------------------------------------------------------------
+
+// The ways on the map: a drawing out of nothing but lines. Each one can fade in by itself.
+function ways(box, x, y, put, solo) {
+  const {o,s} = box
+  start(o)
+  within(o,() => {
+    for (const l of o.children) {
+      const all = {...Object.fromEntries(l.attrs)}
+      for (const [k,v] of extraRules(l)) all[k] = v
+      const n = k => near(+all[k]), c = colour((all.stroke ?? 'none').replace(/^var\((.+)\)$/,(_, k) => s.vars[k] ?? 'none'),s.color)
+      if (!clear(c)) (l.moved3 ? solo(l,x,y) : put)([shapes.line,near((l.moved3 ? 0 : x)+n('x1')),near((l.moved3 ? 0 : y)+n('y1')),near((l.moved3 ? 0 : x)+n('x2')),near((l.moved3 ? 0 : y)+n('y2')),n('stroke-width'),c])
+    }
+  })
+}
+const art = {all:new Map(),fresh:[]} // every drawing once: its text and its number
+const attrOf = {fill:'fill',stroke:'stroke','stroke-width':'stroke-width',opacity:'opacity','paint-order':'paint-order','stroke-linejoin':'stroke-linejoin','stroke-linecap':'stroke-linecap'}
+const safe = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
+const plainColour = c => c==='none' ? c : c.slice(0,7)
+function write(o, s, words) {
+  const own = s.color
+  if (o instanceof Text) return ''
+  if (o.tag==='text') { words.push(o); return '' }
+  const all = new Map(o.attrs)
+  for (const [k,v] of extraRules(o)) if (attrOf[k]) all.set(attrOf[k],v)
+  for (const [k,v] of Object.entries(o.styles)) if (attrOf[k]) all.set(attrOf[k],v)
+  let out = '<'+o.tag
+  for (let [k,v] of all) if (k!=='class' && k!=='style' && !k.startsWith('data-') && !k.startsWith('aria-')) {
+    if (v.startsWith('var(')) v = s.vars[v.slice(4,-1).trim()] ?? v
+    let n = v==='currentColor' ? plainColour(own) : /^(color-mix|rgb)/.test(v) ? colour(v,own).slice(0,7) : v
+    if (/^#[\da-f]{8}$/i.test(n) && (k==='fill' || k==='stroke' || k==='stop-color')) { out += ` ${k==='stop-color' ? 'stop' : k}-opacity="${near(parseInt(n.slice(7),16)/255)}"`; n = n.slice(0,7) }
+    if (/^#[\da-f]{4}$/i.test(n)) { out += ` ${k}-opacity="${near(parseInt(n[4],16)/15)}"`; n = n.slice(0,4) }
+    out += ` ${k}="${safe(n)}"`
+  }
+  return out+'>'+(o.childNodes.length ? within(o,() => o.childNodes.map(c => write(c,s,words)).join('')) : '')+`</${o.tag}>`
+}
+// Where a drawing goes: it may be larger than its box, because lines can stand over the edge
+function drawing(box, x, y, put) {
+  const {o,s} = box, view = (o.get('viewBox') ?? `0 0 ${o.get('width') ?? 24} ${o.get('height') ?? 24}`).split(/[ ,]+/).map(Number), flat = o.get('preserveAspectRatio')==='none'
+  const [,,vw,vh] = view, k = flat ? null : Math.min(box.w/vw,box.h/vh), kx = k ?? box.w/vw, ky = k ?? box.h/vh, x0 = x+(box.w-vw*kx)/2, y0 = y+(box.h-vh*ky)/2
+  const over = s.overX==='visible' && !flat ? Math.max(vw,vh)*.22 : 0, words = []
+  const key = o.stamp3+'|'+box.way+'|'+s.color+s.fill+s.stroke+s.strokeWidth+(s.play ? 1 : 0)
+  if (o.drawn3!==key) {
+    o.drawn3 = key
+    start(o)
+    const inner = within(o,() => o.childNodes.map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
+    const text = `<svg xmlns="http://www.w3.org/2000/svg" width="${near(vw+2*over)}" height="${near(vh+2*over)}" viewBox="${near(view[0]-over)} ${near(view[1]-over)} ${near(vw+2*over)} ${near(vh+2*over)}"><g fill="${n(s.fill)}" stroke="${n(s.stroke)}" stroke-width="${s.strokeWidth}" stroke-linejoin="${s.strokeJoin}" stroke-linecap="${s.strokeCap}"${s.paintOrder==='normal' ? '' : ` paint-order="${s.paintOrder}"`}>${inner}</g></svg>`
+    let id = art.all.get(text)
+    if (!id) { art.all.set(text,id = art.all.size+1); art.fresh.push([id,text,near(vw+2*over),near(vh+2*over)]) }
+    o.art3 = id; o.words3 = words
+  }
+  put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
+  for (const w of o.words3) {
+    const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
+    const wide = textWidth(text,style), at = w.get('text-anchor')
+    put([shapes.text,near(x0+(parseFloat(w.get('x'))-view[0])*kx-(at==='middle' ? wide/2 : at==='end' ? wide : 0)),near(y0+(parseFloat(w.get('y'))-view[1])*ky),text,near(size),heavy(weight),0,c,0])
+  }
+}
+
+// --- Boxes -------------------------------------------------------------------------------------------------------
+
+function corners(s, w, h) {
+  if (!s.radius) return 0
+  const r = s.radius.map(v => real(v,Math.min(w,h))), k = Math.min(1,w/Math.max(.01,r[0]+r[1]),w/Math.max(.01,r[2]+r[3]),h/Math.max(.01,r[0]+r[3]),h/Math.max(.01,r[1]+r[2]))
+  const list = r.map(v => near(v*k))
+  return list.every(v => v===list[0]) ? list[0] : list
+}
+const wider = (r, n) => typeof r==='number' ? r ? near(Math.max(0,r+n)) : 0 : r.map(v => v ? near(Math.max(0,v+n)) : 0)
+// A gradient with everything worked out: [round, x0, y0, x1, y1, stops], places are shares of the box
+function blend(g, w, h) {
+  let line
+  if (g.round) {
+    const head = (g.head ?? '').trim(), [size,at = 'center'] = head.includes('at ') ? head.split('at ').map(t => t.trim()) : [head,'center']
+    const spot = at==='center' ? ['50%','50%'] : at.split(' '), place = (t, all) => t==='center' ? all/2 : t==='top' || t==='left' ? 0 : t==='bottom' || t==='right' ? all : length(t).f(g.em,all)
+    const cx = place(spot[0],w), cy = place(spot[1] ?? '50%',h), own = size.replace('ellipse','').replace('circle','').trim()
+    let rx, ry
+    if (own==='closest-side') { rx = Math.min(cx,w-cx); ry = Math.min(cy,h-cy) }
+    else if (own) { const [a,b = a] = own.split(' '); rx = length(a).f(g.em,w); ry = length(b).f(g.em,h) }
+    else { rx = Math.max(cx,w-cx)*Math.SQRT2; ry = Math.max(cy,h-cy)*Math.SQRT2 }
+    if (size.includes('circle')) rx = ry = Math.min(rx,ry)
+    line = [cx/w,cy/h,rx/w,ry/h]
+  } else {
+    let a = Math.PI
+    const to = /^to (\w+) ?(\w+)?/.exec(g.head ?? '')
+    if (to) a = to[2] ? Math.atan2(to.includes('right') ? h : -h,to.includes('bottom') ? -w : w) : {top:0,right:Math.PI/2,bottom:Math.PI,left:Math.PI*1.5}[to[1]]
+    else if (g.head) a = parseFloat(g.head)*Math.PI/180
+    const sin = Math.sin(a), cos = Math.cos(a), long = Math.abs(w*sin)+Math.abs(h*cos), dx = sin*long/2, dy = -cos*long/2
+    line = [.5-dx/w,.5-dy/h,.5+dx/w,.5+dy/h]
+  }
+  const long = g.round ? Math.max(line[2]*w,line[3]*h) : Math.hypot((line[2]-line[0])*w,(line[3]-line[1])*h), stops = []
+  // Colours that fade away keep their tone, otherwise they would get dark on the way
+  g.stops.forEach(([c,at], i) => {
+    const p = near(typeof at==='object' ? at.px/long : at)
+    if (!clear(c)) { stops.push([p,c]); return }
+    const before = g.stops[i-1]?.[0], after = g.stops[i+1]?.[0]
+    if (before && !clear(before)) stops.push([p,before.slice(0,7)+'00'])
+    if (after && !clear(after)) stops.push([p,after.slice(0,7)+'00'])
+    if (!(before && !clear(before)) && !(after && !clear(after))) stops.push([p,c])
+  })
+  return [g.round ? 1 : 0,...line.map(n => Math.round(n*1e4)/1e4),stops]
+}
+function decorate(box, x, y, w, h, put) {
+  const {s} = box, r = corners(s,w,h), solid = !!(s.back || s.backImage)
+  for (const [dx,dy,blur,wide,c,inside] of [...s.shadow ?? []].reverse()) {
+    if (inside || clear(c)) continue
+    if (blur) put([shapes.haze,near(x+dx-wide),near(y+dy-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),near(blur),c,0])
+    else if (solid || dx || dy) put([shapes.box,near(x+dx-wide),near(y+dy-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),c])
+    else put([shapes.ring,near(x-wide),near(y-wide),near(w+2*wide),near(h+2*wide),wider(r,wide),near(wide),c])
+  }
+  if (s.back) put([shapes.box,near(x),near(y),near(w),near(h),r,s.back])
+  for (const g of [...s.backImage ?? []].reverse()) put([shapes.blend,near(x),near(y),near(w),near(h),r,blend(g,w,h)])
+  for (const [dx,dy,blur,wide,c,inside] of s.shadow ?? []) if (inside && !clear(c)) put(blur ? [shapes.haze,near(x),near(y),near(w),near(h),r,near(blur),c,near(wide)] : [shapes.ring,near(x),near(y),near(w),near(h),r,near(wide),c])
+  const b = s.border
+  if (s.borderColor && b.some(Boolean)) {
+    if (b.every(n => n===b[0])) { if (!clear(s.borderColor[0])) put([shapes.ring,near(x),near(y),near(w),near(h),r,near(b[0]),s.borderColor[0]]) }
+    else [[x,y,w,b[0]],[x+w-b[1],y,b[1],h],[x,y+h-b[2],w,b[2]],[x,y,b[3],h]].forEach((q, i) => { if (b[i] && !clear(s.borderColor[i])) put([shapes.box,...q.map(near),0,s.borderColor[i]]) })
+  }
+  if (s.outline?.[0]) { const [wide,off,c] = s.outline, n = wide+off; put([shapes.ring,near(x-n),near(y-n),near(w+2*n),near(h+2*n),wider(r,n),near(wide),c]) }
+}
+
+// --- The whole page ---------------------------------------------------------------------------------------------------
+
+const only = /^scale[XY]\(([-\d.e]+)\)$/
+const stretch = o => { const t = o?.styles.transform; return t && !o.moved3 && !o.childNodes.length ? only.exec(t) : null }
+const moves = s => s.ease && (s.ease.opacity || s.ease.transform || s.ease.all)
+const alone = ({o,s}) => !!(s.turn && !stretch(o) || o?.styles.transform && !stretch(o) || s.opacity!==1 || moves(s) || s.play || s.position==='sticky' || o?.moved3)
+const scrolls = s => s.overY==='auto' || s.overY==='scroll'
+
+// Answers with all groups: {id, x, y, w, h, o, t, ox, oy, parts} and more for the ones that scroll. parts holds rows of
+// things to draw and the numbers of other groups, in the right order.
+function paint(root, first) {
+  const groups = new Map()
+  function group(id, x, y, w, h, more) { const g = {id,x:near(x),y:near(y),w:near(w),h:near(h),...more,parts:[],spots:[]}; groups.set(id,g); return g }
+  function draw(box, at) {
+    const {o,s} = box
+    let {g} = at, x0 = at.x0, y0 = at.y0, {clips} = at, later = at.later
+    const layer = alone(box)
+    if (layer) {
+      const id = o ? o.id3 : 'x'+box.owner.id3, t = o?.styles.transform ? turn(o.styles.transform) : s.turn ? turn(s.turn) : [0,0,0,0,1,1,0]
+      const [ox,oy] = s.origin ? [real(s.origin[0]==='center' ? box.w/2 : s.origin[0],box.w),real(s.origin[1]==='center' ? box.h/2 : s.origin[1] ?? box.h/2,box.h)] : [box.w/2,box.h/2]
+      const inner = group(id,box.ax-x0,box.ay-y0,box.w,box.h,{o:s.opacity,t,ox:near(ox),oy:near(oy),box})
+      g.parts.push(id); g.spots.push({group:inner})
+      const dx = box.ax-x0, dy = box.ay-y0
+      clips = clips.map(c => typeof c[4]==='number' || Array.isArray(c[4]) ? [c[0]-dx,c[1]-dy,...c.slice(2)] : c.map(([x,y]) => [x-dx,y-dy]))
+      if (s.turn || o?.styles.transform) clips = []
+      g = inner; x0 = box.ax; y0 = box.ay
+    }
+    const own = layer || s.z!==null || s.isolate || s.position!=='static'
+    if (own) later = []
+    const x = box.ax-x0, y = box.ay-y0
+    let now = '[]', set = JSON.stringify(clips)
+    const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } return r }
+    const put = c => { const r = run(), want = JSON.stringify(clips); if (r.clip!==want && c[0]!==shapes.text) { r.clip = want; r.push([shapes.clip,clips]) } r.push(c) }
+    if (s.clip) clips = [...clips,Array.isArray(s.clip) ? s.clip.map(([px,py]) => [near(x+px*box.w),near(y+py*box.h)]) : [near(x+s.clip.inset.at(3 % s.clip.inset.length)*box.w),near(y+s.clip.inset[0]*box.h),near(box.w*(1-s.clip.inset.at(3 % s.clip.inset.length)-s.clip.inset.at(1 % s.clip.inset.length))),near(box.h*(1-s.clip.inset[0]-s.clip.inset.at(2 % s.clip.inset.length))),0]]
+    if (s.seen) {
+      const m = stretch(o)
+      let {w,h} = box, sx = x, sy = y
+      if (m) { const k = +m[1], [ox,oy] = s.origin ? s.origin.map((v, i) => real(v,i ? h : w)) : [w/2,h/2]; if (o.styles.transform.startsWith('scaleX')) { sx += ox*(1-k); w *= k } else { sy += oy*(1-k); h *= k } }
+      if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
+      if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
+      const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
+      if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0])
+      else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
+      else if (o?.tag==='svg') drawing(box,x,y,put)
+      else if (o?.tag==='img') { const name = /items\/([\w-]+)\.webp/.exec(o.get('src') ?? '')?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.styles.backgroundImage) { const name = /items\/([\w-]+)\.webp/.exec(o.styles.backgroundImage)?.[1]; if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+      else if (o?.tag==='canvas') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'canvas',o.id3])
+      else if (o?.tag==='input') input(o,s,x,y,box,put)
+    }
+    if (box.solid) return
+    // What is inside
+    let inner = {g,x0,y0,clips,later}
+    if (scrolls(s) || s.overX==='hidden' && (!s.radius || real(s.radius[0],100)===0) && (s.overY==='hidden' || s.overY==='clip')) {
+      const b = s.border, high = Math.max(box.h,box.low+padBottom(box)), w = box.w-b[1]-b[3], h = box.h-b[0]-b[2]
+      const win = group('s'+(o?.id3 ?? box.owner.id3),x+b[3],y+b[0],w,h,{clip:true,roll:scrolls(s) ? rolled(box) : 0,long:near(high),o:1,box})
+      if (o) { o.long3 = Math.max(0,high-b[0]-b[2]-h); if (o.scrolled>o.long3) { o.scrolled = o.long3; win.roll = o.long3 } }
+      g.parts.push(win.id); g.spots.push({group:win})
+      inner = {g:win,x0:box.ax+b[3],y0:box.ay+b[0],clips:[],later}
+    } else if ((s.overX==='hidden' || s.overX==='clip') && s.overX!=='visible') inner = {...inner,clips:[...clips,[near(x),near(y),near(box.w),near(box.h),corners(s,box.w,box.h)]]}
+    const top = inner.g!==g ? {...inner,later:[]} : inner
+    lines(box,top,put)
+    const list = box.cells ? [...box.cells,...box.kids.filter(k => k.out)] : box.kids
+    if (own || top!==inner) for (const k of list) under(k,top)
+    for (const k of list) each(k,top)
+    const last = top.later
+    if (own || top!==inner) { last.sort((a, b) => (a[0].s.z ?? 0)-(b[0].s.z ?? 0)); for (const [k,to] of last) draw(k,to) }
+  }
+  // Things that lie behind everything else in their page
+  function under(k, at) { if (k.text!==undefined || !k.s) return; if (k.s.z<0 && k.s.z!==null) draw(k,at) }
+  function each(k, at) {
+    if (k.text!==undefined) return
+    if (k.s.z!==null && k.s.z<0) return
+    if (k.s.display==='inline' && !k.solid && !k.out && !k.item) { for (const c of k.kids) each(c,at); return }
+    if (k.s.position!=='static' || k.s.z!==null) at.later.push([k,at]); else draw(k,at)
+  }
+  function lines(box, at, _) {
+    if (!box.lines?.length) return
+    const {g,x0,y0} = at, put = c => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } r.push(c) }
+    let word = null
+    const close = () => { if (word) put(word); word = null }
+    for (const l of box.lines) {
+      const x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
+      if (l.text===undefined || !l.s.seen) { close(); continue }
+      const {s} = l
+      if (s.spacing) { close(); put(spread(l.text,s,x,y)); if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color]); continue }
+      const joined = word && word[2]===near(y) && word.s===s && Math.abs(x-word.end-textWidth(' ',s))<.6
+      if (joined) { word[3] += ' '+l.text; word.end = x+l.w } else if (word && word.s===s && word[2]===near(y) && Math.abs(x-word.end)<.05) { word[3] += l.text; word.end = x+l.w }
+      else { close(); word = [shapes.text,near(x),near(y),l.text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0]; word.s = s; word.end = x+l.w }
+      if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color])
+    }
+    close()
+  }
+  const spread = (text, s, x, y) => { const at = [], list = [...text]; let part = ''; for (const c of list) { at.push(near(textWidth(part,s))); part += c } return [shapes.text,near(x),near(y),text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0,at] }
+  const main = group(first,root.ax,root.ay,root.w,root.h,{o:1})
+  draw(root,{g:main,x0:root.ax,y0:root.ay,clips:[],later:[]})
+  return groups
+}
+const padBottom = box => real(box.s.padding[2],box.w)
+function input(o, s, x, y, box, put) {
+  const type = o.get('type')
+  if (type==='checkbox') {
+    const on = o.checked
+    put([shapes.box,near(x),near(y),18,18,4,on ? '#c9affeff' : '#8f86bdff'])
+    if (!on) put([shapes.box,near(x+1.5),near(y+1.5),15,15,3,'#17152fff'])
+    else put([shapes.area,[[4,9.2],[6,7.2],[8,9.3],[12.3,4.8],[14.2,6.7],[8,13.2]].map(([a,b]) => [near(x+a),near(y+b)]),'#17152fff'])
+  } else if (type==='search') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'search',o.id3,o.get('value') ?? '',o.get('placeholder') ?? '',near(s.size),heavy(s.weight),near(real(s.padding[3],box.w))])
+}
+
+// --- Changes that happen softly -----------------------------------------------------------------------------------------------
+
+// Starts what the style sheet moves by itself: endless movements, and soft ways from the old to the new look
+function soften(groups, old) {
+  for (const g of groups.values()) {
+    const {box} = g, o = box?.o, s = box?.s
+    if (!o || typeof g.id==='string') continue
+    if (s.play && o.play3!==s.play[0]+s.play[1]) { o.play3 = s.play[0]+s.play[1]; new Move(o,(kinds[s.play[0]] ?? []).map(f => ({...f})),{duration:s.play[1]*1000,delay:s.play[2]*1000,iterations:Infinity,alternate:s.play[0]==='phase-breathe',easing:s.play[0]==='phase-breathe' ? 'ease-in-out' : 'linear',fill:'backwards'}) }
+    const was = old?.get(g.id)
+    if (!was || !s.ease) continue
+    for (const k of ['opacity','transform']) {
+      const e = s.ease[k] ?? s.ease.all, a = k==='opacity' ? was.o : was.t, b = k==='opacity' ? g.o : g.t
+      if (!e || !e[0] || String(a)===String(b)) continue
+      new Move(o,[k==='opacity' ? {opacity:a} : {turn:a},k==='opacity' ? {opacity:b} : {turn:b}],{duration:e[0]*1000,delay:e[1]*1000,easing:e[2] ?? 'ease',fill:'backwards',soft:k})
+    }
+  }
+}
+
+Object.assign($out,{shapes,art,paint,soften})
+})
+define('rules/view.js',($need, $out) => {
+// The pages in Godot: finds out what has changed, lays it out, paints it, and brings mouse, wheel, fingers and keys
+// to the right element. Godot only gets the parts that look different now.
+let body,document,fire,looks,moving,touch,world; $need('rules/page.js',m => { body = m.body; document = m.document; fire = m.fire; looks = m.looks; moving = m.moving; touch = m.touch; world = m.world })
+let page,rolled; $need('rules/place.js',m => { page = m.page; rolled = m.rolled })
+let art,paint,soften; $need('rules/paint.js',m => { art = m.art; paint = m.paint; soften = m.soften })
+let forget,real,styleUp; $need('rules/style.js',m => { forget = m.forget; real = m.real; styleUp = m.styleUp })
+
+const names = ['.phase-wrap','.phase-shop','.phase-cover']
+const roots = names.map((name, i) => ({name,id:'r'+i,o:null,box:null,groups:new Map(),texts:new Map(),old:true,paint:true}))
+const at = r => r.o?.isConnected ? r.o : (r.o = body.querySelector(r.name))
+const open = r => { const o = at(r); return !!o && !o.has('hidden') && !(r.id==='r0' && o.has('data-away')) }
+let size = '', gone = []
+
+// Lays out what is different. everything: also the bars around a field that nobody sees right now
+function flush(everything) {
+  const now = world.width+'x'+world.height+world.calm
+  if (now!==size) { size = now; forget(); for (const r of roots) r.old = true }
+  for (const o of world.dirty) for (const r of roots) if (at(r)?.contains(o) || o.contains(r.o)) r.old = true
+  world.dirty.clear()
+  for (const r of roots) if (r.old && at(r) && !r.o.has('hidden') && (everything || open(r))) {
+    r.box = page(r.o,styleUp(r.o.parentElement))
+    r.old = false
+    r.paint = true
+  }
+}
+
+// --- What Godot has to draw ------------------------------------------------------------------------------------
+
+let last = 0
+function update(fight) {
+  const now = performance.now(), set = {}, rolls = []
+  if (fight && now-last<30 && !hurry) return {on:roots.filter(open).map(r => r.id),set,gone:[],moves:moving(),rolls,art:[],full:false} // the bars around the fight do not need every picture
+  last = now; hurry = false
+  flush()
+  for (const o of world.repaint) for (const r of roots) if (r.o?.contains(o)) r.paint = true
+  world.repaint.clear()
+  const on = []
+  for (const r of roots) {
+    if (!open(r)) { if (r.groups.size) { gone.push(...r.groups.keys()); for (const k of r.groups.keys()) looks.delete(k); r.groups = new Map(); r.texts.clear(); r.paint = true } continue }
+    on.push(r.id)
+    if (!r.paint || !r.box) continue
+    r.paint = false
+    const old = r.groups
+    r.groups = paint(r.box,r.id)
+    soften(r.groups,old)
+    for (const [id,g] of r.groups) {
+      const {box,spots,o,t,parts,...more} = g, text = JSON.stringify([more,o,t,parts])
+      looks.set(id,g)
+      if (r.texts.get(id)!==text) { r.texts.set(id,text); set[id] = {...more,o,t,parts} }
+    }
+    for (const id of old.keys()) if (!r.groups.has(id)) { gone.push(id); looks.delete(id); r.texts.delete(id) }
+    r.sticky = [...r.groups.values()].filter(g => g.box?.s.position==='sticky' && typeof g.id==='number')
+    r.scrolled = ''
+    if (world.over) seek()
+  }
+  for (const r of roots) if (r.groups.size) {
+    glide(r)
+    const list = [...r.groups.values()].filter(g => g.long!==undefined), state = list.map(g => g.box.o?.scrolled || 0).join()
+    if (state!==r.scrolled) {
+      r.scrolled = state
+      for (const g of list) { g.roll = rolled(g.box); rolls.push([g.id,g.roll,0]) }
+      for (const g of r.sticky) { g.dy = stick(g.box); rolls.push([g.id,-1,Math.round(g.dy*100)/100]) }
+    }
+  }
+  const out = {on,set,gone,moves:moving(),rolls,art:art.fresh.splice(0)}
+  gone = []
+  return out
+}
+let hurry = false
+const soon = () => { hurry = true }
+
+// Things that stay in sight while the page scrolls: how far they are away from their place
+function stick(box) {
+  const {s} = box, hold = box.up2
+  let roll = hold, y = box.ay
+  while (roll && !['auto','scroll'].includes(roll.s.overY)) roll = roll.up2
+  if (!roll) return 0
+  const inner = b => b.s.padding.map((n, i) => real(n,b.w)+b.s.border[i]), gap = inner(roll), p = inner(hold), see = roll.h-roll.s.border[0]-roll.s.border[2], from = roll.ay+rolled(roll)
+  const up = s.top==='auto' ? null : real(s.top,see), low = s.bottom==='auto' ? null : real(s.bottom,see), m = s.margin.map(v => v==='auto' ? 0 : real(v,hold.w))
+  let to = y
+  if (low!==null) to = Math.min(to,from+see-gap[2]-low-box.h)
+  if (up!==null) to = Math.max(to,from+gap[0]+up)
+  const least = hold.ay+p[0]+m[0], most = hold.ay+Math.max(hold.h,roll===hold ? hold.low+p[2] : 0)-p[2]-m[2]-box.h
+  return Math.max(Math.min(least,y),Math.min(to,Math.max(y,most)))-y
+}
+
+// --- Where things are, for the game ----------------------------------------------------------------------------------
+
+function rect(o) {
+  flush(true)
+  const box = o.box3
+  if (!box || !o.isConnected || !box.key) return {x:0,y:0,w:0,h:0}
+  let x = box.ax, y = box.ay
+  for (let b = box; b; b = b.up2) { if (b!==box) y -= rolled(b); if (b.s.position==='sticky') y += stick(b) }
+  return {x,y,w:box.w,h:box.h}
+}
+
+// --- What is below a point ---------------------------------------------------------------------------------------------
+
+function inside(c, x, y) {
+  if (Array.isArray(c[0])) { let on = false; for (let i = 0, j = c.length-1; i<c.length; j = i++) if ((c[i][1]>y)!==(c[j][1]>y) && x<(c[j][0]-c[i][0])*(y-c[i][1])/(c[j][1]-c[i][1])+c[i][0]) on = !on; return on }
+  return x>=c[0] && y>=c[1] && x<=c[0]+c[2] && y<=c[1]+c[3]
+}
+function find(g, x, y) {
+  x -= g.x; y -= g.y+(g.dy ?? 0)
+  const m = world.shown.get(g.id) ?? g
+  if (g.t) { // the way back through what turns and moves it
+    const t = m.t ?? g.t
+    if ((m.o ?? 1)<.02 && g.o<.02) return null
+    x -= t[0]+t[2]*g.w+g.ox; y -= t[1]+t[3]*g.h+g.oy
+    const sin = Math.sin(-t[6]), cos = Math.cos(t[6]), a = x*cos-y*sin, b = x*sin+y*cos
+    if (Math.abs(t[4])<.001 || Math.abs(t[5])<.001) return null
+    x = a/t[4]+g.ox; y = b/t[5]+g.oy
+  }
+  if (g.clip) { if (x<0 || y<0 || x>g.w || y>g.h) return null; y += g.roll }
+  for (let i = g.spots.length-1; i>=0; i--) {
+    const s = g.spots[i]
+    if (s.group) { const o = find(s.group,x,y); if (o) return o } else if (x>=s.x && y>=s.y && x<=s.x+s.w && y<=s.y+s.h && s.clips.every(c => inside(c,x,y))) return s.o
+  }
+  return null
+}
+function hit(x, y) {
+  for (const r of [...roots].reverse()) if (open(r) && r.groups.size) { const o = find(r.groups.get(r.id),x,y); return o?.closest('[inert]') ? null : o }
+  return null
+}
+
+// --- Mouse, wheel, fingers -------------------------------------------------------------------------------------------------
+
+let mouse = null, drag = null, over = null
+// These elements look different now, because the mouse is on them or not any more
+function change(key, next) {
+  const old = world[key], chain = o => { const list = []; for (; o; o = o.parentElement) list.push(o); return list }, a = chain(old), b = chain(next)
+  world[key] = next
+  for (const o of [...a.filter(o => !b.includes(o)),...b.filter(o => !a.includes(o))]) if (o.isConnected && !names.some(n => o.matches(n))) { touch(o); world.dirty.add(o) }
+}
+function enter(next, more) {
+  if (over===next) return
+  const was = over
+  over = next
+  if (was?.isConnected) fire('pointerout',was,{relatedTarget:next,...more})
+  for (let o = was; o; o = o.parentElement) if (!next || !o.contains(next)) o.onpointerleave?.({pointerType:'mouse',target:o,...more})
+  change('over',next)
+  if (next) fire('pointerover',next,{relatedTarget:was,...more})
+}
+function seek() { if (mouse && !drag) enter(hit(mouse[0],mouse[1]),{clientX:mouse[0],clientY:mouse[1]}) }
+const roller = (o, dy) => { for (; o; o = o.parentElement) if (o.long3>1 && (!dy || (dy<0 ? (o.goal3 ?? o.scrolled)>.5 : (o.goal3 ?? o.scrolled)<o.long3-.5)) && ['auto','scroll'].includes(o.box3?.s.overY)) return o; return null }
+function wheel(x, y, dy) {
+  const o = roller(hit(x,y),dy)
+  if (o) o.goal3 = Math.max(0,Math.min(o.long3,(o.goal3 ?? o.scrolled)+dy))
+}
+// The wheel moves a page softly to where it should be
+function glide(r) {
+  for (const g of r.groups.values()) {
+    const o = g.long===undefined ? null : g.box.o
+    if (!o || o.goal3===undefined) continue
+    const way = o.goal3-o.scrolled
+    o.scrolled = Math.abs(way)<.6 || world.calm ? o.goal3 : o.scrolled+way*.32
+    if (o.scrolled===o.goal3) o.goal3 = undefined
+  }
+}
+function pointer({kind, x, y, button = 0, touch: finger = false}) {
+  const more = {clientX:x,clientY:y,button,pointerType:finger ? 'touch' : 'mouse',pointerId:finger ? 7 : 1}
+  mouse = finger ? null : [x,y]
+  if (kind==='leave') { mouse = null; enter(null,more); return }
+  const o = hit(x,y)
+  if (kind==='move') {
+    if (drag) {
+      const far = drag.y-y
+      if (finger && !drag.taken && (drag.rolls || Math.abs(far)>8)) {
+        if (!drag.rolls) { drag.rolls = roller(drag.o,far); if (!drag.rolls) { drag.y = y; return } drag.from = drag.rolls.scrolled+0; drag.y = y; fire('pointercancel',drag.o,more) }
+        drag.rolls.goal3 = undefined
+        drag.speed = (drag.speed ?? 0)*.5+(drag.at-y)*.5
+        drag.at = y
+        drag.rolls.scrolled = Math.max(0,Math.min(drag.rolls.long3,drag.from+drag.y-y))
+        return
+      }
+      fire('pointermove',drag.taken ?? o ?? drag.o,more)
+      return
+    }
+    enter(o,more)
+    if (o) fire('pointermove',o,more)
+  } else if (kind==='down') {
+    if (!o) return
+    if (!finger) enter(o,more)
+    drag = {o,x,y,at:y}
+    change('held',o)
+    let f = o
+    while (f && !canFocus(f)) f = f.parentElement
+    focus(f,false)
+    fire('pointerdown',o,more)
+    for (let q = o; q; q = q.parentElement) if (q.holds!==undefined) { drag.taken = q; break }
+  } else if (kind==='up') {
+    const d = drag
+    drag = null
+    change('held',null)
+    if (!d) return
+    const to = d.taken ?? o ?? d.o
+    fire('pointerup',to,more)
+    if (d.taken) { d.taken.holds = undefined; fire('lostpointercapture',d.taken,more) }
+    if (d.rolls) { d.rolls.goal3 = Math.max(0,Math.min(d.rolls.long3,d.rolls.scrolled+(d.speed ?? 0)*9)); return }
+    let both = d.o
+    while (both && !(o && both.contains(o))) both = both.parentElement
+    if (both && !button) click(d.o.isConnected && d.o===o ? o : both,more)
+    seek()
+  }
+}
+function click(o, more = {}) {
+  if (!o.isConnected || o.closest('[inert]') || o.closest('button')?.has('disabled')) return
+  fire('click',o,more)
+  const box = o.get('type')==='checkbox' ? o : o.closest('label')?.querySelector('input')
+  if (box?.isConnected && box.get('type')==='checkbox') { box.toggleAttribute('checked'); fire('input',box); fire('change',box) }
+}
+
+// --- Keys ----------------------------------------------------------------------------------------------------------------------
+
+const canFocus = o => ['button','input'].includes(o.tag) && !o.has('disabled') || o.has('tabindex')
+function focus(o, keys) { world.keys = keys; if (world.focus!==o) { change('focus',o ?? null); if (o) fire('focusin',o) } else if (o) { touch(o); world.dirty.add(o) } }
+// Answers if a page has used the key
+function press(key, back) {
+  const r = [...roots].reverse().find(open), root = r?.o
+  if (!root || r.id==='r0') return false
+  const now = world.focus && root.contains(world.focus) ? world.focus : null
+  if (key==='Tab') {
+    const list = root.querySelectorAll('button,input,[tabindex]').filter(o => canFocus(o) && o.get('tabindex')!=='-1' && !o.closest('[hidden]') && !o.closest('[inert]') && o.box3?.s.seen && o.box3.w), i = list.indexOf(now)
+    const next = list[(i+(back ? -1 : 1)+list.length)%list.length] ?? list[0]
+    if (next) { focus(next,true); see(next) }
+    return true
+  }
+  if ((key==='Enter' || key===' ') && now?.tag==='button') { click(now); return true }
+  if (key===' ' && now?.get('type')==='checkbox') { click(now); return true }
+  const dy = {ArrowDown:90,ArrowUp:-90,PageDown:world.height*.8,PageUp:-world.height*.8,Home:-1e6,End:1e6}[key]
+  if (dy && now?.get('type')==='range') { const n = Math.max(0,Math.min(100,+now.get('value')+(dy<0 ? 1 : -1)*+(now.get('step') ?? 1))); now.attrs.set('value',String(n)); fire('input',now); return true }
+  if (dy) { const o = roller(now ?? hit(world.width/2,world.height/2) ?? root,dy) ?? roller(root,dy); if (o) o.goal3 = Math.max(0,Math.min(o.long3,(o.goal3 ?? o.scrolled)+dy)); return true }
+  return false
+}
+// Scrolls just as far as needed to see it
+function see(o) {
+  const q = rect(o)
+  for (let p = o.parentElement; p; p = p.parentElement) if (p.box3 && ['auto','scroll'].includes(p.box3.s.overY)) {
+    const w = rect(p), low = q.y+q.h-(w.y+w.h)+14, high = q.y-w.y-14, move = low>0 ? Math.min(low,Math.max(high,0)) : high<0 ? high : 0
+    if (move) p.goal3 = Math.max(0,p.scrolled+move)
+    return
+  }
+}
+
+// The rest of the page asks for these
+Object.assign(world,{rect,see,look:o => focus(o,world.keys)})
+
+Object.assign($out,{update,soon,stick,rect,hit,wheel,pointer,click,focus,press,see})
+})
 define('rules/main.js',($need, $out) => {
 // What Godot talks to. ask(name, values) answers with JSON, numbers holds the strokes of the picture.
 // The page of the browser version runs behind it without a change: index.js and everything it needs.
 let openArena; $need('phase-shift/index.js',m => { openArena = m.openArena })
 let places; $need('phase-shift/places.js',m => { places = m.places })
-let beat,body,document,fillStore,fire,list,moving,window,world; $need('rules/page.js',m => { beat = m.beat; body = m.body; document = m.document; fillStore = m.fillStore; fire = m.fire; list = m.list; moving = m.moving; window = m.window; world = m.world })
+let beat,body,document,fillStore,fire,window,world; $need('rules/page.js',m => { beat = m.beat; body = m.body; document = m.document; fillStore = m.fillStore; fire = m.fire; window = m.window; world = m.world })
 let loudness; $need('rules/noise.js',m => { loudness = m.loudness })
 let main,shown,tilt; $need('rules/picture.js',m => { main = m.main; shown = m.shown; tilt = m.tilt })
+let click,hit,pointer,press,see,soon,update,wheel; $need('rules/view.js',m => { click = m.click; hit = m.hit; pointer = m.pointer; press = m.press; see = m.see; soon = m.soon; update = m.update; wheel = m.wheel })
 
 const field = () => world.width>=world.height ? [960,570] : [570,960] // a phone that stands upright gets an upright field
-// Only what the game measures
-world.sizes = o => {
-  const c = o.classes()
-  if (o.tag==='canvas') return o.closest('.phase-field') ? field() : o.closest('.phase-life') ? [400,34] : [400,225]
-  if (c.includes('phase-road')) return [world.width,world.height-64]
-  if (c.includes('phase-hint')) return [264,96]
-  if (c.includes('phase-pot')) return [520,200]
-  if (o.tag==='footer') return [world.width,84]
-  if (o.tag==='article' || o.tag==='aside' || c.includes('phase-ties')) return [0,0]
-}
+world.sizes = o => o.tag==='canvas' && o.closest('.phase-field') ? field() : null
 // The frame of the game never changes, so everything in it has to be found only once
 const kept = new Map()
 const find = s => { let o = kept.get(s); if (!o?.isConnected) kept.set(s,o = body.querySelector(s)); return o }
-const round = n => Math.round(n*1000)/1000
-const scale = (o, axis) => Number(/\(([\d.]+)/.exec(o?.styles.transform ?? '')?.[1] ?? 1)
-let over = null, buttons = null
-
-// Everything around the fight that is not a menu: the same words as in the browser
-function hud() {
-  const g = shown.g, wrap = find('.phase-wrap')
-  if (!g || !wrap) return null
-  const text = s => find(s)?.textContent ?? '', note = find('.phase-note'), film = find('.phase-film'), strip = find('.phase-strip')
-  return {away:wrap.has('data-away'),drill:body.children[0].has('data-drill'),calm:!!g.calm,wave:text('[data-hud=wave]'),pace:scale(find('.phase-pace u')),fast:text('[data-hud=pace]'),rank:find('.phase-rank').firstChild?.textContent ?? '',score:text('[data-hud=score]'),
-    life:text('[data-hud=life]'),level:g.hero.level,part:round(g.xp()%1),
-    note:note.has('data-on') ? note.textContent : '',gift:note.has('data-gift'),
-    film:film.has('data-on') ? film.querySelectorAll('small,b,em').map(o => o.textContent) : null,foe:film.has('data-foe'),two:film.has('data-two'),
-    strip:strip.has('data-on'),low:strip.has('data-low'),hero:g.kit.id,colour:g.kit.c,
-    keys:(buttons ??= body.querySelectorAll('[data-skill]').map(o => [o,o.dataset.skill,o.querySelector('i'),o.querySelector('span')])).map(([o,k,rest,span]) => o.hidden ? {k,hidden:true} : {k,hidden:false,image:/items\/([\w-]+)\.webp/.exec(o.styles.backgroundImage ?? '')?.[1] ?? '',rest:scale(rest),text:span.textContent,rank:o.get('data-rank') ?? ''})}
-}
-// The pages that Godot builds, and only what has changed on them
-function changes() {
-  const list3 = [...world.dirty].filter(o => o.isConnected && o.closest('.phase-cover,.phase-shop,.phase-bag'))
-  world.dirty.clear()
-  const top = list3.filter(o => !list3.some(p => p!==o && p.contains(o))), drawing = o => o.closest('svg') ?? o
-  return [...new Set(top.map(drawing))].map(o => list(o))
+// The life bar below the field: a list of boxes, and only when it is different
+function gauge() {
+  const o = find('.phase-life canvas'), pen = o?.pen
+  if (!pen?.fresh) return null
+  pen.fresh = false
+  return {id:o.id3,rects:pen.rects.map(r => r.map(n => typeof n==='number' ? Math.round(n*100)/100 : n))}
 }
 
 const acts = {
@@ -12194,54 +13676,46 @@ const acts = {
       s.now = null
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
-    const orders = world.orders.splice(0)
-    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,hud:hud(),pages:changes(),moves:moving(),orders,loud:loudness(),mode:mode()}
+    const now = mode(), pages = update(now==='play'), orders = world.orders.splice(0)
+    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now}
   },
   size({width, height, touch, calm}) {
     Object.assign(world,{width,height,touch,calm})
     fire('resize',window)
   },
-  // --- The field: places are in the units of the rules ---
-  aim({x, y}) { fire('pointermove',canvas(),{clientX:x,clientY:y}) },
-  down({x, y, button, touch}) { fire('pointerdown',canvas(),{clientX:x,clientY:y,button,pointerType:touch ? 'touch' : 'mouse'}) },
-  up({x, y, button, touch}) { fire('pointerup',canvas(),{clientX:x,clientY:y,button,pointerType:touch ? 'touch' : 'mouse'}) },
-  key({key, code, down}) { fire(down ? 'keydown' : 'keyup',body.children[0],{key,code}) },
-  // --- Pages ---
-  over({id}) {
-    const next = world.byId.get(id) ?? null
-    if (next===over) return
-    if (over?.isConnected) fire('pointerout',over,{relatedTarget:next})
-    if (over?.isConnected && !next) for (let o = over; o; o = o.parentElement) o.onpointerleave?.({pointerType:'mouse',target:o})
-    over = next
-    if (next) fire('pointerover',next,{})
+  // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
+  aim({fx, fy}) { fire('pointermove',canvas(),{clientX:fx,clientY:fy}) },
+  point(e) {
+    if (mode()==='play' && e.kind!=='leave') {
+      const o = grab ? grab : hit(e.x,e.y)
+      if (e.kind==='down') grab = o && o.closest('button') ? o : canvas()
+      const on = grab ?? canvas(), more = {clientX:e.fx,clientY:e.fy,button:e.button ?? 0,pointerType:e.touch ? 'touch' : 'mouse',pointerId:e.touch ? 7 : 1}
+      if (on===canvas()) { fire({down:'pointerdown',up:'pointerup',move:'pointermove'}[e.kind],on,more); if (e.kind==='up') grab = null; return }
+      if (e.kind==='up') grab = null
+      if (on.closest('[data-skill]')) { soon(); fire({down:'pointerdown',up:'pointerup',move:'pointermove'}[e.kind],on,{...more,clientX:e.touch ? e.x : e.fx,clientY:e.touch ? e.y : e.fy}); return }
+    }
+    pointer(e)
   },
-  click({id, touch}) {
-    const o = world.byId.get(id)
-    if (!o?.isConnected || o.closest('[inert]')) return
-    const more = {pointerType:touch ? 'touch' : 'mouse'}
-    fire('pointerdown',o,more); fire('pointerup',o,more)
-    if (o.isConnected && !o.closest('button')?.has('disabled')) fire('click',o,more)
+  wheel({x, y, by}) { wheel(x,y,by) },
+  key({key, code, down, back}) {
+    if (down && press(key,back)) return
+    fire(down ? 'keydown' : 'keyup',world.focus?.isConnected ? world.focus : body.children[0],{key,code})
   },
-  skill({key, down, x, y, dx, dy}) { // the buttons for fingers: a tap, or pull to aim
-    const o = find(`[data-skill=${key}]`), at = {clientX:x,clientY:y,pointerType:'touch',pointerId:7}
-    fire(down ? 'pointerdown' : 'pointerup',o,at)
-  },
-  pull({key, x, y}) { fire('pointermove',find(`[data-skill=${key}]`),{clientX:x,clientY:y,pointerType:'touch',pointerId:7}) },
-  input({id, value, done}) {
-    const o = world.byId.get(id)
-    if (!o?.isConnected) return
-    if (o.get('type')==='checkbox') o.checked = value
-    else o.attrs.set('value',String(value))
+  input({id, value}) {
+    const o = find3(id)
+    if (!o) return
+    o.attrs.set('value',String(value))
     fire('input',o)
-    if (done) fire('change',o)
   },
-  scroll({id, value}) { const o = world.byId.get(id); if (o) o.scrolled = value },
   // For checks: clicks the first one of these that is there
-  press({find}) { for (const f of find) for (const o of body.querySelectorAll(f)) if (!o.closest('[hidden]') && !o.closest('[inert]') && !o.has('disabled')) { acts.click({id:o.id3}); return f } return '' },
+  press({find}) { for (const f of find) for (const o of body.querySelectorAll(f)) if (!o.closest('[hidden]') && !o.closest('[inert]') && !o.has('disabled')) { click(o); return f } return '' },
+  full() { world.full ? document.exitFullscreen() : body.children[0].requestFullscreen() },
   pause() { find('[data-act=pause]')?.click() },
   blur() { fire('blur',window) },
   leave() { fire('pagehide',window) }
 }
+let grab = null // what a finger or the mouse holds on to while you fight
+const find3 = id => body.querySelectorAll('input').find(o => o.id3===id)
 const canvas = () => find('.phase-field canvas')
 const cap = n => { let c = 64; while (c<n) c *= 2; return Math.min(c,4096) }
 const mode = () => find('.phase-shop')?.hidden===false && find('.phase-cover')?.hidden!==false ? 'shop' : find('.phase-cover')?.hidden===false ? find('.phase-cover').dataset.stage : 'play'
