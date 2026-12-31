@@ -12,6 +12,7 @@ import { canUpgrade, fits, full, places, top } from './shop.js'
 import { enter, ring } from './stage.js'
 import { stepName, talentAt, talents } from './talents.js'
 import { ultAt } from './levels.js'
+import { ultIcon } from './ult-icons.js'
 import { image, picture, sheet, shot, speaker, symbol, yields } from './view.js'
 
 // plan: what you have put together, see practice.js. It stays as it is until you change it.
@@ -49,7 +50,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     sift()
   }
   const ultRow = () => `<h3>Ult <small>${t('ab','from')} Level ${ultAt[0]}</small></h3><ul>${[heroOf[plan.hero].ult,heroOf[plan.hero].other]
-    .map((u, i) => `<li><button data-do="ult" data-at="${i}"><b>${t(u.de,u.en)}</b><span>${talk.say(t(u.tde,u.ten))}</span></button></li>`).join('')}</ul>`
+    .map((u, i) => `<li><button data-do="ult" data-at="${i}"><b>${ultIcon(plan.hero,i)}${t(u.de,u.en)}</b><span>${talk.say(t(u.tde,u.ten))}</span></button></li>`).join('')}</ul>`
   function sift() { // only what fits to the words you are looking for
     if (page!=='items') return
     const words = field.value.trim().toLocaleLowerCase(lang)

@@ -17,6 +17,7 @@ import { finale, newGame, rank, tiers } from './game.js'
 import { heroes, heroOf } from './heroes.js'
 import { ink } from './ink.js'
 import { bar } from './life.js'
+import { ultIcon, ultPicture } from './ult-icons.js'
 import { byId } from './items.js'
 import { mastery, share, ultAt } from './levels.js'
 import { chart, parlour } from './map-view.js'
@@ -205,6 +206,7 @@ export function openArena(lang) {
     fill()
     keys.r.o.hidden = false
     keys.r.o.dataset.rank = game.ult
+    keys.r.o.style.backgroundImage = game.ult ? `url("${ultPicture(game.kit.id,game.second)}")` : ''
     keys.r.o.setAttribute('aria-label',`R ${t(game.kit.ult.de,game.kit.ult.en)}, ${stage()}`)
     for (const k of toolKeys) {
       const b = inside(game.bag).find(b => b.key===k), {o} = keys[k]
@@ -544,7 +546,7 @@ export function openArena(lang) {
     find('.phase-ring').toggleAttribute('data-tied',mine.length>0)
     box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2>${done(b)}<p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}${inside([b]).map(b => standOf(b,talk)).filter(Boolean).map(s => `<br><em>${s}</em>`).join('')}</p>${bonds(game,b,talk)}`
       : link ? `<h2>${t(link.de,link.en)}</h2><p class="phase-values">${link.need.map(talk.name).join(' + ')}</p><p>${talk.say(t(link.text.de,link.text.en))}</p>`
-      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${game.second===null ? 'Ult' : t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
+      : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span>${game.second===null ? '<kbd>R</kbd> Ult' : ultIcon(h.id,game.second)+t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`
     if (!first) fade(box)
   }
@@ -586,7 +588,7 @@ export function openArena(lang) {
     enter(stand,at,{calm:still.matches,dim:!open})
     about.innerHTML = `<h2>${t(h.de,h.en)}</h2>
       ${open ? `<dl><div><dt><kbd>Q</kbd></dt><dd>${talk.say(t(h.qde,h.qen))}</dd></div><div><dt><kbd>★</kbd></dt><dd>${talk.say(t(h.pde,h.pen))}</dd></div>
-        <div><dt><kbd data-r>R</kbd></dt><dd>${[h.ult,h.other].map((u, i) => `<button data-ult="${i}" aria-pressed="${!i}">${t(u.de,u.en)}</button>`).join(` ${t('oder','or')} `)} <b>${ready ? bonus+' ' : ''}${t('ab','from')} Level ${ultAt[0]}</b><p>${talk.say(t(h.ult.tde,h.ult.ten))}</p></dd></div>
+        <div><dt><kbd data-r>R</kbd></dt><dd><span class="phase-two">${[h.ult,h.other].map((u, i) => `<button data-ult="${i}" aria-pressed="${!i}">${ultIcon(at,i)}${t(u.de,u.en)}</button>`).join('')}</span><b>${t('Eine davon ab','One of them from')} Level ${ultAt[0]}${ready ? ', '+bonus : ''}</b><p>${talk.say(t(h.ult.tde,h.ult.ten))}</p></dd></div>
         ${ready ? '' : `<div><dt>${symbol('cup')}</dt><dd><b>${t('Ult','Ultimate')} ${bonus}</b> ${trial(ult)}</dd></div>`}</dl>`
       : `<p>${task(lock,lang)}: ${number(Math.min(lock.n,profile.value(lock.key)))} / ${number(lock.n)}</p>${meter(profile.value(lock.key)/lock.n)}`}`
     for (const b of about.querySelectorAll('[data-ult]')) b.onclick = () => { // you choose in the run, here you only read

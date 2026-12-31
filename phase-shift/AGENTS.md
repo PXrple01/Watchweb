@@ -7,11 +7,21 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 | Fassung | Wo | Stand |
 | --- | --- | --- |
 | Classic, im Browser | `phase-shift/` | online, wird weiter ausgebaut |
-| Phase Shift 3D, Godot 4, zuerst für Windows | `3d/` im Projektordner, siehe unten | in Arbeit bei Codex, am 31.12.2026 war noch nichts davon hochgeladen |
+| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | baut **Claude**, nicht mehr Codex. Bis alles geprüft ist, liegt sie nur auf dem Zweig `claude/keen-einstein-vi2tgs` |
 
-- Vor der 3D-Fassung kommt ein kleiner Prototyp: Phasenjäger, eine Arena, einige Gegner. Erst danach wird entschieden, ob das ganze Spiel umzieht.
-- Classic bleibt spielbar und gibt Regeln, Zahlen und Texte vor.
-- Dateien der 3D-Fassung kommen nie in `phase-shift/`. `project.godot` liegt in `3d/`.
+- Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
+- Classic gibt Regeln, Zahlen und Texte vor. Dateien der 3D-Fassung kommen nie in `phase-shift/`.
+
+## So ist die 3D-Fassung gebaut
+
+- **Die Regeln werden nicht nachgebaut.** Godot führt den Code aus `phase-shift/` selbst aus, auch die Menüs. `3d/rules/page.js` ist dafür eine winzige Webseite ohne Browser. Alles Neue in Classic ist nach `node 3d/build.mjs` von selbst auch in 3D da. Nur neue Gegner, Geschosse und Bilder brauchen dort noch ein Aussehen.
+- `node build.mjs` in `3d/` schreibt `rules/all.js`, die Bilder und die Modelle. Diese Dateien gehören mit in den Commit.
+- `rules/`: Regeln, Seiten und Stil. Was nur in 3D anders aussieht, steht in `rules/extra.css`. `scripts/`: was Godot zeichnet. `make/`: die Modelle, sie entstehen aus Code. `tools/`: Prüfungen und Fotos.
+- **Figuren:** Knete mit dicker schwarzer Outline. Die Linie läuft nur außen herum, nie durch den Körper. Nichts ist eckig, nichts hat Knicke, alles hat einen weichen Schatten am Boden.
+- **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
+- **Menüs:** sauberes Dunkellila ohne Flecken, Tafeln aus Knete. Eigene Dinge der 3D-Fassung:
+  - **Hauptmenü mit sehr wenig Text:** Mond, Figur, vier Icons (Q, Stern, beide Ults), Startknopf. Lautstärke, Maus, Vollbild und Schließen liegen hinter dem Knopf oben rechts. Die Texte zu den Fähigkeiten stehen im Spind.
+  - **Spind** (`rules/locker.js`, `scripts/locker.gd`): alle sechs Figuren stehen auf Scheiben in einem Ring. Ein Klick auf eine Figur dreht den Ring den langen Weg herum, sodass die anderen vorbeifliegen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, neben der Karte 1,25, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
 
 ## Wo gearbeitet wird
 
@@ -28,9 +38,9 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 ## Was die 3D-Fassung nachholen muss
 
-**Stand von Codex: Commit `e5425dc` in Watchweb** (31.12.2026). Alles bis dahin ist bekannt. Was danach dazukam, steht hier in der Reihenfolge, in der es gebaut wird. Hak einen Punkt ab, wenn er in der 3D-Fassung fertig ist. Steht hier etwas anderes als im Code, gilt der Code.
+Hier steht jede Neuerung, damit alle wissen, was dazugekommen ist und warum. Die Regeln laufen in 3D von selbst mit. Ein Haken heißt: auch das Aussehen ist in 3D fertig. Steht hier etwas anderes als im Code, gilt der Code.
 
-### [ ] 1. Erwachtes Item
+### [x] 1. Erwachtes Item
 
 Wunsch: Ein Item auf +5 kann erwachen, und das gibt ebenfalls den zusätzlichen Platz.
 
@@ -61,7 +71,7 @@ Wunsch: Ein Item auf +5 kann erwachen, und das gibt ebenfalls den zusätzlichen 
 
 Code: `awake.js` (alles über das Erwachen), `wake` in `shop.js`, `rouse` in `shop-view.js`. Tests: „wakes up“ und „ways to wake up“ in `phase.test.js`.
 
-### [ ] 2. Wucht
+### [x] 2. Wucht
 
 Wunsch: Ein viel zu starker Treffer schleudert den Gegner weg, statt ihn nur verschwinden zu lassen.
 
@@ -83,7 +93,7 @@ Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur
 
 Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`.
 
-### [ ] 4. Zweite Ult
+### [x] 4. Zweite Ult
 
 Wunsch: Jede Figur bekommt eine zweite Ult. Mit Level 6 wählst du, welche du nimmst.
 
@@ -105,7 +115,7 @@ Die Formeln stehen bei jeder Ult unter `scales` in `ults.js`: Startwert, dann An
 
 Code: `ults.js` (Wirkung), die ersten Ults in `heroes.js`, `equip` und `choose` in `game.js`, `ultimate` in `talent-view.js`, Zeichnung in `props.js`. Tests: „at level 6 you choose“ und „the second ults do what they say“.
 
-### [ ] 5. Schaden pro Item
+### [x] 5. Schaden pro Item
 
 Wunsch: In der Pause und am Ende siehst du, wie viel jedes Item gemacht hat. So findest du das schwächste.
 
@@ -123,18 +133,26 @@ Es ist eine Schätzung. Geprüft mit 135 zufälligen Ausrüstungen: Nimmt man je
 
 Code: `ledger.js` (alles Rechnen), `book` in `game.js` (wo es mitschreibt), `part` und `done` in `index.js` (Anzeige), `.phase-part` in `style.css`. Tests: „the books say“ und „no item ever has more“.
 
+### [x] 6. Ein Icon für jede Ult
+
+Wunsch: Jede Ult hat ihr eigenes kleines Bild.
+
+- Zwölf Bilder in `ults/`, 224 × 224: `<figur>.webp` ist die erste Ult, `<figur>-2.webp` die zweite. Knete, dicke Outline, ein einziges Zeichen auf einer dunklen Farbe der Figur. `ult-icons.js` macht daraus Bild und Adresse.
+- Zu sehen auf der Taste R (das R steht dann klein in der Ecke), bei der Wahl mit Level 6, im Startmenü, im Shop bei den Werten, in der Pause und auf dem Übungsplatz.
+- Im Startmenü stehen beide Ults nebeneinander, darunter „Eine davon ab Level 6“.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
-Gerade nichts.
+Die 3D-Fassung fertig prüfen und veröffentlichen.
 
 ## Regeln und Zeichnung sind getrennt
 
-Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie übertragen will, fängt damit an:
+Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:
 
 - `game.js`: der ganze Ablauf. `newGame(breite, höhe, zufall, {hero})` macht einen Lauf, `g.tick(1/120)` ist ein Schritt, `g.sounds` und `g.fx` sagen, was zu hören und zu sehen ist.
 - `craft.js` erklärt, wie eine Item-Zeile gebaut ist und wann ihre Wirkung gerufen wird. Die Items selbst: `items.js`, `small.js`, `large.js`, `twists.js`. Kombos: `combos.js`.
 - `heroes.js` (Figuren, Q und erste Ult mit ihren Scalings), `ults.js` (zweite Ult), `talents.js` (Q-Upgrades), `foes.js` (Gegner und Bosse), `map.js`, `rooms.js`, `shop.js`, `levels.js`, `moons.js`, `places.js`.
-- Namen, Preise, Werte, Texte und Bauteile sind reine Daten. Die Wirkungen sind kleine Funktionen und müssen von Hand übertragen werden.
+- Namen, Preise, Werte, Texte und Bauteile sind reine Daten. Die Wirkungen sind kleine Funktionen.
 - Bilder der Items: `items/<id>.webp`, 224 × 224.
 
 Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css` und alles, was auf `-view.js` endet.
