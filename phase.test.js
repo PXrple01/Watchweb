@@ -22,6 +22,7 @@ import { emblem } from './phase-shift/ranks.js'
 import { grown, scaling } from './phase-shift/scales.js'
 import { crest, tape } from './phase-shift/stage.js'
 import { sheet, speaker, symbol } from './phase-shift/view.js'
+import { hear, level, load, setLevel, slider, strength, toggle } from './phase-shift/volume.js'
 import { dice, run } from './checks/phase.mjs'
 
 const enemies = Object.values(kinds).filter(k => k.from), bosses = Object.values(kinds).filter(k => k.boss && k.id!=='moon') // the sun brings the moon
@@ -672,4 +673,42 @@ test('the own page and PurpleOS use the same game', () => {
   // Nothing in the style may reach the desktop around it.
   const css = readFileSync('phase-shift/style.css','utf8').replace(/\/\*[^]*?\*\//g,'').replace(/@keyframes phase-[^]*?\}\}/g,'').replace(/@media[^{]+\{/g,'')
   for (const [,selector] of css.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const one of selector.split(/,(?![^(]*\))/)) assert.match(one.trim(),/^#phase/,one)
+})
+
+test('the slider sets music and game on their own and comes back after mute', () => {
+  assert.deepEqual([level('music'),level('game')],[100,100])
+  const told = [], stop = new AbortController()
+  hear(which => told.push(which),stop.signal)
+  setLevel('game',50)
+  assert.deepEqual([level('music'),level('game'),strength('music'),strength('game')],[100,50,1,.25])
+  toggle('game')
+  assert.deepEqual([level('game'),strength('game')],[0,0])
+  toggle('game')
+  assert.equal(level('game'),50)
+  setLevel('game',5)
+  setLevel('game',-20)
+  assert.equal(level('game'),0)
+  toggle('game')
+  assert.equal(level('game'),25,'comes back so loud that you hear it')
+  setLevel('game',400)
+  assert.equal(level('game'),100)
+  setLevel('game',100)
+  assert.deepEqual(told,Array(7).fill('game'),'only tells when something changed')
+  stop.abort()
+  setLevel('music',50)
+  assert.equal(told.length,7)
+  for (const [lang,name] of [['de','Lautstärke: Musik'],['en','Volume: Music']]) {
+    const html = slider('music',lang)
+    assert.ok(html.includes(`aria-label="${name}"`))
+    assert.equal(html.match(/data-on/g).length,10,'half of the bars')
+  }
+  setLevel('music',100)
+})
+test('the slider remembers, also the old switch for sounds, and survives damaged data', () => {
+  const from = box => load(() => ({getItem:k => box[k] ?? null})), full = {n:100,off:false}
+  assert.deepEqual(from({}),{music:full,game:full})
+  assert.deepEqual(from({'phase-shift.sound':'off'}),{music:full,game:{n:100,off:true}})
+  assert.deepEqual(from({'phase-shift.sound':'off','purpleos.volume':'{"music":{"n":35,"off":true},"game":{"n":60,"off":false}}'}),{music:{n:35,off:true},game:{n:60,off:false}})
+  for (const bad of ['oops','[]','7','{"music":null,"game":{"n":"9e9","off":1}}']) assert.deepEqual(from({'purpleos.volume':bad}),{music:full,game:full},bad)
+  assert.deepEqual(load(() => { throw new Error('blocked') }),{music:full,game:full})
 })

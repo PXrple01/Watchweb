@@ -1,5 +1,7 @@
 // PurpleOS lives in the same document as the room. Keep one audio element
 // alive when the desktop closes and never send local tracks to a server.
+import { hear, horn, level, loud, sample, slider, strength, wire } from '../phase-shift/volume.js'
+
 const glyphs = {
   files: 'M3 19V5q0-1 1-1h6l2 3h8q1 0 1 1v11q0 1-1 1H4q-1 0-1-1zM4 10h16',
   games: 'M3 10Q4 6 8 7l4 1 4-1q4-1 5 3l1 7q-1 4-5 0l-2-2H9l-2 2q-4 4-5 0zM6 11.5h4M8 9.5v4M15 12h.2M18 10h.2',
@@ -328,6 +330,26 @@ export function createDesktop(root, { lang, back, project, record, play }) {
     index = -1,
     objectURL
   const audio = new Audio()
+  // iPhone and iPad ignore the volume of an audio element. There the music goes through a gain, but
+  // only once you want it quieter. Until the browser allows that, it stays loud instead of silent.
+  audio.volume = 0.5
+  const deaf = audio.volume !== 0.5
+  let mixer, gain
+  async function tune() {
+    audio.volume = strength('music')
+    audio.muted = !level('music')
+    if (!deaf || (!mixer && (level('music') === 100 || audio.paused))) return
+    try {
+      mixer ??= new (window.AudioContext || window.webkitAudioContext)()
+      await mixer.resume()
+      if (!gain) {
+        gain = mixer.createGain()
+        mixer.createMediaElementSource(audio).connect(gain).connect(mixer.destination)
+      }
+      gain.gain.value = strength('music')
+    } catch {}
+  }
+  tune()
   let track = '',
     syncing = false
   function rotate(on) {
@@ -416,12 +438,25 @@ export function createDesktop(root, { lang, back, project, record, play }) {
      <div class="sky-fx" aria-hidden="true">${Array.from({ length: 45 }, (_, i) => '<i style="left:' + (Math.abs(Math.sin(i * 35.17) * 3771) % 99) + '%;top:' + (Math.abs(Math.cos(i * 5.13) * 933) % 40) + '%;animation-delay:-' + i * 0.39 + 's"></i>').join('')}<b></b><u></u></div>
      <div class="shortcuts">${shortcuts}</div>
      <div class="os-start" hidden><input type="search" placeholder="${t('Apps suchen', 'Search apps')}"><h3>${t('Angeheftet', 'Pinned')}</h3><div>${shortcuts}</div><footer>Purple <button data-cmd="exit">${icon('power')} ${t('Zum Zimmer', 'Back to room')}</button></footer></div>
-     <header>${ctl('exit', t('Zurück ins Zimmer', 'Back to the room'), 'back')}<strong>PurpleOS</strong><span class="os-date"></span><span class="os-tray">${icon('wifi')}<time></time></span></header>
+     <header>${ctl('exit', t('Zurück ins Zimmer', 'Back to the room'), 'back')}<strong>PurpleOS</strong><span class="os-date"></span><span class="os-tray">${icon('wifi')}<button data-cmd="volume" aria-expanded="false" title="${t('Lautstärke', 'Volume')}" aria-label="${t('Lautstärke', 'Volume')}">${horn}</button><time></time></span></header>
+     <div class="os-volume" hidden>${slider('music', lang, true)}${slider('game', lang, true)}</div>
      <button hidden class="os-cat" aria-label="Miso" data-cmd="meow">ฅ^•ﻌ•^ฅ</button>
      <section class="os-window" hidden tabindex="-1" aria-labelledby="os-title"><div class="os-bar"><strong id="os-title"></strong>${ctl('min', t('Minimieren', 'Minimize'), 'down')}${ctl('max', t('Größe ändern', 'Resize'), 'expand')}${ctl('close', t('Schließen', 'Close'), 'close')}</div><div class="os-body"></div></section>
      <nav aria-label="Taskbar"><button data-cmd="start" aria-label="Start"><span class="win-icon"></span></button><button data-cmd="search">${icon('web')}${t('Suche', 'Search')}</button>${dock}</nav>`
     root.append(query('header'))
     draw()
+    const speaker = query('[data-cmd=volume]')
+    const show = () => (speaker.dataset.loud = loud(Math.max(level('music'), level('game'))))
+    show()
+    hear(show)
+    hear(tune)
+    wire(root, {
+      done(which) {
+        if (which === 'game') sample()
+        // Spotify plays somewhere else. Not every device lets others change its volume.
+        else if (remote.linked) remote.command('volume?volume_percent=' + level('music')).catch(() => {})
+      }
+    })
     query('.os-cat').hidden = !read('miso', false)
     const bar = query('.os-bar'),
       win = query('.os-window')
@@ -448,6 +483,10 @@ export function createDesktop(root, { lang, back, project, record, play }) {
       if (e.key === 'Escape') {
         e.preventDefault()
         if (!query('.os-start').hidden) query('.os-start').hidden = true
+        else if (!query('.os-volume').hidden) {
+          mixing(false)
+          query('[data-cmd=volume]').focus({ preventScroll: true })
+        }
         else if (!win.hidden) close()
         else back()
       }
@@ -462,6 +501,11 @@ export function createDesktop(root, { lang, back, project, record, play }) {
       if (e.key === 'Enter') start.querySelector('[data-app]:not([hidden])')?.click()
     }
     root.onclick = click
+  }
+  function mixing(on) {
+    query('.os-volume').hidden = !on
+    query('[data-cmd=volume]').setAttribute('aria-expanded', String(on))
+    if (on) query('.os-volume input').focus({ preventScroll: true })
   }
   function close(min = false) {
     query('.os-window').hidden = true
@@ -509,6 +553,7 @@ export function createDesktop(root, { lang, back, project, record, play }) {
   }
   audio.onended = () => playlist(index + 1)
   audio.onplay = () => {
+    tune()
     if (!document.body.hasAttribute('data-arcade')) record.click()
     update()
   }
@@ -582,7 +627,9 @@ export function createDesktop(root, { lang, back, project, record, play }) {
               (l, i) => '<button data-cmd="sky-' + i + '" aria-pressed="' + (palette === i) + '">' + l + '</button>'
             )
             .join('') +
-          '</div>'
+          '</div>' +
+          slider('music', lang, true) +
+          slider('game', lang, true)
         for (const which of ['reading', 'lantern', 'drapes', 'clock']) {
           const target = document.querySelector('#objects .' + which)
           panel.insertAdjacentHTML(
@@ -618,6 +665,8 @@ export function createDesktop(root, { lang, back, project, record, play }) {
   }
   function click(e) {
     const button = e.target.closest('button')
+    if (deaf) tune()
+    if (!e.target.closest('.os-volume')) mixing(button?.dataset.cmd === 'volume' && query('.os-volume').hidden)
     const start = query('.os-start')
     if (button?.dataset.cmd === 'start' || button?.dataset.cmd === 'search') {
       start.hidden = button.dataset.cmd === 'start' && !start.hidden
@@ -708,7 +757,10 @@ export function createDesktop(root, { lang, back, project, record, play }) {
     },
     hide() {
       root.hidden = true
-      if (prepared) query('.os-start').hidden = true
+      if (prepared) {
+        query('.os-start').hidden = true
+        mixing(false)
+      }
       document.querySelector('main').inert = false
       clearInterval(timer)
       if (prepared && opened) close()

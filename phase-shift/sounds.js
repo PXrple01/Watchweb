@@ -1,20 +1,15 @@
 // The sounds of the game, made in the browser. There are no recordings to load.
 // The first one starts after a click, otherwise browsers do not allow any.
-const key = 'phase-shift.sound'
-let enabled = true
-try { enabled = localStorage.getItem(key)!=='off' } catch {}
-let ac, out, hiss
+import { hear, level, strength } from './volume.js'
+
+let ac, out, all, hiss, nap
 const last = {}
 
-export const soundOn = () => enabled
-export function setSound(on) {
-  enabled = on
-  try { localStorage.setItem(key,on ? 'on' : 'off') } catch {}
-  if (on) wake()
-}
+hear(() => { if (ac) all.gain.setTargetAtTime(strength('game'),ac.currentTime,.02) })
 // Has to be called in a click
 export function wake() {
-  if (!enabled) return
+  clearTimeout(nap)
+  if (!level('game')) return
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)()
@@ -24,7 +19,9 @@ export function wake() {
       soft.ratio.value = 9
       out = ac.createGain()
       out.gain.value = 1.15
-      out.connect(soft).connect(ac.destination)
+      all = ac.createGain() // the slider comes last, so it changes nothing but how loud it is
+      all.gain.value = strength('game')
+      out.connect(soft).connect(all).connect(ac.destination)
       hiss = ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
       const data = hiss.getChannelData(0)
       for (let i = 0; i<data.length; i++) data[i] = Math.random()*2-1
@@ -100,8 +97,14 @@ const sounds = {
 }
 // The same sound never plays twice within a moment, even if ten enemies are hit at once.
 export function play(name) {
-  if (!enabled || !ac || ac.state!=='running' || !sounds[name]) return
+  if (!level('game') || !ac || ac.state!=='running' || !sounds[name]) return
   if (ac.currentTime-(last[name] ?? -1)<.045) return
   last[name] = ac.currentTime
   try { sounds[name]() } catch {}
+}
+// One sound outside of a run, so that you hear how loud it is. Then everything rests again.
+export function sample(name) {
+  wake()
+  setTimeout(play,60,name)
+  nap = setTimeout(quiet,800)
 }

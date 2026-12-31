@@ -76,6 +76,19 @@
 #phase .phase-legend kbd+kbd{margin-left:14px;color:var(--gold);background:#2c2420}
 #phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}
 #phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+/* The same slider as on the desktop of PurpleOS: the bars of an old television */
+#phase .volume{display:flex;align-items:center;gap:4px;min-height:44px;color:#ded6f8}
+#phase .volume button{display:grid;place-items:center;width:44px;height:44px}
+#phase .volume button:hover{background:#ffffff14}
+#phase .volume-horn{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#phase .volume-horn path+path,#phase .volume-bars rect{transition:opacity .16s}
+#phase [data-loud="0"] path:nth-child(2),#phase [data-loud]:not([data-loud="2"]) path:nth-child(3),#phase [data-loud]:not([data-loud="0"]) path:nth-child(4){opacity:0}
+#phase .volume-bars{position:relative;width:176px;height:44px;padding:9px 0;border-radius:8px;cursor:pointer;touch-action:pan-y}
+#phase .volume-bars svg{display:block;width:100%;height:26px;fill:#c9afff;pointer-events:none}
+#phase .volume-bars rect:not([data-on]){opacity:.25}
+#phase .volume-bars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#phase .volume-bars:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
+#phase .volume output{width:2.6em;text-align:right;font-weight:800}
 #phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}
 #phase .phase-start{width:100%;min-height:50px;margin:12px 0 6px;border-radius:11px;background:#c9afff;color:#181127;font-size:16px;font-weight:800}
 #phase .phase-start:hover{background:#e0d0ff}
@@ -501,7 +514,8 @@
   #phase .phase-book header button{padding:0 10px}
   #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
   #phase .phase-chart>footer .phase-start{width:100%}
-  #phase .phase-pick{min-height:280px}
+  #phase .phase-pick{min-height:268px}
+  #phase .phase-options{margin-top:0}
 }
 @media (max-height:510px){
   #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ground)}
