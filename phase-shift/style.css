@@ -113,6 +113,23 @@
 #phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
 #phase .phase-build img{width:44px;height:44px}
 
+/* Who has defeated you */
+#phase .phase-recap{margin:18px 0 6px;text-align:left}
+#phase .phase-recap h2{font-size:18px;text-align:center}
+#phase .phase-recap p{margin:4px auto 0;font-size:14px;text-align:center}
+#phase .phase-recap p b{color:var(--gold)}
+#phase .phase-recap ul{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+#phase .phase-recap li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;font-size:15px;line-height:1.3}
+#phase .phase-recap li>span{display:block;width:38px;height:38px}
+#phase .phase-recap li>span :is(svg,img){display:block;width:100%;height:100%}
+#phase .phase-recap li>span>svg:only-child{color:var(--lilac)}
+#phase .phase-recap li small{font-size:14px;font-weight:600;color:var(--soft)}
+#phase .phase-recap li em{float:right;font-size:13px;line-height:1.5;color:var(--gold)}
+#phase .phase-recap li i{display:block;height:5px;margin-top:6px;border-radius:3px;background:#37345a;overflow:hidden}
+#phase .phase-recap li u{display:block;height:100%;border-radius:3px;background:#ff8f9c;transform-origin:0 50%}
+#phase .phase-recap li[data-last] u{background:var(--gold)}
+#phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:16px;font-weight:800}
+
 /* --- Pictures of items --- */
 #phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img){display:block;border-radius:8px;box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #98804f}
 #phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build img.teil,.phase-juices button>img){box-shadow:0 0 0 1px #0a0a18,0 0 0 2px #6f6b93}
@@ -188,7 +205,18 @@
 #phase dl div{display:flex;justify-content:space-between;gap:12px}
 #phase dt{color:var(--soft)}
 #phase dd{font-weight:800}
-#phase dl [data-on] dd{color:#8df58a}
+#phase dl :is([data-on],[data-better]) dd{color:#8df58a}
+#phase dl [data-worse] dd{color:#ffa3ae}
+#phase dl [data-other] dd{color:var(--gold)}
+#phase dl :is([data-better],[data-worse],[data-other]) dd{white-space:nowrap}
+#phase .phase-grow dl :is([data-better],[data-worse]) dd+dd{color:var(--soft);white-space:normal}
+/* What an item would change */
+#phase aside[data-try] h3{display:flex;align-items:center;gap:12px;min-height:44px}
+#phase aside[data-try] img{width:44px;height:44px;border-radius:8px}
+#phase .phase-store aside[data-try] dl{font-size:14px;margin-top:8px}
+#phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:#15142e;font-size:14px}
+#phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px 24px;min-height:44px;margin:0}
+#phase .phase-prize .phase-change div{gap:8px}
 #phase .phase-grow{background:#101021;border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
 #phase .phase-grow h3{display:flex;align-items:center;gap:10px;font-size:15px;min-height:28px}
 #phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}

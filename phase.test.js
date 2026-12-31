@@ -21,9 +21,10 @@ import { twists } from './phase-shift/twists.js'
 import { lockOf, other, task, unlocks } from './phase-shift/unlocks.js'
 import { wayOf, ways } from './phase-shift/ways.js'
 import { emblem } from './phase-shift/ranks.js'
+import { howOf, lookBack, recap } from './phase-shift/recap.js'
 import { grown, scaling } from './phase-shift/scales.js'
 import { crest, tape } from './phase-shift/stage.js'
-import { sheet, speaker, symbol } from './phase-shift/view.js'
+import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
 import * as gameVolume from './phase-shift/volume.js'
 import * as musicVolume from './purpleos/volume.js'
 import { dice, run } from './checks/phase.mjs'
@@ -723,6 +724,58 @@ test('the shop knows which item makes a combo with yours', () => {
   assert.ok(chances(bag(three.need[0]),three.need[1]).part.includes(three))
   assert.ok(chances(bag(three.need[0],three.need[1]),three.need[2]).full.includes(three))
   for (const none of [chances([],two.need[0]),chances(bag(...two.need),two.need[1])]) assert.deepEqual(none,{full:[],part:[]})
+})
+
+test('after a defeat you see who hit you, with what and how hard', () => {
+  const g = field(20), {hero} = g, o = g.call('brawler',{x:hero.x+30,y:hero.y,born:0})
+  assert.equal(recap(g),null,'nobody has been defeated yet')
+  const blow = (...a) => { hero.safe = 0; return g.hurt(...a) }
+  blow(.2,null,{dot:true,by:'spider',how:'pool'})
+  for (let i = 0; i<3 && hero.hp>0; i++) blow(.3,o,{how:'circle'})
+  play(g,.5)
+  hero.hp = 5
+  blow(1,o,{shot:true})
+  const r = recap(g)
+  assert.equal(g.state,'dead')
+  assert.ok(r.list.length<=3 && r.list.some(x => x.last && x.id==='brawler' && x.how==='shot') && r.flash)
+  assert.ok(Math.abs(r.sum-g.blows.reduce((n, b) => n+b.n,0))<1e-6)
+  for (const lang of ['de','en']) {
+    const html = lookBack(g,{t:(de, en) => lang==='de' ? de : en,number:n => String(Math.round(n)),figure,picture:String,symbol})
+    assert.ok(html.includes(lang==='de' ? 'Schläger' : 'Brawler') && html.includes(lang==='de' ? 'Letzter Treffer' : 'Last hit') && !/undefined|NaN/.test(html),html)
+  }
+  assert.deepEqual([{kind:'line'},{kind:'circle',lob:true},{kind:'circle',leap:true},{kind:'line',how:'charge'}].map(howOf),['line','lob','leap','charge'])
+})
+test('every enemy is named when it hits, also by what it left on the ground', () => {
+  for (const kind of [...enemies,...bosses]) {
+    const g = field(60,9)
+    g.hurt = ((hurt) => (...a) => { g.hero.hp = g.hero.max; return hurt(...a) })(g.hurt)
+    g.call(kind.id ?? Object.keys(kinds).find(k => kinds[k]===kind),{x:g.hero.x+90,y:g.hero.y,born:0,level:3})
+    play(g,14)
+    assert.ok(g.blows.every(b => b.id),`${kind.en} hit without a name: ${JSON.stringify(g.blows.find(b => !b.id))}`)
+  }
+})
+
+test('the shop shows what an item would change without changing anything', () => {
+  const g = field(10), t = de => de, number = n => Math.round(n).toLocaleString('de-DE')
+  shop.put(g,'riesenherz')
+  g.purse = 1e5
+  g.state = 'shop'
+  const before = JSON.stringify([g.bag,g.v,g.hero.hp,g.links,g.met.combos.size,g.tally])
+  for (const i of items.filter(i => i.k!=='saft')) {
+    const next = shop.trying(g,i.id), html = sheet(g,t,number,true,next)+scaling(g,t,number,next)
+    assert.ok(!/undefined|NaN/.test(html),i.id)
+    assert.equal(JSON.stringify([g.bag,g.v,g.hero.hp,g.links,g.met.combos.size,g.tally]),before,i.id+' left a trace')
+  }
+  // What it promises is what you get
+  for (const id of ['rotglas','adlerauge','turmhoch'].filter(id => byId[id])) {
+    const next = shop.trying(g,id,[]), h = {...g,bag:[...g.bag]}
+    shop.put(g,id)
+    for (const k in next) assert.equal(g.v[k],next[k],id+' '+k)
+    g.bag = h.bag
+    g.refresh()
+  }
+  assert.match(sheet(g,t,number,true,{...g.v,hp:g.v.hp+500,ar:g.v.ar-5}),/data-better><dt>Health<.*data-worse><dt>Armor</s)
+  assert.deepEqual([rises('1.571','921'),rises('9 %','17 %'),rises('1,5 s','1,4 s'),rises('+5 %','\u22123 %'),rises('1,571','1,821')],[-1,1,-1,-1,1])
 })
 
 test('the best score stays, also without a working memory', () => {

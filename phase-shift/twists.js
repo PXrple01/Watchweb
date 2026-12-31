@@ -51,7 +51,7 @@ export const twists = [
     const z = g.zone
     if (!z || !busy(g)) return
     z.r = Math.max(z.to,z.r-dt*14)
-    if (dist(z,g.hero)>z.r && every(b,dt,.5)) g.hurt(.14,null,{dot:true})
+    if (dist(z,g.hero)>z.r && every(b,dt,.5)) g.hurt(.14,null,{dot:true,by:'storm',how:'twist'})
   }}}),
   row('mines',12,'Minenfeld','Minefield','Überall liegen Minen, auch für Gegner.','Mines everywhere, for enemies too.',{on:{wave:g => { for (let i = 0; i<13; i++) { const p = anywhere(g); if (dist(p,g.hero)>110) g.mine({...p,left:60,foes:true}) } }}}),
   row('fog',15,'Giftnebel','Poison Fog','Giftige Schwaden ziehen auf.','Poisonous clouds are rising.',{m:{units:.9,pts:1.2},on:{tick:(g, b, dt) => { if (busy(g) && every(b,dt,.85)) g.pool({...anywhere(g),r:48,hit:.2,left:6.5,c:'#b7e34d'}) }}}),

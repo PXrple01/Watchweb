@@ -66,13 +66,24 @@ const signs = {
 }
 export const symbol = name => sign(signs[name] ?? signs.ask)
 
+// 1 if the number in the second text is higher than in the first, otherwise -1
+export function rises(now, then) {
+  const n = s => Number(s.replace(/[^\d,.\u2212-]/g,'').replace('\u2212','-').replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'))
+  return Math.sign(n(then)-n(now)) || 1
+}
 // Your values. The ones that differ from what your figure starts with are marked. all: also those the shop has no room for.
-export function sheet(g, t, number, all = false) {
+// next: the values with another bag. Then only the change is marked, green if it is better for you.
+export function sheet(g, t, number, all = false, next = null) {
   const one = n => n.toLocaleString(t('de-DE','en-GB'),{maximumFractionDigits:1}), percent = n => number(n)+t('\u00a0%','%'), more = n => (n>0 ? '+' : n<0 ? '\u2212' : '')+percent(Math.abs(n))
   const seconds = n => one(n)+'\u00a0s', rate = v => Math.min(7,2.4*(1+v.as/100)), cool = v => 100/(100+v.ha), {kit} = g
   const rows = [[1,'Health',v => number(v.hp)],[1,'Armor',v => number(v.ar)],[1,'Health Regen',v => one(v.rg)+'/s'],[0,'Heal & Shield Power',v => percent(100*v.healing)],
     [1,'Attack Damage',v => number(v.ad)],[1,'Attack Speed',v => one(rate(v))+'/s'],[0,'Attack Range',v => number(v.range)],[1,'Crit Chance',v => percent(v.cr)],[0,'Crit Damage',v => percent(v.cd)],[1,'Life Steal',v => percent(v.ls)],
     [0,'Lethality',v => percent(100*v.pen)],[1,'Ability Power',v => number(v.ap)],[1,'Cooldown Reduction',v => percent(cooldown(v.ha))],[1,'Move Speed',v => percent(100+v.ms)],[0,'Bonus Damage',v => more(Math.round(100*(v.dmg-1)))],
-    [0,'Size',v => percent(100*v.size)],[0,'Bonus Points',v => more(Math.round(100*(v.pts-1)))],[0,'Q Cooldown',v => seconds(kit.cd*cool(v))],[0,'Flash Cooldown',v => seconds(6*v.flash*(1+cool(v))/2)]]
+    [0,'Size',v => percent(100*v.size),0],[0,'Bonus Points',v => more(Math.round(100*(v.pts-1)))],[0,'Q Cooldown',v => seconds(kit.cd*cool(v)),-1],[0,'Flash Cooldown',v => seconds(6*v.flash*(1+cool(v))/2),-1]]
+  if (next) return rows.map(([short,name,show,good = 1]) => {
+    const now = show(g.v), then = show(next)
+    if (now===then) return all || !short ? '' : `<div><dt>${name}</dt><dd>${now}</dd></div>`
+    return `<div data-${['worse','other','better'][1+good*rises(now,then)]}><dt>${name}</dt><dd>${now}\u00a0→\u00a0${then}</dd></div>`
+  }).join('')
   return rows.filter(([short]) => all || short).map(([,name,show]) => `<div ${show(g.v)===show(g.plain) ? '' : 'data-on'}><dt>${name}</dt><dd>${show(g.v)}</dd></div>`).join('')
 }

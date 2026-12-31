@@ -13,6 +13,7 @@ import { mastery, share, ultAt } from './levels.js'
 import { chart, parlour } from './map-view.js'
 import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
+import { lookBack } from './recap.js'
 import { crest, enter, ring, runOut, tape } from './stage.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
@@ -392,7 +393,8 @@ export function openArena(lang) {
     card.innerHTML = `
     ${end ? `<small>${won ? t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`) : 'PHASE SHIFT'}</small>
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
-      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}`
+      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<img class="${byId[b.id].k}" src="${picture(b.id)}" alt="${t(byId[b.id].de,byId[b.id].en)}" title="${t(byId[b.id].de,byId[b.id].en)}">`).join('')}</div>` : ''}
+      ${lookBack(game,{t,number,figure,picture,symbol})}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-pick"></div>`
     : `<small>PHASE SHIFT</small><h1>Pause</h1>
       ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
