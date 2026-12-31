@@ -155,6 +155,20 @@ Wunsch: Ein sehr starker Treffer bringt den Gegner kurz aus dem Gleichgewicht, m
 
 Code: `reel` und `sways` in `game.js`, wie es aussieht für beide Fassungen in `reel.js`, gezeichnet in `draw.js` und in 3D in `scene.js`, die Knetstücke in `3d/make/bits.mjs`. Tests: „makes an enemy reel“ und „how it looks to reel“.
 
+### [x] 8. Waffen, Blickrichtung und Angriffe
+
+Wunsch: Jede Figur hält ihre Waffe richtig und schaut dorthin, wohin sie schießt, bis sie läuft, wie in League. Bogen spannen, zaubern und zuschlagen sind richtige Bewegungen, und sie gehen auch bei sehr viel Attack Speed oder Cooldown Reduction nicht kaputt.
+
+- An den Regeln ändert sich nichts: Schüsse und Fähigkeiten kommen genauso sofort wie vorher.
+- Ausholen: 55 % der Zeit zwischen zwei Schüssen, höchstens 0,26 s. Es liegt immer vor dem Schuss, darum passt es bei jedem Tempo. Je schneller, desto kleiner werden die Bewegungen.
+- Erster Schuss aus dem Stand: 0,07 s, in denen die Figur noch schnell ausholt. Der Schaden zählt schon ab dem Befehl.
+- Fähigkeiten: 80 % der Zeit, bis sie wieder bereit sind, mindestens 0,16 s, höchstens 0,5 s (Ult 0,85 s, Flash 0,3 s).
+- Blick: zuerst eine laufende Ult, dann eine Fähigkeit, dann das Ziel in Reichweite, dann die Laufrichtung. Nur eigene Schritte zählen, nicht wenn Gegner sie schieben. Beim Stehen bleibt der Blick, wo er war.
+- In 3D laufen die Beine in die Laufrichtung, während der Oberkörper zielt. Waffen sind im Kampf 1,28-mal so groß wie in den Menüs. Der Jäger schießt Pfeile aus Knete (Krits golden), wer nah kämpft, zeigt nur den Bogen seines Schlags, die anderen werfen das Licht aus ihrer Hand. Schüsse und Strahlen beginnen an der Waffe.
+- In der flachen Fassung dreht sich die Figur nach derselben Blickrichtung um.
+
+Code: `pose(g)`, `windup` und `casting` in `pose.js` für beide Fassungen, `draw.js`, in 3D `scene.js`, `3d/scripts/actor.gd` (Bewegungen) und `3d/make/heroes.mjs` (Waffen als eigene Teile). `fury`, `cuts` und `fort` in `heroes.js` merken sich dafür, wann sie zuletzt zugeschlagen haben. Tests: „looks to what it shoots at“ und „a stroke always fits“, dazu die Gruppe `moves` in `3d/rules/check.js`.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
 Die 3D-Fassung fertig prüfen und veröffentlichen.
