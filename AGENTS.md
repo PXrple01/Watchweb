@@ -46,6 +46,7 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 
 - Das Spiel liegt in `phase-shift/` und ist eine eigene Seite: `https://pxrple01.github.io/Watchweb/phase-shift/`. In PurpleOS kommt es nicht mehr vor, und es benutzt nichts aus den anderen Ordnern.
 - Alle Regeln oben gelten auch hier. Hochgeladen wird schon nach jeder fertigen Änderung, nicht erst am Ende der Sitzung.
+- An dem Spiel arbeiten Claude und Codex. Lies vor der ersten Änderung `phase-shift/AGENTS.md`: was schon entschieden ist, wie die Teile zusammenhängen und was für die geplante 3D-Fassung gilt.
 - `npm run build` schreibt für das Spiel `phase-shift/files.json` neu. Auch diese Datei gehört mit in den Commit.
 
 ## Landkarten neu zeichnen
