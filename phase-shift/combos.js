@@ -3,20 +3,24 @@
 //
 // One row: the items, German name, English name, then one or more effects. An effect knows what it
 // does and how to say it, so text and numbers can not drift apart. In there b is the counter of the combo.
-import { TAU, ahead, angle, cooldown, dist } from './math.js'
+import { byId, lean, pure, rabbit, still, thick, tower, train } from './craft.js'
+import { TAU, ahead, angle, clamp, cooldown, dist } from './math.js'
 
 // Two items that were melted together are one in the bag, but both of them count: b and b.mate.
 export const inside = bag => bag.flatMap(b => b.mate ? [b,b.mate] : [b])
 
 const num = n => String(n).replace('.',',')
 const th = n => n+(n===1 ? 'st' : n===2 ? 'nd' : n===3 ? 'rd' : 'th')
-const power = g => 20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap // what one small hit of a combo does
+const power = g => (20+1.2*g.wave+.5*g.v.ad+.6*g.v.ap)*(1+g.v.amp/100) // what one small hit of a combo does
 // Every part says how strong it is: a moment how often it comes in ten seconds, an effect about how many
 // percent stronger it makes you if it comes once in that time. So the lightning in the bag can show it.
 const worth = (k, e) => Object.assign(e,{k})
 const rested = (g, b, wait) => { if (b.rest>g.time) return false; b.rest = g.time+wait; return true }
 const nth = (b, n) => { b.n = ((b.n || 0)+1)%n; return !b.n }
 const spot = g => g.near(g.hero,520)[0] ?? g.hero
+const one = (g, p, o) => o?.hp>0 ? o : g.near(p,420)[0] // the enemy it is about, or the closest one
+const busy = (g, o) => g.warns.some(w => w.o===o) // it has just announced an attack
+const secs = n => [`${num(n)} ${n===1 ? 'Sekunde' : 'Sekunden'}`,`${n} ${n===1 ? 'second' : 'seconds'}`]
 
 // --- When it happens -----------------------------------------------------------------------------------
 
@@ -32,6 +36,14 @@ const time = n => worth(10/n,[`Alle ${n} Sekunden`,`Every ${n} seconds`,run => (
 const wave = worth(.4,['Zu Beginn jeder Welle','At the start of every wave',run => ({wave:(g, b) => run(g,b,g.hero)})])
 const clear = worth(.4,['Nach jeder Welle','After every wave',run => ({clear:(g, b) => run(g,b,g.hero)})])
 const low = worth(.2,['Fällst du unter 30 % Health, einmal pro Welle','If you fall below 30% Health, once per wave,',run => ({wave:(g, b) => { b.used = false },low:(g, b) => { if (!b.used) { b.used = true; run(g,b,g.hero) } }})])
+const first = worth(7,['Beim ersten Angriff auf jeden Gegner','With your first attack on every enemy',run => ({hit:(g, o, b, _, at) => { o.greeted ??= new Set(); if (o.greeted.has(b)) return; o.greeted.add(b); run(g,b,at,o) }})])
+const swap = worth(5,['Greifst du einen anderen Gegner an als zuletzt,','When you attack another enemy than last time,',run => { const last = new WeakMap(); return {hit:(g, o, b, _, at) => { const other = o!==last.get(b); last.set(b,o); if (other && rested(g,b,.5)) run(g,b,at,o) }} }])
+const poke = worth(3,['Triffst du einen Gegner, der gerade ausholt,','When you hit an enemy that is winding up,',run => { const f = (g, o, b) => { if (busy(g,o) && rested(g,b,.8)) run(g,b,{x:o.x,y:o.y},o) }; return {hit:f,skill:f} }])
+const elite = worth(.8,['Fällt ein Elite-Gegner oder ein Boss,','When an elite enemy or a boss falls,',run => ({kill:(g, o, b) => { if (o.elite || o.boss) run(g,b,{x:o.x,y:o.y},o) }})])
+const miss = worth(3,['Verfehlt dich etwas nur knapp,','When something only just misses you,',run => ({close:(g, b) => { if (rested(g,b,1)) run(g,b,g.hero) }})])
+const stand = n => worth(5/n,[`Stehst du ${secs(n)[0]} still,`,`When you stand still for ${secs(n)[1]},`,run => ({tick:(g, b, dt) => { b.s = still(g) && !g.wait ? (b.s || 0)+dt : 0; if (b.s<n) return; b.s = 0; run(g,b,spot(g)) }})])
+const calm = n => worth(7/n,[`Trifft dich ${secs(n)[0]} lang nichts,`,`When nothing hits you for ${secs(n)[1]},`,run => ({tick:(g, b, dt) => { if (g.wait) return; b.c = (b.c || 0)+dt; if (b.c<n) return; b.c = 0; run(g,b,spot(g)) },wounded:(g, b) => { b.c = 0 }})])
+const ult = worth(.4,['Bei jeder Ult','With every ultimate',run => ({cast:(g, b, key) => { if (key==='r') run(g,b,spot(g)) }})])
 
 // --- What happens ---------------------------------------------------------------------------------------
 
@@ -69,6 +81,41 @@ const pull = worth(4,['zieht es alle Gegner in der Nähe zusammen','all enemies 
 const push = worth(3,['fliegen alle Gegner in der Nähe von dir weg','all enemies nearby fly away from you',g => { g.spark(g.hero.x,g.hero.y,'#d9ecff',150,.3); for (const o of g.near(g.hero,150)) if (!o.boss && !o.still) o.dash = {...ahead(o,angle(g.hero,o),110),speed:620,left:.25} }])
 const veil = worth(10,['kann dich eine Sekunde lang nichts treffen','nothing can hit you for one second',g => { g.hero.safe = Math.max(g.hero.safe,1) }])
 const leaves = n => worth(.9*n,[`fliegen ${n} Klingen in alle Richtungen`,`${n} blades fly in all directions`,g => { for (let i = 0; i<n; i++) g.shoot(i/n*TAU+.3,{n:power(g)*.9,key:'item',r:6,speed:720,left:.42,c:'#e6ecff'}) }])
+const wipe = worth(5,['verschwinden alle Geschosse in deiner Nähe','all shots near you disappear',g => { const near = s => dist(s,g.hero)<210; for (const s of g.shots) if (near(s)) g.spark(s.x,s.y,'#e7ddff',s.r*2.2,.25); g.shots = g.shots.filter(s => !near(s)) }])
+const crack = n => worth(2.5*n,[`verliert der Gegner ${n} % seiner Health, ein Boss ein Viertel davon`,`the enemy loses ${n}% of its Health, a boss a quarter of that`,(g, b, p, o) => { const x = one(g,p,o); if (x) { g.spark(x.x,x.y,'#ffe0b8',x.r*2.2,.25,'burst'); pure(g,x,x.max*n/100*(x.boss ? .25 : 1)) } }])
+let marks = 0
+const mark = n => { const key = 'mark'+marks++; return worth(.15*n,[`nimmt der Gegner 4 Sekunden lang ${n} % mehr Schaden`,`the enemy takes ${n}% more damage for 4 seconds`,(g, b, p, o) => { const x = one(g,p,o); if (x) { x[key] = g.time+4; g.spark(x.x,x.y,'#ffb0b0',x.r*1.9,.25) } },{mul:(g, o) => o[key]>g.time ? 1+n/100 : 1}]) }
+const tangle = n => worth(9*n,[`stehen alle Gegner in der Nähe ${secs(n)[0]} still`,`all enemies nearby stand still for ${secs(n)[1]}`,(g, b, p) => { g.spark(p.x,p.y,'#fff3dc',150,.35); for (const o of g.near(p,150)) g.stun(o,n) }])
+const scare = n => worth(4*n,[`laufen alle Gegner in der Nähe ${secs(n)[0]} lang davon`,`all enemies nearby run away for ${secs(n)[1]}`,g => { g.spark(g.hero.x,g.hero.y,'#ffe0b8',190,.4); for (const o of g.near(g.hero,190)) g.scare(o,n) }])
+const double = worth(6,['trifft dein nächster Angriff doppelt so hart','your next attack hits twice as hard',(g, b) => { b.big = true },{strong:(g, o, b) => { if (!b.big) return 1; b.big = false; g.spark(o.x,o.y,'#ffdc94',o.r*2.2,.25,'burst'); return 2 }}])
+const letters = n => worth(2.2*n,[`fliegen ${n} Briefe zu Gegnern und explodieren`,`${n} letters fly to enemies and explode`,(g, b, p) => { const list = g.near(p,1e4); for (let i = 0; i<n && list.length; i++) g.bolt(list[i%list.length],{x:p.x,y:p.y,first:false,any:true,r:6,speed:430+i*20,c:'#fff3dc',look:'letter',land:x => g.blast(x.x,x.y,60,power(g)*.95,'item','#fff3dc')}) }])
+const popcorn = n => worth(.9*n,[`fliegt Popcorn in ${n} Richtungen`,`popcorn flies in ${n} directions`,g => { g.say('pop'); for (let i = 0; i<n; i++) g.shoot(i/n*TAU+.3,{n:power(g)*.9,key:'item',r:6,speed:480,left:.6,c:'#fff3c9',look:'corn',loud:true}) }])
+const boulder = worth(7,['rollt ein Felsbrocken durch alle Gegner','a boulder rolls through all enemies',(g, b, p, o) => { const x = one(g,g.hero,o); if (x) g.shoot(angle(g.hero,x),{n:power(g)*1.8,key:'item',r:12,speed:820,left:.8,c:'#c9c4dc',look:'chunk',loud:true}) }])
+const anvil = worth(9,['fällt ein Amboss auf den Gegner','an anvil falls on the enemy',(g, b, p, o) => {
+  const x = one(g,p,o), at = x && {x:x.x,y:x.y}
+  if (!at) return
+  g.fx.push({kind:'drop',id:'fallamboss',...at,end:.42,left:.42})
+  g.plans.push({left:.4,run:() => { g.say('thump'); for (const o of g.near(at,72)) g.stun(o,.7); g.blast(at.x,at.y,72,power(g)*2.2,'item','#ffb87a') }})
+}])
+const rocket = worth(8,['steigt eine Rakete auf und explodiert über den meisten Gegnern','a rocket rises and explodes above most enemies',g => {
+  g.say('rise')
+  g.fx.push({kind:'rocket',x:g.hero.x,y:g.hero.y-20,end:.55,left:.55})
+  g.plans.push({left:.5,run:() => {
+    const o = thick(g), at = o && {x:o.x,y:o.y}
+    if (!at) return
+    g.fx.push({kind:'bloom',...at,r:92,c:g.pick(['#ff8fc2','#ffe07a','#8fd0ff']),end:.65,left:.65})
+    g.say('boom')
+    for (const x of g.near(at,92)) g.harm(x,power(g)*1.9,'item')
+  }})
+}])
+const bunny = worth(8,['hoppelt ein Kaninchen los, und alle jagen es','a rabbit hops off and everyone hunts it',(g, b, p) => rabbit(g,p,g.random()*TAU,2,power(g)*1.8)])
+const fort = worth(9,['klappt ein Turm aus Papier auf und schießt auf Gegner','a paper tower folds out and shoots at enemies',g => { const q = ahead(g.hero,(g.hero.look ?? 0)+2.6,46); tower(g,g.free(q.x,q.y,16),4,power(g)*.55) }])
+const express = worth(14,['rast ein Geisterzug über das Feld','a ghost train races across the field',g => { const o = thick(g,90); if (o) train(g,clamp(o.y,40,g.height-40),g.random()<.5 ? 1 : -1,power(g)*2.6) }])
+const parcel = worth(12,['fällt ein Paket vom Himmel: mit einem Herz, einem Kern oder Punkten','a parcel falls from the sky: with a heart, a core or points',g => {
+  const q = ahead(g.hero,g.random()*TAU,70), p = g.free(q.x,q.y,12), x = g.random()
+  g.fx.push({kind:'drop',id:'luftpost',...p,slow:true,end:.7,left:.7})
+  g.plans.push({left:.68,run:() => x<.5 ? g.gems.push({kind:'heart',heal:.12,...p,left:14}) : x<.7 ? g.gems.push({...p,left:14}) : g.gain(60+4*g.wave,p.x,p.y-14)})
+}])
 
 // Puts a moment and what happens then into one effect
 const when = (w, ...acts) => {
@@ -86,15 +133,20 @@ const dmg = n => worth(n,plain(`Du machst ${n} % mehr Schaden`,`You deal ${n}% m
 const kinds = {
   burning:['brennende Gegner','burning enemies',(g, o) => o.burnLeft>0],slowed:['verlangsamte Gegner','slowed enemies',(g, o) => o.slowLeft>0],boss:['Bosse','bosses',(g, o) => o.boss],elite:['Elite-Gegner','elite enemies',(g, o) => !!o.elite],
   full:['Gegner mit voller Health','enemies with full Health',(g, o) => o.hp>=o.max*.999],weak:['Gegner unter 35 % Health','enemies below 35% Health',(g, o) => o.hp<o.max*.35],far:['weit entfernte Gegner','enemies far away',(g, o) => dist(g.hero,o)>230],
+  stuck:['Gegner, die feststecken','enemies that are stuck',(g, o) => o.stun>0],busy:['Gegner, die gerade ausholen','enemies that are winding up',busy],old:['Gegner, die schon 12 Sekunden auf dem Feld sind','enemies that have been on the field for 12 seconds',(g, o) => o.age>12],
   close:['Gegner direkt bei dir','enemies right next to you',(g, o) => dist(g.hero,o)<130+o.r],big:['große Gegner','big enemies',(g, o) => o.r>18],small:['kleine Gegner','small enemies',(g, o) => o.r<15]
 }
-const vs = (k, n) => worth(n*({boss:.35,full:.35,elite:.5}[k] ?? .6),plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1}))
+const vs = (k, n) => worth(n*({boss:.35,full:.35,elite:.5,stuck:.35,busy:.35,old:.35}[k] ?? .6),plain(`Du machst ${n} % mehr Schaden gegen ${kinds[k][0]}`,`You deal ${n}% more damage to ${kinds[k][1]}`,{mul:(g, o) => kinds[k][2](g,o) ? 1+n/100 : 1}))
 const states = {
   guard:['du einen Schild hast','you have a shield',g => g.hero.guard>0],still:['du still stehst','you stand still',g => Math.hypot(g.hero.vx,g.hero.vy)<25],run:['du läufst','you walk',g => Math.hypot(g.hero.vx,g.hero.vy)>60],
-  healthy:['du über 80 % Health hast','you have more than 80% Health',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halber Health bist','you are below half of your Health',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean]
+  healthy:['du über 80 % Health hast','you have more than 80% Health',g => g.hero.hp>g.hero.max*.8],hurt:['du unter halber Health bist','you are below half of your Health',g => g.hero.hp<g.hero.max*.5],clean:['dich in dieser Welle nichts getroffen hat','nothing has hit you in this wave',g => g.clean],
+  rock:['du neben einem Felsen stehst','you stand next to a rock',g => g.rocks.some(k => dist(k,g.hero)<k.r+g.hero.r+44),lean],crowd:['mehr als acht Gegner auf dem Feld sind','more than eight enemies are on the field',g => g.foes.length>8],
+  few:['höchstens drei Gegner auf dem Feld sind','at most three enemies are on the field',g => g.foes.length<4],wealthy:['du mehr als 1.500 Punkte hast','you have more than 1,500 points',g => g.purse>1500]
 }
-const during = (k, n) => worth(n*(k==='hurt' ? .35 : .65),plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{mul:g => states[k][2](g) ? 1+n/100 : 1}))
-const tough = (k, n) => worth(n*(k==='hurt' ? .4 : .55),plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x}))
+const rare = {hurt:.35,rock:.35,few:.45,crowd:.45,wealthy:.45}
+const seen = k => states[k][3] ? {tick:states[k][3]} : {} // you see it on the field
+const during = (k, n) => worth(n*(rare[k] ?? .65),plain(`Du machst ${n} % mehr Schaden, solange ${states[k][0]}`,`You deal ${n}% more damage while ${states[k][1]}`,{...seen(k),mul:g => states[k][2](g) ? 1+n/100 : 1}))
+const tough = (k, n) => worth(n*(rare[k] ?? .55),plain(`Du nimmst ${n} % weniger Schaden, solange ${states[k][0]}`,`You take ${n}% less damage while ${states[k][1]}`,{...seen(k),hurt:(g, x) => states[k][2](g) ? x*(1-n/100) : x}))
 const names = {ad:['Attack Damage','Attack Damage'],as:['% Attack Speed','% Attack Speed'],cr:['% Crit Chance','% Crit Chance'],ls:['% Life Steal','% Life Steal'],ap:['Ability Power','Ability Power'],ha:['% Cooldown Reduction','% Cooldown Reduction'],hp:['Health','Health'],ar:['Armor','Armor'],rg:['Health Regen','Health Regen'],ms:['% Move Speed','% Move Speed'],cd:['% Crit Damage','% Crit Damage']}
 // What one point of a value is about worth
 const each = {ad:.5,as:.6,cr:.7,ls:2,ap:.35,ha:.6,hp:.05,ar:.5,rg:2,ms:1.2,cd:.35}
@@ -103,6 +155,9 @@ const gain = values => { const e = Object.entries(values); return worth(e.reduce
 const part = (from, to, n) => worth(11,plain(`${n} % von ${from==='hp' ? 'deiner Health' : from==='ar' ? 'deiner Armor' : from==='ap' ? 'deiner Ability Power' : from==='ms' ? 'deinem zusätzlichen Move Speed' : 'deinem Attack Damage'} kommen als ${names[to][0].replace('% ','')} dazu`,`${n}% of your ${from==='ms' ? 'extra Move Speed' : names[from][1]} is added as ${names[to][1].replace('% ','')}`,{turn:v => { v[to] += v[from]*n/100 }}))
 const grow = (w, k, n, max) => { const e = w[2]((g, b) => { if ((b.sum || 0)<max) { b.sum = (b.sum || 0)+n; g.dirty = true } }); return worth(max*each[k]*.35,{de:`${w[0]} bekommst du +${n} ${names[k][0]} für den ganzen Lauf, bis zu ${max}.`,en:`${w[1].replace(/,$/,'')}, you get +${n}${names[k][1][0]==='%' ? '' : ' '}${names[k][1]} for the whole run, up to ${max}.`,on:{...e,stat:(v, b) => { v[k] += b.sum || 0 }}}) }
 const rich = n => worth(.7*n,plain(`Kills geben ${n} % mehr Punkte`,`Kills give ${n}% more points`,{stat:v => { v.pts += n/100 }}))
+const amp = n => worth(.4*n,plain(`Was deine Kombos treffen, treffen sie ${n} % härter`,`What your combos hit they hit ${n}% harder`,{stat:v => { v.amp += n }}))
+const thrift = n => worth(1.6*n,plain(`Im Shop kostet alles ${n} % weniger`,`Everything in the shop costs ${n}% less`,{stat:v => { v.sale += n }}))
+const spins = n => worth(5*n,plain(`In jedem Shop würfelst du ${n===1 ? 'einmal' : n+'-mal'} gratis neu`,`In every shop you reroll ${n===1 ? 'once' : n+' times'} for free`,{stat:v => { v.spins += n }}))
 const far = n => worth(.8*n,plain(`Du hast ${n} % mehr Attack Range`,`You have ${n}% more Attack Range`,{stat:v => { v.range *= 1+n/100 }}))
 const cool = n => worth(.5*n,plain(`Flash ist ${n} % früher bereit`,`Flash is ready ${n}% sooner`,{stat:v => { v.flash *= 1-n/100 }}))
 
@@ -351,6 +406,484 @@ const list = [
   ['koeder fallenkiste','In die Falle','Into the Trap',lift('Es kommen nicht mehr Gegner als sonst','no more enemies come than usual')],
   ['splitterherz waldherz','Verheilt','Healed Up',lift('Dein Q kostet keine Health mehr','your Q no longer costs Health')],
   ['einzelgaenger doppelgaenger','Zu zweit allein','Alone Together',lift('Jedes andere Item nimmt nur noch 3 % weg','every other item only takes 3% away')],
+  // --- Small ones, for the first shops ---------------------------------------------------------------------
+  ['kieselstein gummiband','Zwille','Catapult',when(hit(5),sparks(2))],
+  ['murmel kieselstein','Schulhof','Schoolyard',when(hit(8),burst(1,70))],
+  ['kreide murmel kieselstein','Hinkelkasten','Hopscotch',when(hit(6),burst(1.4,80)),gain({ms:3})],
+  ['gummiband stecknadel','Bürobedarf','Office Supplies',gain({as:6,cr:4})],
+  ['papierflieger windrad','Herbstwind','Autumn Breeze',during('run',9)],
+  ['briefmarke papierflieger','Per Flugzeug','By Airmail',when(flash,sparks(3))],
+  ['papierflieger briefmarke abholschein','Poststelle','Mail Room',when(clear,coins(45)),when(flash,sparks(4))],
+  ['streichholz kerzenstummel','Stromausfall','Power Cut',vs('burning',11)],
+  ['streichholz kerzenstummel gluehwuermchen','Ein Licht geht auf','Let There Be Light',when(kill(4),burn(2),sparks(2)),gain({ap:15})],
+  ['streichholz kohlestueck','Grillabend','Barbecue',when(kill(6),burn(2))],
+  ['kaugummi luftballon','Kaugummiblase','Bubble Gum',when(hurt,push)],
+  ['kreide trillerpfeife','Sportstunde','Gym Class',when(wave,haste(22,8))],
+  ['trillerpfeife eieruhr','Nachspielzeit','Extra Time',when(time(9),stun(.8))],
+  ['regenschirm seifenblase','Regentag','Rainy Day',when(wave,guard(9))],
+  ['sandburg regenschirm','Nordseeküste','Seaside',tough('still',12)],
+  ['sandburg sandkorn','Strandurlaub','Beach Holiday',when(clear,heal(8))],
+  ['sandkorn eieruhr','Sanduhr','Hourglass',gain({ha:10})],
+  ['sandkorn kohlestueck','Unter Druck','Under Pressure',tough('hurt',12)],
+  ['windrad luftballon','Jahrmarkt','Funfair',gain({ms:5})],
+  ['seifenblase luftballon windrad','Kindergeburtstag','Children’s Party',during('run',14),when(flash,sparks(5))],
+  ['luftballon stecknadel','Peng!','Pop!',when(flash,burst(1.7,100))],
+  ['luftballon gluehwuermchen','Laternenumzug','Lantern Parade',when(time(6),sparks(3))],
+  ['wuerfelzucker kerzenstummel','Geburtstagskuchen','Birthday Cake',when(kill(8),heal(2),sparks(2))],
+  ['wuerfelzucker pflaster','Aufgeschlagenes Knie','Scraped Knee',when(hurt,heal(2))],
+  ['stecknadel wollknaeuel','Nähkästchen','Sewing Box',when(crit,chill(25))],
+  ['wollknaeuel aufziehmaus','Katz und Maus','Cat and Mouse',when(hit(7),stun(.4))],
+  ['wollknaeuel geflecktes-ei','Nestwärme','Cosy Nest',gain({hp:60,rg:1})],
+  ['eieruhr geflecktes-ei','Frühstücksei','Boiled Egg',during('healthy',8)],
+  ['aufziehmaus zahnrad','Blechspielzeug','Tin Toys',gain({ha:6,ms:3})],
+  ['murmel gluehwuermchen','Leuchtkugel','Glowing Marble',when(cast(4),sparks(2))],
+  ['knospe gluehwuermchen','Sommernacht','Summer Night',gain({ap:12,rg:1})],
+  ['raupe knospe','Frühlingserwachen','Spring Awakening',when(clear,heal(10))],
+  ['raupe knospe geflecktes-ei','Werden und wachsen','Growing Up',gain({hp:100,rg:2}),dmg(5)],
+  ['angelhaken raupe','Lebender Köder','Live Bait',when(kill(30),core())],
+  ['zwiebel pflaster','Hausmittel','Home Remedy',tough('hurt',12)],
+  ['stempelkarte abholschein','Zettelwirtschaft','Paperwork',when(clear,coins(25))],
+  ['stempelkarte stammkarte','Treuepunkte','Loyalty Points',rich(8)],
+  ['rubbellos briefmarke','Kleines Glück','Small Fortune',when(kill(20),coins(25))],
+  ['rubbellos gluecksklee','Losbude','Raffle Booth',when(kill(18),coins(50))],
+  ['kieselstein kurzklinge','Erster Schliff','First Edge',gain({ad:5})],
+  ['streichholz funkenstein','Zündfunke','Tinder Spark',when(skill(6),burn(2))],
+  ['wollknaeuel blechweste','Gestrickt und genietet','Knitted and Riveted',gain({ar:8})],
+  ['pflaster moosperle','Naturheilkunde','Natural Remedies',when(clear,heal(6))],
+  ['windrad wanderschuhe','Sonntagsspaziergang','Sunday Stroll',gain({ms:4})],
+  ['stecknadel zielauge','Punktlandung','Spot On',when(crit,sparks(2))],
+  ['zahnrad taktkugel','Feinmechanik','Precision Work',when(cast(6),soon(.5))],
+  ['seifenblase nebelschleier','Schaumbad','Bubble Bath',when(clear,heal(8)),tough('healthy',8)],
+  ['aufziehmaus uhrwerkherz','Aufgezogen','Wound Up',when(time(7),haste(30,3))],
+  ['kaugummi fallenkiste','Klebrige Angelegenheit','A Sticky Business',when(kill(7),chill(45))],
+  ['regenschirm windmauer','Sturmfest','Stormproof',when(hurt,guard(5))],
+  ['gummiband fernrohr','Weitschuss','Long Shot',far(8)],
+  ['murmel spiegelprisma','Murmelbahn','Marble Run',when(cast(5),beam)],
+  // --- Medium ones -------------------------------------------------------------------------------------------
+  ['wetzstein glutklinge','Frisch geschliffen','Freshly Honed',vs('full',26)],
+  ['wetzstein pendelaxt','Messerschmiede','Cutlery Works',when(hit(5),burst(1.6,90))],
+  ['wetzstein sichelschnitt','Der Schnitter','The Reaper',vs('weak',16)],
+  ['dampfkessel ofenpanzer','Volldampf voraus','Full Steam Ahead',when(cast(4),burn(3))],
+  ['dampfkessel rammbock','Dampflok','Steam Engine',when(flash,burst(2.2,110))],
+  ['dampfkessel zwiebel','Zwiebelsuppe','Onion Soup',when(clear,heal(10)),gain({hp:60})],
+  ['kettenhemd ankerkette','Schweres Eisen','Heavy Iron',gain({ar:18,hp:60})],
+  ['kettenhemd turmschild','Ritterschlag','Knighted',tough('run',13)],
+  ['reiseapotheke thermoskanne','Gut vorbereitet','Well Prepared',when(clear,heal(12))],
+  ['reiseapotheke heilkreis','Erste Hilfe','First Aid',when(low,heal(16)),gain({hp:60})],
+  ['rennfahne startglocke','Pole-Position','Pole Position',when(wave,haste(35,8))],
+  ['rennfahne siegeslauf','Ehrenrunde','Lap of Honour',when(kill(4),haste(25,3))],
+  ['zielwasser adlerauge','Ruhige Hand','Steady Hand',gain({cr:10})],
+  ['zielwasser fernrohr','Aus sicherer Entfernung','From a Safe Distance',vs('far',14)],
+  ['zielwasser notizbuch','Beobachterposten','Spotter’s Notes',vs('full',22)],
+  ['wetzstein zielwasser rennfahne','Mehrkampf','Triathlon',dmg(8),gain({as:15})],
+  ['dampfkessel kettenhemd reiseapotheke','Für alles gerüstet','Ready for Anything',gain({hp:150,ar:12}),when(cast(6),guard(6))],
+  // --- What grows up ------------------------------------------------------------------------------------------
+  ['jungdrache drachenherz','Familienbande','Family Ties',when(time(4),burn(3)),dmg(5)],
+  ['jungdrache drachenfluegel','Erster Flug','Maiden Flight',when(flash,burst(2.6,120),burn(3))],
+  ['druckdiamant bergkristall','Edelsteinader','Vein of Gems',tough('guard',15)],
+  ['druckdiamant kugelfang','Unzerbrechlich','Unbreakable',tough('still',22)],
+  ['kaiserfalter nachtfalter','Schmetterlinge im Bauch','Butterflies in the Stomach',when(time(5),bugs(1)),gain({ms:4})],
+  ['kaiserfalter federleicht','Flügelschlag','Wingbeat',gain({ms:10}),during('run',10)],
+  ['vollbluete waldherz','Blütezeit','In Full Flower',gain({rg:4,hp:120})],
+  ['vollbluete wurzelwerk','Von der Wurzel bis zur Blüte','From Root to Flower',grow(clear,'hp',6,300)],
+  ['perle goldzahn','Strahlendes Lächeln','Radiant Smile',rich(10),dmg(4)],
+  ['perle schatzkarte','Perlentaucher','Pearl Diver',when(kill(20),core())],
+  ['perle druckdiamant','Schmuckkästchen','Jewellery Box',dmg(11)],
+  ['jungdrache kaiserfalter vollbluete','Alle erwachsen','All Grown Up',dmg(12),gain({hp:250})],
+  // --- Trophies -------------------------------------------------------------------------------------------------
+  ['sternenkern sternenregen','Supernova','Supernova',when(kill(5),stars(3))],
+  ['sternenkern kernreaktor','Kernspaltung','Nuclear Fission',when(kill(10),burst(3.6,170))],
+  ['kronzacken schattenkrone','Machtwechsel','Change of Power',when(kill(6),sparks(5))],
+  ['kronzacken krone-ohne-kratzer','Krönungstag','Coronation Day',dmg(11)],
+  ['brutei kaefernest','Volles Nest','Full Nest',when(time(5),bugs(2))],
+  ['brutei geflecktes-ei','Ei neben Ei','Side by Side',when(time(8),bugs(1)),gain({hp:60})],
+  ['stundenzeiger stoppuhr','Zeitnahme','Timekeeping',when(time(5),soon(.8))],
+  ['stundenzeiger uhrwerkherz','Punkt zwölf','Twelve Sharp',when(time(12),burst(5,190))],
+  ['drachenfluegel windschuhe','Drachenreiter','Dragon Rider',gain({ms:8}),during('run',10)],
+  ['drachenfluegel blitzableiter','Himmelszorn','Wrath of the Sky',when(flash,chain(6))],
+  ['drachenfluegel eisblume','Eis und Donner','Ice and Thunder',when(flash,chill(50),chain(4))],
+  ['eisblume winteruhr','Frostnacht','Night of Frost',vs('slowed',15)],
+  ['eisblume reifzepter','Raureif','Hoarfrost',when(skill(7),chill(50))],
+  ['marionettenkreuz doppelgaenger','Puppenspiel','Puppet Show',when(kill(6),bugs(2))],
+  ['marionettenkreuz schattenkrone','Strippenzieher','Pulling the Strings',dmg(11)],
+  ['krakenarm hakenwurf','Fangfrisch','Fresh Catch',when(hit(6),pull)],
+  ['krakenarm enterhaken','Seeungeheuer','Sea Monster',when(kill(5),chill(45),burst(1.8,110))],
+  ['steinauge steinmantel','Versteinert','Petrified',tough('still',18),vs('slowed',10)],
+  ['steinauge eisfaust','Kalter Blick','Cold Stare',when(hit(7),stun(1))],
+  ['sonnenfinsternis sonnenklinge','Korona','Corona',when(crit,burst(2,100))],
+  ['sonnenfinsternis mondscherbe','Letztes Viertel','Last Quarter',gain({ap:35})],
+  ['sternenkern sonnenfinsternis nachthimmel','Sternwarte','Observatory',when(time(4),stars(3)),gain({ap:30})],
+  ['kronzacken steinauge krakenarm','Trophäenwand','Trophy Wall',dmg(18)],
+  // --- The large newcomers: attack ------------------------------------------------------------------------------
+  ['heimkehrer siebenmeiler','Heimweh','Homesick',when(flash,leaves(10),dash(.6))],
+  ['heimkehrer wurfholz','Heimspiel','Home Game',when(hit(8),echo)],
+  ['fallamboss gegengewicht','Schwerer Fall','A Heavy Fall',when(hit(10),anvil)],
+  ['fallamboss federleicht','Feder und Blei','Feather and Lead',gain({ad:25,ms:6})],
+  ['fallamboss luftballon','Zeichentrick','Cartoon Logic',when(flash,anvil)],
+  ['fallamboss eisenschuhe','Eisenwaren','Ironmongery',gain({ad:12,ar:16})],
+  ['bowlingkugel dominostein','Spielzimmer','Playroom',when(kill(3),sparks(4))],
+  ['bowlingkugel rammbock','Alle Neune','Strike!',when(kill(5),boulder)],
+  ['bowlingkugel wuchtring','Abgeräumt','Clean Sweep',vs('close',15)],
+  ['fadenkreuz fernrohr','Im Visier','In Your Sights',when(first,mark(14))],
+  ['fadenkreuz adlerauge','Ein Schuss, ein Treffer','One Shot, One Hit',gain({cd:40})],
+  ['fadenkreuz jagdguertel','Hochsitz','Hunting Stand',during('still',15)],
+  ['dominostein kettenblitz','Einer nach dem anderen','One After Another',when(kill(3),chain(6))],
+  ['dominostein schlussstrich','Der letzte Stein','The Last Tile',vs('weak',18)],
+  ['zielscheibe zielwasser','Volltreffer','Direct Hit',gain({cr:12})],
+  ['zielscheibe kopfgeldbrief','Vogelfrei','Outlawed',vs('elite',24)],
+  ['zielscheibe sternenspeer','Ins Schwarze','Dead Centre',when(hit(6),beam)],
+  ['wechselklinge zwillingsdolche','Links, rechts','Left, Right',when(swap,sparks(2))],
+  ['wechselklinge tauschmuenze','Wechselgeld','Small Change',when(kill(6),coins(20))],
+  ['wechselklinge klingensprung','Reihum','Taking Turns',when(flash,double),gain({as:12})],
+  ['steinschleuder steinmantel','Steinzeit','Stone Age',during('rock',24)],
+  ['steinschleuder winzling','Lausbub','Little Rascal',vs('big',22)],
+  ['steinschleuder felsenwurf','Steinbruch','Quarry',when(hit(8),boulder)],
+  ['kerbholz notizbuch','Buchführung','Bookkeeping',grow(kill(10),'ad',1,70)],
+  ['kerbholz jagdguertel','Jagdsaison','Hunting Season',vs('elite',20)],
+  ['kerbholz jahresring','Aus einem Holz','Of the Same Wood',when(clear,heal(10)),gain({hp:120})],
+  ['wackelkontakt blitzableiter','Kurzschluss','Short Circuit',when(time(5),chain(8))],
+  ['wackelkontakt wuerfelbecher','Zufallsgenerator','Random Generator',dmg(9)],
+  ['wackelkontakt kondensator','Überspannung','Power Surge',when(skill(5),chain(6))],
+  ['goldene-kugel goldene-hand','Goldrausch','Gold Rush',rich(18)],
+  ['goldene-kugel goldzahn','Vierundzwanzig Karat','Twenty-Four Carat',when(elite,coins(60)),dmg(5)],
+  ['goldene-kugel weitblick','Ein einziger Schuss','A Single Shot',vs('full',34)],
+  ['haftladung zeitzuender','Zündschnur','Fuse Wire',when(hit(10),burst(2.2,110))],
+  ['haftladung fallenkiste','Minenfeld','Minefield',when(kill(5),burst(2,110))],
+  ['haftladung klammeraffe','Klette','Like a Burr',when(hit(8),tangle(.6))],
+  ['zwischenruf trillerpfeife','Abgepfiffen','Whistled Off',when(poke,stun(.6))],
+  ['zwischenruf klangschale','Ruhe bitte','Silence, Please',when(hurt,stun(1))],
+  ['zwischenruf schlussstrich','Das letzte Wort','The Last Word',vs('busy',28)],
+  ['kurbel geschuetz','Drehorgel','Barrel Organ',when(stand(2),leaves(6))],
+  ['kurbel dauerfeuer','Warmgelaufen','Warmed Up',gain({as:24})],
+  ['kurbel uhrwerkherz','Volle Umdrehung','Full Turn',when(time(5),haste(30,4))],
+  ['muenzwurf tauschmuenze','Kopf an Kopf','Neck and Neck',when(kill(5),coins(12))],
+  ['muenzwurf wunschbrunnen','Münzen im Brunnen','Coins in the Fountain',when(cast(3),coins(8))],
+  ['muenzwurf glueckssieben','Einarmiger Bandit','One-Armed Bandit',when(kill(7),coins(40)),gain({cr:7})],
+  ['klammeraffe wollknaeuel','Kuscheltier','Cuddly Toy',gain({hp:90,ad:8})],
+  ['klammeraffe enterhaken','Von Ast zu Ast','From Branch to Branch',when(flash,sparks(6),dash(.8))],
+  ['klammeraffe popcornmaschine','Zoobesuch','A Trip to the Zoo',when(time(5),popcorn(8))],
+  ['mahngebuehr stoppuhr','Überfällig','Overdue',vs('old',28)],
+  ['mahngebuehr buecherwurm','Stadtbücherei','Public Library',gain({ap:25}),vs('old',12)],
+  ['mahngebuehr leihausweis','Leihfrist','Loan Period',rich(10),dmg(6)],
+  ['mahngebuehr stempelkarte','Amtsgang','Red Tape',vs('old',20)],
+  ['feuerwerk startglocke','Silvester','New Year’s Eve',when(kill(6),rocket)],
+  ['feuerwerk sternenregen','Großes Finale','Grand Finale',when(ult,rocket,stars(6))],
+  ['feuerwerk feuerzeug','Wunderkerze','Sparkler',when(hit(7),burn(3))],
+  ['feuerwerk zeitzuender','Lange Lunte','Long Fuse',when(time(8),rocket)],
+  ['sollbruchstelle rostbrecher','Materialermüdung','Metal Fatigue',when(hit(10),crack(3))],
+  ['sollbruchstelle glaskanone','Sprung im Glas','Crack in the Glass',vs('weak',20)],
+  ['abrisskugel ankerkette','Kugel am Bein','Ball and Chain',gain({hp:150,ar:12})],
+  ['abrisskugel kreisklingen','Karussell','Merry-Go-Round',vs('close',20)],
+  ['abrisskugel rennfahne','Abbruchunternehmen','Wrecking Crew',during('run',13)],
+  ['football fanghandschuh','Zwei Sportarten','Two Kinds of Sport',when(miss,haste(25,3))],
+  ['football kampfschuhe','Angriffsspiel','Attacking Play',during('run',16)],
+  ['football trillerpfeife','Anpfiff','Kick-Off',when(wave,haste(30,10)),gain({ms:4})],
+  ['football hakenwurf','Einwurf','Throw-In',when(cast(4),pull,stun(.6))],
+  ['wanderpokal siegeslauf','Siegerehrung','Award Ceremony',when(kill(5),rage(12,4)),gain({as:10})],
+  ['wanderpokal kronzacken','Titelverteidiger','Defending Champion',vs('boss',24),dmg(4)],
+  ['wanderpokal rennfahne','Erster Platz','First Place',dmg(8)],
+  ['wanderpokal sammlerkrone','Vitrine','Display Cabinet',dmg(11)],
+  // --- The large newcomers: magic -------------------------------------------------------------------------------
+  ['kaffeekanne thermoskanne','Kaffeefahrt','Coffee Run',gain({ms:8,ha:8})],
+  ['kaffeekanne stille-sekunde','Kaffeepause','Coffee Break',when(cast(5),soon(1))],
+  ['kaffeekanne eieruhr','Guten Morgen','Good Morning',when(wave,haste(26,10),soon(2))],
+  ['kaffeekanne klarschuhe','Hellwach','Wide Awake',gain({ha:14})],
+  ['wetterhahn blitzableiter','Blitzeinschlag','Lightning Strike',when(time(5),chain(7))],
+  ['wetterhahn schneekugel','Wetterbericht','Weather Report',when(wave,chill(50),guard(14)),gain({ap:18})],
+  ['wetterhahn sonnenuhr','Heiter bis wolkig','Sunny Spells',gain({ap:28}),during('healthy',6)],
+  ['wetterhahn gewitterkrone','Unwetterwarnung','Severe Weather Warning',when(crit,chain(4))],
+  ['radiergummi kreide','Tafeldienst','Blackboard Duty',when(cast(4),wipe)],
+  ['radiergummi tintenfass','Tintenkiller','Ink Remover',when(cast(4),wipe),gain({ap:20})],
+  ['radiergummi nebelschleier','Spurlos','Without a Trace',when(calm(6),veil)],
+  ['wunschbrunnen sparschwein','Erspartes','Savings',during('wealthy',18)],
+  ['wunschbrunnen goldene-hand','König Midas','King Midas',when(cast(4),coins(15)),rich(8)],
+  ['wunschbrunnen wunderlampe','Vier Wünsche','Four Wishes',gain({ap:45})],
+  ['lesezeichen buecherwurm','Eselsohr','Dog-Ear',gain({ap:20,ha:6})],
+  ['lesezeichen notizbuch','Seite für Seite','Page by Page',grow(cast(12),'ap',1,90)],
+  ['lesezeichen rueckspultaste','Wo waren wir?','Where Were We?',when(cast(6),soon(1.2))],
+  ['buecherwurm sammlerkrone','Vollständige Sammlung','Complete Collection',dmg(12)],
+  ['buecherwurm raupe','Nimmersatt','Never Full',grow(clear,'ap',2,80)],
+  ['thermoschock eisatem','Heiß und kalt','Hot and Cold',vs('slowed',12),vs('burning',12)],
+  ['thermoschock glutklinge','Abgeschreckt','Quenched',when(skill(9),crack(3))],
+  ['thermoschock eisblume','Auftauen','Thawing',when(skill(7),burn(4))],
+  ['thermoschock alchemistenkoffer','Chemieunterricht','Chemistry Lesson',when(skill(7),fire('#b7e34d'))],
+  ['lavalampe saugkerze','Stimmungslicht','Mood Lighting',when(time(6),heal(2),burn(2))],
+  ['lavalampe ofenpanzer','Magmakammer','Magma Chamber',when(time(5),fire('#ff7ac0'))],
+  ['lavalampe luftballon','Die Siebziger','The Seventies',when(kill(7),fire('#ff7ac0'))],
+  ['lavalampe eisblume','Gegensätze','Opposites',vs('burning',10),vs('slowed',10)],
+  ['notenblatt klangkristall','Dreiklang','Triad',when(cast(3),sparks(5))],
+  ['notenblatt kriegstrommel','Marschmusik','Marching Band',when(cast(4),rage(14,4)),gain({ms:5})],
+  ['notenblatt kuckucksuhr','Kammermusik','Chamber Music',when(time(6),chain(5),heal(1))],
+  ['sternbild sternenregen','Sternschnuppe','Shooting Star',when(cast(4),stars(3))],
+  ['sternbild kompass','Nach den Sternen','By the Stars',gain({ap:22,ms:4})],
+  ['flaschenpost notanker','SOS','Mayday',when(low,veil,soon(3)),gain({hp:80})],
+  ['flaschenpost schatzkarte','Strandgut','Flotsam',when(clear,parcel),rich(8)],
+  ['flaschenpost krakenarm','Tiefsee','Deep Sea',when(flash,tangle(1),chill(50))],
+  ['farbkasten spiegelprisma','Farbenlehre','Colour Theory',when(skill(6),sparks(5))],
+  ['farbkasten kreide','Kunstunterricht','Art Class',gain({ap:22})],
+  ['farbkasten regenbogen','Alle Farben','Every Colour',dmg(12)],
+  ['farbkasten dreidbrille','Rot und Blau','Red and Blue',gain({ad:16,ap:22})],
+  ['schreibmaschine tintenfass','Großer Roman','The Great Novel',when(skill(5),letters(2))],
+  ['schreibmaschine runenstein','Druckbuchstaben','Block Letters',gain({ap:32})],
+  ['schreibmaschine schlussstrich','Punkt am Ende','Full Stop',when(kill(6),burst(2.2,120))],
+  ['zylinderhut kartentrick','Abrakadabra','Abracadabra',when(cast(5),bunny)],
+  ['zylinderhut verwandlungsstab','Zaubershow','Magic Show',when(flash,stun(1.5),sparks(4))],
+  ['zylinderhut tarnkappe','Und weg!','And Gone!',when(flash,veil)],
+  ['zylinderhut brutei','Osterhase','Easter Bunny',when(kill(10),bunny),gain({hp:80})],
+  ['brennglas lupe','Ameisen in Gefahr','Ants Beware',vs('small',16)],
+  ['brennglas sonnenklinge','Sonnenbrand','Sunburn',when(hit(6),burn(3))],
+  ['brennglas sonnenfinsternis','Sonnenwende','Solstice',gain({ap:36})],
+  ['brennglas horizontstrahl','Brennpunkt','Focal Point',when(skill(8),beam),gain({ap:12})],
+  ['brieftaube donnerfeder','Vogelschwarm','Flock of Birds',when(hit(8),letters(2))],
+  ['brieftaube abholschein','Einschreiben','Registered Mail',when(kill(9),letters(3))],
+  ['brieftaube kettenbrief','Posteingang','Inbox',when(kill(5),letters(3))],
+  ['kettenbrief weltenkette','Weitersagen','Pass It On',when(kill(3),chain(6))],
+  ['kettenbrief giftflasche','Virus','Contagion',when(kill(5),fire('#b7e34d'))],
+  ['kondensator gewitterkrone','Umspannwerk','Substation',when(ult,chain(12)),gain({ap:26})],
+  ['kondensator kernreaktor','Kraftwerk','Power Plant',when(cast(5),soon(1),chain(5))],
+  ['kondensator sternenkern','Sonnenkollektor','Solar Panel',gain({ap:34})],
+  ['zugabe nachklang','Von vorn','Da Capo',when(cast(5),echo),gain({ha:8})],
+  ['zugabe startglocke','Vorhang auf','Curtain Up',when(wave,soon(4),rage(15,8))],
+  ['zugabe notenblatt','Applaus','Applause',when(ult,haste(40,8),rage(25,8))],
+  ['aufklappbuch turmschild','Papierburg','Paper Castle',when(wave,fort,guard(16)),gain({ar:6})],
+  ['aufklappbuch geschuetz','Verteidigungslinie','Line of Defence',when(time(8),fort)],
+  ['aufklappbuch lesezeichen','Bilderbuch','Picture Book',when(cast(5),fort)],
+  ['aufklappbuch turmhoch','Wolkenkratzer','Skyscraper',when(time(9),fort),gain({hp:100})],
+  ['taschenrechner sparschwein','Zinseszins','Compound Interest',when(clear,coins(55)),rich(8)],
+  ['taschenrechner kerbholz','Eins im Sinn','Carry the One',dmg(9)],
+  ['taschenrechner glueckssieben','Rechenfehler','Miscalculation',when(skill(8),burst(2.2,100))],
+  ['taschenlampe nachtlaterne','Nachtwache','Night Watch',gain({ap:30})],
+  ['taschenlampe gluehwuermchen','Zeltlager','Summer Camp',when(time(5),sparks(4))],
+  ['taschenlampe schattenkrone','Schattenspiel','Shadow Play',when(kill(8),bugs(2))],
+  ['taschenlampe horizontstrahl','Fernlicht','Full Beam',when(cast(4),beam),far(6)],
+  // --- The large newcomers: defence -----------------------------------------------------------------------------
+  ['bandsalat rueckspultaste','Bleistift im Rad','Pencil in the Reel',when(hurt,soon(.6))],
+  ['bandsalat filmrolle','Filmriss','Torn Film',when(time(7),tangle(.8))],
+  ['bandsalat stachelkette','Verheddert','All Tangled Up',when(hurt,tangle(.6))],
+  ['airbag rammbock','Aufprall','Crash Test',when(hurt,burst(1.6,130))],
+  ['airbag federkissen','Weiche Landung','Soft Landing',tough('healthy',15)],
+  ['airbag duesenrucksack','Schleudersitz','Ejector Seat',when(low,veil,push,heal(14)),gain({ms:5})],
+  ['stoppschild kugelfang','Bis hierhin','This Far',tough('still',20)],
+  ['stoppschild rote-karte','Hausverbot','Banned for Life',when(poke,stun(.8))],
+  ['stoppschild wegweiser','Verkehrserziehung','Road Safety Lesson',when(time(8),scare(1.5))],
+  ['versicherungspolice zweites-leben','Lebensversicherung','Life Insurance',when(low,heal(20),coins(150))],
+  ['versicherungspolice porzellanhaut','Schadensfall','A Claim Is Filed',when(hurt,coins(4))],
+  ['versicherungspolice airbag','Gut abgesichert','Fully Covered',gain({hp:160}),when(hurt,guard(4))],
+  ['vogelscheuche windmauer','Auf freiem Feld','Out in the Fields',when(time(9),scare(1.6)),gain({hp:80})],
+  ['vogelscheuche waldherz','Erntedank','Harvest Festival',when(clear,heal(14)),gain({hp:100})],
+  ['vogelscheuche doppelgaenger','Strohmann','Straw Man',when(calm(7),guard(12))],
+  ['vogelscheuche sichelschnitt','Kornfeld','Cornfield',when(hit(7),leaves(6))],
+  ['stehaufmaennchen eisenlunge','Unverwüstlich','Indestructible',when(hurt,heal(2)),gain({hp:120})],
+  ['stehaufmaennchen gegengewicht','Tiefer Schwerpunkt','Low Centre of Gravity',gain({hp:100,ar:16})],
+  ['stehaufmaennchen phoenixfeder','Immer wieder','Time and Again',when(low,heal(30),rage(20,6))],
+  ['rueckendeckung steinmantel','Fels in der Brandung','Rock in the Surf',tough('rock',20),gain({ar:12})],
+  ['rueckendeckung tarnkappe','Versteck','Hiding Place',during('rock',26)],
+  ['rueckendeckung steinschleuder','Schützengraben','Trench',during('rock',20),tough('rock',12)],
+  ['rettungsring notanker','Mann über Bord','Overboard',when(low,veil,guard(25)),gain({hp:120})],
+  ['rettungsring sandburg','Badewetter','Swimming Weather',when(clear,heal(10)),gain({hp:60})],
+  ['rettungsring flutwelle','Land in Sicht','Land Ahoy',when(cast(6),guard(10)),gain({ms:5})],
+  ['mosaik werkzeugtasche','Handarbeit','Handiwork',when(clear,core())],
+  ['mosaik porzellanhaut','Scherben bringen Glück','Lucky Shards',gain({cr:12}),tough('clean',6)],
+  ['mosaik sammlerkrone','Kunstsammlung','Art Collection',dmg(11)],
+  ['fanghandschuh wurfholz','Fang!','Catch!',when(miss,sparks(4))],
+  ['fanghandschuh staubsauger','Alles meins','All Mine',when(calm(4),wipe)],
+  ['hamsterbacken thermoskanne','Vorratskammer','Larder',when(clear,heal(16)),gain({hp:60})],
+  ['hamsterbacken brummkreisel','Hamsterrad','Hamster Wheel',during('run',12),gain({ms:4})],
+  ['hamsterbacken blutegel','Vollgesogen','Soaked Full',gain({ls:5})],
+  ['hamsterbacken allesfresser','Große Klappe','Big Mouth',grow(kill(10),'hp',5,500)],
+  ['haaresbreite federleicht','Um ein Haar','By a Whisker',when(miss,rage(14,3))],
+  ['haaresbreite weisse-weste','Tanz auf der Klinge','Dancing on the Blade',during('clean',18)],
+  ['haaresbreite klingensprung','Nassrasur','Close Shave',when(miss,leaves(5))],
+  ['schuldschein goldzahn','Pfandhaus','Pawn Shop',rich(14)],
+  ['schuldschein blutvertrag','Das Kleingedruckte','The Small Print',during('hurt',26)],
+  ['schuldschein sparschwein','Auf Pump','On Credit',thrift(6)],
+  ['kuckucksuhr stoppuhr','Zur vollen Stunde','On the Hour',when(time(6),soon(.7))],
+  ['kuckucksuhr brutei','Untergeschoben','Cuckoo in the Nest',when(time(7),bugs(1))],
+  ['kuckucksuhr vogelscheuche','Vogelkunde','Birdwatching',when(time(8),scare(1.5),heal(1))],
+  ['kuckucksuhr stundenzeiger','Viertel nach zwölf','Quarter Past Twelve',when(time(12),rocket,heal(3))],
+  ['brummkreisel kreissaege','Drehwurm','Dizzy Spell',during('run',15)],
+  ['brummkreisel aufziehmaus','Spielzeugkiste','Toy Box',gain({ms:5,ar:6})],
+  ['brummkreisel windschuhe','Wirbelwind','Whirlwind',tough('run',16)],
+  ['brummkreisel klingenwirbel','Pirouette','On Pointe',gain({as:14,ms:4})],
+  ['rucksack kompass','Weltreise','World Tour',when(clear,coins(50)),gain({ms:5})],
+  ['rucksack reiseapotheke','Wanderung','Hiking Trip',when(clear,heal(12)),gain({hp:80})],
+  ['rucksack schatzkarte','Abenteuerlust','Wanderlust',when(kill(25),core())],
+  ['rucksack winzling','Handgepäck','Hand Luggage',gain({hp:60,ms:6})],
+  ['springteufel wuchtring','Kinnhaken','Uppercut',vs('close',16)],
+  ['springteufel zauberfaust','Linke Gerade','Left Jab',when(hit(6),stun(.5))],
+  ['springteufel zylinderhut','Überraschungsgast','Surprise Guest',when(flash,burst(2,110))],
+  ['gegenpol magnetklinge','Magnetfeld','Magnetic Field',when(time(5),wipe)],
+  ['gegenpol kernmagnet','Nordpol, Südpol','North and South',when(kill(28),core())],
+  ['gegenpol schwarzes-loch','Abstoßend','Repulsive',when(hurt,push,chill(40))],
+  ['matroschka winzling','Die Kleinste','The Smallest One',gain({ms:8}),tough('hurt',8)],
+  ['matroschka vier-seelen','Eine in der anderen','One inside Another',when(low,heal(20),veil),gain({hp:100})],
+  ['matroschka schneckenhaus','Drei Wände','Three Walls',gain({hp:120,ar:10})],
+  ['spinnennetz fallenkiste','Fliegenfänger','Flytrap',vs('stuck',26)],
+  ['spinnennetz kaefernest','Acht Beine mehr','Eight More Legs',when(kill(6),bugs(1))],
+  ['spinnennetz stecknadel','Altweibersommer','Gossamer',when(crit,chill(28))],
+  ['spinnennetz steinauge','Starr vor Schreck','Scared Stiff',vs('stuck',20),vs('slowed',8)],
+  // --- The large newcomers: abilities ---------------------------------------------------------------------------
+  ['rueckfahrkarte siebenmeiler','Kurztrip','Short Trip',when(flash,rage(20,3)),cool(10)],
+  ['rueckfahrkarte zeitmaschine','Rückblende','Flashback',when(cast(5),soon(1.4))],
+  ['rueckfahrkarte geisterzug','Fahrplan','Timetable',when(cast(6),soon(1)),gain({ms:5})],
+  ['fernbedienung zeitlupe','Standbild','Still Frame',when(cast(6),slow),vs('slowed',10)],
+  ['fernbedienung stille-sekunde','Stummfilm','Silent Film',when(cast(6),wipe),gain({ha:10})],
+  ['popcornmaschine filmrolle','Kinoabend','A Night at the Cinema',when(kill(4),popcorn(7))],
+  ['popcornmaschine feuerwerk','Volksfest','Village Fair',when(kill(5),popcorn(10))],
+  ['popcornmaschine allesfresser','Der große Eimer','The Jumbo Bucket',when(kill(9),heal(4),popcorn(8))],
+  ['felsenwurf schockwelle','Erdrutsch','Landslide',when(cast(4),boulder)],
+  ['felsenwurf titanenform','Riesenspielzeug','Giant’s Toy',gain({hp:160}),vs('close',8)],
+  ['rochade turmschild','Königsflügel','Kingside',when(flash,guard(12))],
+  ['rochade schachuhr','Zugzwang','Your Move',when(stand(3),soon(1))],
+  ['rochade kronzacken','Schach dem König','Check',vs('boss',28)],
+  ['staubsauger hakenwurf','Großputz','Spring Cleaning',when(cast(5),pull,wipe)],
+  ['staubsauger schwarzes-loch','Alles weg','All Gone',when(cast(4),pull),vs('close',8)],
+  ['staubsauger fliegender-teppich','Unter den Teppich gekehrt','Swept under the Rug',when(time(6),wipe)],
+  ['staubsauger weisse-weste','Porentief rein','Spick and Span',during('clean',15)],
+  ['luftpost brieftaube','Expresslieferung','Express Delivery',when(clear,parcel),when(kill(10),letters(3))],
+  ['luftpost duesenrucksack','Fallschirmsprung','Parachute Jump',when(flash,burst(1.8,110))],
+  ['luftpost kompass','Sendung verfolgt','Parcel Tracked',when(kill(25),parcel),gain({ms:5})],
+  ['regieklappe filmrolle','Zweite Einstellung','Take Two',when(skill(8),echo)],
+  ['regieklappe zeitlupe','Actionszene','Action Scene',vs('slowed',16)],
+  ['kartentrick gluecksklee','Vier Asse','Four Aces',gain({cr:12})],
+  ['kartentrick joker','Ass im Ärmel','Ace up Your Sleeve',amp(25),dmg(6)],
+  ['rote-karte football','Platzverweis','Sent Off',when(elite,rage(25,6))],
+  ['rote-karte adlerauge','Videobeweis','Video Replay',when(crit,mark(12))],
+  ['geisterzug dampfkessel','Nachtzug','Night Train',when(ult,express),gain({ap:20})],
+  ['geisterzug schattenkrone','Geisterstunde','Witching Hour',when(kill(12),express)],
+  ['flutwelle regenschirm','Hochwasser','High Water',when(ult,guard(20),wipe)],
+  ['flutwelle ankerkette','Sturmflut','Storm Surge',when(time(7),chill(50),push)],
+  ['flutwelle krakenarm','Meeresgrund','Sea Bed',when(skill(8),tangle(.5)),gain({hp:80})],
+  ['wegweiser kompass','Verlaufen','Lost',when(time(9),scare(2))],
+  ['wegweiser wanderschuhe','Rundweg','Round Trip',gain({hp:40,ms:4})],
+  ['sofortbild lupe','Beweisfoto','Photographic Evidence',vs('elite',20)],
+  ['sofortbild eiszeit','Eingefroren','Frozen in Time',when(cast(5),stun(1.4)),vs('stuck',12)],
+  ['sofortbild andenken','Fotoalbum','Photo Album',gain({hp:90,ad:8,ap:12})],
+  // --- The large newcomers: prismatic ones and extras -----------------------------------------------------------
+  ['joker zockerhand','Volles Haus','Full House',amp(28),spins(1)],
+  ['joker chaoswuerfel','Wilde Karte','Wild Card',dmg(12)],
+  ['leihausweis notizbuch','Ausgeliehen','On Loan',gain({ad:12,ap:20})],
+  ['leihausweis lesezeichen','Vorlesestunde','Story Time',when(cast(5),heal(3)),gain({ap:20})],
+  ['verstaerker klangkristall','Rückkopplung','Feedback',when(cast(5),burst(1.8,120))],
+  ['verstaerker kriegstrommel','Lauter!','Louder!',amp(32)],
+  ['verstaerker glaskanone','Volle Lautstärke','Full Volume',dmg(12)],
+  ['chamaeleon tarnkappe','Gut getarnt','Well Disguised',when(calm(8),veil)],
+  ['chamaeleon spiegelkoenig','Nachahmer','Copycat',when(cast(6),bugs(2))],
+  ['chamaeleon farbkasten','Farbwechsel','Change of Colour',gain({ad:18,ap:26})],
+  ['schachuhr sonnenuhr','Bedenkzeit','Time to Think',during('still',18)],
+  ['schachuhr steinmantel','Geduldsspiel','A Game of Patience',tough('still',20)],
+  ['perpetuum-mobile gegengewicht','Energieerhaltung','Conservation of Energy',gain({ha:22})],
+  ['perpetuum-mobile kurbel','Schwungrad','Flywheel',when(kill(4),haste(25,4))],
+  ['glueckssieben gluecksklee','Siebter Himmel','Seventh Heaven',when(kill(7),heal(7))],
+  ['schneeballsystem hagelkorn','Schneeballschlacht','Snowball Fight',when(hit(6),chill(40))],
+  ['schneeballsystem schneekugel','Schneemann','Snowman',gain({hp:150}),vs('slowed',8)],
+  ['roter-knopf zeitzuender','Drei, zwei, eins','Three, Two, One',when(time(10),burst(3.4,170))],
+  ['roter-knopf fernbedienung','Falscher Knopf','Wrong Button',when(cast(7),burst(2.8,150))],
+  ['roter-knopf notanker','Notbremse','Emergency Brake',when(low,slow,stun(2),heal(10)),dmg(6)],
+  ['wunderlampe goldene-hand','Tausend Goldstücke','A Thousand Gold Coins',rich(16)],
+  ['wunderlampe fliegender-teppich','Tausendundeine Nacht','A Thousand and One Nights',gain({ap:32,ms:5})],
+  ['regenbogen goldzahn','Topf voll Gold','Pot of Gold',when(clear,coins(100)),rich(8)],
+  ['regenbogen regenschirm','Nach dem Regen','After the Rain',when(clear,heal(10)),gain({as:12})],
+  ['regenbogen spiegelprisma','Lichtbrechung','Refraction',when(hit(7),beam)],
+  ['adventskalender schneekugel','Heiligabend','Christmas Eve',when(clear,parcel),gain({hp:60})],
+  ['adventskalender kerzenstummel','Erster Advent','The First Candle',when(clear,heal(8)),gain({ap:12})],
+  ['adventskalender stoppuhr','Vorfreude','Anticipation',grow(clear,'as',1,40)],
+  ['adventskalender wundertuete','Zwei Geschenke','Two Presents',when(clear,parcel),gain({cr:6})],
+  ['testament schuldschein','Erbstreit','A Disputed Will',rich(12)],
+  ['testament phoenixfeder','Auferstehung','Resurrection',when(low,heal(25)),gain({hp:120})],
+  ['testament tintenfass','Mit Siegel','Signed and Sealed',gain({ap:30})],
+  ['testament kronzacken','Thronfolger','Heir to the Throne',dmg(10)],
+  ['fliegender-teppich federleicht','Auf Wolken','On Cloud Nine',during('run',14),gain({ms:6})],
+  ['fliegender-teppich drachenfluegel','Erste Klasse','First Class',during('run',8),gain({ms:8})],
+  ['generalschluessel schatzkarte','Schatzkammer','Treasure Chamber',when(clear,coins(50)),when(kill(32),core())],
+  ['generalschluessel stammkarte','Schlüsselkind','Latchkey Kid',thrift(6)],
+  ['generalschluessel enterhaken','Einbrecher','Burglar',cool(14),rich(5)],
+  ['dreidbrille filmrolle','In drei Dimensionen','In Three Dimensions',dmg(11)],
+  ['dreidbrille lupe','Räumliches Sehen','Depth Perception',during('few',18)],
+  ['kaugummiautomat muenzwurf','Passend zahlen','Exact Change',when(kill(7),coins(18))],
+  ['kaugummiautomat luftballon','Riesenblase','A Giant Bubble',when(hurt,push,guard(3))],
+  ['kaugummiautomat sparschwein','Taschengeld','Pocket Money',thrift(4),rich(4)],
+  ['andenken perle','Muschelkette','Shell Necklace',gain({hp:100,ap:18})],
+  ['andenken sandburg','Letzter Ferientag','Last Day of the Holidays',when(clear,heal(10)),gain({hp:50})],
+  ['andenken tauschmuenze','Flohmarkt','Flea Market',thrift(5)],
+  // --- Old friends, new ideas -----------------------------------------------------------------------------------
+  ['blutkelch saugkerze','Nachtisch','Dessert',when(kill(5),heal(3)),gain({ls:3})],
+  ['alchemistenkoffer seifenblase','Reagenzglas','Test Tube',when(cast(5),fire('#8fe0d0'))],
+  ['eisenschuhe titanenform','Schwerer Schritt','Heavy Tread',when(time(6),burst(1.6,110))],
+  ['angelhaken krakenarm','Der große Fang','The Big One',when(kill(9),pull,burst(1.6,110))],
+  ['marionettenkreuz klammeraffe','Kasperletheater','Puppet Theatre',when(kill(8),scare(2))],
+  ['kreissaege kaefernest','Sägemehl','Sawdust',during('crowd',20)],
+  ['weitblick nebelschleier','Aus dem Nebel','Out of the Mist',when(calm(5),double),far(5)],
+  ['koenigsdorn schachuhr','Bauernopfer','Pawn Sacrifice',vs('boss',20),vs('elite',10)],
+  ['winteruhr wetterhahn','Kälteeinbruch','Cold Snap',when(calm(6),chill(55)),gain({ap:15})],
+  ['bergkristall schatzkarte','Kristallhöhle','Crystal Cave',during('guard',10),when(kill(35),core())],
+  ['stossstab gegenpol','Persönlicher Abstand','Personal Space',when(miss,push),gain({ar:10})],
+  ['prallschild fanghandschuh','Zurück an Absender','Return to Sender',when(miss,letters(2))],
+  ['jagdhorn wegweiser','Treibjagd','Driven Hunt',vs('elite',12),when(elite,haste(30,6))],
+  ['sturmzeichen fliegender-teppich','Turbulenzen','Turbulence',when(miss,chain(4))],
+  ['seelenglas geisterzug','Seelenzug','Train of Souls',when(kill(14),express)],
+  ['nachtfalter lavalampe','Lampenfieber','Stage Fright',when(kill(6),bugs(1)),gain({ap:10})],
+  ['rachegeist mahngebuehr','Letzte Mahnung','Final Notice',when(hurt,mark(20)),vs('old',14)],
+  ['kugelfang vogelscheuche','Lockvogel','Decoy',when(hurt,bunny)],
+  ['blutharnisch schuldschein','Blutgeld','Blood Money',when(hurt,coins(3)),gain({hp:80})],
+  ['ehrgeiz wanderpokal','Immer die Nummer eins','Always Number One',grow(kill(15),'ad',1,60)],
+  ['hexenspitze zylinderhut','Spitz und rund','Pointed and Round',gain({ap:26})],
+  ['hexenspitze notenblatt','Zauberspruch','Incantation',when(cast(4),burst(1.6,100))],
+  ['echofunken heimkehrer','Ruf ins Tal','A Call across the Valley',when(hit(6),sparks(4))],
+  ['fiebermaske thermoschock','Schüttelfrost','The Shivers',when(skill(8),chill(40),burn(2))],
+  ['restglut feuerwerk','Neujahrsmorgen','New Year’s Morning',vs('burning',16)],
+  ['leerennadel radiergummi','Nichts bleibt','Nothing Remains',when(cast(5),wipe),vs('weak',8)],
+  ['letzte-linie stoppschild','Nicht weiter','No Further',tough('hurt',20),gain({ar:8})],
+  ['schuppenhaut jungdrache','Erste Häutung','First Moult',gain({hp:120,ar:8})],
+  ['feuerspur lavalampe','Lavastrom','Lava Flow',when(time(6),fire('#ff7ac0'))],
+  ['zeitstopp schachuhr','Die Uhr steht','Clock Stopped',when(stand(3),slow)],
+  ['wundertuete kaugummiautomat','Jeden Tag etwas','Something Every Day',when(clear,parcel),gain({as:8})],
+  ['blutkelch wanderpokal','Siegertrunk','Victory Drink',when(elite,heal(12),rage(20,5))],
+  ['waage taschenrechner','Genau abgewogen','Weighed Exactly',gain({ad:14,ap:24})],
+  ['sollbruchstelle dominostein','Dünnes Eis','Thin Ice',when(kill(6),crack(4))],
+  ['kaugummi klammeraffe','Klebt wie verrückt','Sticks like Mad',when(hit(9),tangle(.4))],
+  ['wuerfelzucker brummkreisel','Zuckerschock','Sugar Rush',when(kill(5),haste(20,3)),gain({ms:3})],
+  ['angelhaken rettungsring','Angelurlaub','Fishing Trip',when(clear,heal(8),coins(10))],
+  ['kohlestueck dampfkessel','Heizer','Stoker',when(cast(6),burn(3)),gain({ap:10})],
+  ['kohlestueck geisterzug','Dampf ablassen','Letting Off Steam',when(ult,burst(3,160)),gain({ap:8})],
+  ['zwiebel hamsterbacken','Vorrat für den Winter','Winter Supplies',gain({hp:80,rg:1})],
+  ['rubbellos wunderlampe','Drei Wünsche frei','Three Free Wishes',spins(1),gain({cr:4})],
+  ['rubbellos muenzwurf','Freigerubbelt','Scratch and Win',spins(1),rich(4)],
+  ['flinkdolch zielauge','Flinke Finger','Nimble Fingers',gain({as:5,cr:2})],
+  ['rotglas wanderschuhe','Frischer Mut','Fresh Courage',gain({hp:50,ms:2})],
+  ['blutzahn flinkdolch','Schneller Biss','Quick Bite',when(hit(8),heal(1))],
+  ['rotglas blechweste','Dicke Haut','A Thick Hide',tough('healthy',7)],
+  ['kurzklinge zielauge','Gut gezielt','Well Aimed',vs('full',12)],
+  ['funkenstein moosperle','Feenstaub','Fairy Dust',when(cast(3),heal(1))],
+  ['kerzenstummel wuerfelzucker luftballon','Geburtstagsfeier','Birthday Party',when(kill(6),sparks(3),heal(1)),gain({as:6})],
+  ['sandburg sandkorn angelhaken','Ferien am Meer','Holiday by the Sea',when(clear,heal(10)),gain({hp:70,rg:1})],
+  ['aufziehmaus zahnrad eieruhr','Tick, tack','Tick, Tock',when(time(7),soon(.6)),gain({ha:6})],
+  ['kieselstein gummiband papierflieger','Unfug','Mischief',when(hit(6),sparks(3)),far(4)],
+  ['regenschirm luftballon windrad','Davongeflogen','Carried Away',when(flash,guard(6)),gain({ms:6})],
+  ['stempelkarte abholschein rubbellos','Im Kiosk','At the Kiosk',spins(1),when(clear,coins(40))],
+  // --- The newcomers in threes ----------------------------------------------------------------------------------
+  ['lesezeichen buecherwurm mahngebuehr','Lesesaal','Reading Room',gain({ap:40,ha:10}),when(cast(3),soon(.6))],
+  ['sternbild nachthimmel sternenkern','Milchstraße','Milky Way',when(skill(7),stars(3)),gain({ap:35})],
+  ['brieftaube kettenbrief luftpost','Hauptpostamt','Main Post Office',when(kill(4),letters(4)),when(clear,parcel)],
+  ['fernbedienung filmrolle bandsalat','Videoabend','Movie Night',when(time(6),slow),dmg(12)],
+  ['regieklappe filmrolle popcornmaschine','Premiere','Premiere',when(kill(4),popcorn(8)),dmg(10)],
+  ['rochade schachuhr turmhoch','Schachmatt','Checkmate',vs('boss',25),when(stand(3),rage(25,4))],
+  ['kartentrick zockerhand wuerfelbecher','Spielkasino','Casino',when(cast(4),coins(20)),gain({cr:10}),spins(2)],
+  ['geisterzug rueckfahrkarte wegweiser','Endstation','End of the Line',when(kill(10),express),gain({ms:8})],
+  ['flutwelle flaschenpost rettungsring','Schiffbruch','Shipwreck',gain({hp:200,ap:30}),when(low,veil,heal(20))],
+  ['verstaerker notenblatt kriegstrommel','Rockkonzert','Rock Concert',amp(35),when(cast(3),burst(1.6,130))],
+  ['perpetuum-mobile uhrwerkherz zahnrad','Ewiges Uhrwerk','Endless Clockwork',gain({ha:20}),when(kill(3),soon(.4))],
+  ['glueckssieben gluecksrad kaugummiautomat','Spielhalle','Arcade',spins(2),when(kill(7),coins(30)),gain({cr:7})],
+  ['schneeballsystem eiszeit eisfaust','Lawine','Avalanche',vs('slowed',16),when(kill(7),chill(60),burst(2,130))],
+  ['regenbogen farbkasten spiegelprisma','Kunterbunt','All the Colours',gain({ad:20,ap:30}),when(hit(8),sparks(4))],
+  ['feuerwerk popcornmaschine luftballon','Rummelplatz','Fun Park',when(kill(5),rocket,popcorn(6))],
+  ['stehaufmaennchen brummkreisel springteufel','Spielwarenladen','Toy Shop',gain({hp:200,ar:18}),when(hurt,push,leaves(6))],
+  ['steinschleuder felsenwurf rueckendeckung','Felsenfest','Solid as a Rock',during('rock',26),tough('rock',20),when(hit(8),boulder)],
+  ['goldene-kugel muenzwurf taschenrechner','Kassensturz','Counting the Cash',rich(16),when(crit,coins(1)),dmg(5)],
+  ['airbag stoppschild rueckfahrkarte','Straßenverkehr','Rush Hour',gain({ar:22,ms:6}),when(hurt,push,stun(.6))],
+  ['fadenkreuz zielscheibe goldene-kugel','Meisterschütze','Marksman',vs('full',30),gain({cr:12,cd:30})],
+  ['wetterhahn regenbogen sonnenuhr','Aprilwetter','April Weather',when(time(6),stars(3),chill(30)),gain({ap:30})],
+
   ['schwarzes-loch meteor nachthimmel','Ende der Welt','End of the World',when(skill(7),stars(4)),when(cast(4),pull)]
 ]
 
@@ -358,16 +891,27 @@ export const combos = list.map(([need,de,en,...effects]) => {
   const on = {}
   // Two effects of one combo keep their own counters.
   effects.forEach((e, i) => { for (const k in e.on) { const before = on[k]
-    const own = {stat:a => a[1],more:a => a[1],turn:a => a[1],hit:a => a[2],skill:a => a[2],kill:a => a[2],mul:a => a[2],hurt:a => a[2]}[k] ?? (a => a[1]), slot = {hit:2,skill:2,kill:2,mul:2,hurt:2}[k] ?? 1
+    const own = {stat:a => a[1],more:a => a[1],turn:a => a[1],hit:a => a[2],skill:a => a[2],kill:a => a[2],mul:a => a[2],hurt:a => a[2],strong:a => a[2]}[k] ?? (a => a[1]), slot = {hit:2,skill:2,kill:2,mul:2,hurt:2,strong:2}[k] ?? 1
     const f = (...a) => { const b = own(a), all = [...a]; if (b && i) all[slot] = b['x'+i] ??= {}; return e.on[k](...all) }
-    on[k] = !before ? f : k==='mul' ? (...a) => before(...a)*f(...a) : k==='hurt' ? (g, n, ...a) => f(g,before(g,n,...a),...a) : (...a) => { before(...a); f(...a) }
+    on[k] = !before ? f : k==='mul' || k==='strong' ? (...a) => before(...a)*f(...a) : k==='hurt' ? (g, n, ...a) => f(g,before(g,n,...a),...a) : (...a) => { before(...a); f(...a) }
   } })
   return {id:need.replaceAll(' ','+'),need:need.split(' '),de,en,text:{de:effects.map(e => e.de).join(' '),en:effects.map(e => e.en).join(' ')},k:effects.reduce((n, e) => n+e.k,0),on}
 })
 // How strong a combo is, from 1 to 4
 export const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
-export const linksOf = ids => combos.filter(c => c.need.every(id => ids.includes(id)))
+// The joker stands in for one missing item: the two strongest combos that would need only that. It can not be itself and someone else.
+export const linksOf = ids => {
+  const all = combos.filter(c => c.need.every(id => ids.includes(id)))
+  if (!ids.includes('joker')) return all
+  const lack = c => c.need.filter(id => !ids.includes(id))
+  return [...all,...combos.filter(c => lack(c).length===1 && !c.need.includes('joker') && !byId[lack(c)[0]].secret).sort((a, b) => b.k-a.k).slice(0,2)]
+}
+// The places in a bag that belong to a combo. The joker takes the place of what is missing.
+export const placesOf = (bag, c) => {
+  const at = id => bag.findIndex(b => b.id===id || b.mate?.id===id)
+  return [...new Set(c.need.map(id => at(id)<0 ? at('joker') : at(id)))].filter(n => n>=0).sort((a, b) => a-b)
+}
 export const fitting = id => combos.filter(c => c.need.includes(id))
 // What this item would do for you: the combos it completes, and sets of three that it brings to two
 export function chances(bag, id) {

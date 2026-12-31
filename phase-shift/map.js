@@ -79,7 +79,7 @@ export function choices(g) {
   const {at,nodes} = g.board
   if (at<0) return nodes.map((n, i) => i).filter(i => nodes[i].row===1)
   const here = nodes[at], next = [...here.to]
-  const wide = worthOf(g,'kompass')
+  const wide = worthOf(g,'fliegender-teppich') ? lanes : worthOf(g,'kompass')
   if (wide) nodes.forEach((n, i) => { if (n.row===here.row+1 && Math.abs(n.lane-here.lane)<=wide && !next.includes(i)) next.push(i) })
   return next.sort((a, b) => nodes[a].lane-nodes[b].lane)
 }
