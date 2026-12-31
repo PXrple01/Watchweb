@@ -278,6 +278,13 @@ export function stage(tilt, most) {
     else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
     const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:hero.look ?? Math.PI/2,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
+    // What your figure has just done. The rules only count down how long something takes to be ready again, so it shows there.
+    const cd = own.cd ?? {}
+    for (const [k,v] of Object.entries(hero.cd ?? {})) if (v>(cd[k] ?? 0)+.02) { own.acts = (own.acts ?? 0)+1; own.act = k==='aa' || k==='q' || k==='r' || k==='d' ? k : 'skill' }
+    own.cd = {...hero.cd}
+    if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
+    own.hp = hero.hp
+    Object.assign(me,{act:own.act ?? '',acts:own.acts ?? 0,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
     if (!bare) bars.push({me:1,p:b.spot(hero.x+8,hero.y-58),w:62+hero.r,h:8,life:lifeOf(hero,.15),hp:hero.hp,max:hero.max,guard:hero.guard,c:hero.hp<hero.max*.3 ? '#ff6f80' : mint,level:hero.level,slow:hero.slowLeft>0 ? clamp(hero.slowLeft/1.6,0,1) : 0})
 
     // Who stands further away comes first

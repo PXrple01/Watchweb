@@ -20,12 +20,24 @@ function gauge() {
   return {id:o.id3,rects:pen.rects.map(r => r.map(n => typeof n==='number' ? Math.round(n*100)/100 : n))}
 }
 
+// The installed game needs a way out, because there is no window around it in fullscreen
+let own = false
+function leaving() {
+  const bar = own && body.querySelector('.phase-cover .phase-top')
+  if (!bar || bar.querySelector('[data-act=quit]')) return
+  const o = document.createElement('button')
+  o.setAttribute('data-act','quit')
+  o.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>${world.lang==='de' ? 'Spiel schließen' : 'Close game'}</span>`
+  o.onclick = () => { world.orders.push(['quit']) }
+  bar.append(o)
+}
 const acts = {
   // The first call: what has been saved, the language and how large the window is
   open({store = {}, lang = 'de', ...more}) {
     fillStore(store)
-    Object.assign(world,more)
+    Object.assign(world,more,{lang})
     openArena(lang)
+    own = !!more.own
     return {tilt,places:places.map(({id,glow,edge}) => ({id,glow,edge}))}
   },
   frame() {
@@ -42,6 +54,7 @@ const acts = {
       s.now = null
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
+    if (world.dirty.size) leaving()
     const now = mode(), pages = update(now==='play'), orders = world.orders.splice(0)
     return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now}
   },

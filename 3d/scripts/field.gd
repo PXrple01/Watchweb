@@ -9,16 +9,13 @@ const TONES := [Color(1, 1, 1, 0), WHITE, Color(0.62, 0.93, 1, 0.55), Color(1, 0
 
 var ground := Layer.new(-10)
 var air := Layer.new(10)
-var hero: Node3D
-var hero_id := ""
+var actor: Actor ## your figure
 var foes := {} ## number: node
 var loose := {} ## kind: nodes that are used again and again
 var stickers: Array[MeshInstance3D] = []
 var stones: Array[Node3D] = []
 var stone_key := ""
 var place := ""
-var beat := 0.0 ## the steps of your figure
-var swing := 0.0
 var facing := PI / 2
 var time := 0.0
 
@@ -54,30 +51,34 @@ static func dye(node: Node3D, tone: Color) -> void:
 	if node.get_meta("tone", TONES[0]) == tone:
 		return
 	node.set_meta("tone", tone)
-	for m in node.get_children():
-		if m is MeshInstance3D:
-			m.set_instance_shader_parameter("tone", tone)
+	for m: MeshInstance3D in node.get_meta("parts").values():
+		m.set_instance_shader_parameter("tone", tone)
 
 ## The rules turn with the clock seen from above, 0 looks to the right
 static func turned(a: float) -> float:
 	return PI / 2 - a
 
 func _show_hero(me: Dictionary, dt: float) -> void:
-	if me.id != hero_id:
-		if hero:
-			hero.queue_free()
-		hero_id = me.id
-		hero = Bodies.make(hero_id)
-		add_child(hero)
+	var id: String = me.id.get_slice(":", 1)
+	if not actor or id != actor.id:
+		if actor:
+			actor.node.queue_free()
+		actor = Actor.new(id)
+		add_child(actor.node)
+		facing = me.yaw
+	var before := facing
 	facing = lerp_angle(facing, me.yaw, 1 - exp(-dt * 16))
-	var run: float = clampf(me.run, 0, 1.6)
-	beat += dt * (5.5 + 6.5 * run)
-	swing = lerpf(swing, minf(1, run), 1 - exp(-dt * 12))
-	pose(hero, beat, swing, 0.8 * U)
-	hero.position = Vector3(me.x, me.y + absf(sin(beat)) * 0.1 * swing, me.z)
-	hero.basis = Basis(Vector3.RIGHT, -0.2) * Basis(Vector3.UP, turned(facing)) * Basis(Vector3.RIGHT, 0.16 * swing) * Basis(Vector3.BACK, sin(beat) * 0.07 * swing)
-	hero.scale = Vector3.ONE * 0.8 * U
-	dye(hero, tone_of(me.tone))
+	if me.acts != actor.seen_acts:
+		if actor.seen_acts >= 0:
+			actor.do_it(me.act)
+		actor.seen_acts = me.acts
+	if me.hurts != actor.seen_hurts:
+		if actor.seen_hurts >= 0:
+			actor.hurt = 1.0
+		actor.seen_hurts = me.hurts
+	actor.move(dt, Vector2(me.vx, me.vz), turned(facing), angle_difference(before, facing))
+	actor.stand(Vector3(me.x, me.y, me.z), turned(facing), 0.8 * U)
+	dye(actor.node, tone_of(me.tone))
 
 ## Arms, head and what floats around a figure
 static func pose(node: Node3D, step: float, much: float, _size := 1.0) -> void:

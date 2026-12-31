@@ -9404,33 +9404,34 @@ function chunk(r, color, random, {rough = .2, squash = .8, fine = false, turn = 
   return solid(sides.map(s => s.map(i => all[i])),color,more)
 }
 
-// Everything as rows of numbers: place 3, normal 3, colour 4 (the last one is the glow), soft normal 3 and outline 1, edges 3 and line 1
+// Everything as rows of numbers: place 3, normal 3, colour 4 (the last one is the glow), soft normal 3 and outline 1, and how far it is to the four closest edges with a line
 const stride = 18
 function bake(bodies) {
   const out = [], far = 99
   for (const {sides,color,glow,line,rim,smooth,crease = 41} of [bodies].flat(9)) {
-    const soft = new Map(), key = p => p.map(v => Math.round(v*50)).join(), normals = sides.map(s => unit(s.reduce((n, p, i) => { const q = s[(i+1)%s.length], c = cross(p,q); return [n[0]+c[0],n[1]+c[1],n[2]+c[2]] },[0,0,0])))
+    const around = new Map(), key = p => p.map(v => Math.round(v*50)).join(), limit = Math.cos(crease*Math.PI/180), dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+    const normals = sides.map(s => unit(s.reduce((n, p, i) => { const q = s[(i+1)%s.length], c = cross(p,q); return [n[0]+c[0],n[1]+c[1],n[2]+c[2]] },[0,0,0])))
     sides.forEach((s, at) => s.forEach((p, i) => {
-      const a = sub(s[(i+1)%s.length],p), b = sub(s[(i+s.length-1)%s.length],p), w = Math.acos(Math.max(-1,Math.min(1,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/(size(a)*size(b) || 1)))), n = soft.get(key(p)) ?? [0,0,0]
-      soft.set(key(p),n.map((v, k) => v+normals[at][k]*w))
+      const a = sub(s[(i+1)%s.length],p), b = sub(s[(i+s.length-1)%s.length],p), w = Math.acos(Math.max(-1,Math.min(1,dot(a,b)/(size(a)*size(b) || 1)))), k = key(p)
+      if (!around.has(k)) around.set(k,[])
+      around.get(k).push([at,w])
     }))
+    const sum = (list, n = [0,0,0]) => { for (const [at,w] of list) for (let i = 0; i<3; i++) n[i] += normals[at][i]*w; return unit(n) }
+    const soft = new Map([...around].map(([k,list]) => [k,sum(list)])) // for the thick line: all sides together
     // An edge gets a line if both sides next to it turn away from each other
-    const next = new Map(), edge = (a, b) => { const [p,q] = [key(a),key(b)]; return p<q ? p+'|'+q : q+'|'+p }, limit = Math.cos(crease*Math.PI/180)
+    const next = new Map(), edge = (a, b) => { const [p,q] = [key(a),key(b)]; return p<q ? p+'|'+q : q+'|'+p }
     sides.forEach((s, at) => s.forEach((p, i) => { const e = edge(p,s[(i+1)%s.length]); next.set(e,[...next.get(e) ?? [],at]) }))
-    const sharp = (a, b) => { const [m,n] = next.get(edge(a,b)) ?? []; return n===undefined || normals[m][0]*normals[n][0]+normals[m][1]*normals[n][1]+normals[m][2]*normals[n][2]<limit }
+    const sharp = (a, b) => { const [m,n] = next.get(edge(a,b)) ?? []; return line>0 && (n===undefined || dot(normals[m],normals[n])<limit) }
     const c = typeof color==='string' ? rgb(color) : color
     sides.forEach((s, at) => {
+      const normal = normals[at], lines = s.map((p, i) => [p,s[(i+1)%s.length]]).filter(([a,b]) => sharp(a,b)).map(([a,b]) => { const d = unit(sub(b,a)), up = cross(normal,d); return p => Math.max(0,dot(sub(p,a),up))/line })
+      const shade = s.map(p => smooth ? sum(around.get(key(p)).filter(([k]) => dot(normals[k],normal)>=limit)) : normal)
       for (let i = 1; i+1<s.length; i++) {
-        const t = [s[0],s[i],s[i+1]], area = size(cross(sub(t[1],t[0]),sub(t[2],t[0])))
+        const t = [0,i,i+1], area = size(cross(sub(s[i],s[0]),sub(s[i+1],s[0])))
         if (area<1e-6) continue
-        // which of the three edges are real ones: across from the first, the second and the third corner
-        const real = [sharp(t[1],t[2]),i+1===s.length-1 && sharp(t[2],t[0]),i===1 && sharp(t[0],t[1])]
+        const near = lines.length>4 ? [...lines].map(f => [f,Math.min(...t.map(k => f(s[k])))+t.reduce((n, k) => n+f(s[k]),0)*.1]).sort((a, b) => a[1]-b[1]).slice(0,4).map(([f]) => f) : lines
         // The renderer wants the corners the other way round
-        for (const k of [0,2,1]) {
-          const across = [0,1,2].map(e => { const [u,v] = [t[(e+1)%3],t[(e+2)%3]]; return !real[e] ? far : e===k ? area/(size(sub(u,v)) || 1) : 0 })
-          const n = unit(soft.get(key(t[k])))
-          out.push(...t[k],...(smooth ? n : normals[at]),...c,glow,...n,rim,...across,line)
-        }
+        for (const k of [0,2,1]) out.push(...s[t[k]],...shade[t[k]],...c,glow,...soft.get(key(s[t[k]])),rim,...[0,1,2,3].map(e => near[e] ? near[e](s[t[k]]) : far))
       }
     })
   }
@@ -9846,6 +9847,13 @@ function stage(tilt, most) {
     else if (hero.safe>.04 && !calm) arc(hero.x,chestY,hero.r*2.4,shade('#ff8f9c',.8),2)
     if (g.on.some(([b,on]) => on.ready?.(b))) arc(hero.x,chestY,hero.r*2.95,'#bfe9ff66',1.5)
     const me = {id:self,x:wx(hero.x),z:wz(hero.y),y:rug ? 6*U : 0,yaw:hero.look ?? Math.PI/2,run:Math.hypot(hero.vx,hero.vy)/155,tone:gone ? golden : hero.stun>0 ? icy : none,hit:hero.safe>.04 ? 1 : 0}
+    // What your figure has just done. The rules only count down how long something takes to be ready again, so it shows there.
+    const cd = own.cd ?? {}
+    for (const [k,v] of Object.entries(hero.cd ?? {})) if (v>(cd[k] ?? 0)+.02) { own.acts = (own.acts ?? 0)+1; own.act = k==='aa' || k==='q' || k==='r' || k==='d' ? k : 'skill' }
+    own.cd = {...hero.cd}
+    if (hero.hp<(own.hp ?? 0)-.5) own.hurts = (own.hurts ?? 0)+1
+    own.hp = hero.hp
+    Object.assign(me,{act:own.act ?? '',acts:own.acts ?? 0,hurts:own.hurts ?? 0,vx:hero.vx/155,vz:hero.vy/155})
     if (!bare) bars.push({me:1,p:b.spot(hero.x+8,hero.y-58),w:62+hero.r,h:8,life:lifeOf(hero,.15),hp:hero.hp,max:hero.max,guard:hero.guard,c:hero.hp<hero.max*.3 ? '#ff6f80' : mint,level:hero.level,slow:hero.slowLeft>0 ? clamp(hero.slowLeft/1.6,0,1) : 0})
 
     // Who stands further away comes first
@@ -13654,12 +13662,24 @@ function gauge() {
   return {id:o.id3,rects:pen.rects.map(r => r.map(n => typeof n==='number' ? Math.round(n*100)/100 : n))}
 }
 
+// The installed game needs a way out, because there is no window around it in fullscreen
+let own = false
+function leaving() {
+  const bar = own && body.querySelector('.phase-cover .phase-top')
+  if (!bar || bar.querySelector('[data-act=quit]')) return
+  const o = document.createElement('button')
+  o.setAttribute('data-act','quit')
+  o.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>${world.lang==='de' ? 'Spiel schließen' : 'Close game'}</span>`
+  o.onclick = () => { world.orders.push(['quit']) }
+  bar.append(o)
+}
 const acts = {
   // The first call: what has been saved, the language and how large the window is
   open({store = {}, lang = 'de', ...more}) {
     fillStore(store)
-    Object.assign(world,more)
+    Object.assign(world,more,{lang})
     openArena(lang)
+    own = !!more.own
     return {tilt,places:places.map(({id,glow,edge}) => ({id,glow,edge}))}
   },
   frame() {
@@ -13676,6 +13696,7 @@ const acts = {
       s.now = null
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
+    if (world.dirty.size) leaving()
     const now = mode(), pages = update(now==='play'), orders = world.orders.splice(0)
     return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now}
   },

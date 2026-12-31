@@ -8,19 +8,20 @@ instance uniform float line_width : instance_index(1) = 0.5;
 uniform vec4 ink : source_color = vec4(0.02, 0.02, 0.047, 1.0);
 global uniform vec4 shade_tint;
 
-varying vec3 edges;
-varying float line_on;
+#include "flow.gdshaderinc"
+
+varying vec4 edges;
 
 void vertex() {
-	edges = CUSTOM1.xyz;
-	line_on = CUSTOM1.w;
+	edges = CUSTOM1;
+	VERTEX = flowing(VERTEX);
 }
 
 void fragment() {
 	float glow = COLOR.a;
 	vec3 c = COLOR.rgb;
-	float d = min(edges.x, min(edges.y, edges.z)), soft = max(fwidth(d), 0.0001);
-	float line = (1.0 - smoothstep(line_width * line_on - soft, line_width * line_on + soft * 0.5, d)) * step(0.01, line_on) * clamp(line_width / soft, 0.0, 1.0);
+	float d = min(min(edges.x, edges.y), min(edges.z, edges.w)), soft = max(fwidth(d), 0.0001);
+	float line = (1.0 - smoothstep(line_width - soft, line_width + soft * 0.5, d)) * clamp(line_width / soft, 0.0, 1.0);
 	c = mix(c, tone.rgb, tone.a);
 	c = mix(c, ink.rgb, line * 0.85 * (1.0 - tone.a));
 	ALBEDO = c * (1.0 - glow);

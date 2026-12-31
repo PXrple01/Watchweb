@@ -41,7 +41,7 @@ func _ready() -> void:
 	pages.wrote.connect(func(id: int, text: String) -> void: Rules.ask("input", {"id": id, "value": text}))
 	_measure()
 	var lang := "de" if OS.get_locale_language() == "de" else "en"
-	Rules.ask("open", {"store": store, "lang": lang}.merged(_window()))
+	Rules.ask("open", {"store": store, "lang": lang, "own": not OS.has_feature("web")}.merged(_window()))
 	get_viewport().size_changed.connect(_resized)
 	started = true
 

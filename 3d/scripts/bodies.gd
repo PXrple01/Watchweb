@@ -46,17 +46,21 @@ static func open(file: String) -> Dictionary:
 			var mesh := ArrayMesh.new()
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows, [], {}, format)
 			mesh.surface_set_material(0, paint())
-			out[id].append([g[0], mesh, Vector3(g[3], g[4], g[5])])
+			out[id].append([g[0], mesh, Vector3(g[3], g[4], g[5]), g[6] if g.size() > 6 else ""])
 	_files[file] = out
 	return out
 
-## A node with everything that belongs to one body
+## A node with everything that belongs to one body. Some parts hang on another one, like long hair on a head.
 static func make(id: String, file := "figures") -> Node3D:
 	var node := Node3D.new()
+	var parts := {}
 	for g: Array in open(file).get(id, []):
 		var part := MeshInstance3D.new()
 		part.name = g[0]
 		part.mesh = g[1]
 		part.position = g[2]
-		node.add_child(part)
+		part.set_meta("home", g[2])
+		parts[g[0]] = part
+		(parts[g[3]] if g[3] else node).add_child(part)
+	node.set_meta("parts", parts)
 	return node

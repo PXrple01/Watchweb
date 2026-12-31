@@ -12,7 +12,7 @@ func _ready() -> void:
 		add_child(o)
 		o.position = Vector3((i % columns - (columns - 1) * 0.5) * 74, 0, floor(i / columns) * 84.0)
 		o.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.UP, turned)
-		for m in o.get_children():
+		for m: MeshInstance3D in o.get_meta("parts").values():
 			if m.name == "head":
 				m.rotation.x = -0.2
 			m.set_instance_shader_parameter("rim", 1.9)

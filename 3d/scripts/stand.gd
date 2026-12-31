@@ -4,7 +4,7 @@ extends SubViewportContainer
 
 var stage := SubViewport.new()
 var eye := Camera3D.new()
-var body: Node3D
+var actor: Actor
 var id := ""
 var time := 0.0
 var dim := false
@@ -32,14 +32,15 @@ func show_figure(name_of: String, faint: bool) -> void:
 	if name_of == id:
 		return
 	id = name_of
-	if body:
-		body.queue_free()
-	body = Bodies.make("hero:" + id)
-	body.scale = Vector3.ONE * Bodies.U
-	stage.add_child(body)
+	if actor:
+		actor.node.queue_free()
+	actor = Actor.new(id)
+	stage.add_child(actor.node)
+	actor.do_it("hello")
 
 func _process(dt: float) -> void:
 	time += dt
-	if body:
-		body.rotation.y = 0.35 + sin(time * 0.5) * 0.16
-		Field.pose(body, time * 2.2, 0.06)
+	if actor:
+		var yaw := 0.35 + sin(time * 0.5) * 0.16
+		actor.move(dt, Vector2.ZERO, yaw)
+		actor.stand(Vector3.ZERO, yaw, Bodies.U, 0.0)

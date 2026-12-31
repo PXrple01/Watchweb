@@ -32,14 +32,36 @@ func _process(dt: float) -> void:
 		"press":
 			print(s[1], " ", Rules.ask("press", {"find": [s[1]]}))
 			wait = 0.05
-		"move", "down", "up":
-			Rules.ask("point", {"kind": s[0], "x": s[1], "y": s[2], "fx": 0, "fy": 0, "button": 0})
+		"move":
+			var e := InputEventMouseMotion.new()
+			e.position = Vector2(s[1], s[2])
+			Input.parse_input_event(e)
 			wait = 0.05
-		"wheel":
-			Rules.ask("wheel", {"x": s[1], "y": s[2], "by": s[3]})
+		"down", "up", "wheel": # ["down", x, y, 2 for the right button] · ["wheel", x, y, how far]
+			var e := InputEventMouseButton.new()
+			e.position = Vector2(s[1], s[2])
+			e.pressed = s[0] != "up"
+			e.button_index = (MOUSE_BUTTON_RIGHT if s.size() > 3 else MOUSE_BUTTON_LEFT) if s[0] != "wheel" else MOUSE_BUTTON_WHEEL_DOWN if s[3] > 0 else MOUSE_BUTTON_WHEEL_UP
+			Input.parse_input_event(e)
+			if s[0] == "wheel" and absf(s[3]) > 1:
+				steps.push_front(["wheel", s[1], s[2], s[3] - signf(s[3])])
 			wait = 0.05
-		"key":
-			Rules.ask("key", {"key": s[1], "code": "", "down": true})
+		"key": # ["key", "Escape"]
+			for on: bool in [true, false]:
+				var e := InputEventKey.new()
+				e.keycode = OS.find_keycode_from_string(s[1])
+				e.physical_keycode = e.keycode
+				e.pressed = on
+				Input.parse_input_event(e)
+			wait = 0.05
+		"type":
+			var e := InputEventKey.new()
+			e.unicode = s[1].unicode_at(0)
+			e.keycode = OS.find_keycode_from_string(s[1][0])
+			e.pressed = true
+			Input.parse_input_event(e)
+			if s[1].length() > 1:
+				steps.push_front(["type", s[1].substr(1)])
 			wait = 0.05
 		"play": # on through gifts, map and rooms until a fight begins
 			if main.mode != "play" and int(s[1]) > 0:
