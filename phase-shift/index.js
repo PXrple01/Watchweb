@@ -8,6 +8,7 @@ import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
 import { entrance, lastHit, strip } from './cinema.js'
 import { force, inside, placesOf } from './combos.js'
+import { deeds } from './ledger.js'
 import { draw, prepare } from './draw.js'
 import { figure } from './figures.js'
 import { outdated } from './fresh.js'
@@ -479,7 +480,7 @@ export function openArena(lang) {
     card.innerHTML = `
     ${end ? `${over}${won ? `<small>${t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`)}</small>` : ''}
       <h1>${t('Welle','Wave')} ${game.wave}</h1>
-      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}</span>`).join('')}</div>` : ''}
+      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}${part(b)}</span>`).join('')}</div>${game.bag.some(part) ? `<p class="phase-key">${t('Anteil am Schaden','Share of the damage')}${game.bag.some(b => deeds(game,b).guards) ? `, ${symbol('shield')} ${t('am Schutz','of the protection')}` : ''}</p>` : ''}` : ''}
       ${lookBack(game,{t,number,figure,picture,symbol})}
       ${game.fell ? sworn(game.fell) : ''}`
     : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-moons"></div><div class="phase-pick"></div>`
@@ -506,7 +507,7 @@ export function openArena(lang) {
     if (pausing) {
       const tint = tints(game), ties = find('.phase-ties')
       knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:placesOf(game.bag,c)}))
-      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),places(game),knots)
+      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)+part(b)})),game.bag.map(talk.title),places(game),knots)
       ties.outerHTML = knots.length ? `<div class="phase-ties" role="group" aria-label="${t('Deine Kombos','Your combos')}">${knots.map(({link,c}, i) => `<button data-tie="${i}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')}</div>` : ''
       tell()
       find('.phase-left').style.setProperty('--low',(find('.phase-ties')?.offsetHeight ?? 0)+'px') // the ring takes what is left
@@ -521,6 +522,16 @@ export function openArena(lang) {
   }
   // Who has just become your nemesis, and where you will meet again
   const sworn = ({id,wave,times}) => `<p class="phase-sworn">${figure('scar:'+id)}<span>${times>1 ? t(`${name(id)} ist noch stärker geworden.`,`${name(id)} has grown even stronger.`) : t(`${name(id)} ist jetzt dein Erzfeind.`,`${name(id)} is your nemesis now.`)} ${t(`Ihr seht euch in Welle ${wave} wieder.`,`You will meet again in wave ${wave}.`)}</span></p>`
+  // How much of your damage an item has done since you have it, or of your protection if it is better at that
+  const percent = n => Math.round(n*100)+t('\u00a0%','%')
+  function part(b) {
+    const d = deeds(game,b)
+    return d.some ? `<em class="phase-part">${d.guards ? symbol('shield') : ''}${percent(d.guards ? d.cover : d.part)}</em>` : ''
+  }
+  function done(b) {
+    const d = deeds(game,b), line = (text, n, of) => `<span>${text} <b>${number(n)}</b> (${percent(of)})</span>`
+    return d.some ? `<p class="phase-done">${line(t('Schaden','Damage'),d.hit,d.part)}${d.held>=1 ? ' '+line(t('Schutz','Protection'),d.held,d.cover) : ''}</p>` : ''
+  }
   // Below the figure: what your keys do, or what the item or the combo is that you point at
   let told, knots = [] // your combos, with the places of their items
   function tell(o) {
@@ -531,7 +542,7 @@ export function openArena(lang) {
     for (const x of veil.querySelectorAll('[data-item]')) x.toggleAttribute('data-on',x.dataset.item===item || !!tie && mine[0].at.includes(Number(x.dataset.item)))
     for (const x of veil.querySelectorAll('[data-tie]')) x.toggleAttribute('data-on',mine.includes(knots[x.dataset.tie]))
     find('.phase-ring').toggleAttribute('data-tied',mine.length>0)
-    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2><p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}${inside([b]).map(b => standOf(b,talk)).filter(Boolean).map(s => `<br><em>${s}</em>`).join('')}</p>${bonds(game,b,talk)}`
+    box.innerHTML = b ? `<h2>${talk.title(b)}${b.up ? ` +${b.up}` : ''}</h2>${done(b)}<p class="phase-values">${talk.pieces(yields(b))}</p><p>${talk.tale(b)}${inside([b]).map(b => standOf(b,talk)).filter(Boolean).map(s => `<br><em>${s}</em>`).join('')}</p>${bonds(game,b,talk)}`
       : link ? `<h2>${t(link.de,link.en)}</h2><p class="phase-values">${link.need.map(talk.name).join(' + ')}</p><p>${talk.say(t(link.text.de,link.text.en))}</p>`
       : `<h2>${t(h.de,h.en)} <small>Level ${game.hero.level}</small></h2><p class="phase-legend"><span><kbd>Q</kbd> ${game.talents.map(b => t(talentOf[b.id].de,talentOf[b.id].en).replaceAll(' ','\u00a0')).join('\u00a0· ') || 'Skillshot'}</span> <span><kbd>D</kbd> Flash</span> <span><kbd>R</kbd> ${game.second===null ? 'Ult' : t(h.ult.de,h.ult.en)}, ${stage()}</span></p>
         ${game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+h.id])}</div>`}`

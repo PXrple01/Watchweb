@@ -99,11 +99,27 @@ Die Formeln stehen bei jeder Ult unter `scales` in `ults.js`: Startwert, dann An
 
 Code: `ults.js` (Wirkung), die ersten Ults in `heroes.js`, `equip` und `choose` in `game.js`, `ultimate` in `talent-view.js`, Zeichnung in `props.js`. Tests: „at level 6 you choose“ und „the second ults do what they say“.
 
+### [ ] 5. Schaden pro Item
+
+Wunsch: In der Pause und am Ende siehst du, wie viel jedes Item gemacht hat. So findest du das schwächste.
+
+- In der Pause hängt an jedem Item im Ring ein kleines Schild mit seinem Anteil in Prozent. Am Ende steht der Anteil unter jedem Item.
+- Gezeigt wird der Anteil am Schaden. Ist der Anteil am Schutz größer, steht dieser da, mit einem kleinen Schildzeichen.
+- Klickt man in der Pause ein Item an, stehen beide Zahlen da: „Schaden 12.289 (8 %)  Schutz 103 (6 %)“.
+- 100 % ist alles, was du gemacht hast, seit du das Item hast. So ist ein spät gekauftes Item nicht im Nachteil. Der Rest gehört der Figur.
+- Schaden zählt nur so weit, wie der Gegner noch Leben hatte.
+- Schaden gehört dem, der ihn gemacht hat: der Figur oder einem Item mit allem, was es losschickt (Helfer, Geschosse, Feuer, Minen). Eine Kombo teilen sich ihre Items.
+- Items, die andere nur stärker machen, bekommen ihren Teil: Einmal pro Sekunde wird gerechnet, wie viel ohne sie fehlen würde. Wer den Treffer gemacht hat, zählt 1, jeder andere so viel, wie ohne ihn fehlt. Danach wird auf 100 % gerechnet.
+- Schutz ist, was Armor, Schilde und Items von einem Treffer abhalten, was zusätzliches Health davon schluckt, und jede Heilung. Ein Schild zählt erst, wenn er etwas auffängt.
+- Gespeichert wird es mit dem Lauf: `did` am Item (`hit`, `held`, `from`) und `did` für den ganzen Lauf. Zwei verschmolzene Items behalten ihre Summe.
+
+Es ist eine Schätzung. Geprüft mit 135 zufälligen Ausrüstungen: Nimmt man jedes Item einzeln weg, passt die Reihenfolge fast immer (Übereinstimmung im Mittel 0,93 von 1).
+
+Code: `ledger.js` (alles Rechnen), `book` in `game.js` (wo es mitschreibt), `part` und `done` in `index.js` (Anzeige), `.phase-part` in `style.css`. Tests: „the books say“ und „no item ever has more“.
+
 ### Als Nächstes, daran arbeitet gerade Claude
 
-Bitte nicht gleichzeitig anfangen. Sobald es fertig ist, steht es oben mit allen Zahlen.
-
-- **Schaden pro Item:** In der Pause und am Ende sieht man, wie viel jedes Item gemacht hat.
+Gerade nichts.
 
 ## Regeln und Zeichnung sind getrennt
 

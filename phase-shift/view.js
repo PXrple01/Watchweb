@@ -27,7 +27,7 @@ export function speaker(t, number) {
     const mark = of => { const text = step(fine(of(b)),more ? fine(of(better)) : undefined); return up || more ? `<b>${text}</b>` : text }
     const text = t(i.text.de,i.text.en).split('|').slice(0,up || more ? 2 : 1).join('').replace(/\{(\d)\}/g,(_, k) => mark(b => val(b,+k))), [good,price] = text.split('^')
     const wait = i.key ? mark(b => waits(i,b)) : ''
-    return (i.key ? `<em>${t(`Aktiv, alle ${wait} Sekunden`,`Active, every ${wait} seconds`)}</em>` : '')+say(good)+(price ? ` <span class="phase-curse" ${b.free ? 'data-free' : ''}>${say(price)}</span>` : '')+(i.power && (up || more) ? ` <em>${t('Stärke','Strength')} ${mark(b => Math.round(100*pow(b)))}${percent}</em>` : '')
+    return (i.key ? `<em>${t(`Aktiv, alle ${wait} Sekunden`,`Active, every ${wait} seconds`)}</em> ` : '')+say(good)+(price ? ` <span class="phase-curse" ${b.free ? 'data-free' : ''}>${say(price)}</span>` : '')+(i.power && (up || more) ? ` <em>${t('Stärke','Strength')} ${mark(b => Math.round(100*pow(b)))}${percent}</em>` : '')
   }
   const name = id => t(byId[id].de,byId[id].en)
   // The same for something in your bag. Two items that were melted together have both names, values and texts.
