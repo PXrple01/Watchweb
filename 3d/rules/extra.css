@@ -85,20 +85,39 @@
 #phase .phase-crest{width:var(--big);margin:calc(var(--big)*-.62) auto 0}
 #phase .phase-rules{padding:16px 18px;border-radius:26px;background:var(--slab);box-shadow:var(--board)}
 
-/* --- The start menu: only what you need to begin. All else is behind the gear or in the locker --- */
+/* --- The start menu: how hard, and go. The figure stands alone, all else is behind the gear or in the locker --- */
 @media (min-width:900px){
-  #phase .phase-cover[data-stage=start]:not([data-locker]){grid-template-columns:minmax(0,1fr) min(440px,40vw) minmax(0,1fr)}
+  #phase .phase-cover[data-stage=start]:not([data-locker]){grid-template-columns:minmax(0,1fr) min(550px,43vw) minmax(0,1fr)}
   #phase [data-stage=start]:not([data-locker]) :is(.phase-left,.phase-card,.phase-right){margin-top:34px}
 }
-#phase [data-stage=start] .phase-card>small,#phase [data-stage=start]:not([data-locker]) :is(.phase-about dl,.phase-peak p){display:none}
+#phase [data-stage=start] .phase-card>small,#phase [data-stage=start]:not([data-locker]) :is(.phase-pick,.phase-peak p){display:none}
 #phase [data-stage=start] .phase-pick{min-height:0}
-#phase [data-stage=start]:not([data-locker]) .phase-about{min-height:0;margin-top:6px}
 #phase [data-stage=start] .phase-pick h2{font-size:28px;font-weight:800}
-#phase [data-stage=start] .phase-moons{margin-top:6px}
 #phase [data-stage=start] .phase-row{margin-top:18px}
-#phase .phase-kit{display:flex;justify-content:center;gap:16px;margin:14px auto 4px;padding:0;background:none}
-#phase .phase-kit[hidden],#phase [data-locker] .phase-kit{display:none}
-#phase .phase-kit :is(kbd,.phase-ult){flex:none;width:46px;height:46px;border-radius:15px;font-size:20px;box-shadow:0 0 0 4px var(--ink)}
+#phase [data-stage=start] .phase-left>button{order:3}
+#phase [data-stage=start] .phase-left>[data-act=locker]{order:2}
+#phase .phase-name{order:1;flex:0 0 100%;margin:0;text-align:center;font-size:27px;font-weight:800;color:#fff;text-shadow:var(--bold)}
+#phase [data-locker] .phase-name{display:none}
+/* Three boards for the three moons */
+#phase [data-stage=start] .phase-moons{margin-top:14px}
+#phase [data-stage=start] .phase-moons p{display:none}
+#phase [data-stage=start] .phase-moons div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0}
+#phase [data-stage=start] .phase-moons button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;width:auto;height:164px;padding:20px 4px 0;border-radius:24px}
+#phase [data-stage=start] .phase-moons svg{flex:none;width:74px;height:74px}
+#phase [data-stage=start] .phase-moons span{display:grid;gap:3px;justify-items:center;font-size:17px;font-weight:800;line-height:1.2;color:#fff}
+#phase [data-stage=start] .phase-moons small{font-size:13px;font-weight:700;color:#cfc6ee}
+@media (min-width:1251px) and (min-height:700px){
+  #phase [data-stage=start] .phase-moons button{height:204px;padding-top:24px;gap:14px}
+  #phase [data-stage=start] .phase-moons svg{width:98px;height:98px}
+  #phase [data-stage=start] .phase-moons span{font-size:19px}
+}
+/* What the figure can do: small, below the card */
+#phase .phase-card{position:relative}
+#phase [data-stage=start]:not([data-locker]) .phase-card{overflow:visible}
+@media (max-width:1250px){#phase [data-stage=start] .phase-left>[data-act=locker]{flex:0 0 100%;max-width:210px;justify-content:center;margin:0 calc((100% - min(100%,210px))/2)}}
+#phase .phase-kit{position:absolute;left:0;right:0;bottom:-62px;display:flex;justify-content:center;gap:13px;margin:0 auto;padding:0;background:none}
+#phase [data-locker] .phase-kit{display:none}
+#phase .phase-kit :is(kbd,.phase-ult){flex:none;width:36px;height:36px;border-radius:12px;font-size:16px;box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-kit kbd{display:grid;place-items:center;background:#1f6f6a;color:#fff}
 #phase .phase-kit kbd+kbd{background:#5746a8}
 #phase [data-stage=start] .phase-start{min-height:62px;margin-top:22px;font-size:19px}
@@ -114,7 +133,7 @@
 #phase [data-stage=start] .phase-top[data-open]>.phase-options{display:flex;order:-1;margin:0}
 #phase [data-stage=start] .phase-top[data-open]>[data-act=tune]{order:-2}
 
-/* --- The locker: the boards step aside, and all six figures fly on their ring (rules/locker.js, scripts/locker.gd) --- */
+/* --- The locker: the boards step aside, and only here you choose, and all six figures fly on their ring (rules/locker.js, scripts/locker.gd) --- */
 #phase [data-stage=start] .phase-stand i{display:none}
 #phase .phase-left>[data-act=spin],#phase [data-stage] .phase-done{display:none}
 #phase .phase-cover[data-locker]{grid-template-columns:minmax(0,1fr) min(430px,36vw)}
@@ -137,13 +156,26 @@
   #phase [data-locker] .phase-card{grid-area:3/1;margin-top:0}
   #phase [data-locker] .phase-stand{--big:min(64%,34dvh)}
   #phase [data-locker] .phase-left>[data-act=spin]{bottom:14px}
-  #phase [data-stage=start]:not([data-locker]) .phase-left{position:relative}
-  #phase [data-stage=start]:not([data-locker]) .phase-left>[data-act=locker]{position:absolute;right:0;top:0;width:42px;min-height:40px;padding:0;justify-content:center}
-  #phase [data-stage=start]:not([data-locker]) .phase-left>[data-act=locker] span{display:none}
+  #phase [data-stage=start]:not([data-locker]) .phase-card{margin-bottom:62px}
+  #phase [data-stage=start] .phase-moons button{height:132px;padding-top:14px}
+  #phase [data-stage=start] .phase-moons svg{width:58px;height:58px}
+  #phase [data-stage=start] .phase-moons span{font-size:15px}
+  #phase .phase-name{font-size:21px}
 }
 
 @media (max-height:510px){
   #phase [data-stage=start] h1{height:54px;margin:-40px 0 4px}
+  #phase [data-stage=start] .phase-moons{margin-top:4px}
+  #phase [data-stage=start] .phase-moons button{height:112px;padding-top:12px;gap:7px}
+  #phase [data-stage=start] .phase-moons svg{width:46px;height:46px}
+  #phase [data-stage=start] .phase-moons span{font-size:14px}
+  #phase [data-stage=start]:not([data-locker]) .phase-card{margin-bottom:58px}
+  #phase .phase-kit{bottom:-54px}
+  #phase [data-stage=start] .phase-peak{--big:25vh;margin-top:calc(25vh*.4);padding-bottom:10px}
+  #phase [data-stage=start] .phase-peak :is(h2,strong){font-size:26px}
+  #phase [data-stage=start] .phase-peak .phase-crest{width:25vh}
+  #phase [data-stage=start] .phase-stand{width:min(100%,38vh);margin:0 calc((100% - min(100%,38vh))/2)}
+  #phase .phase-name{font-size:19px}
   #phase [data-stage=start] .phase-row{margin-top:8px}
   #phase [data-locker] .phase-card{margin-top:8px}
   #phase .phase-life canvas{height:32px}

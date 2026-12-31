@@ -1,7 +1,7 @@
 class_name Locker
 extends SubViewportContainer
-## The six figures of the start menu. Everyone rides on a disc of clay, and all discs fly on one round track.
-## The one you choose comes to the front and lands. Nobody ever just disappears.
+## The six figures. The start menu shows only the one you have chosen. In the locker the other five come out from behind it:
+## everyone rides on a disc of clay, all discs fly on one round track, and the one you choose comes to the front and lands.
 
 const FOV := 30.0
 const LEAN := 0.09 ## how far the discs lean while they fly, about five degrees
@@ -31,8 +31,10 @@ var goal := 0.0
 var who := ""
 var laps := -1
 var time := 0.0
-var wide := 0.0 ## 0: beside the card of the start menu · 1: the locker is open
+var wide := 0.0 ## 0: the start menu, only the chosen one is there · 1: the locker, the ring is as wide as it gets
+var spread := 0.0 ## the same, but it starts and stops softly
 var box := Rect2()
+var drift := Rect2() ## how fast the box moves and grows
 var landed := true
 var show_off := 6.0
 
@@ -92,18 +94,26 @@ func show_team(team: Variant, dt: float, calm: bool) -> void:
 	var fresh := laps < 0 # the menu has just opened: everything is already in its place
 	if fresh or calm:
 		box = here
+		drift = Rect2()
 		wide = float(team.open)
 	else:
-		var k := 1 - exp(-dt * 9)
-		box = Rect2(box.position.lerp(here.position, k), box.size.lerp(here.size, k))
-		wide = move_toward(wide, float(team.open), dt / 0.55)
+		# The same soft pull for the place on the screen: it starts gently and stops gently
+		var b := 2.0 / 0.38
+		var g := exp(-b * dt)
+		var off_p := box.position - here.position
+		var off_s := box.size - here.size
+		var pull_p := (drift.position + b * off_p) * dt
+		var pull_s := (drift.size + b * off_s) * dt
+		drift = Rect2((drift.position - b * pull_p) * g, (drift.size - b * pull_s) * g)
+		box = Rect2(here.position + (off_p + pull_p) * g, here.size + (off_s + pull_s) * g)
+		wide = move_toward(wide, float(team.open), dt / 0.9)
+	spread = smoothstep(0.0, 1.0, wide)
 	_choose(team.who if team.who else riders[0].id, int(team.laps), team.open, fresh or calm)
 	# A soft pull to the goal that never swings over and never gets too fast
 	var a := 2.0 / LONG
 	var x := a * dt
 	var e := 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x)
-	var tempo := lerpf(1.25, TEMPO, wide) # beside the card they come closer, so they take their time there
-	var off := clampf(at - goal, -tempo * LONG, tempo * LONG)
+	var off := clampf(at - goal, -TEMPO * LONG, TEMPO * LONG)
 	var from := at - off
 	var pull := (fast + a * off) * dt
 	fast = (fast - a * pull) * e
@@ -129,7 +139,7 @@ func _choose(id: String, now: int, open: bool, still: bool) -> void:
 	for k in n:
 		if riders[k].id == id:
 			i = k
-	var whole := open and laps >= 0 and now != laps # a click in the locker: everyone flies by once. The start menu takes the short way
+	var whole := open and laps >= 0 and now != laps # a click in the locker: everyone flies by once
 	laps = now
 	if id == who and not whole:
 		return
@@ -172,10 +182,10 @@ func _track(u: float) -> Vector3:
 	var near := clampf(TALL / maxf(0.02, share * 2 * tan(deg_to_rad(FOV) / 2)), 4.5, 26)
 	var foot := Vector2(box.get_center().x / maxf(1, size.x), (box.position.y + box.size.y * 0.79) / maxf(1, size.y))
 	var tall := size.y > size.x
-	# In the locker everyone can be seen, in the start menu they wait beside the window and far behind
-	var far := near + lerpf(8.0, 6.4, wide) * (1 - k)
-	var reach := lerpf(0.9, 0.42 if tall else 0.25, wide) * lerpf(1.0, lerpf(0.31, 0.74, wide), clampf((1 - k) / 2, 0, 1))
-	var high := lerpf(foot.y, lerpf(foot.y - 0.05 if tall else 0.5, 0.3 if tall else 0.42, wide), smoothstep(0.0, 2.0, 1 - k))
+	# As long as the locker is closed the ring is so small that everyone is hidden behind the one in front
+	var far := near + 6.4 * spread * (1 - k)
+	var reach := (0.42 if tall else 0.25) * spread * lerpf(1.0, 0.74, clampf((1 - k) / 2, 0, 1))
+	var high := lerpf(foot.y, 0.3 if tall else 0.42, spread * smoothstep(0.0, 2.0, 1 - k))
 	var p := Vector2(foot.x + sin(angle) * reach, high)
 	return _out(p, far)
 
@@ -184,6 +194,9 @@ func _ride(r: Rider, n: int, dt: float) -> void:
 	var p := _track(u)
 	r.push += (-r.squash * 160 - r.push * 14) * minf(dt, 0.033)
 	r.squash += r.push * minf(dt, 0.033)
+	var here := 1.0 if r == _front() else smoothstep(0.0, 1.0, wide * 1.3 - absf(u) * 0.1)
+	r.spot.visible = here > 0.02
+	r.spot.scale = Vector3.ONE * maxf(here, 0.02)
 	r.spot.position = p + Vector3(0, sin(time * 0.9 + n * 1.7) * 0.045 + r.squash * 0.5, 0)
 	# Everything follows the speed of the whole ring, not of one disc: they lean a little into the flight, all alike
 	r.spot.rotation = Vector3(0.17, 0, flight * LEAN)
