@@ -75,7 +75,10 @@ const shapes = {
   puppeteer:({glow,dim,deep,c}) => both(l('M4 20v18',mix(c,night,.25),1.3)+p('M4 36l3 5-3 5-3-5z',c))+p('M13 14C13-3 35-3 35 14z',dim)+p('M1 14h46l-4 5H5z')+p('M13 21h22l-3 17-8 9-8-9z',mix(glow,night,.1))+eyes(15.5,25,deep,1.05),
   sun:({deep,c}) => Array.from({length:12},(_, i) => turn(i*30,24,24,p('M20 10h8l-4-13z',mix(c,night,i%2 ? .3 : .08)))).join('')+o(24,24,16)+eyes(14.5,20,deep,1.15),
   moon:({deep}) => p('M34 1C15 2 5 13 5 25s10 21 29 22c-9-5-14-13-14-22S25 6 34 1z')+p('M9 23l8 3v2.6l-7-2z',deep),
-  shadow:() => archer('#1b1830','#2f2a52','#ff6d86','#4b3f7a','#ff6d86')
+  shadow:() => archer('#1b1830','#2f2a52','#ff6d86','#4b3f7a','#ff6d86'),
+  // A zero with its stroke through it
+  zero:({glow,c}) => p('M45-3.8L38.6 10.7 14.8 42.1 3 51.8 9.4 37.3 33.2 5.9z',glow)+p('M32.7.4A20 26 0 0 0 6.1 35.6L11.4 28.6A13 19 0 0 1 28.4 6.1z',c)+p('M15.3 47.6A20 26 0 0 0 41.9 12.4L36.6 19.4A13 19 0 0 1 19.6 41.9z',mix(c,night,.27))+
+    `<ellipse cx="24" cy="24" rx="10.4" ry="16" fill="${night}"/>`+eyes(16.8,20,glow,.85)
 }
 shapes.echo = shapes.shadow
 // The boss that has defeated you once carries a scar from that fight. Where it lies on each of them:

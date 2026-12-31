@@ -196,6 +196,7 @@ gluecksrad|Es dreht sich, und alle halten den Atem an|It spins and everyone hold
 uhrwerkherz|Zahnräder statt Adern|Cogs instead of veins
 schattenkrone|Die Besiegten gehorchen ihr|The defeated obey it
 waage|Zwei Schalen, die sich einigen|Two pans that agree with each other
+gegenbild|Hebst du links die Hand, hebt es sie rechts|You raise your left hand, it raises its right
 `)
 
 export const about = rows(`
@@ -250,4 +251,10 @@ stone|Vor seinem Blick schützt dich nur ein Felsen.|Only a rock protects you fr
 sun|Fällt einer von beiden, wird der andere wütend.|If one of them falls, the other gets angry.
 shadow|Kennt deine Q, deinen Flash und drei deiner Items.|Knows your Q, your Flash and three of your items.
 echo|Eine blasse Kopie deines Schattens.|A pale copy of your shadow.
+zero|Steht an zwei Orten zugleich. Auch sein Spiegelbild lässt sich treffen.|Stands in two places at once. You can hit its reflection as well.
+`)
+
+// What the file says about someone you have not met and can not simply meet
+export const riddles = rows(`
+zero|Wellen kommen zu jedem, der läuft. Es kommt zu dem, der bleibt.|Waves come to everyone who runs. It comes to the one who stays.
 `)

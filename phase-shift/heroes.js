@@ -12,7 +12,7 @@
 //   ult: this number gets bigger with the steps of the ultimate ability and with the trial
 // on: works like the effect of an item, b is g.self and keeps the counters
 // ult: its name, what it does, seconds until it is ready again
-import { TAU, ahead, angle, dist, near } from './math.js'
+import { TAU, ahead, angle, dist } from './math.js'
 import { grow } from './scales.js'
 
 const pale = '#5af4e1'
@@ -34,7 +34,7 @@ function burst(g, first, n, strong, {size = 1, burst:more = []}) {
 // A cut through everyone between two places
 export function slash(g, from, to, part, round, wide = 30, c = '#eafffb') {
   g.fx.push({kind:'streak',x:from.x,y:from.y,tx:to.x,ty:to.y,c,end:.24,left:.24,wide:wide/30})
-  for (const o of g.foes) if (g.ready(o) && near(from,to,o,wide+o.r)) { g.spell(o,g.qDamage()*part,'q'); if (o.dead) reach(g,round.dead,o,2) }
+  for (const o of g.along(from,to,wide)) { g.spell(o,g.qDamage()*part,'q'); if (o.dead) reach(g,round.dead,o,2) }
 }
 
 export const heroes = [

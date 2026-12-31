@@ -3,7 +3,7 @@ import { combos, fitting } from './combos.js'
 import { figure } from './figures.js'
 import { kinds } from './foes.js'
 import { byId, items } from './items.js'
-import { about, clues } from './lore.js'
+import { about, clues, riddles } from './lore.js'
 import { changes } from './map-view.js'
 import { events } from './rooms.js'
 import { twists } from './twists.js'
@@ -27,10 +27,11 @@ export function openBook(root, profile, {t, lang, number, done}) {
       const text = t(c.text.de,c.text.en)
       if (file.combos.has(c.id)) return `<li data-on><h4>${t(c.de,c.en)}</h4><div class="phase-pair">${c.need.map(n => image(n,name(n))).join('<span>+</span>')}</div><p>${talk.say(text)}</p></li>`
       const left = c.need.filter(n => n!==id), missing = left.filter(n => !seen(n)), three = left.length>1
-      if (!three) return `<li><p>${t('Passt zu:','Goes with:')} „${t(clues[left[0]].de,clues[left[0]].en)}.“</p></li>`
-      if (missing.length>1) return `<li><p>${t('Zu dritt, eins davon:','A set of three, one of them:')} „${t(clues[left[0]].de,clues[left[0]].en)}.“</p></li>`
+      const clue = id => t(`„${clues[id].de}.“`,`“${clues[id].en}.”`)
+      if (!three) return `<li><p>${t('Passt zu:','Goes with:')} ${clue(left[0])}</p></li>`
+      if (missing.length>1) return `<li><p>${t('Zu dritt, eins davon:','A set of three, one of them:')} ${clue(left[0])}</p></li>`
       const last = byId[missing[0] ?? left[1]], other = byId[left.find(n => n!==last.id)]
-      return `<li data-near><p>${t(`Zu dritt mit ${other.de}. Das dritte ist ${family[last.k][0]} für ${number(last.p)} Punkte und beginnt mit „${last.de[0]}“:`,`A set of three with ${other.en}. The third is ${family[last.k][1]} for ${number(last.p)} points and starts with “${last.en[0]}”:`)} „${t(clues[last.id].de,clues[last.id].en)}.“ ${talk.plus(last.s)}</p></li>`
+      return `<li data-near><p>${t(`Zu dritt mit ${other.de}. Das dritte ist ${family[last.k][0]} für ${number(last.p)} Punkte und beginnt mit „${last.de[0]}“:`,`A set of three with ${other.en}. The third is ${family[last.k][1]} for ${number(last.p)} points and starts with “${last.en[0]}”:`)} ${clue(last.id)} ${talk.plus(last.s)}</p></li>`
     }).join('')
   }
   function item() {
@@ -38,7 +39,7 @@ export function openBook(root, profile, {t, lang, number, done}) {
     if (!i) return `<p>${t('Tippe auf ein Item. Dort steht auch, was dazu passt.','Tap an item. It also tells you what goes with it.')}</p>`
     if (!seen(picked)) {
       const lock = lockOf['item:'+picked]
-      return `<h3>${t('Noch nicht getragen','Not carried yet')}</h3><p>${lock && !profile.open(lock.id) ? task(lock,lang)+'.' : t('Kauf es einmal, dann steht hier alles.','Buy it once and everything is written here.')}</p>`
+      return `<h3>${t('Noch nicht getragen','Not carried yet')}</h3><p>${lock && !profile.open(lock.id) ? task(lock,lang)+'.' : i.secret ? t('Das verkauft niemand. Jemand trägt es bei sich.','Nobody sells this. Someone carries it.') : t('Kauf es einmal, dann steht hier alles.','Buy it once and everything is written here.')}</p>`
     }
     const list = hints(picked)
     return `<div class="phase-goods"><article class="${i.k}">${image(i.id)}<div><h3>${name(i.id)}</h3><p class="phase-values">${talk.pieces(i.s)}</p></div><p>${talk.about(i) || t('Teil für größere Items.','Part of bigger items.')}</p></article></div>${list ? `<ul>${list}</ul>` : ''}`
@@ -56,7 +57,7 @@ export function openBook(root, profile, {t, lang, number, done}) {
       const tiles = list => `<div class="phase-tiles">${list.map(k => `<button data-do="pick" data-at="${k.id}" aria-pressed="${picked===k.id}" aria-label="${known(k.id) ? t(k.de,k.en) : t('Unbekannt','Unknown')}">${known(k.id) ? draw(k.id) : unknown}</button>`).join('')}</div>`
       const row = (de, en, list) => `<h3>${t(de,en)} <small>${list.filter(k => met(k.id)).length} / ${list.length}</small></h3>${tiles(list)}`
       return `<div class="phase-list">${row('Gegner','Enemies',all.filter(k => !k.boss))}${row('Bosse','Bosses',all.filter(k => k.boss))}</div>
-        <aside>${k && about[k.id] ? known(k.id) ? `<div class="phase-hero">${draw(k.id)}</div><h3>${t(k.de,k.en)}</h3><p>${t(about[k.id].de,about[k.id].en)}</p>${old(k.id) ? `<p class="phase-grudge">${t(`Dein Erzfeind. Hat dich in Welle ${file.nemesis.wave} besiegt.`,`Your nemesis. Defeated you in wave ${file.nemesis.wave}.`)}</p>` : ''}${k.from ? `<p class="phase-values">${t('Ab Welle','From wave')} ${k.from}</p>` : ''}` : `<h3>${t('Noch nicht besiegt','Not defeated yet')}</h3>${k.from ? `<p>${t('Kommt ab Welle','Comes from wave')} ${k.from}.</p>` : ''}` : `<p>${t('Tippe auf einen Gegner.','Tap an enemy.')}</p>`}</aside>`
+        <aside>${k && about[k.id] ? known(k.id) ? `<div class="phase-hero">${draw(k.id)}</div><h3>${t(k.de,k.en)}</h3><p>${t(about[k.id].de,about[k.id].en)}</p>${old(k.id) ? `<p class="phase-grudge">${t(`Dein Erzfeind. Hat dich in Welle ${file.nemesis.wave} besiegt.`,`Your nemesis. Defeated you in wave ${file.nemesis.wave}.`)}</p>` : ''}${k.from ? `<p class="phase-values">${t('Ab Welle','From wave')} ${k.from}</p>` : ''}` : `<h3>${t('Noch nicht besiegt','Not defeated yet')}</h3>${k.from ? `<p>${t('Kommt ab Welle','Comes from wave')} ${k.from}.</p>` : ''}${riddles[k.id] ? `<p>${t(riddles[k.id].de,riddles[k.id].en)}</p>` : ''}` : `<p>${t('Tippe auf einen Gegner.','Tap an enemy.')}</p>`}</aside>`
     },
     world:() => {
       const part = (de, en, list, set, icon) => `<h3>${t(de,en)} <small>${list.filter(x => set.has(x.id)).length} / ${list.length}</small></h3><ul>${list.filter(x => set.has(x.id)).map(x => `<li data-on><h4>${symbol(x.icon ?? icon)}${t(x.de,x.en)}</h4><p>${[t(x.text.de,x.text.en),x.m && changes(x.m,t).join(', ')].filter(Boolean).join(' ') || t('Eine Welle wie immer.','A normal wave.')}</p></li>`).join('')}</ul>`

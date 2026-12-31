@@ -207,8 +207,9 @@ export function openArena(lang) {
   function message() {
     if (gift && gift.end>game.time) return gift.text
     if (game.state==='won') return t('Geschafft','You did it')
-    if (game.wait) return game.cheer ? t(game.cheer.de,game.cheer.en) : game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
-    if (game.hint?.to>game.time) return t(game.hint.de,game.hint.en)
+    const {hint} = game
+    if (hint?.to>game.time && (hint.loud || !game.wait)) return t(hint.de,hint.en)
+    if (game.wait) return game.bossWave ? t('Boss besiegt','Boss defeated') : t('Welle geschafft','Wave clear')
     return game.time<tipEnd ? tip : ''
   }
   // Your life below the field: the same bar as above your head, and under it the way to the next level

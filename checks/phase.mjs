@@ -98,7 +98,7 @@ export function player(g, skill = .7, random = g.random) {
     for (const q of g.rings) list.push(['ring',q,Math.abs(dist(q,h)-q.r)/q.speed])
     for (const o of g.foes) {
       if (o.hp<=0 || o.gone>0) continue
-      if (o.beams) list.push(['beams',o,o.step===2 ? .2 : .6])
+      if (o.beams) list.push(['beams',o,o.beams[0]?.hot ? .2 : .6])
       if (o.laser && o.mate) list.push(['laser',o,.3])
       if (o.id==='whirl') list.push(['whirl',o,dist(o,h)/160])
     }
@@ -124,7 +124,7 @@ export function player(g, skill = .7, random = g.random) {
         if (o.gap!==undefined && Math.abs(Math.atan2(Math.sin(angle(o,p)-o.gap),Math.cos(angle(o,p)-o.gap)))<o.wide/2-.1) continue
         bad += o.hit*9
       } else if (kind==='beams') {
-        for (const l of o.beams ?? []) { const a = angle(o,p)-(l.omega ?? o.omega ?? 0)*t; if (near(o,l,ahead(o,a,dist(o,p)),l.r+r+8)) bad += l.hot ? 9 : 5 }
+        for (const l of o.beams ?? []) { const m = l.mid ?? o, a = angle(m,p)-(l.omega ?? o.omega ?? 0)*t; if (near(l.from ?? o,l,ahead(m,a,dist(m,p)),l.r+r+8)) bad += l.hot ? 9 : 5 }
       } else if (kind==='laser') {
         if (o.laser && near(o,o.mate,p,r+16)) bad += o.laser>1 ? 9 : 4
       } else if (Math.hypot(o.x+Math.cos(o.a)*o.speed*t*(o.fast || 1)-p.x,o.y+Math.sin(o.a)*o.speed*t*(o.fast || 1)-p.y)<o.r+r+12) bad += 8

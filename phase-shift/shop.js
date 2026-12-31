@@ -246,7 +246,9 @@ export function leave(g) {
 // --- One of three prismatic items ---------------------------------------------------------------------
 
 export function openPrize(g) {
-  g.prize = shuffle(items.filter(i => i.k==='prisma' && !has(g,i.id) && !g.locked.has('item:'+i.id)),g.random).slice(0,3).map(i => i.id)
+  const own = g.perk?.brings, list = shuffle(items.filter(i => i.k==='prisma' && !i.secret && !has(g,i.id) && !g.locked.has('item:'+i.id)),g.random).map(i => i.id)
+  if (own) delete g.perk.brings
+  g.prize = own && !has(g,own) ? [list[0],own,list[1]] : list.slice(0,3) // what the boss has carried lies in the middle
 }
 // With a full bag one item has to go. You get its price for it.
 export function take(g, id, away = -1) {

@@ -161,6 +161,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (p.kind==='mist') { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
     if (p.kind==='seal') { disc(p.x,p.y,p.r,shade(p.c,.13*a)); arc(p.x,p.y,p.r,shade(p.c,.9*a),3); arc(p.x,p.y,p.r*.72,shade(p.c,.5*a),1.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU+p.left*.5,p.r*.72), k = ahead(p,(i+2)/6*TAU+p.left*.5,p.r*.72); line(q.x,q.y,k.x,k.y,shade(p.c,.45*a),1.5) } }
     if (p.kind==='rune') { disc(p.x,p.y,p.r*.62,shade(p.c,.12*a)); arc(p.x,p.y,p.r*.62,shade(p.c,.8*a),2); shape([0,1,2].map(i => { const q = ahead(p,i/3*TAU+p.left*.8,p.r*.4); return [q.x,q.y] }),shade(p.c,.55*a)) }
+    if (p.kind==='counter') line(hero.x,hero.y,p.x,p.y,shade('#eceeff',.17),3)
     if (p.kind==='trail') { line(p.x,p.y,p.tx,p.ty,shade(p.c,.16*a),p.r*2); line(p.x,p.y,p.tx,p.ty,shade(p.c,.5*a),3) }
     if (p.kind==='hole') { disc(p.x,p.y,p.r,shade('#7a4fd0',.2*a)); for (let i = 1; i<4; i++) arc(p.x,p.y,p.r*((i/3+p.left*.8)%1),shade('#d6b8ff',.5*a),2); hoop(p.x,p.y,24*a,'#d6b8ff',2.5); disc(p.x,p.y,23*a,ink) }
     if (p.kind==='trap') { hoop(p.x,p.y,13,'#ffdc94',3.5); for (let i = 0; i<6; i++) { const q = ahead(p,i/6*TAU,12), k = ahead(p,i/6*TAU,5); line(q.x,q.y,k.x,k.y,'#ffdc94',2) } }
@@ -232,6 +233,12 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       c.lineWidth = 2
       c.stroke()
       if (!hit) { c.beginPath(); c.moveTo(w.x,w.y); c.arc(w.x,w.y,w.r*t,w.a-w.wide,w.a+w.wide); c.closePath(); c.fillStyle = shade(col,.2); c.fill() }
+    } else if (kind==='half') { // everything on one side of a cut through the field
+      const x = Math.cos(w.a), y = Math.sin(w.a), far = Math.max(...[[0,0],[g.width,0],[0,g.height],[g.width,g.height]].map(([u,v]) => (u-w.x)*x+(v-w.y)*y))
+      const p = ahead(w,w.a+TAU/4,1600), q = ahead(w,w.a-TAU/4,1600), side = d => [[p.x,p.y],[q.x,q.y],[q.x+x*d,q.y+y*d],[p.x+x*d,p.y+y*d]]
+      shape(side(far),shade(col,hit ? .34*a : .1))
+      if (!hit) shape(side(far*t),shade(col,.13))
+      stick(p.x,p.y,q.x,q.y,shade(hit ? white : col,a),hit ? 4 : 2.5,a)
     } else if (kind==='bolt') { // lightning that comes down on a place
       lightning(w.tx-14,w.ty-150,w.tx,w.ty,shade(col,a),4*a+1,w.x)
       disc(w.tx,w.ty,w.r*(1.1-.3*a),shade(col,.3*a))
@@ -272,7 +279,11 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   for (const o of g.foes) { // lines between them
     for (const x of o.links ?? []) if (x.hp>0) stick(o.x,o.y-(o.boss ? 20 : 8),x.x,x.y-8,o.c,o.boss ? 1.5 : 2.5,.7)
     if (o.laser && o.mate) o.laser>1 ? hot(o.x,o.y,o.mate.x,o.mate.y,o.c,6.5) : line(o.x,o.y,o.mate.x,o.mate.y,shade(o.c,.5),1.5)
-    for (const l of o.beams ?? []) l.hot ? hot(o.x,o.y,l.x,l.y,o.c,l.r) : line(o.x,o.y,l.x,l.y,shade(o.c,.5),1.5)
+    for (const l of o.beams ?? []) {
+      const s = l.from ?? o
+      l.hot ? hot(s.x,s.y,l.x,l.y,o.c,l.r) : line(s.x,s.y,l.x,l.y,shade(o.c,.5),1.5)
+      if (l.from) ball(s.x,s.y,5,mint) // here you can go through
+    }
   }
 
   function foe(o) {
@@ -288,6 +299,10 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
       oval(o.x,o.y+o.r*.9,o.r*(1.5+flare*1.6),o.r*(.68+flare*.7),shade('#ffb347',.12+.08*beat+.2*flare))
     }
     image((o.nemesis ? 'scar:' : '')+o.id,o.x,y,size,hero.x<o.x,tone,o.decoy ? .5 : born)
+    for (const q of o.parts ?? []) { // its reflection
+      oval(q.x,q.y+o.r*.92,o.r*.7,o.r*.3,'#07081566')
+      image(o.id,q.x,q.y-size*.1-up,size,hero.x<q.x,tone,.5*born)
+    }
     if (o.id==='shield' || o.id==='beetle') { // the side that is protected
       const wide = o.id==='shield' ? 1.1 : 1.25
       hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide)
@@ -343,6 +358,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (p.kind==='fury') hoop(hero.x,hero.y-hero.r*.6,hero.r*2.9,mint,2.5,p.left/4)
     if (p.kind==='gun') { oval(p.x,p.y+10,13,5,'#07081599'); for (const s of [-1,0,1]) stick(p.x,p.y,p.x+s*9,p.y+10,'#a08cd8',3); const q = ahead(p,p.a ?? 0,16); stick(p.x,p.y-3,q.x,q.y-3,'#ffdc94',6); ball(p.x,p.y-3,7,'#efe4ff') }
     if (p.kind==='storm') for (let i = 0; i<5; i++) { const b = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,b+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,b+r+.6) } }
+    if (p.kind==='counter') { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,Math.cos(hero.look ?? 0)>0,'',.5) }
     if (p.kind==='mirror') { oval(p.x,p.y+12,13,5,'#07081599'); image(self,p.x,p.y-10,45,Math.cos(p.a ?? 0)<0,'',.55) }
     if (p.kind==='queen') {
       oval(p.x,p.y+20,26,9,'#07081599')

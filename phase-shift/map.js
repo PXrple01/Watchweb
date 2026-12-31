@@ -63,8 +63,11 @@ export function drawMap(g, act) {
   g.board = {act,at:-1,been:[],nodes}
 }
 
+// Someone nobody has invited can wait at the end of the second, third or fourth map, once in a run.
+// g.called: 0 not yet, 1 it waits, 2 you have met it. What calls it is in cleared() in game.js.
+export const uninvited = (g, n) => g.called===1 && n.row===rows && g.board.act>1 && g.board.act<last/rows
 // Who waits in the room of a boss
-export const bossOf = (g, n) => n.nemesis && g.nemesis ? g.nemesis.id : n.boss
+export const bossOf = (g, n) => uninvited(g,n) ? 'zero' : n.nemesis && g.nemesis ? g.nemesis.id : n.boss
 
 // The part of the map you can see: from the bosses you have just passed to the next ones, and not further
 export function sight(board) {

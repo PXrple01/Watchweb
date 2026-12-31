@@ -8,7 +8,7 @@
 //   on: works like the effect of an item. land: the Q or the bite of a beetle has hit an enemy
 //   hatch(g, p) changes a beetle, bubble(g, p) a time bubble
 //   show: what else happens in the little preview, aa: attacks, flash
-import { TAU, ahead, angle, clamp, dist, near } from './math.js'
+import { TAU, ahead, angle, clamp, dist } from './math.js'
 import { slash } from './heroes.js'
 
 export const talentAt = [3,9,14]
@@ -86,7 +86,7 @@ hunter(1,'tide','Breitwelle','Broad Wave','Statt eines Strahls rollt eine breite
   {cast:(g, o, next) => next(plus(o,{wide:3,speed:540,left:1.5,look:'wave',touch:x => g.chill(x,.3,1.2)}))})
 hunter(2,'trail','Brandspur','Burning Trail','Der Weg des Strahls brennt zwei Sekunden lang nach.','The path of the beam keeps burning for two seconds.',
   {cast:(g, o, next) => { next(o); const p = here(g), q = g.point(p.x+Math.cos(o.a)*760,p.y+Math.sin(o.a)*760,0); let wait = .2
-    g.pets.push({kind:'trail',c:'#ffb36b',...p,tx:q.x,ty:q.y,r:15,left:2.2,tick:(g, p, dt) => { if ((wait -= dt)>0) return; wait = .4; for (const x of g.foes) if (g.ready(x) && near(p,{x:p.tx,y:p.ty},x,p.r+x.r)) g.harm(x,.14*force(g)*o.part,'item') }}) }})
+    g.pets.push({kind:'trail',c:'#ffb36b',...p,tx:q.x,ty:q.y,r:15,left:2.2,tick:(g, p, dt) => { if ((wait -= dt)>0) return; wait = .4; for (const x of g.along(p,{x:p.tx,y:p.ty},p.r)) g.harm(x,.14*force(g)*o.part,'item') }}) }})
 hunter(2,'pierce','Durchschlag','Punch Through','Mit jedem Gegner, durch den der Strahl fliegt, wird er 35 % stärker.','With every enemy the beam flies through it gets 35% stronger.',
   {cast:(g, o, next) => next(plus(o,{touch:(x, b) => { b.full ??= b.part; b.part = Math.min(b.part*1.35,b.full*3) }}))})
 hunter(2,'follow','Nachschuss','Follow-up Shot','Trifft dein Q, ist dein nächster Angriff sicher ein Crit und trifft doppelt so hart.','When your Q hits, your next attack is a certain crit and hits twice as hard.',

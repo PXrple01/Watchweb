@@ -8,6 +8,7 @@
 // it moves and attacks on its own.
 // Bosses: title stands below the name when they enter · grudge: the same once it has defeated you
 // rage: a new attack from half of their life on, every second time instead of act
+// brings: a prismatic item that only this boss carries
 import { inside } from './combos.js'
 import { TAU, ahead, angle, clamp, dist, near, shuffle, wrap } from './math.js'
 
@@ -37,10 +38,11 @@ const slam = (g, o, r, end, hit = 1, more) => g.warn({o,tx:o.x,ty:o.y,r,end,hit,
 const drop = (g, o, p, r, end, hit = 1, more) => g.warn({o,tx:p.x,ty:p.y,r,end,hit,...more})
 // A leap to where you are standing
 const hop = (g, o, r, end, hit = 1, more) => drop(g,o,g.free(g.mark.x,g.mark.y,o.r),r,end,hit,{leap:true,...more})
-// Shots side by side. Thin lines show their way before.
-function spray(g, o, {n = 5, step = .24, a = angle(o,g.mark), wait = .76, ...shot} = {}) {
-  g.warn({o,kind:'fan',a,n,step,r:190,end:wait,hit:0,done:() => {
-    for (let i = 0; i<n; i++) g.fire({o,x:o.x,y:o.y,a:a+(i-(n-1)/2)*step,speed:fast(g),hit:.7,c:o.c,...shot})
+// Shots side by side. Thin lines show their way before. from: another place where they start
+function spray(g, o, {n = 5, step = .24, from, a = angle(from ?? o,g.mark), wait = .76, ...shot} = {}) {
+  g.warn({o,...from && {x:from.x,y:from.y},kind:'fan',a,n,step,r:190,end:wait,hit:0,done:() => {
+    const {x,y} = from ?? o
+    for (let i = 0; i<n; i++) g.fire({o,x,y,a:a+(i-(n-1)/2)*step,speed:fast(g),hit:.7,c:o.c,...shot})
     g.say('foe')
   }})
 }
@@ -57,12 +59,13 @@ const turn = (g, speed, stop = .3) => (w, dt) => {
   g.trace(w)
 }
 const face = (g, o, dt, speed) => { o.face += clamp(wrap(angle(o,g.mark)-o.face),-speed*dt,speed*dt) }
+const middle = g => ({x:g.width/2,y:g.height/2})
 const front = (g, o, wide) => Math.abs(wrap(angle(o,g.hero)-o.face))<wide
 const shotLike = kind => kind==='aa' || kind==='q'
-// Hot lines that belong to its body, for example the hands of the clock
+// Hot lines that belong to its body, for example the hands of the clock. from: where a line starts if not there
 function burnLines(g, o, lines, hot, hit, r = 7) {
   o.beams = lines.map(l => ({...l,hot,r}))
-  if (hot && lines.some(l => near(o,l,g.hero,r+g.body()))) g.hurt(hit,o,{how:'line'})
+  if (hot && lines.some(l => near(l.from ?? o,l,g.hero,r+g.body()))) g.hurt(hit,o,{how:'line'})
 }
 
 export const kinds = {
@@ -859,7 +862,57 @@ shadow:{boss:true,de:'Dein Schatten',en:'Your Shadow',title:['Kennt jeden deiner
     return [2.3,.6]
   }},
 echo:{de:'Abbild',en:'Echo',c:'#ff6d86',r:15,life:4,range:360,shy:150,v:100,
-  act(g, o) { g.warn({o,kind:'line',a:angle(o,soon(g,.3)),r:14,end:.68,hit:.7}); return [.68,1.8] }}
+  act(g, o) { g.warn({o,kind:'line',a:angle(o,soon(g,.3)),r:14,end:.68,hit:.7}); return [.68,1.8] }},
+
+// Nobody has invited this one, see map.js. It stands in two places at once, opposite to each other. What hits its
+// reflection counts as well, but an attack that follows its target only goes to itself.
+zero:{boss:true,de:'Phase Null',en:'Phase Zero',title:['Was vor der ersten Welle war','What Was Before the First Wave'],brings:'gegenbild',c:'#eceeff',r:34,fly:true,still:true,range:3000,v:0,life:1.45,worth:1.6,
+  start(g, o) { o.a = .5; this.stand(g,o) },
+  // Both of them float around the middle of the field
+  stand(g, o) {
+    const x = .34*g.width, y = .3*g.height, m = middle(g), d = x*y/Math.hypot(y*Math.cos(o.a),x*Math.sin(o.a))
+    Object.assign(o,ahead(m,o.a,d),{far:d,parts:[ahead(m,o.a,-d)]})
+  },
+  think(g, o, dt, L) {
+    const b = o.beam
+    if (!b) { if (!(o.busy>0)) o.a += o.side*(o.phase ? 62 : 40)*(1-(o.slowLeft>0 ? o.slow : 0))/o.far*dt }
+    else if ((b.t += dt)>b.show+b.last) o.beam = o.beams = null
+    if (o.beam) { // a line runs through both of them and turns. It has a door in the middle.
+      const t = b.t-b.show, omega = t>0 ? b.side*.52*Math.min(1,t/.7)*(L>1 ? Math.cos(t/b.last*Math.PI) : 1) : 0, m = middle(g)
+      if (L>1 && !b.back && t>b.last/2) { b.back = true; g.say('drum') }
+      o.a += omega*dt
+      burnLines(g,o,[0,Math.PI].map(s => ({...edge(g,m,o.a+s),from:ahead(m,o.a+s,72),mid:m,omega})),t>0,.95,9)
+    }
+    this.stand(g,o)
+  },
+  act(g, o, L) {
+    const k = o.step++%4, both = [{x:o.x,y:o.y},...o.parts], turn = g.random()*TAU
+    if (k===0) { // cuts the field in two, not far from you. One side falls, then the other one.
+      const p = {x:g.mark.x,y:g.mark.y}, open = a => { const q = ahead(p,a,150); return q.x>30 && q.y>30 && q.x<g.width-30 && q.y<g.height-30 && !g.inRock(q.x,q.y,16) }
+      const a = Array.from({length:12},(_, i) => turn+i/12*TAU).find(open) ?? angle(p,middle(g)), cut = (q, a, end) => g.warn({o,kind:'half',...q,a,end,hit:1.2})
+      cut(ahead(p,a,95),a+Math.PI,1.35)
+      g.after(o,1.35,() => cut(ahead(p,a,95),a,1.05))
+      if (L>1) g.after(o,2.4,() => { const q = g.mark, s = (q.x-g.width/2)*Math.sin(a)-(q.y-g.height/2)*Math.cos(a)>0 ? 1 : -1, b = a+s*TAU/4; cut(ahead(q,b,85),b+Math.PI,1.1) })
+      return [L>1 ? 3.5 : 2.4,.4]
+    }
+    if (k===1) { // from both sides, and once more through the gaps
+      for (const from of both) { const a = angle(from,g.mark); for (const i of [0,1]) spray(g,o,{from,n:4+L+i,step:.27,a,wait:.8+i*.55}) }
+      return [1.35,.5]
+    }
+    if (k===2) { // everything comes back to where it came from
+      for (const from of both) circle(g,o,8+3*L,{from,a:turn,own:true,back:1.15,left:3.4,speed:235,hit:.65,pass:true})
+      return [2.2,.5]
+    }
+    o.beam = {t:0,show:1.15*g.quick,last:3.2+.9*L,side:turn>Math.PI ? 1 : -1}
+    for (let i = 0; i<1+L; i++) g.plans.push({o,left:o.beam.show+.7+i*1.2,run:() => drop(g,o,soon(g,.3),46,.95,.8)})
+    return [(o.beam.show+o.beam.last)/g.quick,.4]
+  },
+  rage(g, o, L) { // two waves run through each other. Each of them has its gap on your side.
+    const both = [{x:o.x,y:o.y},...o.parts], wave = p => { g.ring({o,...p,r:40,to:760,speed:200,hit:.85,gap:angle(p,g.mark)+(g.random()-.5)*1.3,wide:1.2}); g.say('drum') }
+    for (const p of both) drop(g,o,p,92,.95,1.1)
+    for (let i = 0; i<2*L; i++) g.after(o,.95+i*.8,() => wave(both[i%2]))
+    return [1.3+1.6*L,.8]
+  }}
 }
 for (const id in kinds) kinds[id].id = id
 
