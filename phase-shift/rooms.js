@@ -7,7 +7,7 @@ import { combos } from './combos.js'
 import { common } from './craft.js'
 import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
-import { canUpgrade, fits, full, has, openShop, put, slots, upgrade } from './shop.js'
+import { canUpgrade, fits, full, has, openShop, places, put, upgrade } from './shop.js'
 
 const more = (g, values) => { for (const k in values) g.extra[k] = (g.extra[k] || 0)+values[k]; g.refresh() }
 const pay = (g, n) => { g.purse -= n }
@@ -54,7 +54,7 @@ export const events = [
     {de:can ? `${q.i.de} opfern und ein prismatisches Item bekommen` : 'Dir fehlt ein wertvolles Item',en:can ? `Sacrifice ${q.i.en} and get a prismatic item` : 'You lack a precious item',item:can && q.b.id,off:!can,run:() => { const {id} = g.pick(wonders(g)); g.bag.splice(q.at,1); put(g,id); return got(id) }},
     {de:'Eigenes Blut geben: −30 % Health jetzt, +5 % Schaden für den ganzen Lauf',en:'Give your own blood: −30% Health now, +5% damage for the whole run',run:() => { lose(g,.3); more(g,{dmg:.05}); return ['Der Stein wird warm.','The stone grows warm.'] }},pass] }),
   row('bagman','Der Sackhändler','The Sack Merchant','„Kauf den Sack, nicht den Inhalt.“','“Buy the sack, not what is in it.”',g => [
-    {de:'1000 Punkte für ein unbekanntes Item',en:'1000 points for an unknown item',off:g.purse<1000 || g.bag.length>=slots,run:() => { const id = present(g,1200,3600); pay(g,1000); if (!id) { g.core(10,0,0,true); return ['Im Sack sind 10 Kerne.','There are 10 cores in the sack.'] } put(g,id); return got(id) }},
+    {de:'1000 Punkte für ein unbekanntes Item',en:'1000 points for an unknown item',off:g.purse<1000 || g.bag.length>=places(g),run:() => { const id = present(g,1200,3600); pay(g,1000); if (!id) { g.core(10,0,0,true); return ['Im Sack sind 10 Kerne.','There are 10 cores in the sack.'] } put(g,id); return got(id) }},
     {de:'400 Punkte für 5 Kerne',en:'400 points for 5 cores',off:g.purse<400,run:() => { pay(g,400); g.core(5,0,0,true); return ['Abgemacht.','Deal.'] }},pass]),
   row('mirror','Der blinde Spiegel','The Blind Mirror','Dein Spiegelbild bewegt sich ein wenig zu spät.','Your reflection moves a little too late.',g => [
     {de:'Hineingreifen: +8 % Schaden, aber −70 Health für den ganzen Lauf',en:'Reach in: +8% damage, but −70 Health for the whole run',run:() => { more(g,{dmg:.08,hp:-70}); return ['Etwas von dir bleibt drüben.','A part of you stays over there.'] }},
@@ -101,7 +101,7 @@ export const events = [
     {de:'Kraft: 6 Kerne',en:'Power: 6 cores',run:() => { g.core(6,0,0,true); return ['Wunsch erfüllt.','Wish granted.'] }},
     {de:'Gesundheit: 50 % Health heilen',en:'Health: heal 50% Health',run:() => { g.heal(.5*g.hero.max,true); return ['Wunsch erfüllt.','Wish granted.'] }}]),
   row('gambler','Das Orakel','The Oracle','„Eine Karte zeigt Glück. Zwei zeigen das Gegenteil.“','“One card shows luck. Two show the opposite.”',g => [
-    {de:'Ziehen: vielleicht ein prismatisches Item, sonst −25 % Health',en:'Draw: perhaps a prismatic item, otherwise −25% Health',off:g.bag.length>=slots || !wonders(g).length,run:() => { if (g.chance(1/3)) { const {id} = g.pick(wonders(g)); put(g,id); return got(id) } lose(g,.25); return ['Die falsche Karte.','The wrong card.'] }},
+    {de:'Ziehen: vielleicht ein prismatisches Item, sonst −25 % Health',en:'Draw: perhaps a prismatic item, otherwise −25% Health',off:g.bag.length>=places(g) || !wonders(g).length,run:() => { if (g.chance(1/3)) { const {id} = g.pick(wonders(g)); put(g,id); return got(id) } lose(g,.25); return ['Die falsche Karte.','The wrong card.'] }},
     {de:'Nur zuhören: +5 % Crit Chance',en:'Only listen: +5% Crit Chance',run:() => { more(g,{cr:5}); return ['Du siehst jetzt genauer hin.','You look more closely now.'] }}]),
   row('garden','Der verlassene Garten','The Deserted Garden','Alles blüht, obwohl hier seit Jahren niemand war.','Everything blooms though nobody has been here for years.',g => [
     {de:'Blumen pflücken: 25 % Health heilen und 3 Kerne',en:'Pick flowers: heal 25% Health and get 3 cores',run:() => { g.heal(.25*g.hero.max,true); g.core(3,0,0,true); return ['Unter den Wurzeln liegen Kerne.','There are cores under the roots.'] }},

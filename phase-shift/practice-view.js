@@ -7,7 +7,7 @@ import { heroes } from './heroes.js'
 import { byId, items } from './items.js'
 import { highest } from './levels.js'
 import { build, change } from './practice.js'
-import { canUpgrade, fits, full, slots, top } from './shop.js'
+import { canUpgrade, fits, full, places, top } from './shop.js'
 import { enter, ring } from './stage.js'
 import { stepName, talentAt, talents } from './talents.js'
 import { image, picture, sheet, shot, speaker, symbol, yields } from './view.js'
@@ -65,7 +65,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     for (const c of combos) { const left = c.need.filter(id => !mine.includes(id)); if (left.length===1 && c.need.length>1) near.add(left[0]) }
     stand.querySelector('.phase-ring')?.remove()
     enter(stand,plan.hero,{calm})
-    ring(stand,g.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),g.bag.map(talk.title),slots,knots)
+    ring(stand,g.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),g.bag.map(talk.title),places(g),knots)
     find('.phase-ties').innerHTML = knots.map(({link,c}) => `<button data-do="tie" data-at="${link.id}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')
     find('.phase-tune>span').innerHTML = dial('level',`Level ${plan.level}`,plan.level<2,plan.level>=highest)
     find('[data-do=clear]').hidden = !plan.bag.length && !plan.talents.some(Boolean)

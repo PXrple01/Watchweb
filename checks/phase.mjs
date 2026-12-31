@@ -34,7 +34,7 @@ export function shopper(g, style) {
     if (!g.prize) shop.openPrize(g)
     const id = [...g.prize].sort((a, b) => worth(b)-worth(a))[0]
     const weak = g.bag.map((b, n) => [byId[b.id].k==='prisma' ? 99 : worth(b.id),n]).sort((a, b) => a[0]-b[0])[0]
-    if (!shop.take(g,id,g.bag.length>=shop.slots ? weak[1] : -1)) throw new Error('Could not take '+id)
+    if (!shop.take(g,id,g.bag.length>=shop.places(g) ? weak[1] : -1)) throw new Error('Could not take '+id)
     if (g.state!=='shop') return // the gift before the first wave
   }
   if (!g.shop) shop.openShop(g)
@@ -49,8 +49,8 @@ export function shopper(g, style) {
     if (better) { shop.sell(g,weak[1]); continue }
     if (g.hero.hp<g.hero.max*.75 && g.purse>300 && shop.drink(g,'heiltrank')) continue
     if (g.wave>=15 && ['kraftsaft','lebenssaft'].some(id => !shop.drunk(g,id) && g.purse>1300 && shop.drink(g,id))) continue
-    if (g.bag.length<shop.slots && g.shop.rolls<3 && g.purse>2600+shop.rollPrice(g)) { shop.roll(g); continue }
-    if (g.bag.length>=shop.slots-1 && g.purse>shop.shardPrice(g)+300) {
+    if (g.bag.length<shop.places(g) && g.shop.rolls<3 && g.purse>2600+shop.rollPrice(g)) { shop.roll(g); continue }
+    if (g.bag.length>=shop.places(g)-1 && g.purse>shop.shardPrice(g)+300) {
       if (!shop.drink(g,'wertesplitter')) break
       const list = g.shop.shard.map((s, at) => [like[s.k]*s.n/({ad:12,ap:20,as:8,cr:5,hp:130,ar:12,ha:7,rg:3,ms:2})[s.k],at]).sort((a, b) => b[0]-a[0])
       shop.choose(g,list[0][1])

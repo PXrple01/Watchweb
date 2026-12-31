@@ -14,7 +14,7 @@ import { pickTwist, twistOf } from './twists.js'
 import { wayOf } from './ways.js'
 import { bossOf, go, onward } from './map.js'
 import { present } from './rooms.js'
-import { canMelt, freeKey, has, meltAt, put, slots, sortKeys } from './shop.js'
+import { canMelt, complete, freeKey, has, meltAt, places, put, sortKeys } from './shop.js'
 import { offer, talentOf } from './talents.js'
 
 export const finale = 100 // the last wave
@@ -41,6 +41,7 @@ export const tune = {
   boss: w => w===finale ? 90 : 22+.6*w,
   par: units => 12.5+1.9*units, // seconds until the pace bar is empty. Slow enough that careful playing still pays
   bossPar: w => 60+.5*w,
+  drain: p => .07*p/(p+30), // the share of your life that p percent of your damage give you back in one second, at most
   worth: 40, // points for one unit at normal pace
   bossWorth: w => 450+10*w,
   rage: late => 1+Math.max(0,late)*.012, // once the bar is empty every further second makes hits harder
@@ -62,15 +63,16 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   const kit = heroOf[load?.kit ?? who] ?? heroOf.hunter
   const hero = {x:width/2,y:height/2,vx:0,vy:0,r:11,hp:600,max:600,level:1,guard:0,guardLeft:0,safe:0,gone:0,stun:0,
     slow:0,slowLeft:0,frost:0,floor:0,last:-9,cd:{aa:0,q:0,d:0,r:0,w:0,e:0,1:0,2:0,3:0},trail:[]}
+  // wide: an eighth place for items. 0: not yet, 1: brand-new, 2: the shop has told you
   const g = {width,height,random,hero,v:{...start},time:0,clock:0,par:8,wave:0,state:'fight',wait:0,stop:0,part:0,all:1,
     score:0,purse:0,kills:0,casts:0,clean:true,calm:false,focus:null,chase:true,goal:null,
-    bag:[],juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
+    bag:[],wide:practice ? 2 : 0,juice:{},extra:{},shards:0,talents:[],offer:null,melted:false,on:[],fresh:'',kit,self:{},links:{},locked,known,counted:0,
     cores:0,way:null,road:{},twist:null,rule:{},told:[],asked:[],perk:null,found:[],board:null,room:null,beaten:[],ult:0,mastered,gems:[],zone:null,
     moon,trophy:'',parcel:null,will, // the last boss that fell, what an enemy carries around, what your last run has left you
     drag:1,lean:null,chord:{now:'',last:'',n:0}, // how slow everyone else is, the rock next to you, the ability you have just used and the one before
     nemesis,fell:null,avenged:'',hint:null,called:0, // who has just defeated you, who you got back at, words for a moment (loud: also at the end of a wave), see uninvited() in map.js
     tally:{},peak:{},met:{items:new Set(),combos:new Set(),foes:new Set(),twists:new Set(),ways:new Set(),events:new Set()},
-    foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[],final:null}
+    foes:[],shots:[],bolts:[],warns:[],pools:[],mines:[],rings:[],pets:[],fx:[],rocks:[],queue:[],plans:[],fallen:[],sounds:[],blows:[],sips:{},final:null}
   g.mark = hero // who the enemies aim at
   g.order1 = bossOrder(random)
 
@@ -187,6 +189,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.plain = own() // the values of your figure without any help
     g.reach = g.plain.range // how far it attacks then
     kit.on.stat?.(g.plain,g.self,g)
+    if (!g.wide && complete(g.bag)) g.wide = 1
     copies()
     const ids = inside(g.bag).map(b => b.id), now = ids.join()
     if (now!==g.packed) { // two items that fit together
@@ -282,6 +285,15 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (n>got) for (const [b,on] of g.on) on.spill?.(g,b,n-got)
     if (got>0) for (const [b,on] of g.on) on.healed?.(g,b,got)
     if (!quiet && got>hero.max*.02) g.word(hero.x,hero.y-hero.r*3-20,'+'+Math.round(got),'#78f6df',16)
+  }
+  // Life out of damage: p percent of it. Late in a run the damage is so huge that every percent would fill
+  // you up, so there is a limit for one second. It grows with the percent: 4 % is a help, 20 % a way to live.
+  // What you do not use is kept for two seconds. Every source has a limit of its own.
+  g.drain = (n, p, key) => {
+    const most = tune.drain(p)*hero.max, {left,t} = g.sips[key] ?? {left:2*most,t:g.time}
+    const can = Math.min(2*most,left+most*(g.time-t)), got = Math.min(n*p/100,can)
+    g.sips[key] = {left:can-got,t:g.time}
+    g.heal(got,true)
   }
   g.guard = (n, time, plain) => {
     if (n<=0) return
@@ -417,11 +429,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     o.hp -= n
     o.hit = .09
     number(o,full,crit,kind==='aa')
-    if (kind==='aa' && g.v.ls) { // at most 6 % of your life in one second
-      const n = Math.min(full*g.v.ls/100,g.leech)
-      g.leech -= n
-      g.heal(n,true)
-    }
+    if (kind==='aa' && g.v.ls) g.drain(full,g.v.ls,'aa')
     if (o.elite==='thorns' && kind!=='item' && !(o.prick>g.time)) { o.prick = g.time+.5; g.hurt(.07,null,{dot:true,by:o.id,how:'thorns'}) }
     if (o.hp>0) for (const [b,on] of g.on) on.after?.(g,o,b,kind,full)
     else o.over = -o.hp // more than it needed
@@ -1193,7 +1201,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     if (p.kind==='heart') return g.heal(p.heal*hero.max)
     if (p.kind!=='item') return g.core(1,p.x,p.y-14,true)
     const i = byId[p.id]
-    if (g.bag.length>=slots || has(g,p.id)) return g.gain(Math.round(i.p*.7),p.x,p.y-14)
+    if (g.bag.length>=places(g) || has(g,p.id)) return g.gain(Math.round(i.p*.7),p.x,p.y-14)
     put(g,p.id)
     g.show(p.id)
     g.met.items.add(p.id)
@@ -1262,7 +1270,6 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     for (const k of ['safe','gone','stun','slowLeft','guardLeft','frost','floor']) hero[k] = Math.max(0,hero[k]-dt)
     if (!hero.guardLeft) hero.guard = 0
     if (g.v.rg) g.heal(g.v.rg*dt,true)
-    g.leech = Math.min(.06*hero.max,(g.leech || 0)+.06*hero.max*dt)
     // The last three seconds, for the rewind button
     if (!hero.trail.length || g.time-hero.trail.at(-1).t>.1) { hero.trail.push({t:g.time,x:hero.x,y:hero.y,hp:hero.hp}); if (hero.trail.length>46) hero.trail.shift() }
     moveHero(dt)
@@ -1295,7 +1302,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   // Everything a run needs to go on later. In a fight that is how things were when the wave started.
   g.pack = fight => {
     const plain = {kit:kit.id,state:fight ? 'next' : g.state,hp:hero.hp/hero.max,way:g.way?.id,twist:g.twist?.id}
-    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will','moon']) plain[k] = g[k]
+    for (const k of ['time','wave','score','purse','kills','cores','rest','bag','wide','juice','extra','shards','talents','offer','melted','self','links','road','told','asked','perk','prize','order1','beaten','unhurt','board','room','counted','nemesis','called','trophy','parcel','will','moon']) plain[k] = g[k]
     if (g.shop) plain.shop = {...g.shop,past:[]}
     return JSON.parse(JSON.stringify(plain))
   }

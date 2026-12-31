@@ -26,7 +26,7 @@ import { lookBack } from './recap.js'
 import { crest, enter, ring, runOut, tape } from './stage.js'
 import * as rooms from './rooms.js'
 import { clamp } from './math.js'
-import { meltAt, slots, toolKeys } from './shop.js'
+import { meltAt, places, slots, toolKeys, top } from './shop.js'
 import { shelves, standOf } from './shop-view.js'
 import { play as sound, quiet, wake } from './sounds.js'
 import { lockOf, other, task, title } from './unlocks.js'
@@ -85,7 +85,7 @@ export function openArena(lang) {
       <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div></div>
     <div class="phase-foot">
       <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><canvas aria-hidden="true"></canvas></div>
-      <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots)}</div>
+      <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots+1)}</div>
       <div class="phase-keys">${['q','d',...toolKeys,'r'].map(k => `<button data-skill="${k}" ${toolKeys.includes(k) ? 'data-tool' : ''} aria-label="${k.toUpperCase()} ${skills[k] ?? ''}" ${skills[k] ? '' : 'hidden'}><kbd>${k.toUpperCase()}</kbd><i></i><span></span>${k==='r' ? `<em>${ultAt.map(() => '<b></b>').join('')}</em>` : ''}</button>`).join('')}</div>
     </div>
   </div>
@@ -196,10 +196,10 @@ export function openArena(lang) {
   }
   function bag() { // pictures of your items, only after something has changed
     fill()
-    const now = inside(game.bag).map(b => b.id+(b.key ?? '')).join()+game.bag.length+game.ult
+    const now = inside(game.bag).map(b => b.id+(b.key ?? '')).join()+game.bag.length+game.ult+game.wide
     if (now===packed) return
     packed = now
-    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.innerHTML = b ? shot(b)+boltsOf(game,b)+(waiting(b) ? `<i class="phase-fill"><u data-at="${i}"></u></i>` : '') : ''; o.className = b ? byId[b.id].k : '' })
+    ;[...root.querySelectorAll('.phase-bag span')].forEach((o, i) => { const b = game.bag[i]; o.hidden = i>=places(game); o.innerHTML = b ? shot(b)+boltsOf(game,b)+(waiting(b) ? `<i class="phase-fill"><u data-at="${i}"></u></i>` : '') : ''; o.className = b ? byId[b.id].k : '' })
     fill()
     keys.r.o.hidden = false
     keys.r.o.dataset.rank = game.ult
@@ -500,7 +500,7 @@ export function openArena(lang) {
     if (pausing) {
       const tint = tints(game), ties = find('.phase-ties')
       knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:placesOf(game.bag,c)}))
-      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),slots,knots)
+      ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),game.bag.map(talk.title),places(game),knots)
       ties.outerHTML = knots.length ? `<div class="phase-ties" role="group" aria-label="${t('Deine Kombos','Your combos')}">${knots.map(({link,c}, i) => `<button data-tie="${i}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')}</div>` : ''
       tell()
       find('.phase-left').style.setProperty('--low',(find('.phase-ties')?.offsetHeight ?? 0)+'px') // the ring takes what is left
@@ -532,8 +532,8 @@ export function openArena(lang) {
     if (!first) fade(box)
   }
   const rules = own => `<div>${tiers.map(([n,s]) => `<span ${s===own ? 'data-on' : ''}>${emblem(s)}<span>${s} <b>${number(n)}</b></span></span>`).join('')}</div>
-    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen, und der nächste Mond geht auf: Mit ihm wird es schwerer. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, der Stern zeigt, was dir gerade am meisten bringt. Kerne verstärken Werte und Fähigkeiten deiner Items. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
-      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won, and the next moon rises: it makes everything harder. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, the star shows what helps you most right now. Cores strengthen the values and abilities of your items. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
+    <p>${t(`Auf der Karte wählst du deinen Weg. Jede fünfte Welle ist ein Boss, danach kommt der Shop. Nach Welle 20, 40, 60 und 80 wählst du vorher eins von drei prismatischen Items. Nach Welle ${finale} hast du gewonnen, und der nächste Mond geht auf: Mit ihm wird es schwerer. Je schneller du bist, desto mehr Punkte gibt jeder Kill, bis zum Doppelten. Im Shop bezahlst du mit deinen Punkten, der Stern zeigt, was dir gerade am meisten bringt. Kerne verstärken Werte und Fähigkeiten deiner Items. Sind alle ${slots} auf +${top}, bekommst du einen Platz mehr. Nach dem Boss von Welle ${meltAt} machst du im Schmelzofen einmal aus zwei Items eins. Mit jedem Level wirst du von selbst stärker. Mit Level ${talentAt[0]}, ${talentAt[1]} und ${talentAt[2]} baust du dein Q aus. Mit Level 6 bekommst du deine Ult, mit 11 und 16 wird sie stärker. Manche Items ergeben zusammen eine Kombo, Tipps dazu stehen in der Akte. Für den Rang zählt alles, was du verdient hast. Nach jeder zweiten Welle heilst du ein Sechstel deiner Health. Dauert eine Welle sehr lange, treffen die Gegner härter. Nur eine Einschätzung in Phase Shift.`,
+      `You choose your way on the map. Every fifth wave is a boss, then the shop opens. After waves 20, 40, 60 and 80 you first choose one of three prismatic items. After wave ${finale} you have won, and the next moon rises: it makes everything harder. The faster you are, the more points every kill gives, up to twice as many. You pay with your points in the shop, the star shows what helps you most right now. Cores strengthen the values and abilities of your items. Once all ${slots} are at +${top}, you get one more place. After the boss of wave ${meltAt} a furnace turns two items into one, once in a run. With every level you get stronger on your own. At levels ${talentAt[0]}, ${talentAt[1]} and ${talentAt[2]} you build up your Q. At level 6 you get your ultimate ability, at 11 and 16 it becomes stronger. Some items form a combo together, the file has hints. Your rank counts everything you have earned. After every second wave you heal a sixth of your Health. If a wave takes very long, enemies hit harder. Ranks apply only to Phase Shift.`)}</p>`
   const row = (act, icon, text, more = '') => `<button data-act="${act}" ${more}>${symbol(icon)}<span>${text}</span></button>`
   const meter = part => `<i class="phase-meter"><u style="transform:scaleX(${Math.min(1,part).toFixed(3)})"></u></i>`
   // Two ways to the stronger ultimate ability. The bar shows the one that has come further.

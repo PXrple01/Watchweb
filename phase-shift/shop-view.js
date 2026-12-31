@@ -5,7 +5,7 @@ import { figure } from './figures.js'
 import { ink } from './ink.js'
 import { byId, items, val } from './items.js'
 import { scaling } from './scales.js'
-import { block, buy, canSwap, canUpgrade, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, roll, rollPrice, sell, sellPrice, shardPrice, skip, slots, swap, take, top, trying, undo, upgrade, upgradePrice } from './shop.js'
+import { block, buy, canSwap, canUpgrade, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, places, roll, rollPrice, sell, sellPrice, shardPrice, skip, swap, take, top, trying, undo, upgrade, upgradePrice } from './shop.js'
 import { think } from './tip.js'
 import { image, picture, sheet, shot, speaker, yields } from './view.js'
 
@@ -42,7 +42,7 @@ export function shelves(root, g, {t, number, sound, done}) {
         return `<article class="${i.k}" ${at===picked ? 'data-on' : ''}><span class="phase-shot">${image(id)}${bolts(g,id,luck(id).full)}</span><div><h3>${name(id)}</h3><p class="phase-values">${pieces(i.s)}</p></div><p>${about(i)}</p>${fits(id)}${button('take',at,t('Nehmen','Take'),{more:`aria-label="${name(id)}: ${t('Nehmen','Take')}" aria-pressed="${at===picked}"`})}</article>` }).join('')}</div>
       <dl class="phase-change" aria-live="polite"></dl>
       ${chosen && full(g,chosen) ? `<div class="phase-give"><p>${t('Alle Plätze sind voll. Welches Item gibst du dafür ab?','All places are taken. Which item do you give away for it?')}</p>
-        <div class="phase-slots">${g.bag.map((b, at) => button('give',at,`${shot(b)}${boltsOf(g,b)}<small>+${number(sellPrice(b,g))}</small>`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}, ${points(sellPrice(b,g))}"`})).join('')}</div>${button('skip',undefined,t('Alles behalten','Keep everything'))}</div>` : ''}
+        <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${g.bag.map((b, at) => button('give',at,`${shot(b)}${boltsOf(g,b)}<small>+${number(sellPrice(b,g))}</small>`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}, ${points(sellPrice(b,g))}"`})).join('')}</div>${button('skip',undefined,t('Alles behalten','Keep everything'))}</div>` : ''}
     </div>`
   }
 
@@ -136,7 +136,7 @@ export function shelves(root, g, {t, number, sound, done}) {
         ${button('undo',undefined,t('Zurücknehmen','Undo'),{off:!g.shop.past.length})}${button('roll',undefined,`${t('Neu würfeln','Reroll')} <b>${number(rollPrice(g))}</b>`,{off:rollPrice(g)>g.purse})}</header>
       <div class="phase-goods">${g.shop.cards.map(card).join('')}</div>
       <div class="phase-own">
-        <div class="phase-slots">${Array.from({length:slots},(_, at) => { const b = g.bag[at]; return b ? button('pick',at,`${shot(b)}${boltsOf(g,b)}${[b.id,b.mate?.id].filter(id => ties.has(id)).slice(0,1).map(id => `<i class="phase-tie" style="--tie:${ties.get(id)}"></i>`).join('')}${inside([b]).some(b => b.key) ? `<kbd>${inside([b]).map(b => b.key).filter(Boolean).join(' ').toUpperCase()}</kbd>` : ''}${b.up ? `<small>+${b.up}</small>` : ''}`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}${b.up ? ` +${b.up}` : ''}" aria-pressed="${at===picked}"`}) : '<span></span>' }).join('')}</div>
+        <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${Array.from({length:places(g)},(_, at) => { const b = g.bag[at]; return b ? button('pick',at,`${shot(b)}${boltsOf(g,b)}${[b.id,b.mate?.id].filter(id => ties.has(id)).slice(0,1).map(id => `<i class="phase-tie" style="--tie:${ties.get(id)}"></i>`).join('')}${inside([b]).some(b => b.key) ? `<kbd>${inside([b]).map(b => b.key).filter(Boolean).join(' ').toUpperCase()}</kbd>` : ''}${b.up ? `<small>+${b.up}</small>` : ''}`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}${b.up ? ` +${b.up}` : ''}" aria-pressed="${at===picked}"`}) : '<span></span>' }).join('')}</div>
         <p role="status" ${note ? 'data-on' : ''}>${note || (g.bag.length ? t('Tippe auf ein Item, um es zu verbessern oder zu verkaufen.','Tap an item to upgrade or sell it.') : '')}</p>
       </div>
       <div class="phase-side">
@@ -176,6 +176,8 @@ export function shelves(root, g, {t, number, sound, done}) {
 
   function show(focus) {
     note = (note+news()).trim()
+    const more = g.state==='shop' && g.wide===1
+    if (more) { g.wide = 2; note = (note+' '+t('Alles auf +5: Du bekommst einen achten Platz.','Everything at +5: you get an eighth place.')).trim() }
     const top = root.scrollTop
     root.innerHTML = g.state==='prize' ? prize() : shop()
     shown = -1
@@ -183,7 +185,8 @@ export function shelves(root, g, {t, number, sound, done}) {
     grown()
     root.scrollTop = focus==='start' ? 0 : top
     if (g.state==='shop') advise()
-    // New lightning comes softly
+    // The new place and new lightning come softly
+    if (more && !g.calm) root.querySelector('.phase-own .phase-slots>:last-child').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:1100,easing:'cubic-bezier(.2,.8,.2,1)'})
     if (!g.calm) g.bag.forEach((b, at) => { if (inside([b]).some(b => fresh.includes(b.id))) root.querySelectorAll('.phase-own .phase-bolts,.phase-give .phase-bolts').forEach(o => { if (o.parentElement.dataset.at===String(at)) o.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'}) }) })
     fresh = []
     // The button that was pressed is new now. Stay on it if it still works.
@@ -243,7 +246,7 @@ export function shelves(root, g, {t, number, sound, done}) {
       sound('sell')
     } else if (what==='upgrade') {
       if (!upgrade(g,at)) return
-      note = t(`${called} ist jetzt +${g.bag[at].up}.`,`${called} is now +${g.bag[at].up}.`)
+      note = g.wide===1 ? '' : t(`${called} ist jetzt +${g.bag[at].up}.`,`${called} is now +${g.bag[at].up}.`)
       sound('prize')
     } else if (what==='pick') picked = picked===at ? -1 : at
     else if (what==='drink') {

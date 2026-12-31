@@ -6,6 +6,9 @@ import { byId, items, worthOf } from './items.js'
 import { shuffle } from './math.js'
 
 export const slots = 7
+// One more place for the rest of the run, as soon as you carry seven items and all of them are at +5
+export const places = g => slots+(g.wide ? 1 : 0)
+export const complete = bag => bag.length>=slots && bag.every(b => b.up>=top)
 export const has = (g, id) => inside(g.bag).some(b => b.id===id)
 const copy = x => JSON.parse(JSON.stringify(x))
 // The keys for active items, in the order they are handed out. R belongs to the ultimate ability.
@@ -47,7 +50,7 @@ const wears = (bag, i) => i.boot && inside(bag).some(b => byId[b.id].boot)
 export const fits = (g, i) => !wears(g.bag,i) && !(i.key && !freeKey(g.bag))
 // An empty backpack takes in the next item that is not small. It needs no place of its own then.
 const pocket = (bag, id) => simple.includes(byId[id].k) ? undefined : bag.find(b => byId[b.id].holds && !b.mate)
-export const full = (g, id, bag = g.bag) => bag.length>=slots && !pocket(bag,id)
+export const full = (g, id, bag = g.bag) => bag.length>=places(g) && !pocket(bag,id)
 const better = (...list) => Math.min(top,Math.max(...list.map(b => b.up || 0))+1)
 // Why it can not be bought, or nothing
 export function block(g, id, free) {
@@ -126,7 +129,7 @@ export function openShop(g, small = false) {
   g.refresh()
 }
 
-const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
+const save = g => { g.shop.past.push(copy({purse:g.purse,cores:g.cores,bag:g.bag,wide:g.wide,juice:g.juice,extra:g.extra,shards:g.shards,cards:g.shop.cards,sale:g.shop.sale,swapped:g.shop.swapped})); g.shop.past.splice(0,g.shop.past.length-20) }
 // least: the step it has at least · alone: not into the backpack
 export function put(g, id, use = [], {least = 0, alone = false} = {}) {
   const up = Math.max(least,...use.map(n => g.bag[n].up || 0))
