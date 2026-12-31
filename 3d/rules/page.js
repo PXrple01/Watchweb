@@ -16,7 +16,8 @@ export const world = {
   dirty:new Set(), // pages that have changed
   moves:new Set(), // everything that moves by itself right now
   byId:new Map(),
-  rested:new Set() // what has just come to rest
+  rested:new Set(), // what has just come to rest
+  over:null,held:null,focus:null,keys:false // the element below the mouse, the one that is pressed, the one that the keyboard is on
 }
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
 const mark = (o, words) => { if (!words) version++; if (o.isConnected) world.dirty.add(o) }
@@ -24,52 +25,78 @@ const mark = (o, words) => { if (!words) version++; if (o.isConnected) world.dir
 // --- What a selector means -------------------------------------------------------------------------------
 
 const known = new Map()
-function parse(text) {
+const nth = (text, n) => { if (text==='odd') return n%2===1; if (text==='even') return n%2===0; const m = /^([+-]?\d*)n\s*([+-]\s*\d+)?$/.exec(text); if (!m) return n===+text; const a = m[1]==='' || m[1]==='+' ? 1 : m[1]==='-' ? -1 : +m[1], b = +(m[2] ?? '0').replace(/\s/g,''), k = (n-b)/a; return Number.isInteger(k) && k>=0 }
+const same = o => o.parentElement?.children.filter(c => c.tag===o.tag) ?? [o]
+const states = {
+  disabled:o => o.has('disabled'),empty:o => !o.childNodes.length,
+  'last-child':o => o.parentElement?.children.at(-1)===o,'first-child':o => o.parentElement?.children[0]===o,'only-child':o => o.parentElement?.children.length===1,
+  'first-of-type':o => same(o)[0]===o,'last-of-type':o => same(o).at(-1)===o,
+  hover:o => !!world.over && o.contains(world.over),active:o => !!world.held && o.contains(world.held),'focus-visible':o => world.focus===o && world.keys,
+  fullscreen:o => world.full && o.parentElement===body
+}
+const more = (a, b) => [0,1,2].map(i => a[i]+b[i]), most = list => list.reduce((a, b) => (a[0]-b[0] || a[1]-b[1] || a[2]-b[2])>=0 ? a : b,[0,0,0])
+// Answers with one row of steps for every part between commas. A row also knows how strong it is (weight),
+// if it means a thing before or after the element (pseudo), and what the element must have at least (keys).
+export function parse(text) {
   if (known.has(text)) return known.get(text)
   let i = 0
   const list = []
   const inner = () => { let deep = 1, from = i; while (deep) { const c = text[i++]; if (c==='(') deep++; if (c===')') deep-- } return text.slice(from,i-1) }
-  let steps = [], tests = [], link = ' '
-  const close = () => { if (tests.length) steps.push({link,tests}); tests = [] }
+  let steps, tests, link, keys
+  const fresh = () => { steps = []; steps.weight = [0,0,0]; tests = []; link = ' '; keys = ['*'] }
+  const close = () => { if (tests.length) { steps.push({link,tests}); steps.keys = keys } tests = []; keys = ['*'] }
+  const add = (test, w, key) => { tests.push(test); steps.weight = more(steps.weight,w); if (key && keys[0]==='*') keys = key }
+  fresh()
+  while (text[i]===' ') i++
   while (i<text.length) {
     const c = text[i]
-    if (c===',') { close(); list.push(steps); steps = []; link = ' '; i++; while (text[i]===' ') i++; continue }
-    if (c===' ' || c==='>') { close(); link = ' '; while (text[i]===' ' || text[i]==='>') { if (text[i]==='>') link = '>'; i++ } continue }
+    if (c===',') { close(); list.push(steps); fresh(); i++; while (text[i]===' ') i++; continue }
+    if (' >+~'.includes(c)) { close(); link = ' '; while (i<text.length && ' >+~'.includes(text[i])) { if (text[i]!==' ') link = text[i]; i++ } continue }
     if (c==='*') { tests.push(() => true); i++; continue }
-    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='); const want = v?.replace(/^["']|["']$/g,''); tests.push(o => want===undefined ? o.has(k) : o.get(k)===want); i = end+1; continue }
-    const [, sign, name] = /^([.#:]?)([\w-]+)/.exec(text.slice(i))
+    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='), want = v?.replace(/^["']|["']$/g,''); add(o => want===undefined ? o.has(k) : o.get(k)===want,[0,1,0],['['+k]); i = end+1; continue }
+    const [, sign, name] = /^(\.|#|::?|)([\w-]+)/.exec(text.slice(i))
     i += sign.length+name.length
-    if (sign==='.') tests.push(o => o.classes().includes(name))
-    else if (sign==='#') tests.push(o => o.get('id')===name)
-    else if (sign===':') {
-      if (text[i]==='(') { i++; const part = parse(inner()); tests.push(name==='not' ? o => !fits(o,part) : o => fits(o,part)) }
-      else tests.push({disabled:o => o.has('disabled'),empty:o => !o.childNodes.length,'last-child':o => o.parentElement?.children.at(-1)===o,'first-child':o => o.parentElement?.children[0]===o}[name] ?? (() => false))
-    } else tests.push(o => o.tag===name)
+    if (sign==='.') add(o => o.classes().includes(name),[0,1,0],['.'+name])
+    else if (sign==='#') add(o => o.get('id')===name,[1,0,0],['#'+name])
+    else if (sign && ['before','after','placeholder'].includes(name)) { steps.pseudo = name; steps.weight = more(steps.weight,[0,0,1]); if (!tests.length) tests.push(() => true) }
+    else if (sign && text[i]==='(') {
+      i++
+      const arg = inner()
+      if (name==='nth-child') add(o => nth(arg,(o.parentElement?.children.indexOf(o) ?? 0)+1),[0,1,0])
+      else if (name==='nth-of-type') add(o => nth(arg,same(o).indexOf(o)+1),[0,1,0])
+      else if (name==='has') { const parts = parse(arg.replace(/^\s*>/,'')), direct = /^\s*>/.test(arg); add(o => direct ? o.children.some(k => fits(k,parts)) : inside(o,parts),most(parts.map(p => p.weight))) }
+      else { const parts = parse(arg), is = name!=='not'; add(o => fits(o,parts)===is,most(parts.map(p => p.weight)),is && parts.every(p => p.keys[0]!=='*') ? parts.flatMap(p => p.keys) : undefined) }
+    } else if (sign) add(states[name] ?? (() => false),[0,1,0])
+    else add(o => o.tag===name,[0,0,1],[name])
   }
   close()
   list.push(steps)
   known.set(text,list)
   return list
 }
-function fits(o, list) {
-  const chain = (o, steps, at) => {
-    if (!steps[at].tests.every(t => t(o))) return false
-    if (!at) return true
-    if (steps[at].link==='>') return !!o.parentElement && chain(o.parentElement,steps,at-1)
-    for (let p = o.parentElement; p; p = p.parentElement) if (chain(p,steps,at-1)) return true
-    return false
-  }
-  return list.some(steps => steps.length && chain(o,steps,steps.length-1))
+const inside = (o, parts) => o.children.some(k => fits(k,parts) || inside(k,parts))
+function chain(o, steps, at) {
+  for (const t of steps[at].tests) if (!t(o)) return false
+  if (!at) return true
+  const {link} = steps[at], p = o.parentElement
+  if (!p) return false
+  if (link==='>') return chain(p,steps,at-1)
+  if (link===' ') { for (let q = p; q; q = q.parentElement) if (chain(q,steps,at-1)) return true; return false }
+  const row = p.children, i = row.indexOf(o)
+  if (link==='+') return i>0 && chain(row[i-1],steps,at-1)
+  return row.slice(0,i).some(q => chain(q,steps,at-1))
 }
+export const fitsOne = (o, steps) => steps.length>0 && chain(o,steps,steps.length-1)
+export const fits = (o, list) => list.some(steps => fitsOne(o,steps))
 
 // --- Elements ----------------------------------------------------------------------------------------------
 
-class Text {
+export class Text {
   constructor(text) { this.text = text }
   get textContent() { return this.text }
   remove() { this.parentElement?.drop(this) }
 }
-class Element {
+export class Element {
   constructor(tag) {
     this.tag = tag
     this.id3 = ++last
