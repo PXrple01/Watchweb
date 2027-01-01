@@ -6,7 +6,7 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 | Fassung | Wo | Stand |
 | --- | --- | --- |
-| Classic, im Browser | `phase-shift/` | online, wird weiter ausgebaut |
+| Classic, im Browser | `phase-shift/` | online, wird nicht mehr eigens weitergebaut |
 | Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Baut **Claude**, nicht mehr Codex |
 
 - Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
@@ -20,8 +20,7 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 - `rules/`: Regeln, Seiten und Stil. Was nur in 3D anders aussieht, steht in `rules/extra.css`. `scripts/`: was Godot zeichnet. `make/`: die Modelle, sie entstehen aus Code. `tools/`: Prüfungen und Fotos.
 - **Figuren:** Knete mit dicker schwarzer Outline. Die Linie läuft nur außen herum, nie durch den Körper. Nichts ist eckig, nichts hat Knicke, alles hat einen weichen Schatten am Boden.
 - **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
-- **Menüs:** sauberes Dunkellila ohne Flecken, Tafeln aus Knete. Eigene Dinge der 3D-Fassung:
-  - **Hauptmenü mit sehr wenig Text:** in der Mitte drei große Tafeln für die Monde und der Startknopf, darunter klein vier Icons (Q, Stern, beide Ults). Links steht nur die gewählte Figur mit ihrem Namen, dort kann man **nicht** wechseln. Lautstärke, Maus, Vollbild und Schließen liegen hinter dem Knopf oben rechts.
+- **Menüs:** jede Seite ist ein Film, siehe Punkt 14. Eigene Dinge der 3D-Fassung:
   - **Spind** (`rules/locker.js`, `scripts/locker.gd`): das Menü der Figuren. Hinein kommt man mit dem Knopf „Spind“, einem Klick auf die Figur oder auf die vier Icons. Es öffnet sich immer bei der gewählten Figur, die anderen fünf kommen hinter ihr hervor. Nur hier wechselt man, und nur hier stehen die Texte zu den Fähigkeiten. Ein Klick auf eine Figur dreht den Ring den langen Weg herum, sodass die anderen vorbeifliegen. Er dreht sich langsam: höchstens 1,7 Figuren pro Sekunde, höchstens 5 Grad Schräglage. `tools/ring.tscn` misst das nach. Pfeiltasten, Wischen und die Pfeile unten drehen um eine Figur weiter. Eine gesperrte Figur kann man ansehen, beim Verlassen steht aber wieder die letzte spielbare da. Wer weniger Bewegung eingestellt hat, sieht keinen Flug.
 
 ## Wo gearbeitet wird
@@ -225,22 +224,28 @@ Wunsch: „Breitwelle“ flog seitlich, darum alle Upgrades prüfen. Gegner soll
 
 Tests: „an upgrade does the same whichever way you aim“, „a second orb of the Rune Weaver …“, „no enemy brings an item …“, „common enemies never walk faster …“.
 
-### Als Nächstes
+### [x] 14. Filmszene: alle Seiten, Karte in 3D, Boss-Auftritt, neuer Raum, Ults
 
 **Gearbeitet wird nur noch an der Windows-Version (`3d/`).** So will es die Person, der das Spiel gehört. Die Dateien in `phase-shift/` ändern sich nur, wenn die Windows-Version es braucht, denn sie benutzt dieselben Regeln und Seiten. Nichts eigens für den Browser bauen, und Handy- und Tablet-Größen nicht mehr prüfen.
 
-Das Design „Filmszene“ kommt Seite für Seite. So hat es die Person entschieden, der das Spiel gehört:
+**Die Seiten.** Das Bild ist die 3D-Welt. Oben und unten liegen schwarze Filmbalken, darin stehen Knöpfe und Text. Schrift Jost, alles kleiner und schärfer als vorher. Lila `#b794ff` nur für den wichtigsten Knopf und die Auswahl, die Welt dahinter bleibt bunt.
 
-- Der Rahmen steht schon in `style.css` unter „The frame of a film“: `.phase-upper` und `.phase-lower` (die Filmbalken), `.phase-go` (wichtigster Knopf), `.phase-edge` (Knopf daneben), `.phase-word` (Wort mit Zeichen), `.phase-flip` (an/aus), die Farben `--film`, `--pick`, `--quiet`, `--good`. Schrift ist überall Jost, was ihr fehlt (Pfeile), kommt aus Manrope. Nach einer neuen Schrift `node 3d/make/letters.mjs`.
-- `menu` in `index.js` holt jede Seite aus einer eigenen Funktion: `startPage`, `pausePage`, `endPage`.
-- Die Anzeige im Kampf ist etwa ein Fünftel kleiner.
-- Alle Seiten: die 3D-Welt als Bild, schwarze Filmbalken oben und unten, darin liegen Knöpfe und Text. Schrift Jost. Alles etwas kleiner und schärfer als vorher. Lila `#b794ff` nur für den wichtigsten Knopf und die Auswahl. Die Welt dahinter bleibt bunt.
-- Hauptmenü: Figur links, Titel in der Mitte, Rang rechts, alle Knöpfe im unteren Balken, die drei Monde als kleine Filmbilder.
-- Pause: Filmbalken, Figur im Item-Ring und Rang frei vor dem unscharfen Spiel, die Werte und Scalings auf einer dunklen Glastafel in der Mitte. Scalings stehen nur hier.
-- Shop: Items auf Podesten, ein Lichtkegel auf dem gewählten, die Erklärung wie ein Untertitel und abschaltbar. Tränke: Name und höchstens zwei Wörter Wirkung.
-- Karte: Spielbrett in 3D, die Erklärung zum Raum unten im Balken.
-- Neuer Raum ohne Auswahl: Der Name steht kurz groß oben wie ein Filmtitel, darunter ein Satz. Dann blendet alles weich aus.
-- Danach: mehr Effekte für jede der zwölf Ults, Boss-Auftritt und zweite Phase dramatischer.
+- Bausteine in `style.css` unter „The frame of a film“: `.phase-upper`, `.phase-lower`, `.phase-go` (wichtigster Knopf), `.phase-edge` (Knopf daneben), `.phase-word` (Wort mit Zeichen), `.phase-flip` (an/aus), Farben `--film`, `--pick`, `--quiet`, `--good`.
+- Die Welt hinter einer Seite wählt `stage()` in `3d/rules/main.js`: `menu` (Hauptmenü), `still` (Pause und Ende, unscharfer Kampf), `soft` (Land in der Ferne), `shop`, `map`.
+- Hauptmenü: Figur links, Titel in der Mitte, Rang rechts, alle Knöpfe unten, die drei Monde als kleine Filmbilder. Gewechselt wird nur im Spind.
+- Pause und Ende: Figur im Item-Ring und Rang frei vor dem unscharfen Spiel, Werte auf dunklem Glas. Scalings stehen nur in der Pause.
+- Shop (`shop-view.js`, `3d/scripts/shelf.gd`): Items auf Podesten, Lichtkegel auf dem gewählten. Die Erklärung lässt sich ausschalten. Oben rechts klappen die Tränke aus, darunter liegt der Splitter für sich. Die Punkte stehen groß und gelb über der Figur, „Neu würfeln“ unter ihr. Ein zweiter Klick auf das gewählte Item kauft es.
+- Karte (`map-view.js`, `board.js`, `3d/scripts/table.gd`, `3d/shaders/way.gdshader`): ein Spielbrett mit echten Platten, Wegen und Bossen. `board.js` rechnet aus, wo ein Raum liegt und wohin die Kamera schaut, für die Seite und für Godot gleich. Der Text zum Raum steht unten im Balken. Ein zweiter Klick auf den gewählten Raum betritt ihn.
+
+**Boss-Auftritt** (`scene` in `cinema.js`, 4,2 Sekunden, Klick überspringt): Erst sieht man nur den Schatten, dann fällt der Boss vom Himmel und schlägt nach 1,15 Sekunden auf. Alles wackelt, zwei Ringe laufen über das Feld, Knete fliegt, sein Name kracht ins Bild. Die Kamera fährt langsam um ihn herum und näher heran.
+
+**Zweite Phase** (`second`, 2,3 Sekunden, das Spiel steht still): Er kauert, zittert und zieht Licht an. Nach 0,8 Sekunden platzt er auf. Die Regeln merken sich dafür nur `g.turned`. Wechseln zwei Bosse kurz hintereinander, gibt es nur einen Film (Abstand 6 Sekunden). In 3D: `_act` in `field.gd`, `_film` in `rig.gd`, `drama` in `scene.js`.
+
+**Neuer Raum ohne Auswahl** (`arrive` in `index.js`): Name 74 px groß oben, ein Satz darunter mit 27 px, Balken 44 px. Nach 3 Sekunden blendet alles weich aus, der Kampf läuft weiter. `g.led` sagt, ob man ohne Wahl hineingekommen ist.
+
+**Alle zwölf Ults** (`3d/rules/ult-fx.js`, nur in 3D): Licht und Knetkrümel ziehen sich zusammen, dann kommt ein klarer Schlag, dann hüpfen Krümel weg. Wer getroffen wird, wackelt wie weiche Knete, und die Kamera lehnt sich höchstens 3 % vor. Die Regeln rufen dafür nur `g.flair(Aussehen, Ort, mehr)` auf. Das ändert nichts am Kampf, ein Test passt darauf auf. Neue Striche in `strokes.gdshader`: Welle, Klinge, Blatt.
+
+Tests: „the film of a boss stays short …“, „the game remembers whether you chose the next room yourself“, „every ultimate ability shows when it strikes …“.
 
 ## Regeln und Zeichnung sind getrennt
 
@@ -270,7 +275,7 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 - `node checks/phase.mjs 8 0.7` lässt einen Test-Spieler spielen und zeigt, ob das Spiel zu leicht oder zu schwer geworden ist.
 - `node 3d/make/check.mjs` probiert in den Regeln der 3D-Fassung jedes Item, jede Kombo, jede Fähigkeit, jeden Gegner, jeden Raum und jede besondere Welle aus. Mit einem Namen dahinter nur eine Gruppe, zum Beispiel `combos`. Dasselbe mit echtem Bild macht `3d/tools/all.tscn`.
 - `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht schwarze Punkte und Löcher in Figuren. `godot --headless --path . res://tools/pierce.tscn` sucht Waffen, die in Kopf oder Körper stecken.
-- Ansehen bei 1783 × 868, auf dem iPad und auf dem Handy, auf Deutsch und auf Englisch.
+- Ansehen bei 1783 × 868, auf Deutsch und auf Englisch.
 
 ## Die 3D-Fassung bauen und hochladen
 

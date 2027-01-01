@@ -118,7 +118,7 @@ func _show(now: Dictionary, dt := 0.2) -> void:
 	main.land.go(now.place)
 	main.marks.show_moment(now)
 	main.rig.follow(null, main.size, dt, Vector2.ZERO, false, true)
-	main.lens.look(main.rig, main.land.haze)
+	main.lens.look(main.rig, main.land.haze, "")
 	for b: Dictionary in now.foes:
 		if not main.field.foes.has(str(b.n)):
 			push_error("no body for " + str(b.id))

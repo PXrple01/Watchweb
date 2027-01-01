@@ -10,6 +10,7 @@ import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { formOf, forms, offers } from './phase-shift/awake.js'
 import { boltsOf, bonds, tied, tints } from './phase-shift/bolts.js'
+import { looks } from './3d/rules/ult-fx.js'
 import { closer, film, lastHit, shift } from './phase-shift/cinema.js'
 import { drawStone, placeOf, places } from './phase-shift/places.js'
 import { contrast } from './colors.js'
@@ -2306,5 +2307,24 @@ test('the game remembers whether you chose the next room yourself', () => {
     assert.ok(!g.led)
     g.onward()
     assert.equal(!!g.led,g.state!=='map')
+  }
+})
+
+test('every ultimate ability shows when it strikes, and that changes nothing in the fight', () => {
+  const play = (id, n, loud) => {
+    const g = newGame(1560,760,dice(9),{hero:id}), seen = new Set(), old = g.flair
+    g.second = n
+    g.wave = 23
+    g.next()
+    g.hero.level = 11
+    g.refresh()
+    g.flair = (look, ...more) => { assert.ok(looks[look],look+' is unknown'); seen.add(look); if (loud) old(look,...more) }
+    for (let i = 0; i<900; i++) { g.hero.hp = g.hero.max; if (i===60) g.cast('r',{x:780,y:200}); g.tick(1/60) }
+    return {seen,end:JSON.stringify([g.score,g.hero.x,g.hero.y,g.foes.map(o => [o.id,o.x,o.y,o.hp])])}
+  }
+  for (const id of ['hunter','bulwark','weaver','dancer','swarm','time']) for (const n of [0,1]) {
+    const loud = play(id,n,true)
+    assert.ok(loud.seen.size,`${id} ${n} shows nothing`)
+    assert.equal(loud.end,play(id,n,false).end)
   }
 })

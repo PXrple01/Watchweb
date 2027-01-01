@@ -109,6 +109,13 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
   }
   g.say = name => { if (g.sounds.length<12) g.sounds.push(name) }
   g.spark = (x, y, c, r = 34, end = .28, kind = 'ring') => g.fx.push({x,y,c,r,end,left:end,kind})
+  // An ultimate ability strikes: only how it looks, never what it does. The 3D version paints it, see 3d/rules/ult-fx.js.
+  // The plain ring that the strike has drawn a moment ago stays away there.
+  let flairs = 0
+  g.flair = (look, {x, y}, more) => {
+    for (const f of g.fx) if (f.kind==='burst' && f.left===f.end && Math.hypot(f.x-x,f.y-y)<1) f.plain = true
+    g.fx.push({kind:'ult',look,x,y,seed:flairs++*.377%1,end:1.2,left:1.2,...more})
+  }
   g.word = (x, y, text, c = '#fff', size = 17, end = .8) => write({x,y,c,text,size,end,left:end,kind:'word',first:true})
   // Every number looks for a free place and all of them rise at the same speed. So none ever covers
   // another one. Without a free place a small number stays away, a big one takes the place.

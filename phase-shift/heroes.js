@@ -61,7 +61,7 @@ export const heroes = [
           const o = g.pick(g.near(g.hero,760).slice(0,4)), a = o ? angle(g.hero,o) : g.random()*6.28
           Object.assign(p,{a,shot:g.time,n:p.n+1}) // for pose.js
           g.shoot(a+(g.random()-.5)*.08,{n:g.by('r','dmg'),key:'r',r:.8*g.by('q','wide')})
-        }})
+        },end:g => g.flair('lull',g.hero,{c:'mint'})})
       }}},
 
   {id:'bulwark',c:'#aebcf5',de:'Bollwerk',en:'Bulwark',s:{hp:730,ar:12,ad:56,range:125,ms:-3},up:{hp:122,ar:5,ad:2.6,as:1.5,rg:.2},cd:2.8,
@@ -78,7 +78,7 @@ export const heroes = [
       use:g => {
         g.guard(.25*g.might()*g.hero.max,6)
         g.pets.push({kind:'fort',c:'#ffd68a',x:0,y:0,left:6,n:Math.floor(g.by('r','count')),tick:(g, p) => { p.x = g.hero.x; p.y = g.hero.y }})
-        for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
+        for (let i = 0; i<Math.floor(g.by('r','count')); i++) g.plans.push({left:.05+i*.6,run:() => { const r = 170+Math.min(i,3)*65; g.say('thump'); g.blast(g.hero.x,g.hero.y,r,g.by('r','dmg'),'r','#ffd68a'); g.flair('quake',g.hero,{r,n:i}); for (const o of g.near(g.hero,r)) g.stun(o,1.1) }})
       }}},
 
   {id:'weaver',c:'#cf9bff',de:'Runenweberin',en:'Rune Weaver',s:{hp:570,ad:45,ap:30,range:290},up:{hp:102,ar:4.4,ad:2.2,ap:3,as:1.5,rg:.12},cd:2,
@@ -102,7 +102,7 @@ export const heroes = [
           if ((wait -= dt)>0) return
           wait = .5
           for (const x of g.near(p,p.r)) { g.chill(x,.45,.8); g.spell(x,.18*g.by('r','dmg'),'r') }
-        },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,p.r*1.25,g.by('r','dmg'),'r','#e6ccff') }})
+        },end:(g, p) => { g.say('boom'); g.blast(p.x,p.y,p.r*1.25,g.by('r','dmg'),'r','#e6ccff'); g.flair('bloom',p,{r:p.r*1.25}) }})
       }}},
 
   {id:'dancer',c:'#ff8fa6',de:'Klingentänzerin',en:'Blade Dancer',s:{hp:660,ar:8,ad:70,as:25,ls:3,range:110,ms:8},up:{hp:114,ar:5,ad:3.2,as:2.5,rg:.16},cd:2.3,
@@ -135,9 +135,10 @@ export const heroes = [
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
           Object.assign(p,{a:angle(g.hero,o),shot:g.time,n}) // for pose.js
           g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
+          g.flair('cut',o,{r:o.r,x0:from.x,y0:from.y,tx:g.hero.x,ty:g.hero.y,side:n%2 ? 1 : -1,way:true})
           g.say('hit')
           g.spell(o,g.by('r','dmg'),'r')
-        }})
+        },end:(g, p) => g.flair('finale',g.hero,{a:p.a ?? 0})})
       }}},
 
   {id:'swarm',c:'#b4e08c',de:'Schwarmrufer',en:'Swarm Caller',s:{ad:48,ap:15,hp:560},up:{hp:104,ar:4.2,ad:2.2,ap:3,as:1.5,rg:.12},cd:3,
@@ -153,7 +154,9 @@ export const heroes = [
       use:(g, pos, a) => {
         const pause = 12/Math.floor(g.by('r','count'))
         let bite = 0, egg = .5
-        g.pets.push({kind:'queen',...g.free(g.hero.x+Math.cos(a)*50,g.hero.y+Math.sin(a)*50,20),a,left:12,tick:(g, p, dt) => {
+        const at = g.free(g.hero.x+Math.cos(a)*50,g.hero.y+Math.sin(a)*50,20)
+        g.flair('rise',at)
+        g.pets.push({kind:'queen',...at,a,left:12,end:(g, p) => g.flair('sink',p),tick:(g, p, dt) => {
           bite -= dt
           if ((egg -= dt)<=0) { egg += pause; g.bug(p.x,p.y,1.2*g.might(),6,true) }
           const o = g.near(p,1200)[0]
@@ -161,7 +164,7 @@ export const heroes = [
           p.a = angle(p,o)
           const s = Math.min(Math.max(0,dist(p,o)-o.r-16),190*dt)
           p.x += Math.cos(p.a)*s; p.y += Math.sin(p.a)*s
-          if (bite<=0 && dist(p,o)<o.r+34) { bite = .55; g.say('thump'); g.blast(o.x,o.y,70,g.by('r','dmg'),'item','#cdb3ff') }
+          if (bite<=0 && dist(p,o)<o.r+34) { bite = .55; g.say('thump'); g.blast(o.x,o.y,70,g.by('r','dmg'),'item','#cdb3ff'); g.flair('chomp',o,{r:70,a:p.a}) }
         }})
       }}},
 
@@ -176,7 +179,7 @@ export const heroes = [
       stat:v => { v.flash *= .7 },mul:g => g.pets.some(p => p.loop) ? 1+g.by('r','lift')/100 : 1,tick:(g, b, dt) => { if (g.pets.some(p => p.loop)) for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] -= 2*dt }},
     ult:{de:'Zeitschleife',en:'Time Loop',cd:70,sound:'freeze',
       tde:'Mindestens dreieinhalb Sekunden lang steht alles still, nur du nicht. Alles ist sofort bereit, lädt dreimal so schnell und trifft mindestens 50 % härter.',ten:'For at least three and a half seconds everything stands still except you. All is ready at once, recharges three times as fast and hits at least 50% harder.',
-      use:g => { g.pets.push({kind:'stop',loop:true,x:0,y:0,left:g.by('r','time')}); for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}
+      use:g => { const left = g.by('r','time'); g.pets.push({kind:'stop',loop:true,x:0,y:0,left,life:left,end:g => g.flair('resume',g.hero)}); for (const k of ['aa','q','d',...g.tools()]) g.hero.cd[k] = 0; g.spark(g.hero.x,g.hero.y,'#d9b8ff',420,.6) }}}
 ]
 for (const h of heroes) h.other = seconds[h.id]
 export const heroOf = Object.fromEntries(heroes.map(h => [h.id,h]))

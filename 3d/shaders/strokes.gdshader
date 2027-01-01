@@ -8,12 +8,24 @@ uniform vec2 room = vec2(1000.0); // nothing is painted outside of the field
 varying flat vec4 what;
 varying vec2 there;
 varying vec2 at;
+varying flat vec2 large; // how long its two sides are in the world
+
+const float EDGE = 0.065; // how thick the black line around the shapes of an ultimate ability is
 
 void vertex() {
 	what = INSTANCE_CUSTOM;
+	large = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 	at = VERTEX.xy;
 	there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
+}
+
+// Half the thickness of a leaf at x from -1 to 1. thin: how thick it is compared to its length
+float leaf(float x, float thin, float drop) {
+	if (abs(x) >= 1.0) return 0.0;
+	if (drop < 0.5) return 1.0 - x * x;
+	float head = 1.0 - thin, r = (x - head) / max(thin, 0.001);
+	return x > head ? sqrt(max(0.0, 1.0 - r * r)) : pow((x + 1.0) / (head + 1.0), 0.8);
 }
 
 void fragment() {
@@ -58,6 +70,22 @@ void fragment() {
 	} else if (kind == 8) { // the soft shadow right below something
 		float d = length(at);
 		a *= 1.0 - smoothstep(0.12, 1.0, d);
+	} else if (kind == 9) { // a wave: light that gets stronger up to its front. y: where it begins
+		float d = length(at), w = fwidth(d), k = smoothstep(what.y, 1.0, d);
+		a *= k * k * (1.0 - smoothstep(1.0 - w * 1.5, 1.0, d));
+	} else if (kind == 10) { // a crescent with a black line. y: how thick it is, z: where its middle is, w: how much of the circle
+		float rim = EDGE / large.x, d = length(at), w = fwidth(d), far = 1.0 - rim, wide = max(what.w * PI, 0.01);
+		float turn = abs(mod(atan(-at.y, at.x) - what.z + PI, TAU) - PI), side = min(turn / wide, 1.0);
+		float inner = far - what.y * (1.0 - side * side);
+		float off = max(d - far, inner - d);
+		if (turn > wide) off = length(vec2((turn - wide) * far, d - far));
+		c = mix(mix(c, vec3(1.0), 0.7 * smoothstep(0.3, 1.0, (d - inner) / max(far - inner, 0.01))), ink, smoothstep(-w * 0.5, w * 0.5, off));
+		a *= 1.0 - smoothstep(rim - w, rim, off);
+	} else if (kind == 11) { // a leaf with a black line, pointed at both ends. y: 1 has a round end in front, like a drop
+		vec2 rim = EDGE / large, q = at / (1.0 - rim);
+		float w = fwidth(at.y), body = leaf(q.x, large.y / large.x, what.y) * (1.0 - rim.y) - abs(at.y), all = leaf(at.x, large.y / large.x, what.y) - abs(at.y);
+		c = mix(ink, mix(c, vec3(1.0), 0.6 * smoothstep(0.35, 0.9, body / max(0.01, 1.0 - rim.y))), smoothstep(-w * 0.5, w * 0.5, body));
+		a *= smoothstep(0.0, w, all);
 	}
 	ALBEDO = c;
 	ALPHA = a;

@@ -3,8 +3,8 @@
 // drawing and the 3D version both ask here, so that it is the same in both.
 import { TAU, ahead, clamp } from './math.js'
 
-const soft = k => { k = clamp(k,0,1); return k*k*(3-2*k) }
-const chance = (seed, i) => { const n = Math.sin(seed*91.7+i*47.3)*4375.5; return n-Math.floor(n) }
+export const soft = k => { k = clamp(k,0,1); return k*k*(3-2*k) }
+export const chance = (seed, i) => { const n = Math.sin(seed*91.7+i*47.3)*4375.5; return n-Math.floor(n) }
 const steady = {lean:0,tall:1,wide:1}
 export const cream = '#fff3d0', gold = '#ffd874', splash = .22
 

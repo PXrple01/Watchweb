@@ -7,7 +7,7 @@ import { ears } from '../make/kit.mjs'
 
 export const U = .025 // one point of the rules in the world
 const each = 20
-export const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7, SOFT = 8
+export const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7, SOFT = 8, WAVE = 9, BLADE = 10, LEAF = 11
 
 const colours = new Map()
 function read(c) {
@@ -80,6 +80,16 @@ export function brushes(size, tilt) {
   // A ball of clay without a line around it
   const puff = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),BALL,1)
   const glow = (x, y, r, fill) => face(X(x,y),Y(x,y),r*grown(),paint(fill),GLOW,0)
+  // For the ultimate abilities, see ult-fx.js. light lies flat, wave gets stronger up to its front, from: where it begins
+  const light = (x, y, r, fill) => { r *= grown(); put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),GLOW) }
+  const wave = (x, y, r, fill, from = .5) => { r *= grown(); put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),WAVE,from) }
+  // A crescent around x, y that is thickest in the direction a. wide: how thick, as a share of r · part: how much of the circle
+  const blade = (x, y, r, a, fill, wide = .3, part = .36) => { r = r*grown()+2.6; put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),BLADE,wide,((a%TAU)+TAU)%TAU,part) }
+  // Pointed at x, y, and at the other end as well, or round like a drop
+  const leaf = (x, y, tx, ty, w, fill, drop = 0) => {
+    const a = X(x,y), b = Y(x,y), c = X(tx,ty), d = Y(tx,ty), l = Math.hypot(c-a,d-b) || 1, u = (c-a)/l, v = (d-b)/l, long = l/2+2.6, h = w*grown()/2+2.6
+    put((a+c)/2,(b+d)/2,u*long,v*long,-v*h,u*h,paint(fill),LEAF,drop)
+  }
   const stick = (x, y, tx, ty, col, w) => line(x,y,tx,ty,col,w+5,STICK,w/(w+5))
   const hoop = (x, y, r, col, w = 2.5, part = 1, from = -TAU/4, a = 1) => { arc(x,y,r,shade(ink,a),w+4.6,part,from); arc(x,y,r,col,w,part,from) }
   const edge = (points, col, w) => points.forEach((p, i) => { const q = points[(i+1)%points.length]; line(...p,...q,col,w) })
@@ -118,7 +128,7 @@ export function brushes(size, tilt) {
     createLinearGradient() { return this.createRadialGradient() },
     font:'16px',lineWidth:1,fillStyle:'#ffffff',strokeStyle:'#ffffff'
   }
-  return {ctx,disc,under,oval,arc,line,band,shape,ball,puff,glow,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
+  return {ctx,disc,under,oval,arc,line,band,shape,ball,puff,glow,light,wave,blade,leaf,stick,hoop,solid,edge,stamp,image,shade,seen,spot,words,stamps,
     // Where the next strokes go. flat: on the ground or h above it · stand: upright, on the line y of the ground
     flat(where, h = 0) { to = where; up = null; high = h; M = [1,0,0,1,0,0]; alpha = 1 },
     stand(where, y, h = 0) { to = where; up = y; high = h; M = [1,0,0,1,0,0]; alpha = 1 },

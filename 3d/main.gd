@@ -140,6 +140,7 @@ func _process(dt: float) -> void:
 		rig.foot = Vector2(f.stage.foot[0], f.stage.foot[1])
 	rig.home_page = scene == "menu"
 	rig.projection = Camera3D.PROJECTION_PERSPECTIVE
+	rig.push = float(now.push) if now and mode == "play" and now.has("push") else 0.0
 	rig.follow(now.view if now and (mode == "play" or still) else null, size, dt, drift, menu, Store.calm() or fresh_page or map)
 	fresh_page = false
 	shelf.visible = shop

@@ -9,6 +9,7 @@ var free := Rect2(0, 0, 1, 1) ## the part of the window without the bars, as a s
 var home := Vector3.ZERO
 var far_off := 30.0
 var lean := Vector2.ZERO
+var push := 0.0 ## 0 to 1: an ultimate ability has just struck, and the camera leans in a little
 var shake := 0.0
 var time := 0.0
 var film := 0.0 ## 1: it stands low in front of a boss that enters
@@ -75,6 +76,7 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool,
 		var p := clampf((k - 1) / 0.75, 0, 1)
 		at = home.lerp(there, clampf(p * 1.4, 0, 1) if k > 1 else 0.0)
 		d = far_off / k
+	d *= 1 - 0.03 * push
 	film = view.get("film", 0.0) if view is Dictionary else 0.0
 	at.x += lean.x
 	at.z += lean.y

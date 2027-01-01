@@ -511,7 +511,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
 
   for (const f of g.fx) {
     const t = clamp(f.left/f.end,0,1)
-    if (f.kind==='strike') continue
+    if (f.kind==='strike' || f.kind==='ult') continue
     if (extra.effects[f.kind]) { extra.effects[f.kind](f,t); continue }
     if (f.kind==='flung') { // it flies off, bounces off the edge, comes to rest and is gone
       const s = 1-t, way = f.far*(1-(1-s)**2.4), x = fold(f.x+Math.cos(f.a)*way,f.r,g.width-f.r), y = fold(f.y+Math.sin(f.a)*way,f.r,g.height-f.r), up = Math.abs(Math.sin(Math.min(1,s*1.18)*Math.PI*1.5))*46*(1-s)**1.3

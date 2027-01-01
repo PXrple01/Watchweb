@@ -12,6 +12,7 @@ import { props } from '../../phase-shift/props.js'
 import { crumbs, flower, stars, sway } from '../../phase-shift/reel.js'
 import { ARC, U, brushes, layer } from './brush.js'
 import { pets } from './pets.js'
+import { jolt, ults } from './ult-fx.js'
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
 const mix = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
@@ -65,6 +66,25 @@ export function stage(tilt, most) {
       stamp(p.id,p.x,y,r,a)
     }
 
+    // The ultimate abilities, see ult-fx.js
+    const flat = (x, y, r, a) => { lie(); under(x,y,r,a) }
+    const mighty = ults({
+      light:(x, y, r, c, a) => { lie(1); if (a>.01) b.light(x,y,r,shade(c,a)) },
+      glow:(x, y, up, r, c, a) => { fly(up); if (a>.01) glow(x,y,r,shade(c,a)) },
+      wave:(x, y, r, c, a, from) => { lie(1); if (a>.01) b.wave(x,y,r,shade(c,a),from) },
+      spot:(x, y, r, c, a) => { lie(1); if (a>.01) disc(x,y,r,shade(c,a)) },
+      ring:(x, y, r, c, a, w, part, from) => { lie(1); if (a>.01) arc(x,y,r,shade(c,a),w,part,from) },
+      hoop:(x, y, r, c, w, a = 1, part = 1) => { lie(1); if (a>.01) hoop(x,y,r,shade(c,a),w,part,-TAU/4,a) },
+      belt:(o, r, c, w, part = 1, from, a = 1) => { fly(9); if (a>.01 && part>0) hoop(o.x,o.y,r,shade(c,a),w,part,from,a) },
+      fan:(x, y, r, a, wide, c, k) => { lie(1); if (k>.01) shape([[x,y],...Array.from({length:7},(_, i) => { const q = ahead({x,y},a+wide*(i/3-1),r); return [q.x,q.y] })],shade(c,k)) },
+      ball:(x, y, up, r, c) => { r *= 1.25; if (r<2.3) return; // smaller than that it would only be a black dot
+        if (up>-r) flat(x,y,r*1.3,.42*Math.max(.3,1-up/70)); fly(Math.max(0,up)); ball(x,y,r,c) },
+      rune:(x, y, up, k, turn) => { if (k<.05) return; flat(x,y,8*k,.5); bodies.push({id:'pet:rune',x:wx(x),z:wz(y),y:up*U,k,yaw:turn,roll:0,a:1,tone:none}) },
+      lane:(x, y, tx, ty, r, c, a) => { lie(1); if (a>.01) band(x,y,tx,ty,r,shade(c,a)) },
+      blade:(x, y, up, r, a, c, wide, part, k) => { fly(up); if (k>.03) b.blade(x,y,r,a,shade(c,k),wide,part) },
+      leaf:(x, y, tx, ty, up, w, c, k, drop) => { fly(up); if (k>.03) b.leaf(x,y,tx,ty,w,shade(c,k),drop) }
+    },g,calm), ultimate = p => mighty.ground[p.kind] && (p.kind!=='stop' || p.loop)
+
     // --- On the ground ------------------------------------------------------------------------------
 
     const since = clamp(g.time-(own.at ?? g.time),0,.1), past = calm ? 1 : since
@@ -104,6 +124,8 @@ export function stage(tilt, most) {
       arc(p.x,p.y,p.r-1,shade(p.c,.42*a),1.5)
       if (p.look==='web') for (let i = 0; i<4; i++) line(p.x-Math.cos(i*.785)*p.r,p.y-Math.sin(i*.785)*p.r,p.x+Math.cos(i*.785)*p.r,p.y+Math.sin(i*.785)*p.r,shade(p.c,.4*a),1)
     }
+    for (const p of g.pets) if (ultimate(p)) mighty.ground[p.kind](p)
+    for (const f of g.fx) if (f.kind==='ult') mighty.below(f)
     for (const [mine,on] of g.on) {
       const field = on.aura?.(g,mine)
       if (field) { disc(hero.x,hero.y,field.r,shade(field.c,field.faint ? .03 : .07)); arc(hero.x,hero.y,field.r,shade(field.c,field.faint ? .16 : .3),1.5) }
@@ -112,6 +134,7 @@ export function stage(tilt, most) {
     for (const p of g.pets) {
       const a = Math.min(1,p.left/.4)
       lie()
+      if (ultimate(p)) continue
       extra.ground[p.kind]?.(p,a)
       if (p.kind==='slow') { disc(p.x,p.y,p.r,shade('#d9b8ff',.12*a)); arc(p.x,p.y,p.r,shade('#d9b8ff',.7*a),2); line(p.x,p.y,p.x+Math.cos(p.left*1.5)*p.r*.6,p.y+Math.sin(p.left*1.5)*p.r*.6,shade('#d9b8ff',.6*a),2) }
       if (p.kind==='mist' && p.r>=64) { disc(p.x,p.y,p.r,shade(p.c,.15*a)); arc(p.x,p.y,p.r-1,shade(p.c,.55*a),2) }
@@ -281,6 +304,7 @@ export function stage(tilt, most) {
         one.reel = {...sway(o.reel,calm),a:o.reel.a}
         for (const {a,k} of stars(o.reel,calm)) if (k>.3) bodies.push({id:'star',x:wx(o.x+Math.cos(a)*o.r*1.05),z:wz(o.y+Math.sin(a)*o.r*.95),y:(up+o.r*2.5)*U,k:(.2+o.r*.0085)*k,yaw:0,roll:Math.cos(a)*.5,a:1,tone:none})
       }
+      else { const wave = jolt(g,o,calm); if (wave) one.reel = wave }
       if (view?.list?.includes(o)) { one.act = 1; drama(o) } // the film is about it
       foes.push(one)
       ;(o.parts ?? []).forEach((q, i) => { foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
@@ -338,6 +362,7 @@ export function stage(tilt, most) {
     }
     for (const [,run] of crowd.sort((a, b) => a[0]-b[0])) run()
     for (const p of g.pets) {
+      if (ultimate(p)) { mighty.above[p.kind]?.(p); if (!['queen','egg'].includes(p.kind)) continue }
       if (own3d.above[p.kind]) { own3d.above[p.kind](p); continue }
       stand(p.y ?? hero.y)
       if (['oath','curtain'].includes(p.kind)) { fly(9); b.ctx.translate(0,hero.r*.6) }
@@ -346,8 +371,6 @@ export function stage(tilt, most) {
       extra.above[p.kind]?.(p)
       if (p.kind==='stop') { lie(1); shape([[0,0],[g.width,0],[g.width,g.height],[0,g.height]],shade('#8f7fe0',.16)) }
       stand(hero.y)
-      if (p.kind==='fort') { lie(1); arc(hero.x,hero.y,hero.r*3.5+2,shade('#ffd68a',.35),6); around(hero,hero.r*3.1,'#ffd68a',3) }
-      if (p.kind==='fury') around(hero,hero.r*3,mint,2.5,p.left/4)
       stand(p.y ?? hero.y)
       if (p.kind==='storm') { fly(); for (let i = 0; i<5; i++) { const c = -p.left*7+i*TAU/5; for (const r of [.55,1]) { const q = ahead(p,c+r,p.r*r-8); hoop(q.x,q.y,13,'#eef2ff',3.5,.4,c+r+.6) } } }
       if (p.kind==='thing' && p.high) token(p)
@@ -414,7 +437,8 @@ export function stage(tilt, most) {
     }
     for (const f of g.fx) {
       const t = clamp(f.left/f.end,0,1)
-      if (f.kind==='strike') continue
+      if (f.kind==='strike' || f.plain) continue
+      if (f.kind==='ult') { mighty.over(f); continue }
       if (own3d.effects[f.kind]) { own3d.effects[f.kind](f,t); continue }
       if (extra.effects[f.kind]) { if (f.kind==='flash') lie(1); else if (f.kind==='sky') fly(20); else stand(f.y); extra.effects[f.kind](f,t); continue }
       if (f.kind==='flung') { // it flies off, bounces off the edge, comes to rest and is gone

@@ -19,7 +19,7 @@ export const seconds = {
       const o = g.near(pos,130)[0]
       g.pets.push({kind:'scope',c:'#5af4e1',x:g.hero.x,y:g.hero.y,a,left:.7,
         tick:(g, p) => { stay(g,p); if (o?.hp>0) p.a = angle(p,o) },
-        end:(g, p) => { g.shoot(p.a,{n:g.by('r','dmg'),key:'r',sure:true,r:g.by('r','wide'),speed:1500,left:1.5,look:'arrow'}); g.say('snipe'); g.say('laser') }})
+        end:(g, p) => { g.shoot(p.a,{n:g.by('r','dmg'),key:'r',sure:true,r:g.by('r','wide'),speed:1500,left:1.5,look:'arrow'}); g.flair('loose',g.hero,{a:p.a,far:1100,wide:g.by('r','wide')}); g.say('snipe'); g.say('laser') }})
     }},
 
   // For everyone who likes to stand in the middle of it all
@@ -27,13 +27,15 @@ export const seconds = {
     tde:'Kurz prallt jeder Treffer an dir ab. Dann schlägst du zurück, mit jedem davon 15 % härter.',ten:'For a moment every hit bounces off you. Then you strike back, 15% harder for each of them.',
     scales:{dmg:grow('Schaden','Damage',130,{hp:.18,ar:2.5},{wave:6,ult:true}),time:grow('Dauer','Duration',2.6,{ar:[.1,12]},{max:4.5,unit:'s'})},
     use:g => {
-      g.pets.push({kind:'oath',x:0,y:0,n:0,left:g.by('r','time'),tick:stay,end:(g, p) => {
+      const left = g.by('r','time')
+      g.pets.push({kind:'oath',x:0,y:0,n:0,left,life:left,tick:stay,end:(g, p) => {
         g.say('boom')
         g.blast(p.x,p.y,250,g.by('r','dmg')*(1+.15*p.n),'r','#ffd68a')
+        g.flair('payback',p,{r:250,n:p.n})
         for (const o of g.near(p,250)) g.stun(o,.9)
       }})
     },
-    on:{hurt:(g, n) => { const p = running(g,'oath'); if (!p) return n; p.n = Math.min(12,p.n+1); return 0 }}},
+    on:{hurt:(g, n) => { const p = running(g,'oath'); if (!p) return n; p.n = Math.min(12,p.n+1); p.rung = g.time; g.flair('clang',g.hero,{a:p.n*2.4,end:.3,left:.3}); return 0 }}},
 
   // Lives from casting Q as often as you can
   weaver:{de:'Runenchor',en:'Rune Choir',cd:50,sound:'ult',
@@ -42,9 +44,10 @@ export const seconds = {
     use:g => { g.hero.cd.q = 0; g.pets.push({kind:'choir',x:0,y:0,n:Math.floor(g.by('r','count')),left:6,tick:(g, p, dt) => { stay(g,p); g.hero.cd.q -= dt }}) },
     on:{cast:(g, b, key) => {
       const p = key==='q' && running(g,'choir')
+      if (p) g.flair('gather',g.hero,{c:'violet',end:.5,left:.5})
       for (let i = 0; p && i<p.n; i++) g.plans.push({left:.05+.07*i,run:() => {
         const at = runeAt(g,p,i), list = g.near(at,620), o = list[i%(list.length || 1)]
-        if (o) g.shoot(angle(at,o),{...at,n:.2*g.by('r','dmg'),key:'r',single:true,r:8,c:'#cf9bff',touch:o => g.blast(o.x,o.y,66,.8*g.by('r','dmg'),'r','#cf9bff')})
+        if (o) g.shoot(angle(at,o),{...at,n:.2*g.by('r','dmg'),key:'r',single:true,r:8,c:'#cf9bff',touch:o => { g.blast(o.x,o.y,66,.8*g.by('r','dmg'),'r','#cf9bff'); g.flair('pop',o,{r:66,c:'violet',end:.6,left:.6}) }})
       }})
     }}},
 
@@ -60,9 +63,11 @@ export const seconds = {
         list.forEach((o, i) => {
           const d = o.r+22
           for (const s of [-1,1]) g.fx.push({kind:'streak',x:o.x-d,y:o.y-d*s,tx:o.x+d,ty:o.y+d*s,c:'#ffd3dc',end:.34,left:.34})
+          g.flair('open',o,{r:o.r*1.6,heal:i<5})
           g.spell(o,g.by('r','dmg')+all[i]*g.by('r','share')/100,'r')
           o.cut = 0
         })
+        g.flair('bow',g.hero,{a:0})
         if (!list.length) return
         g.heal(.03*g.hero.max*Math.min(5,list.length),true)
         g.say('crit')
@@ -81,7 +86,7 @@ export const seconds = {
         const o = list[i%list.length], at = ahead({x:0,y:0},i*2.4,o.r*.75)
         g.pets.push({kind:'egg',x:o.x+at.x,y:o.y+at.y,left:1.1+.07*i,born:g.time,
           tick:(g, p) => { if (o.hp>0) { p.x = o.x+at.x; p.y = o.y+at.y } else p.left = Math.min(p.left,.12) },
-          end:(g, p) => { g.say('pop'); g.blast(p.x,p.y,60,g.by('r','dmg'),'item','#b4e08c'); g.bug(p.x,p.y,1,7,true) }})
+          end:(g, p) => { g.say('pop'); g.blast(p.x,p.y,60,g.by('r','dmg'),'item','#b4e08c'); g.flair('splat',p,{r:60}); g.bug(p.x,p.y,1,7,true) }})
       }
     }},
 
@@ -101,6 +106,6 @@ export const seconds = {
           }
           p.a += step
         },
-        end:(g, p) => { g.say('boss'); g.blast(p.x,p.y,p.r,2*g.by('r','dmg'),'r','#ffd98a'); for (const o of g.near(p,p.r)) g.stun(o,.8) }})
+        end:(g, p) => { g.say('boss'); g.blast(p.x,p.y,p.r,2*g.by('r','dmg'),'r','#ffd98a'); g.flair('twelve',p,{r:p.r}); for (const o of g.near(p,p.r)) g.stun(o,.8) }})
     }}
 }

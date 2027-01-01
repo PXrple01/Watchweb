@@ -727,8 +727,6 @@
 #phase .volume>output{width:2.6em;text-align:right;font-weight:600}
 #phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}
 /* Large buttons on the map */
-#phase .phase-start{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:50px;margin:14px 0 9px;border-radius:12px;background:#c9afff;box-shadow:var(--key);color:#181127;font-size:16px;font-weight:800}
-#phase .phase-start:hover{background:#e0d0ff}
 @media (max-width:1249px){
   #phase .phase-home>.phase-lower{gap:0 24px}
   #phase .phase-moons{gap:14px}
@@ -830,13 +828,13 @@
 }
 
 /* --- Pictures of items --- */
-#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}
-#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-build .teil>img,.phase-juices button>img){box-shadow:0 0 0 2px #a19cc9,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .teil>img,.teil>.phase-shot img,.phase-slots .teil>img,.phase-juices button>img){box-shadow:0 0 0 2px #a19cc9,0 0 0 5px var(--ink)}
 /* bronze for small ones, silver for those in between, green for what a boss left behind */
-#phase :is(.phase-goods .klein>img,.klein>.phase-shot img,.phase-slots .klein>img,.phase-build .klein>img){box-shadow:0 0 0 2px #d0885a,0 0 0 5px var(--ink)}
-#phase :is(.phase-goods .mittel>img,.mittel>.phase-shot img,.phase-slots .mittel>img,.phase-build .mittel>img,.phase-pot .mittel>img){box-shadow:0 0 0 2px #dfe5f6,0 0 0 5px var(--ink)}
-#phase :is(.phase-goods .trophaee>img,.trophaee>.phase-shot img,.phase-slots .trophaee>img,.phase-build .trophaee>img,.phase-pot .trophaee>img){box-shadow:0 0 0 2px #63e2a4,0 0 0 5px var(--ink)}
-#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-build .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
+#phase :is(.phase-goods .klein>img,.klein>.phase-shot img,.phase-slots .klein>img){box-shadow:0 0 0 2px #d0885a,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .mittel>img,.mittel>.phase-shot img,.phase-slots .mittel>img,.phase-pot .mittel>img){box-shadow:0 0 0 2px #dfe5f6,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .trophaee>img,.trophaee>.phase-shot img,.phase-slots .trophaee>img,.phase-pot .trophaee>img){box-shadow:0 0 0 2px #63e2a4,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .prisma>img,.prisma>.phase-shot img,.phase-slots .prisma>img,.phase-bag .prisma>img,.phase-pot .prisma>img){box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
 
 /* --- Shop --- */
 #phase .phase-shop{position:absolute;isolation:isolate;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);touch-action:pan-y}
@@ -854,7 +852,7 @@
 #phase .phase-tie{position:absolute;inset:-9px;border:3px solid var(--tie);border-radius:15px;pointer-events:none}
 #phase .phase-goods .prisma{background:#3a2f70}
 /* Cursed: a red frame, and the price in red below what it can do */
-#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-build .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 2px #ff5470,0 0 0 5px var(--ink)}
+#phase :is(.phase-goods .fluch>img,.fluch>.phase-shot img,.phase-slots .fluch>img,.phase-bag .fluch>img,.phase-pot .fluch>img){box-shadow:0 0 0 2px #ff5470,0 0 0 5px var(--ink)}
 #phase .phase-goods .fluch{background:#4a1c3a}
 #phase .phase-curse{display:block;margin-top:4px;color:#ffa9b6}
 #phase .phase-curse[data-free]{color:var(--soft);text-decoration:line-through}
@@ -904,7 +902,6 @@
   #phase .phase-slots{grid-template-columns:repeat(var(--n),54px);gap:17px}
 }
 
-#phase .phase-room h2{text-shadow:var(--bold);letter-spacing:-.01em}
 
 /* --- You, large, and the ring of your items --- */
 #phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06}
@@ -972,8 +969,6 @@
 @keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#phase .phase-awake{animation:none}#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
-#phase .phase-card .phase-about dd button{display:flex;align-items:center;gap:9px;width:auto;min-height:0;margin:0;padding:4px 0 5px;box-shadow:none;background:none;font:inherit;font-weight:800;color:var(--soft);border-bottom:2px solid transparent;border-radius:0}
-#phase .phase-card .phase-about dd button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:currentColor}
 #phase .phase-about dd p{margin:3px 0 0}
 
 /* --- Map: a board with plates, the answer stands in the bar below --- */
@@ -1087,5 +1082,5 @@
 }
 @media (max-width:380px){#phase .phase-slots{gap:4px}}
 @media (min-width:1000px) and (max-width:1199px){#phase .phase-slots[data-wide]{grid-template-columns:repeat(8,46px);gap:13px}}
-@media (max-width:639px){#phase .phase-slots[data-wide]{--n:4;gap:14px}#phase .phase-build:has(>:nth-child(8)){max-width:200px;margin-inline:auto}} /* two rows, so that a finger still meets them */
+@media (max-width:639px){#phase .phase-slots[data-wide]{--n:4;gap:14px}} /* two rows, so that a finger still meets them */
 @media (prefers-reduced-motion:reduce){#phase .phase-note{transition:none}}
