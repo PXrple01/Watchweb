@@ -221,7 +221,7 @@ Wunsch: „Breitwelle“ flog seitlich, darum alle Upgrades prüfen. Gegner soll
 - „Zeitstraße“ und „Zeitsprung“ merken sich bei „Déjà-vu“, wo der erste Strahl gestartet ist.
 - Käfer stehen nebeneinander um ihr Ziel statt genau aufeinander. Abstand und Schaden bleiben gleich.
 - Kein Gegner trägt mehr ein Item, und im Kampf liegen keine Items mehr herum (`carry`, `parcel` und Fundstücke `kind:'item'` sind weg). Herzen, Kerne, Items von Bossen und Räumen und alles, was eigene Items oder Kombos bringen, bleiben.
-- Normale Gegner laufen höchstens 95 % von 155, also 147 (`most` in `walk` in `game.js`). Ausnahmen: Bosse und die fliegende Krähe. Bremsen wirkt erst danach.
+- Normale Gegner laufen höchstens 95 % von 155, also 147 (`most` in `moveFoe` in `game.js`). Ausnahmen: Bosse und die fliegende Krähe. Bremsen wirkt erst danach.
 
 Tests: „an upgrade does the same whichever way you aim“, „a second orb of the Rune Weaver …“, „no enemy brings an item …“, „common enemies never walk faster …“.
 
