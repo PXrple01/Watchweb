@@ -103,7 +103,7 @@ void fragment() {
 void light() {
 	float n = dot(NORMAL, LIGHT);
 	if (LIGHT_IS_DIRECTIONAL) {
-		DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(shade_tint.rgb * 0.5, vec3(1.08), smoothstep(0.15, 1.0, n) * ATTENUATION);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * mix(shade_tint.rgb * 0.5, vec3(1.2), smoothstep(0.1, 1.0, n) * ATTENUATION);
 		SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 60.0) * SPECULAR_AMOUNT * 0.5;
 	} else DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * 0.8;
 }

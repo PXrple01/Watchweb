@@ -29,7 +29,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 400, (z - 1) * 39.0 + 335)
 	cam.look_at(Vector3(0, 20, (z - 1) * 39.0))
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, 34, 0)
+	sun.rotation_degrees = Vector3(-50, -50, 0)
 	sun.light_color = Color("#ffe3d6")
 	add_child(sun)
 	RenderingServer.set_default_clear_color(Color("#4a5488"))

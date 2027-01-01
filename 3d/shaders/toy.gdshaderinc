@@ -15,8 +15,13 @@ vec3 around(vec3 n) {
 
 // What a smooth surface mirrors: a wide lamp from the left, the sky, and the dark table below
 vec3 mirrored(vec3 r) {
-	float lamp = smoothstep(0.72, 0.98, dot(r, normalize(vec3(-0.62, 0.62, 0.48))));
+	float lamp = smoothstep(0.72, 0.98, dot(r, normalize(vec3(-0.53, 0.72, 0.45))));
 	return mix(ground_tint.rgb * 0.35, sky_tint.rgb, smoothstep(-0.35, 0.75, r.y)) * 0.8 + vec3(1.0, 0.97, 0.93) * lamp * 0.9;
+}
+
+// A little cool light from the other side, so that what the lamp does not reach keeps its form
+float fill(vec3 n) {
+	return smoothstep(0.0, 1.0, dot(n, vec3(0.77, 0.3, -0.56)));
 }
 
 vec3 richer(vec3 c, float much) {

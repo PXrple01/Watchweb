@@ -22,6 +22,10 @@ var sky := Sky3.new()
 var contact := Contact.new()
 var lamps: Array[OmniLight3D] = []
 static var _lands := {}
+const STONE := 768
+const SIGN := 640
+static var _stones := {}
+static var _reliefs := PackedByteArray()
 
 func _init() -> void:
 	var plane := PlaneMesh.new()
@@ -34,9 +38,10 @@ func _init() -> void:
 	for o: MeshInstance3D in [ground, floor_of]:
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(o)
-	sun.rotation_degrees = Vector3(-58, 34, 0)
+	sun.rotation_degrees = Vector3(-50, -50, 0) # from the upper left, where the lamp in toy.gdshaderinc hangs and where the light on the pages comes from
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
+	sun.shadow_blur = 1.5
 	sun.shadow_bias = 0.03
 	sun.shadow_normal_bias = 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -91,7 +96,8 @@ func go(to: String) -> void:
 		ground.material_override.set_shader_parameter(k, Color(look[k] as String))
 	for k: String in ["bright", "edge"]:
 		floor_of.material_override.set_shader_parameter(k, Color(look[k] as String))
-	floor_of.material_override.set_shader_parameter("sign_of", look.sign)
+	floor_of.material_override.set_shader_parameter("stone", _stone(0))
+	floor_of.material_override.set_shader_parameter("carved", _stone(1 + int(look.sign)))
 	var pools: Array[Vector4] = []
 	for i in 4:
 		pools.append(Vector4(land.water[i][0], land.water[i][1], land.water[i][2], land.water[i][3]) if i < land.water.size() else Vector4.ZERO)
@@ -109,6 +115,19 @@ func go(to: String) -> void:
 	_fill(land.things)
 	_light(land.lights, Color(look.lamp as String))
 	weather.go(place, half)
+
+## 0: the stone of the slabs · from 1: the sign that is carved into them, one for each place. See make/floors.mjs
+static func _stone(i: int) -> ImageTexture:
+	if not _stones.has(i):
+		if _reliefs.is_empty():
+			var packed := FileAccess.get_file_as_bytes("res://models/floors.bin")
+			_reliefs = packed.slice(4).decompress(packed.decode_u32(0), FileAccess.COMPRESSION_GZIP)
+		var wide := STONE if i == 0 else SIGN
+		var start := 0 if i == 0 else (STONE * STONE + (i - 1) * SIGN * SIGN) * 4
+		var image := Image.create_from_data(wide, wide, false, Image.FORMAT_RGBA8, _reliefs.slice(start, start + wide * wide * 4))
+		image.generate_mipmaps()
+		_stones[i] = ImageTexture.create_from_image(image)
+	return _stones[i]
 
 ## All things of one kind are drawn in one go
 func _fill(list: Array) -> void:

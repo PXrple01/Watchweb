@@ -45,7 +45,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 400, (z - 1) * 46.0 + 335)
 	cam.look_at(Vector3(0, 20, (z - 1) * 46.0))
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, 34, 0) # the same light as in the game
+	sun.rotation_degrees = Vector3(-50, -50, 0) # the same light as in the game
 	sun.light_color = Color("#ffe3d6")
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.6

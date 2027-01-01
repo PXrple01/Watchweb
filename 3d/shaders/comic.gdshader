@@ -51,7 +51,7 @@ void fragment() {
 	float rim = pow(turned, 2.4) * smoothstep(-0.3, 0.8, n.y) * open;
 	float bare = 1.0 - 0.7 * smoothstep(0.35, 0.95, dot(c, vec3(0.34))); // bright colours need no more light at their edge
 	ALBEDO = c * (1.0 - glow);
-	EMISSION = c * glow * 1.3 + (c * around(n) * 0.27 * mix(0.35, 1.0, open) + shine + (c * 0.5 + 0.06) * rim * 0.2 * bare) * (1.0 - glow);
+	EMISSION = c * glow * 1.3 + (c * (around(n) * 0.27 + sky_tint.rgb * shade_tint.rgb * fill(n) * 0.14) * mix(0.35, 1.0, open) + shine + (c * 0.5 + 0.06) * rim * 0.2 * bare) * (1.0 - glow);
 	ROUGHNESS = 1.0;
 }
 
@@ -60,13 +60,14 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		float shine = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
 		vec3 sun = mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.34))), 0.35); // white stays nearly white
-		float shadow = mix(0.22, 1.0, ATTENUATION), lit = smoothstep(-0.3, 1.05, n) * shadow;
+		float shadow = mix(0.22, 1.0, ATTENUATION), lit = smoothstep(-0.12, 1.0, n) * shadow;
 		// Clay lets a little light in: the border between light and shadow glows in its own colour
-		vec3 warm = (ALBEDO * 0.45 + vec3(0.1, 0.02, 0.01)) * smoothstep(-0.4, 0.05, n) * (1.0 - smoothstep(0.05, 0.6, n)) * shadow;
+		// Red light gets further into it than blue light, so the border is a bit warmer
+		vec3 warm = (ALBEDO * vec3(0.42, 0.24, 0.24) + vec3(0.07, 0.014, 0.012)) * smoothstep(-0.35, 0.08, n) * (1.0 - smoothstep(0.08, 0.55, n)) * shadow;
 		// Dark colours get more light than bright ones, so that white keeps its form
 		float most = mix(1.02, 0.5, smoothstep(0.3, 0.95, dot(ALBEDO, vec3(0.34))));
-		DIFFUSE_LIGHT += sun / PI * (mix(shade_tint.rgb * 0.42, vec3(most), lit) + warm);
-		// A wide soft shine, and a small clear one on what is polished
-		SPECULAR_LIGHT += sun / PI * ATTENUATION * open * varnish * (pow(shine, 10.0) * 0.05 + pow(shine, 42.0) * 0.15 + smoothstep(0.3, 0.8, pow(shine, 60.0)) * gloss * 0.75);
+		DIFFUSE_LIGHT += sun / PI * (mix(shade_tint.rgb * 0.34, vec3(most * 1.16), lit) + warm);
+		// Clay is matt: a wide soft shine, and a small clear one only on what is polished
+		SPECULAR_LIGHT += sun / PI * ATTENUATION * open * varnish * (pow(shine, 7.0) * 0.07 + pow(shine, 34.0) * (0.07 + 0.1 * gloss) + smoothstep(0.3, 0.8, pow(shine, 60.0)) * gloss * 0.75);
 	} else DIFFUSE_LIGHT += LIGHT_COLOR / PI * min(ATTENUATION, 0.3) * (0.35 + 0.65 * smoothstep(-0.2, 0.7, n));
 }
