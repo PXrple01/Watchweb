@@ -34,7 +34,7 @@ import { wayOf, ways } from './phase-shift/ways.js'
 import { emblem } from './phase-shift/ranks.js'
 import { howOf, lookBack, recap } from './phase-shift/recap.js'
 import { grown, scaling } from './phase-shift/scales.js'
-import { crest, ring, tape } from './phase-shift/stage.js'
+import { crest, ring, way } from './phase-shift/stage.js'
 import { offer, stepName, talentAt, talentOf, talents } from './phase-shift/talents.js'
 import { best, strength } from './phase-shift/tip.js'
 import { rises, sheet, speaker, symbol } from './phase-shift/view.js'
@@ -1198,23 +1198,21 @@ test('nobody is attacked without an order', () => {
 })
 
 test('the menu shows the rank, the points and the way to the next rank', () => {
-  const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), show = (n, lang) => crest(n,{t:(de, en) => lang==='de' ? de : en,number:x => String(x),more:'<p>more</p>'})
-  assert.match(plain(show(7817,'de')),/Silver 7817 noch 5183 bis Gold more/)
+  const plain = html => html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), show = (n, lang) => crest(n,{t:(de, en) => lang==='de' ? de : en,number:x => String(x)})
+  assert.match(plain(show(7817,'de')),/Silver 7817 noch 5183 bis Gold/)
   assert.match(plain(show(0,'en')),/Iron 0 2500 to Bronze/)
   assert.match(plain(show(200000,'de')),/Challenger 200000 Höchster Rang/)
-  // The arc grows from one rank to the next and then starts again. Below it lie its outline and its empty track.
-  const part = n => +(show(n,'de').match(/stroke-dasharray="([\d.]+) 400"/g)[2]?.match(/[\d.]+/)[0] ?? 0)
-  assert.ok(part(0)===0 && part(8000)>part(7000) && part(12900)>part(13100))
   for (const h of heroes) assert.match(h.c,/^#[0-9a-f]{6}$/)
 })
 
-test('the pause shows the run as a tape that goes from one reel to the other', () => {
-  const reels = part => [...tape(part,'Welle 1','von 100').matchAll(/r="([\d.]+)" fill="#5a51a6"/g)].map(m => +m[1])
-  assert.deepEqual(reels(0),[33,15])
-  assert.deepEqual(reels(1),[15,33])
-  // The tape does not get longer or shorter on its way
-  for (const part of [.05,.37,.5,.8]) { const [a,b] = reels(part); assert.ok(Math.abs(a*a+b*b-33*33-15*15)<8,String(part)) }
-  assert.match(tape(.37,'Welle 37','von 100'),/aria-label="Welle 37 von 100"/)
+test('the pause shows the run as a line with a mark after every tenth wave', () => {
+  const line = (wave, lang) => way(wave,100,(de, en) => lang==='de' ? de : en), passed = wave => (line(wave,'de').match(/data-on/g) ?? []).length
+  assert.match(line(37,'de'),/aria-label="Welle 37 von 100"/)
+  assert.match(line(37,'en'),/aria-label="Wave 37 of 100"/)
+  assert.deepEqual([1,9,10,37,90,100].map(passed),[0,0,1,3,9,9])
+  assert.match(line(37,'de'),/scaleX\(0\.370\)/)
+  // The words stay inside the page at both ends
+  for (const wave of [1,100]) assert.ok(+line(wave,'de').match(/<b style="left:([\d.]+)%/)[1]>=8 && +line(wave,'de').match(/<b style="left:([\d.]+)%/)[1]<=92)
 })
 
 test('every figure grows in several ways, and the shop shows them', () => {

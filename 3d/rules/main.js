@@ -2,8 +2,9 @@
 // The page of the browser version runs behind it without a change: index.js and everything it needs.
 import { openArena } from '../../phase-shift/index.js'
 import { placeOf, places } from '../../phase-shift/places.js'
+import { symbol } from '../../phase-shift/view.js'
 import { beat, body, document, fillStore, fire, window, world } from './page.js'
-import { locker, lockerKey, turn } from './locker.js'
+import { locker, lockerKey } from './locker.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
 import { click, hit, pointer, press, see, soon, update, wheel } from './view.js'
@@ -24,17 +25,20 @@ function gauge() {
 // The installed game needs a way out, because there is no window around it in fullscreen
 let own = false
 function leaving() {
-  const bar = own && body.querySelector('.phase-cover .phase-top')
-  if (!bar || bar.querySelector('[data-act=quit]')) return
+  const bar = own && body.querySelector('.phase-home .phase-more,.phase-halt .phase-tools')
+  if (!bar || bar.querySelector('[data-act=leave]')) return
   const o = document.createElement('button')
-  o.setAttribute('data-act','quit')
-  o.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>${world.lang==='de' ? 'Spiel schließen' : 'Close game'}</span>`
+  o.setAttribute('data-act','leave')
+  o.setAttribute('class','phase-word')
+  o.innerHTML = `${symbol('close')}<span>${world.lang==='de' ? 'Schließen' : 'Close'}</span>`
   o.onclick = () => { world.orders.push(['quit']) }
   bar.append(o)
 }
 // Where a menu takes place: the land of the run that waits, and the moon in the sky.
 // scene: what stands behind a page that covers the fight. soft: only the land, far away and out of focus. Without it nothing is drawn there.
+// still: the fight you have left, far out of focus.
 // shop: you beside the six stands. The page says where they are, as parts of the window: x and y of the middle of the plate, how wide.
+// foot: on the start menu, where the figure stands and how high it is · night: where the moon is and how large, behind your rank
 let seen = null, before = null, at = 0 // before: the page it was for · at: how far it was rolled
 let stood = 0 // for how many pictures a boss has been entering
 function stage(now, dirty) {
@@ -44,9 +48,17 @@ function stage(now, dirty) {
   before = page
   at = down
   const o = find('.phase-cover'), lobby = o.dataset.stage==='start' && (!page || page.matches('.phase-book'))
-  const scene = !page ? 'menu' : page.matches('.phase-shelf') ? 'shop' : page.matches('.phase-scene') ? 'soft' : ''
+  const scene = !page ? o.dataset.stage==='start' ? 'menu' : 'still' : page.matches('.phase-shelf') ? 'shop' : page.matches('.phase-scene') ? 'soft' : ''
+  if (scene==='menu') land()
   const on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
-  return seen = {scene,shelf:scene==='shop' ? shelf(page) : null,moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
+  return seen = {scene,shelf:scene==='shop' ? shelf(page) : null,foot,night,moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
+}
+let foot = [.7,.41], night = [.784,.2,.2] // they stay where they are while the locker is open
+function land() {
+  const W = world.width, H = world.height, me = find('.phase-cover .phase-stand').getBoundingClientRect(), o = find('.phase-cover .phase-medal').getBoundingClientRect()
+  if (!o.width || !me.width) return
+  foot = [me.bottom/H,me.height/H]
+  night = [(o.x+o.width/2)/W,(o.y+o.height*.34)/H,Math.max(o.height*.47,o.width*.5)/H]
 }
 function shelf(page) {
   const W = world.width, H = world.height, me = page.querySelector('.phase-body'), {x,y,width,height} = me.getBoundingClientRect()

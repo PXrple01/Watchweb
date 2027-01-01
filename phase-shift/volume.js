@@ -50,6 +50,12 @@ export function slider(lang) {
     <input type="range" min="0" max="100" step="${step}" value="${n}" aria-label="${all}: ${name}"></span><output>${n}</output></div>`
 }
 
+// Only the speaker and the number, for a bar at the top: a click makes it silent
+export function small(lang) {
+  const n = level(), [name,mute] = words[lang==='en' ? 'en' : 'de']
+  return `<div class="volume" data-small data-loud="${loud(n)}"><button type="button" aria-pressed="${!n}" aria-label="${name} ${mute}">${horn}<output>${n}</output></button></div>`
+}
+
 // Makes all sliders work that are in root now or later. done: you let go of one.
 export function wire(root, {signal, done = () => {}} = {}) {
   const box = e => e.target.closest?.('.volume')
@@ -84,7 +90,9 @@ export function wire(root, {signal, done = () => {}} = {}) {
     for (const o of root.querySelectorAll('.volume')) {
       o.dataset.loud = loud(n)
       o.querySelector('button').setAttribute('aria-pressed',!n)
-      o.querySelector('input').value = o.querySelector('output').textContent = n
+      o.querySelector('output').textContent = n
+      const input = o.querySelector('input')
+      if (input) input.value = n
       o.querySelectorAll('rect').forEach((r, i) => r.toggleAttribute('data-on',i*step<n))
     }
   },signal)

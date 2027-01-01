@@ -531,65 +531,288 @@
 #phase .phase-strip p>svg+svg{position:absolute;left:59%;top:18%;width:7.5%;height:46%}
 #phase .phase-pointer{position:absolute;top:0;left:0;width:24px;height:24px;pointer-events:none;will-change:transform}
 
-/* --- Start, pause and end --- */
-#phase .phase-cover{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;}
-#phase .phase-card{margin:auto;padding:26px clamp(18px,4vw,44px) 14px;width:min(480px,94vw);text-align:center;background:linear-gradient(158deg,#342e64,#262350 65%);border-radius:20px;box-shadow:0 0 0 5px var(--ink)}
-#phase .phase-card>small{letter-spacing:.24em;color:#d4beff;font-size:13px}
-#phase h1{font-size:clamp(34px,8.5vw,50px);font-weight:800;font-style:italic;letter-spacing:-.035em;line-height:1.3;text-shadow:var(--bold)}
-#phase .phase-card p{font-size:15px;line-height:1.55;font-weight:600;color:#dcdaf0;margin:10px auto 0;max-width:360px}
-#phase .phase-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px}
-#phase .phase-legend span{display:flex;align-items:center;gap:9px}
-#phase :is(.phase-legend,.phase-pick) kbd{flex:none;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#83ffe5;background:#17474a;box-shadow:0 0 0 2.5px var(--ink)}
-#phase :is(.phase-legend span+span,.phase-pick [data-r]) kbd,#phase .phase-pick kbd[data-r]{color:var(--gold);background:#53401f}
-#phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}
-#phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+/* --- Start, pause and end: a film, with the picture in the middle and every button in the black bars --- */
+#phase .phase-cover{position:absolute;isolation:isolate;inset:0;overflow:hidden auto;overscroll-behavior:contain;background:#171226}
+#phase .phase-glass{border:1px solid rgb(255 255 255/.16);border-radius:16px;background:rgb(15 14 20/.86)}
+#phase .phase-view{position:relative;min-width:0}
+#phase .phase-upper h1,#phase .phase-view h1{font-weight:700;letter-spacing:.045em;line-height:.92;color:#fff}
+#phase .phase-tools>[data-act=renew]{color:var(--pick)}
+#phase :is(.phase-more,.phase-rules){position:absolute;z-index:3}
+#phase .phase-more{right:max(var(--side),env(safe-area-inset-right));top:14px;padding:10px 20px;background:#0f0e14}
+#phase [data-rules] .phase-halt :is(.phase-sheet,.phase-finish h1){visibility:hidden}
+#phase .phase-rules{left:50%;top:40px;width:min(760px,92%);margin-left:max(-380px,-46%);padding:22px 28px 24px;background:#0f0e14}
+#phase .phase-rules p{font-size:16px;line-height:1.5;color:#e6e2f0}
+#phase .phase-rules>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;margin:14px -8px}
+#phase .phase-rules>div>span{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:8px;font-size:16px;font-weight:500}
+#phase .phase-rules>div>[data-on]{background:rgb(183 148 255/.24)}
+#phase .phase-rules>div svg{flex:none;width:34px;height:34px}
+#phase .phase-rules>div b{display:block;font-size:14px;line-height:1.25;color:var(--quiet)}
+#phase .phase-alert{position:absolute;z-index:3;left:50%;bottom:16px;width:min(560px,92%);margin-left:max(-280px,-46%);padding:12px 20px;border-radius:12px;background:#0f0e14;border:1px solid var(--gold);color:#fff;text-align:center}
+/* Your rank */
+#phase .phase-medal{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+#phase .phase-crest{width:190px;height:190px;margin-bottom:6px}
+#phase .phase-crest svg{display:block;width:100%;height:100%}
+#phase .phase-medal h2{font-size:27px;font-weight:600;letter-spacing:0}
+#phase .phase-medal strong{display:block;font-size:60px;font-weight:600;line-height:1.05}
+#phase .phase-medal p{font-size:17px;line-height:1.4}
+#phase .phase-medal>.phase-word{margin-top:6px}
+#phase .phase-medal .phase-past{margin-top:4px;color:var(--quiet)}
+#phase .phase-past b{color:#fff}
+#phase .phase-news{display:grid;justify-items:center;gap:6px;margin-top:14px}
+#phase .phase-news p{color:var(--gold)}
+#phase .phase-news span{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:500;line-height:1.25}
+#phase .phase-news img{width:30px;height:30px;border-radius:5px}
+#phase .phase-news .phase-moon{flex:none;width:28px;height:28px}
+/* The start menu. In the locker some parts go and others come. */
+#phase .phase-cover:not([data-locker]) .phase-in,#phase [data-locker] .phase-out{display:none!important}
+#phase .phase-home>.phase-lower{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:0 40px;min-height:232px;padding-top:36px}
+#phase .phase-home h1{position:absolute;left:34%;top:6.2vh;font-size:min(12.9vh,6.3vw);text-shadow:0 4px 30px rgb(20 8 50/.55)}
+#phase .phase-home .phase-stand{position:absolute;left:9%;bottom:3.8vh;width:29%;height:41vh;margin:0;aspect-ratio:auto}
+#phase [data-locker] .phase-home .phase-stand{left:20%;bottom:17vh;height:31vh}
+#phase .phase-home .phase-stand>div>div{inset:0;width:auto;aspect-ratio:auto}
+#phase .phase-home .phase-stand>div>div svg{position:absolute;inset:0;width:100%;height:100%}
+#phase .phase-home .phase-portal{display:none}
+#phase .phase-home .phase-stand>div>i{inset:auto 18% -3%;height:12%;background:radial-gradient(closest-side,#0d082ab0,#0d082a00);opacity:1}
+#phase .phase-home:not([data-x]) .phase-medal{position:absolute;z-index:1;left:68.5%;top:3.2vh;width:19.8%}
+#phase .phase-home .phase-medal:before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;bottom:-6%;height:66%;background:radial-gradient(closest-side,rgb(16 8 40/.94),rgb(16 8 40/.8) 48%,rgb(16 8 40/0))}
+#phase .phase-home .phase-medal p{display:none}
+#phase .phase-home .phase-crest{width:20.5vh;height:20.5vh}
+#phase .phase-home .phase-medal strong{font-size:min(7.6vh,3.7vw);line-height:1}
+#phase .phase-who h2{font-size:30px;font-weight:600;letter-spacing:0}
+#phase .phase-who>div{display:flex;flex-wrap:wrap;gap:0 30px;margin-top:10px}
+#phase .phase-moons{display:flex;align-items:start;gap:24px}
+#phase .phase-moons button{width:clamp(96px,9.4vw,168px);border-radius:4px;font-size:17px;font-weight:500;line-height:1.3;text-align:center;color:var(--quiet)}
+#phase .phase-moons button:hover{color:#fff}
+#phase .phase-moons [aria-pressed=true]{font-weight:600;color:#fff}
+#phase .phase-moons small{display:block;font-size:15px}
+#phase .phase-still{position:relative;display:block;height:clamp(60px,5.85vw,104px);margin-bottom:9px;border-radius:4px;overflow:hidden;background:linear-gradient(180deg,#2a2061,#6d52b8);box-shadow:0 0 0 1px rgb(255 255 255/.28)}
+#phase .phase-moons [aria-pressed=true] .phase-still{box-shadow:0 0 0 3px var(--pick)}
+#phase .phase-still svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+#phase .phase-still .phase-moon{left:31%;top:8%;bottom:auto;width:38%;height:auto;aspect-ratio:1}
+#phase .phase-moons [data-locked] .phase-still>*{opacity:.45}
+#phase .phase-starts{display:grid;gap:12px;justify-self:end;width:min(100%,440px)}
+/* The locker: six small figures to choose from, and what the one in front can do */
+#phase .phase-about{position:absolute;right:max(var(--side),env(safe-area-inset-right));top:24px;width:min(420px,32vw);padding:22px 26px 24px}
+#phase .phase-about h2{font-size:26px;font-weight:600;letter-spacing:0}
+#phase .phase-about dl{display:grid;gap:12px;margin:14px 0 0;font-size:17px;font-weight:500}
+#phase .phase-about dl>div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:14px;align-items:start}
+#phase .phase-about dd{font-weight:500;line-height:1.45}
+#phase .phase-about dd b{color:var(--gold)}
+#phase :is(.phase-about,.phase-grows) kbd{display:grid;place-items:center;width:30px;height:30px;border-radius:5px;background:#fff;color:#000;font-size:17px}
+#phase .phase-about dt svg{display:block;width:22px;height:22px;margin:3px 4px;color:var(--gold)}
+#phase .phase-about small,#phase .phase-trial small{display:block;margin-top:2px;font-size:15px;color:var(--quiet)}
+#phase .phase-two{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:8px}
+#phase .phase-two button{display:flex;align-items:center;gap:9px;min-height:44px;border-radius:0;border-bottom:2px solid transparent;color:var(--quiet);font-size:17px;font-weight:500}
+#phase .phase-two button:hover{color:#fff}
+#phase .phase-two [aria-pressed=true]{color:#fff;border-color:var(--pick)}
+#phase .phase-turns{grid-column:1/3;display:flex;align-items:center;gap:10px}
+#phase .phase-turns>.phase-word{justify-content:center;width:44px}
+#phase .phase-turns>.phase-word svg{width:24px;height:24px;color:#fff;transform:rotate(90deg)}
+#phase .phase-turns>.phase-row+.phase-word svg{transform:rotate(-90deg)}
+#phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,96px));gap:14px}
+#phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;border-radius:10%;background:rgb(255 255 255/.1)}
+#phase .phase-row button:hover{background:rgb(255 255 255/.2)}
+#phase .phase-row [aria-pressed=true]{outline:3px solid var(--pick);outline-offset:2px}
+#phase .phase-row svg{width:84%;height:84%}
+#phase .phase-row [data-locked] svg{opacity:.32}
+#phase .phase-home>.phase-lower>.phase-go{justify-self:end;width:min(100%,240px)}
+/* Without 3D: the land is drawn */
+#phase .phase-home .phase-view{overflow:hidden;background:linear-gradient(180deg,#221a55,#5a409f 62%)}
+#phase .phase-land,#phase .phase-land>svg{position:absolute;inset:0;width:100%;height:100%}
+#phase .phase-large-moon{position:absolute;left:78.4%;top:-4vh;width:42vh;height:42vh;margin-left:-21vh}
+#phase .phase-large-moon svg{display:block;width:100%;height:100%}
+/* Pause and end: you in the ring of your items, your values on dark glass, your rank */
+#phase .phase-dim{position:fixed;inset:0;z-index:-1;width:100%;height:100%;opacity:.5}
+#phase .phase-halt .phase-view{display:grid;grid-template-columns:minmax(0,1.15fr) min(716px,42vw) minmax(0,1fr);gap:0 30px;align-items:start;padding:44px max(var(--side),env(safe-area-inset-right)) 32px max(var(--side),env(safe-area-inset-left))}
+#phase .phase-halt>.phase-lower{display:grid;grid-template-columns:260px minmax(0,980px) 260px;justify-content:space-between;gap:0 40px;min-height:132px}
+#phase .phase-halt>.phase-lower>.phase-edge{justify-self:start}
+#phase .phase-halt>.phase-lower>.phase-go{justify-self:end;width:100%}
+#phase .phase-lower :is(.phase-go,.phase-edge){white-space:nowrap}
+#phase .phase-halt [data-sure]{border-color:#ff9aa6;background:#ff9aa6;color:#241019}
+#phase .phase-halt [data-sure]:hover{background:#ffb4bd}
+#phase .phase-me{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+#phase .phase-me h2{font-size:25px;font-weight:600;letter-spacing:0}
+#phase .phase-me h2 small{font-size:25px;font-weight:400}
+#phase .phase-halt .phase-stand{width:min(100%,51vh,443px);margin:0}
+#phase .phase-sheet{position:relative;padding:20px 32px 22px;font-size:16px}
+#phase .phase-halt .phase-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 52px;margin:0;font-size:16px;font-weight:400;line-height:25px}
+#phase .phase-halt :is(.phase-stats,.phase-grows) dt{color:var(--quiet)}
+#phase .phase-halt dl [data-on] dd{color:var(--good)}
+#phase .phase-grows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 52px;margin-top:20px;padding-top:20px;border-top:1px solid rgb(255 255 255/.16)}
+#phase .phase-grows h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:20px;font-weight:600}
+#phase .phase-grows h3 small{font-size:16px;font-weight:500;color:var(--quiet)}
+#phase .phase-grows h3 .phase-ult{width:30px;height:30px}
+#phase .phase-grows dl{gap:5px;margin-top:8px;font-size:16px;font-weight:400}
+#phase .phase-grows dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;line-height:22px}
+#phase .phase-halt .phase-grows dd+dd{grid-column:1/-1;font-size:14px;font-weight:400;line-height:19px;color:var(--quiet)}
+#phase .phase-halt .phase-grows dd+dd b{font-weight:400}
+#phase .phase-sheet .phase-trial{margin-top:16px;padding-top:14px;border-top:1px solid rgb(255 255 255/.16)}
+#phase .phase-trial{font-size:16px;line-height:1.4}
+#phase .phase-trial b{color:var(--gold)}
+#phase .phase-sheet .phase-facts>.phase-trial:first-child{margin-top:0;padding-top:0;border:0}
+/* What you point at takes the place of your values */
+#phase .phase-tell{position:absolute;left:32px;right:32px;top:24px}
+#phase .phase-tell:empty{display:none}
+#phase [data-told] .phase-facts{visibility:hidden}
+#phase .phase-tell h2{font-size:25px;font-weight:600;letter-spacing:0}
+#phase .phase-tell p{margin-top:9px;font-size:18px;line-height:1.45;color:#e6e2f0}
+#phase .phase-tell p.phase-values{color:var(--good)}
+#phase .phase-tell p.phase-done{color:#fff}
+#phase .phase-done span{white-space:nowrap}
+#phase .phase-done span+span{margin-left:10px}
+#phase .phase-tell .phase-bond{margin-top:14px;padding-top:14px;border-top:1px solid rgb(255 255 255/.16);font-size:18px;font-weight:500;line-height:1.45;color:#e6e2f0}
+#phase .phase-key{margin-top:4px;font-size:16px;color:var(--quiet)}
+#phase .phase-key svg{display:inline-block;width:13px;height:13px;vertical-align:-1px;color:#a9f1ff}
+/* How far the run has come */
+#phase .phase-way{position:relative;width:100%;height:62px}
+#phase .phase-way>*{position:absolute}
+#phase .phase-way b{top:0;width:200px;margin-left:-100px;font-size:19px;font-weight:600;text-align:center}
+#phase .phase-way i{left:0;right:0;top:43px;height:6px;border-radius:3px;background:#4a4358;overflow:hidden}
+#phase .phase-way u{display:block;width:100%;height:100%;background:var(--pick);transform-origin:0 50%}
+#phase .phase-way span{top:39px;width:14px;height:14px;margin-left:-7px;background:#fff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+#phase .phase-way [data-on]{background:var(--pick)}
+#phase .phase-way em{top:36px;width:20px;height:20px;margin-left:-10px;border-radius:10px;background:#fff}
+/* The end */
+#phase .phase-finish h1{margin-bottom:22px;font-size:min(74px,8.4vh);letter-spacing:.03em;line-height:1;text-align:center}
+#phase .phase-over .phase-view{padding-top:32px}
+#phase .phase-over .phase-sheet{min-height:200px}
+#phase .phase-facts>:first-child{margin-top:0}
+#phase .phase-won{font-size:22px;text-align:center;color:var(--gold)}
+#phase .phase-words{gap:0 30px}
+#phase .phase-sworn{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid rgb(255 255 255/.16);font-size:17px;line-height:1.4;color:#ffc4cc}
+#phase .phase-sworn svg{flex:none;width:46px;height:46px}
+#phase .phase-grudge{margin-top:8px;color:#ff9daa}
+#phase .phase-recap h2{font-size:22px;font-weight:600;letter-spacing:0}
+#phase .phase-recap p{margin-top:2px;font-size:17px;color:var(--quiet)}
+#phase .phase-recap p b{color:var(--gold)}
+#phase .phase-recap ul{display:grid;gap:12px;margin:18px 0 0;padding:0;list-style:none}
+#phase .phase-recap li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:16px;font-size:18px;line-height:1.3}
+#phase .phase-recap li>span{display:block;width:46px;height:46px}
+#phase .phase-recap li>span :is(svg,img){display:block;width:100%;height:100%}
+#phase .phase-recap li>span>svg:only-child{color:var(--lilac)}
+#phase .phase-recap li small{font-size:16px;color:var(--quiet)}
+#phase .phase-recap li em{float:right;margin-left:10px;font-size:15px;line-height:1.5}
+#phase .phase-recap li i{display:block;height:6px;margin-top:7px;border-radius:3px;background:#4a4358;overflow:hidden}
+#phase .phase-recap li u{display:block;height:100%;background:#ff8f9c;transform-origin:0 50%}
+#phase .phase-recap li[data-last] u{background:var(--gold)}
+#phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:20px;font-weight:600}
 /* Volume: the bars of an old television */
-#phase .volume{display:flex;align-items:center;gap:4px;min-height:44px;color:#ded6f8}
+#phase .volume{display:flex;align-items:center;gap:4px;min-height:44px}
 #phase .volume button{display:grid;place-items:center;width:44px;height:44px}
-#phase .volume button:hover{background:#ffffff14}
+#phase .volume button:hover{color:#dccaff}
+#phase .volume[data-small] button{display:flex;align-items:center;gap:8px;width:auto;font-size:17px;font-weight:500}
 #phase .volume-horn{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #phase .volume-horn path+path,#phase .volume-bars rect{transition:opacity .16s}
 #phase [data-loud="0"] path:nth-child(2),#phase [data-loud]:not([data-loud="2"]) path:nth-child(3),#phase [data-loud]:not([data-loud="0"]) path:nth-child(4){opacity:0}
 #phase .volume-bars{position:relative;width:176px;height:44px;padding:9px 0;border-radius:8px;cursor:pointer;touch-action:pan-y}
-#phase .volume-bars svg{display:block;width:100%;height:26px;fill:#c9afff;pointer-events:none}
-#phase .volume-bars rect:not([data-on]){opacity:.25}
+#phase .volume-bars svg{display:block;width:100%;height:26px;fill:var(--pick);pointer-events:none}
+#phase .volume-bars rect:not([data-on]){opacity:.3}
 #phase .volume-bars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 #phase .volume-bars:has(:focus-visible){outline:3px solid var(--mint);outline-offset:2px}
-#phase .volume output{width:2.6em;text-align:right;font-weight:800}
+#phase .volume>output{width:2.6em;text-align:right;font-weight:600}
 #phase input{width:18px;height:18px;margin:0;accent-color:#c9afff;cursor:pointer}
-#phase .phase-start{width:100%;min-height:50px;margin:14px 0 9px;border-radius:12px;background:#c9afff;box-shadow:var(--key);color:#181127;font-size:16px;font-weight:800}
+/* Large buttons on the map */
+#phase .phase-start{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:50px;margin:14px 0 9px;border-radius:12px;background:#c9afff;box-shadow:var(--key);color:#181127;font-size:16px;font-weight:800}
 #phase .phase-start:hover{background:#e0d0ff}
-/* One list for everything below the large button */
-#phase .phase-rules>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:10px 12px;font-size:14px;font-weight:700;text-align:left}
-#phase .phase-rules>div>span{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:9px}
-#phase .phase-rules>div>[data-on]{background:#443c80;box-shadow:var(--rim)}
-#phase .phase-rules>div svg{flex:none;width:34px;height:34px}
-#phase .phase-rules>div b{display:block;font-size:13px;line-height:1.25;color:#7fead7}
-#phase .phase-build{display:flex;flex-wrap:wrap;justify-content:center;gap:35px 9px;margin-top:16px}
-#phase .phase-build span{position:relative;width:44px;height:44px}
-#phase .phase-build img{width:100%;height:100%}
-#phase .phase-build:has(>:nth-child(8)){column-gap:8px}
-#phase .phase-build:has(>:nth-child(8)) span{width:41px;height:41px}
-
-/* Who has defeated you */
-#phase .phase-card .phase-sworn{display:flex;align-items:center;gap:12px;margin:16px 3px 3px;max-width:none;padding:9px 14px 9px 9px;border-radius:12px;background:#571d36;box-shadow:var(--rim);color:#ffdbe0;font-size:14px;line-height:1.4;text-align:left}
-#phase .phase-sworn svg{flex:none;width:46px;height:46px}
-#phase .phase-grudge{margin-top:8px;color:#ff9daa}
-#phase .phase-recap{margin:18px 0 6px;text-align:left}
-#phase .phase-recap h2{font-size:18px;text-align:center}
-#phase .phase-recap p{margin:4px auto 0;font-size:14px;text-align:center}
-#phase .phase-recap p b{color:var(--gold)}
-#phase .phase-recap ul{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
-#phase .phase-recap li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;font-size:15px;line-height:1.3}
-#phase .phase-recap li>span{display:block;width:38px;height:38px}
-#phase .phase-recap li>span :is(svg,img){display:block;width:100%;height:100%}
-#phase .phase-recap li>span>svg:only-child{color:var(--lilac)}
-#phase .phase-recap li small{font-size:14px;font-weight:600;color:var(--soft)}
-#phase .phase-recap li em{float:right;margin-left:10px;font-size:13px;line-height:1.5;color:var(--gold)}
-#phase .phase-recap li i{display:block;height:7px;margin:7px 2px 2px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2px var(--ink);overflow:hidden}
-#phase .phase-recap li u{display:block;height:100%;background:#ff8f9c;transform-origin:0 50%}
-#phase .phase-recap li[data-last] u{background:var(--gold)}
-#phase .phase-recap li strong{min-width:3.2em;text-align:right;font-size:16px;font-weight:800}
+@media (max-width:1249px){
+  #phase .phase-home>.phase-lower{gap:0 24px}
+  #phase .phase-moons{gap:14px}
+  #phase .phase-who>div{gap:0 20px}
+  #phase .phase-halt .phase-view{grid-template-columns:minmax(0,1fr) min(500px,44vw) minmax(0,.8fr);gap:0 16px}
+  #phase .phase-halt>.phase-lower{grid-template-columns:auto minmax(0,980px) 180px;gap:0 32px}
+  #phase .phase-sheet{padding:16px 20px 18px}
+  #phase .phase-tell{left:20px;right:20px;top:18px}
+  #phase .phase-halt :is(.phase-stats,.phase-grows){column-gap:24px}
+  #phase .phase-medal strong{font-size:44px}
+  #phase .phase-crest{width:140px;height:140px}
+}
+@media (max-width:899px) and (min-height:511px){ /* upright: one below the other */
+  #phase .phase-view{display:flex;flex-direction:column}
+  #phase .phase-home .phase-stand{left:14%;width:72%;height:min(30vh,300px);bottom:4vh}
+  #phase .phase-home h1{left:var(--side);top:20px;font-size:min(14.5vw,92px)}
+  #phase .phase-home:not([data-x]) .phase-medal{left:auto;right:var(--side);top:16px;width:34%}
+  #phase .phase-home .phase-crest{width:min(22vw,150px);height:min(22vw,150px)}
+  #phase .phase-home .phase-medal strong{font-size:min(8vw,52px)}
+  #phase .phase-medal h2{font-size:21px}
+  #phase .phase-large-moon{left:83%;top:-20px;width:54vw;height:54vw;margin-left:-27vw}
+  #phase .phase-home>.phase-lower{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:16px}
+  #phase .phase-who{flex-wrap:wrap;justify-content:space-between}
+  #phase .phase-who h2{font-size:22px}
+  #phase .phase-who>div{margin:0;gap:0 16px}
+  #phase .phase-who .phase-word{gap:7px;font-size:16px}
+  #phase [data-locker] .phase-home>.phase-lower{min-height:0}
+  #phase [data-locker] .phase-home .phase-stand{left:20%;width:60%;bottom:62px;height:min(31vh,100vh - 520px)}
+  #phase .phase-moons button{flex:1 1 0;width:auto;font-size:16px}
+  #phase .phase-still{height:clamp(56px,13vw,104px)}
+  #phase .phase-starts{width:100%;gap:10px;display:flex}
+  #phase .phase-starts>.phase-go{flex:1 1 auto}
+  #phase .phase-about{right:var(--side);left:var(--side);top:12px;width:auto;padding:14px 18px 16px;background:#0f0e14}
+  #phase .phase-about dl{gap:8px;font-size:16px}
+  #phase .phase-home>.phase-lower>.phase-go{width:100%}
+  #phase .phase-turns{grid-column:auto}
+  #phase .phase-row{flex:1;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  #phase .phase-halt .phase-view{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px 12px;padding:18px var(--side) 24px}
+  #phase .phase-halt :is(.phase-sheet,.phase-finish){grid-column:1/-1;grid-row:2}
+  #phase .phase-finish .phase-sheet{margin:0}
+  #phase .phase-halt .phase-stand{width:min(100%,34vh)}
+  #phase :is(.phase-me h2,.phase-me h2 small){font-size:19px}
+  #phase .phase-halt .phase-crest{width:min(26vw,150px);height:min(26vw,150px)}
+  #phase .phase-halt>.phase-lower{grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+  #phase .phase-halt .phase-way{grid-column:1/-1;grid-row:1;justify-self:center;width:94%}
+  #phase .phase-halt>.phase-lower>.phase-go{width:min(100%,320px)}
+  #phase .phase-rules{top:12px;padding:16px 18px}
+}
+@media (max-width:559px){
+  #phase .phase-tools [data-act] span{display:none} /* only the signs */
+  #phase .phase-tools>[data-act=renew] span{display:block}
+  #phase .phase-tools{gap:18px}
+  #phase .phase-halt :is(.phase-stats,.phase-grows){column-gap:16px;font-size:14.5px}
+  #phase .phase-grows{grid-template-columns:minmax(0,1fr)}
+  #phase .phase-medal :is(p,.phase-news span){font-size:15px}
+  #phase .phase-medal strong{font-size:32px}
+  #phase .phase-medal>.phase-word{gap:6px;font-size:15px}
+  #phase .phase-home:not([data-x]) .phase-medal{right:8px;width:38%}
+  #phase .phase-ties button{font-size:15px}
+  #phase .phase-words{gap:0 16px}
+}
+@media (max-width:439px){#phase .phase-starts{display:grid}}
+@media (max-height:510px) and (min-width:560px){ /* a phone on its side */
+  #phase .phase-home>.phase-lower{min-height:0;padding-top:10px;gap:0 16px}
+  #phase .phase-who h2{font-size:19px}
+  #phase .phase-who>div{margin:0;gap:0 14px}
+  #phase .phase-who .phase-word{gap:6px;font-size:15px}
+  #phase .phase-moons{gap:8px}
+  #phase .phase-moons button{width:82px;font-size:14px}
+  #phase .phase-moons small{font-size:12.5px}
+  #phase .phase-still{height:50px;margin-bottom:5px}
+  #phase .phase-starts{gap:6px}
+  #phase .phase-starts :is(.phase-go,.phase-edge){min-height:40px;font-size:15px;padding:0 8px}
+  #phase .phase-row{grid-template-columns:repeat(6,58px);gap:10px}
+  #phase .phase-about{top:8px;width:min(400px,46vw);padding:10px 14px 12px}
+  #phase .phase-about h2{font-size:18px}
+  #phase .phase-about dl{gap:5px;margin-top:6px;font-size:14px}
+  #phase .phase-about small{font-size:13px}
+  #phase .phase-two{margin-bottom:2px}
+  #phase .phase-two button{min-height:36px;font-size:14px}
+  #phase :is(.phase-about,.phase-grows) kbd{width:24px;height:24px;font-size:14px}
+  #phase .phase-home .phase-medal h2{font-size:17px}
+  #phase .phase-home .phase-medal>.phase-word{min-height:36px;margin:0;font-size:14px}
+  #phase .phase-halt .phase-view{padding-top:14px}
+  #phase .phase-halt .phase-stand{width:min(100%,46vh)}
+  #phase :is(.phase-me h2,.phase-me h2 small){font-size:17px}
+  #phase .phase-crest{width:84px;height:84px;margin:0}
+  #phase .phase-medal h2{font-size:19px}
+  #phase .phase-medal strong{font-size:30px}
+  #phase .phase-medal :is(p,.phase-news span){font-size:14px}
+  #phase .phase-halt :is(.phase-stats,.phase-grows dl){font-size:14px;line-height:20px}
+  #phase .phase-tell :is(p,.phase-bond){font-size:15px}
+  #phase .phase-halt>.phase-lower{grid-template-columns:auto minmax(0,1fr) 150px;gap:0 24px;min-height:64px}
+  #phase .phase-way{height:44px}
+  #phase .phase-way b{font-size:15px}
+  #phase .phase-way i{top:31px}
+  #phase .phase-way span{top:27px}
+  #phase .phase-way em{top:24px}
+}
 
 /* --- Pictures of items --- */
 #phase :is(.phase-goods article>img,.phase-shot img,.phase-slots img,.phase-juices img,.phase-build img,.phase-pot img){display:block;border-radius:8px;box-shadow:0 0 0 2px #d9b566,0 0 0 5px var(--ink)}
@@ -668,24 +891,8 @@
 
 #phase .phase-room h2{text-shadow:var(--bold);letter-spacing:-.01em}
 
-/* --- Lobby --- */
-/* Before and after a run: figure on the left, menu in the middle, rank on the right */
-#phase .phase-cover[data-stage]{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) min(480px,44vw) minmax(0,1fr);gap:0 clamp(16px,3vw,48px);align-items:center;align-items:safe center;overflow:hidden auto;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#33305b,#1c1b3a 82%)}
-#phase [data-stage] .phase-card{width:100%;margin:0;padding:24px clamp(18px,2.6vw,38px) 22px}
-#phase .phase-top{grid-column:1/-1;display:flex;justify-content:space-between;min-height:46px}
-#phase .phase-top{gap:10px;flex-wrap:wrap}
-#phase .phase-top [data-act=fullscreen]{margin-left:auto}
-#phase .phase-top [data-act=renew]{background:var(--mint);color:#0d2422}
-#phase .phase-top [data-act=renew]:hover{background:#a5fff3}
-#phase .phase-top [data-act=renew]>svg{color:inherit}
-#phase :is(.phase-top,.phase-left,.phase-right)>button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 18px;border-radius:12px;color:#ece9fb;font-size:15px;font-weight:700}
-#phase :is(.phase-top,.phase-left,.phase-right)>button>svg{flex:none;width:20px;height:20px;color:var(--lilac)}
-#phase :is(.phase-left,.phase-right)>button{background:#443c80;box-shadow:var(--key)}
-#phase :is(.phase-left,.phase-right)>button>svg{color:#e2d3ff}
-#phase :is(.phase-left,.phase-right)>button:hover{background:#544b9a}
-#phase .phase-top>button:hover{background:#ffffff14}
-#phase :is(.phase-left,.phase-right){display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-width:0}
-#phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06;margin:0 calc((100% - min(100%,56vh,460px))/2) 10px}
+/* --- You, large, and the ring of your items --- */
+#phase .phase-stand{position:relative;flex:none;width:min(100%,56vh,460px);aspect-ratio:1/1.06}
 #phase .phase-stand>div{position:absolute;inset:0}
 #phase .phase-stand>div>*{position:absolute}
 #phase .phase-stand i{inset:-8% -14% 4%;background:radial-gradient(closest-side,currentColor,transparent);opacity:.16}
@@ -693,8 +900,6 @@
 #phase .phase-stand>div>div{left:9%;bottom:6%;width:82%;aspect-ratio:1}
 #phase .phase-stand span,#phase .phase-stand div>svg:not(.phase-portal){position:absolute;inset:0;width:100%;height:100%}
 #phase .phase-stand [data-dim]>div{opacity:.42}
-#phase .phase-right{position:relative}
-/* Pause: the items stand on a ring around the figure, the run is a tape */
 #phase .phase-stand[data-ring] i{inset:8% 4%}
 #phase .phase-stand[data-ring] .phase-portal{left:20%;width:60%;bottom:5%}
 #phase .phase-stand[data-ring]>div>div{left:24%;width:52%;bottom:9.5%}
@@ -703,167 +908,41 @@
 #phase .phase-stand .phase-ring{z-index:-1;inset:auto;left:0;top:3%;width:100%;aspect-ratio:1}
 #phase .phase-ring>*{position:absolute}
 #phase .phase-ring>svg{inset:0;width:100%;height:100%}
-#phase .phase-stand .phase-ring i{inset:auto;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2.5px var(--ink);opacity:1}
-#phase .phase-ring button{width:max(32px,15%);aspect-ratio:1;translate:-50% -50%;border-radius:22%}
+#phase .phase-stand .phase-ring i{inset:auto;width:13%;height:13%;margin:-6.5%;border-radius:12%;background:#16141f;border:1.5px dashed rgb(255 255 255/.35);opacity:1}
+#phase .phase-ring button{width:max(32px,13.5%);aspect-ratio:1;translate:-50% -50%;border-radius:12%}
 #phase .phase-ring button:after{content:"";position:absolute;inset:-6px}
-#phase .phase-ring img{display:block;width:100%;height:100%;border-radius:22%;box-shadow:0 0 0 2px #d9b566,0 0 0 5.5px var(--ink)}
-#phase .phase-ring .teil img{box-shadow:0 0 0 2px #a19cc9,0 0 0 5.5px var(--ink)}
-#phase .phase-ring .prisma img{box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 6px var(--ink)}
-#phase .phase-ring .fluch img{box-shadow:0 0 0 2px #ff5470,0 0 0 5.5px var(--ink)}
-#phase .phase-ring [data-on]>img{box-shadow:0 0 0 3px var(--mint),0 0 0 6.5px var(--ink)}
+#phase .phase-ring img{display:block;width:100%;height:100%;border-radius:12%;box-shadow:0 0 0 2px #d9b566,0 0 0 4px var(--ink)}
+#phase .phase-ring .teil img{box-shadow:0 0 0 2px #a19cc9,0 0 0 4px var(--ink)}
+#phase .phase-ring .prisma img{box-shadow:0 0 0 1px #ff9ed2,0 0 0 2px #b98cff,0 0 0 3px #a9f1ff,0 0 0 5px var(--ink)}
+#phase .phase-ring .fluch img{box-shadow:0 0 0 2px #ff5470,0 0 0 4px var(--ink)}
+#phase .phase-ring [data-on]>img{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
 /* How much an item has done, on its lower edge */
-#phase .phase-part{position:absolute;left:50%;bottom:0;translate:-50% 60%;display:flex;align-items:center;gap:2px;padding:1px 5px;border-radius:7px;background:var(--ink);color:#fff;font:700 12px/1.3 var(--sans,inherit);white-space:nowrap}
-#phase .phase-part svg{width:11px;height:11px;color:#a9f1ff}
-#phase .phase-build .phase-part{bottom:-7px;translate:-50% 100%;padding:0;background:none}
-@media (max-width:639px),(max-height:510px),(min-width:900px) and (max-width:1249px){ /* small pictures */
-  #phase .phase-ring .phase-part{translate:-50% 6%;gap:1px;padding:0 2px;border-radius:5px;font-size:10.5px;line-height:1.2;letter-spacing:-.02em}
-  #phase .phase-ring .phase-part svg{width:8px;height:8px}
+#phase .phase-part{position:absolute;left:50%;bottom:0;translate:-50% 62%;display:flex;align-items:center;gap:3px;padding:1px 6px;border-radius:7px;background:#000;color:#fff;font-size:14px;font-style:normal;font-weight:600;line-height:1.3;white-space:nowrap}
+#phase .phase-scene .phase-part{display:flex;color:#fff}
+#phase .phase-part svg{width:12px;height:12px;color:#a9f1ff}
+@media (max-width:899px),(max-height:510px){
+  #phase .phase-part{translate:-50% 30%;gap:1px;padding:0 3px;font-size:11px;line-height:1.2}
+  #phase .phase-part svg{width:8px;height:8px}
 }
-#phase .phase-tell p.phase-done{color:#fff;margin-top:3px}
-#phase .phase-done span{white-space:nowrap}
-#phase .phase-done span+span{margin-left:10px}
-#phase .phase-build:has(.phase-part){margin-bottom:30px}
-#phase p.phase-key{margin-top:0;font-size:13px;font-weight:600;color:#d0cce8}
-#phase .phase-key svg{width:12px;height:12px;vertical-align:-1px;color:#a9f1ff}
 /* Your combos. The one you point at stays bright, on the ring and down here. */
 #phase .phase-ring g{transition:opacity .2s}
 #phase .phase-ring[data-tied] g:not([data-on]){opacity:.15}
-#phase .phase-ties{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,460px)}
-#phase .phase-ties button{position:relative;display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px 4px 8px;border-radius:9px;background:#302b60;box-shadow:0 0 0 2.5px var(--ink);font-size:14px;line-height:1.2;transition:background .2s}
-#phase .phase-ties button:after{content:"";position:absolute;inset:-6px -5px}
-#phase .phase-ties [data-on]{background:#544b9a}
-#phase .phase-tell{width:min(100%,400px);height:196px;text-align:center}
-#phase .phase-tell h2{font-size:20px;line-height:1.3}
-#phase .phase-tell :is(p,.phase-trial){text-wrap:balance}
-#phase .phase-tell p{font-size:14px;font-weight:600;line-height:1.5;color:#e8e6f6;margin-top:6px}
-#phase .phase-tell p.phase-legend{margin-top:11px}
-#phase [data-stage=pause] .phase-left{--big:min(100%,(100dvh - 312px - var(--low,0px))/1.06,460px);gap:12px}
-#phase [data-stage=pause] .phase-stand{width:var(--big);margin:0 calc((100% - var(--big))/2)}
-#phase .phase-tell .phase-trial{margin-top:12px}
-#phase .phase-tape{display:block;width:min(100%,320px);margin:10px auto 0}
-#phase .phase-tape text{font-family:inherit;letter-spacing:0}
-#phase [data-stage=pause] .phase-news span{padding:4px 10px;font-size:13px}
-#phase [data-stage=pause] .phase-news img{width:22px;height:22px}
-@media (max-height:800px){
-  #phase [data-stage=pause] .phase-card{padding-block:16px 14px}
-  #phase [data-stage=pause] h1{font-size:40px}
-  #phase [data-stage=pause] .phase-tape{width:min(100%,280px);margin-top:4px}
-  #phase [data-stage=pause] .phase-stats{gap:4px 26px;margin:12px 0 4px}
-}
-@media (min-width:900px) and (max-height:899px){#phase [data-stage=start] .phase-card{padding-block:14px 10px}}
-#phase :is(.phase-peak,.phase-rules){width:100%;text-align:center;transition:opacity .28s,visibility .28s}
-#phase .phase-rules{position:absolute;bottom:64px;left:max(0px,50% - 200px);width:min(100%,400px);max-height:calc(50vh + 110px);overflow:auto;opacity:0;visibility:hidden}
-#phase [data-rules] .phase-rules{opacity:1;visibility:visible}
-#phase [data-rules] .phase-peak{opacity:0;visibility:hidden}
-#phase .phase-crest{position:relative;width:min(100%,38vh,380px);aspect-ratio:1/.9;margin:0 auto 6px}
-#phase .phase-crest svg{position:absolute;inset:0;width:100%;aspect-ratio:1}
-#phase .phase-crest svg+svg{inset:15% 15% auto;width:70%}
-#phase .phase-crest span{position:absolute;right:3%;bottom:-3%;width:21%;aspect-ratio:1}
-#phase .phase-peak h2{font-size:clamp(30px,3.6vw,50px);font-style:italic;letter-spacing:-.03em;line-height:1.2;text-shadow:var(--bold)}
-#phase .phase-peak strong{display:block;font-size:clamp(36px,4.6vw,66px);font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--mint);text-shadow:var(--bold)}
-#phase .phase-peak p{font-size:15px;font-weight:600;line-height:1.5;color:var(--soft)}
-#phase .phase-peak b{color:#fff}
-#phase .phase-rules p{font-size:14px;line-height:1.5;font-weight:600;color:#dcdaf0}
-#phase .phase-right>button{margin-top:6px}
-@media (min-width:900px) and (max-width:1249px){
-  #phase .phase-rules{left:auto;right:0;z-index:2;width:400px;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}
-}
-@media (max-width:639px),(max-width:899px) and (min-height:511px){
-  #phase .phase-cover[data-stage]{grid-template:auto auto auto/repeat(2,minmax(0,1fr));gap:4px 12px;align-items:end}
-  #phase [data-stage] .phase-card{grid-column:1/-1;grid-row:3;justify-self:center;width:min(100%,520px);margin-top:12px;padding:16px 18px 14px}
-  #phase .phase-stand{width:min(100%,21vh,230px);margin:0 calc((100% - min(100%,21vh,230px))/2)}
-  #phase .phase-top{align-self:start}
-  #phase .phase-cover[data-stage=pause]{grid-template-rows:auto auto max-content max-content auto}
-  #phase [data-stage=pause] .phase-left{display:contents}
-  #phase [data-stage=pause] .phase-ties{grid-column:1/-1;grid-row:3;justify-self:center;margin-top:16px}
-  #phase [data-stage=pause] .phase-tell{grid-column:1/-1;grid-row:4;justify-self:center;width:min(100%,460px);height:auto;min-height:104px;margin-top:14px}
-  #phase [data-stage=pause] .phase-stand{grid-area:2/1}
-  #phase [data-stage=pause] .phase-right{grid-area:2/2}
-  #phase [data-stage=pause] .phase-card{grid-row:5}
-  #phase .phase-top:not(:has(button:not([hidden]))){display:none}
-  #phase .phase-crest{width:min(78%,max(15vh,104px),150px)}
-  #phase :is(.phase-peak,.phase-rules){transition:none}
-  #phase .phase-peak p{font-size:14px}
-  #phase .phase-rules{display:none}
-  #phase [data-rules] .phase-rules{display:block;position:static;width:min(100%,520px);max-height:none}
-  #phase [data-rules] :is(.phase-peak,.phase-left,.phase-stand,.phase-tell){display:none}
-  #phase [data-rules] .phase-right{grid-column:1/-1}
-  #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
-}
-/* The start button stays in sight while the card scrolls */
-@media (max-width:899px),(max-height:510px){
-  #phase [data-stage] .phase-card{overflow:clip}
-  #phase [data-stage] .phase-start{position:sticky;z-index:1;bottom:0;margin-bottom:0;box-shadow:var(--key),0 0 0 14px #262350,0 26px 0 12px #262350}
-  #phase [data-stage] .phase-start[data-second]{position:relative;margin-top:16px;box-shadow:var(--key)}
-}
-@media (min-width:640px) and (max-height:510px){
-  #phase .phase-cover[data-stage]{align-items:start}
-  #phase [data-stage] .phase-card{padding:14px 18px}
-  #phase :is(.phase-left,.phase-right){position:sticky;top:0}
-  #phase .phase-stand{width:min(100%,44vh);margin:0 calc((100% - min(100%,44vh))/2) 4px}
-  #phase .phase-crest{width:min(100%,36vh)}
-  #phase [data-stage=pause] .phase-stand{width:min(100%,40vh);margin:0 calc((100% - min(100%,40vh))/2)}
-  #phase .phase-ties button{justify-content:center;width:34px;padding:0;gap:0;font-size:0} /* only the bolts, the name comes with a tap */
-  #phase .phase-tell h2{font-size:17px}
-  #phase .phase-tell p{margin-top:3px;line-height:1.4}
-  #phase .phase-tell .phase-trial{margin-top:4px;font-size:13px;line-height:1.35}
-  #phase .phase-tell .phase-legend kbd{padding:4px 8px}
-  #phase :is(.phase-left,.phase-right)>button{gap:9px;padding:0 13px;font-size:14px}
-  #phase .phase-rules{inset:0 0 auto auto;z-index:2;width:400px;max-height:58vh;padding:14px;border-radius:16px;background:#262350;box-shadow:0 0 0 5px var(--ink)}
-}
-/* Three moons below the name of the game: how hard the next run is */
+#phase .phase-ties{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;width:min(100%,460px);margin-top:8px}
+#phase .phase-ties button{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;border-radius:5px;font-size:17px;font-weight:500;line-height:1.2}
+#phase .phase-ties button:after{content:"";position:absolute;inset:-4px -6px}
+#phase .phase-ties img{width:26px;height:26px;border-radius:4px}
+#phase .phase-ties :is(button:hover,[data-on]){color:#dccaff}
 #phase .phase-moon{display:block;overflow:visible}
-#phase .phase-moons div{display:flex;justify-content:center;gap:10px;margin-top:6px}
-#phase .phase-moons button{display:grid;place-items:center;width:48px;height:48px;border-radius:50%}
-#phase .phase-moons svg{width:32px;height:32px;transition:transform .2s,opacity .2s}
-#phase .phase-moons button:hover svg{transform:scale(1.12)}
-#phase .phase-moons [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--mint)}
-#phase .phase-moons [data-locked] svg{opacity:.38}
-#phase .phase-card .phase-moons p{margin-top:2px;max-width:none;color:#fff;font-weight:700}
-#phase .phase-card>small:has(.phase-moon){display:flex;justify-content:center;align-items:center;gap:9px;text-transform:uppercase}
-#phase .phase-card>small+small{display:block;margin-top:6px;color:var(--gold)}
-#phase small .phase-moon{width:20px;height:20px}
-#phase .phase-start{display:flex;justify-content:center;align-items:center;gap:10px}
-#phase :is(.phase-start,.phase-news,.phase-book h4) .phase-moon{flex:none;width:24px;height:24px}
-#phase .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(9px,1.2vw,13px);margin:16px 3px 14px}
-#phase .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:44px;border-radius:14px;background:#262350;box-shadow:var(--rim)}
-#phase .phase-row button:hover{background:#443c80}
-#phase .phase-row button[aria-pressed=true]{background:#4d4590;box-shadow:inset 0 0 0 3px var(--mint),var(--rim)}
-#phase .phase-row svg{width:78%;height:78%}
-#phase .phase-row [data-locked] svg{opacity:.32}
-#phase .phase-row button:hover svg{transform:translateY(-3px)}
-#phase .phase-row svg{transition:transform .2s}
-#phase .phase-pick{min-height:371px} /* the longest text fits, so nothing jumps between the figures */
-@media (max-height:800px){#phase .phase-pick{min-height:292px}}
-#phase .phase-pick h2{font-size:20px}
+#phase .phase-go .phase-moon{width:24px;height:24px}
+#phase .phase-book h4 .phase-moon{flex:none;width:24px;height:24px}
 /* The small pictures of the ultimate abilities */
 #phase .phase-ult{display:block;flex:none;width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 2.5px var(--ink)}
-#phase .phase-two{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:5px}
 #phase .phase-learn h3:has(.phase-ult){display:flex;align-items:center;gap:12px}
 #phase .phase-learn .phase-ult{width:44px;height:44px;border-radius:11px}
 #phase .phase-yard li b:has(.phase-ult){display:flex;align-items:center;gap:10px}
-#phase .phase-pick dl{gap:9px;text-align:left;margin:12px auto 0;max-width:460px}
-#phase .phase-pick dl div{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start}
-#phase .phase-pick dd{font-weight:600;line-height:1.45;color:#e8e6f6}
-#phase .phase-pick dd b{color:var(--gold);margin-right:4px}
-#phase .phase-pick dt svg{display:block;width:20px;height:20px;margin:4px 5px;color:var(--gold)}
-#phase .phase-meter{display:block;height:8px;margin:9px 3px 3px;border-radius:2px;background:var(--deep);box-shadow:0 0 0 2.5px var(--ink);overflow:hidden}
-#phase .phase-meter u{display:block;height:100%;background:var(--lilac);transform-origin:0 50%}
+#phase .phase-meter{display:block;height:6px;margin:9px 0 3px;border-radius:3px;background:rgb(255 255 255/.14);overflow:hidden}
+#phase .phase-meter u{display:block;height:100%;background:var(--pick);transform-origin:0 50%}
 #phase .phase-list>.phase-meter{margin-bottom:14px}
-#phase .phase-pick>.phase-meter{max-width:300px;margin:12px auto}
-#phase .phase-pick dd small,#phase .phase-trial small{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--soft)}
-#phase .phase-trial{max-width:380px;margin:16px auto 0;font-size:14px;font-weight:600;line-height:1.45;color:#e8e6f6}
-#phase .phase-trial b{display:block;color:var(--gold)}
-#phase .phase-start:disabled{background:#302b60;color:#cfcce4}
-#phase .phase-start[data-second]{background:#443c80;color:#f6f7ff;margin-top:12px}
-#phase .phase-start[data-second]:hover{background:#544b9a}
-#phase .phase-start[data-act=quit]{min-height:44px;margin-bottom:0;font-size:15px}
-#phase .phase-start[data-sure]{background:#ff9aa6;color:#241019}
-#phase .phase-start[data-sure]:hover{background:#ffb4bd}
-#phase .phase-news{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin-top:14px}
-#phase .phase-news p{flex-basis:100%;max-width:none;margin:0;color:var(--gold)}
-#phase .phase-news span{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:9px;background:#443c80;box-shadow:0 0 0 2.5px var(--ink);font-size:14px}
-#phase .phase-news img{width:28px;height:28px;border-radius:5px}
 
 /* --- Cores, upgrades and combos in the shop --- */
 #phase .phase-cores{color:var(--lilac);font-size:15px}

@@ -180,9 +180,9 @@ func _track(u: float) -> Vector3:
 	var n := riders.size()
 	var angle := u / n * TAU
 	var k := cos(angle)
-	var share := box.size.y * 0.62 / maxf(1, size.y)
+	var share := box.size.y / maxf(1, size.y)
 	var near := clampf(TALL / maxf(0.02, share * 2 * tan(deg_to_rad(FOV) / 2)), 4.5, 26)
-	var foot := Vector2(box.get_center().x / maxf(1, size.x), (box.position.y + box.size.y * 0.79) / maxf(1, size.y))
+	var foot := Vector2(box.get_center().x / maxf(1, size.x), box.end.y / maxf(1, size.y))
 	var tall := size.y > size.x
 	# As long as the locker is closed the ring is so small that everyone is hidden behind the one in front
 	var far := near + 6.4 * spread * (1 - k)
@@ -199,9 +199,13 @@ func _ride(r: Rider, n: int, dt: float) -> void:
 	var here := 1.0 if r == _front() else smoothstep(0.0, 1.0, wide * 1.3 - absf(u) * 0.1)
 	r.spot.visible = here > 0.02
 	r.spot.scale = Vector3.ONE * maxf(here, 0.02)
-	r.spot.position = p + Vector3(0, sin(time * 0.9 + n * 1.7) * 0.045 + r.squash * 0.5, 0)
+	# In the start menu it stands on the ground. In the locker its disc comes out of it and lifts it up.
+	var up_there := smoothstep(0.0, 0.5, spread)
+	r.disc.visible = up_there > 0.01
+	r.disc.scale = Vector3(up_there, 1, up_there) * Bodies.U
+	r.spot.position = p + Vector3(0, sin(time * 0.9 + n * 1.7) * 0.045 * up_there + r.squash * 0.5 * up_there, 0)
 	# Everything follows the speed of the whole ring, not of one disc: they lean a little into the flight, all alike
-	r.spot.rotation = Vector3(0.17, 0, flight * LEAN)
+	r.spot.rotation = Vector3(0.17 * up_there, 0, flight * LEAN * up_there)
 	# They always look out to you and turn only a little with the ring
 	r.yaw = -sin(u / riders.size() * TAU) * 0.4 - flight * 0.2 + sin(time * 0.4 + n) * 0.1
 	r.actor.surf = absf(flight) * 0.75

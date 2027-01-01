@@ -13,6 +13,8 @@ var shake := 0.0
 var time := 0.0
 var film := 0.0 ## 1: it stands low in front of a boss that enters
 var side_way := 0.0 ## from which side it looks at the boss then
+var foot := Vector2(0.7, 0.41) ## on the start menu: where the figure stands and how high it is, as parts of the window
+var home_page := false ## the start menu is a picture of its own: the camera stands right above the ground
 var low := 1.0 ## 0: the view of the game from above · 1: low in front of the field, for the menus
 
 func _init() -> void:
@@ -89,6 +91,14 @@ func follow(view: Variant, size: Vector2, dt: float, drift: Vector2, menu: bool,
 		var k := smoothstep(0.0, 1.0, low)
 		var eye := Vector3(sin(time * 0.11) * 0.25, 3.4, half.y + 6.9)
 		var to := eye.direction_to(Vector3(0, 1.5, -half.y + 1.1))
+		if home_page:
+			fov = 30
+			h_offset = 0
+			var off := 0.6 / (2 * tan(deg_to_rad(fov) / 2) * (foot.y * 0.5 + 0.055)) # so close that the black bar begins where the field ends
+			position = Vector3(sin(time * 0.11) * 0.12, 0.8, half.y + off)
+			var line := clampf(foot.x - foot.y * 0.5, 0.05, 0.6) # the end of the ground, half of the figure above its feet
+			rotation = Vector3(-atan((1 - 2 * line) * tan(deg_to_rad(fov) / 2)), 0, 0)
+			return
 		position = position.lerp(eye, k)
 		quaternion = quaternion.slerp(Quaternion(Basis.looking_at(to)), k)
 		fov = lerpf(24, 34, k)

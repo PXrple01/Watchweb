@@ -78,8 +78,6 @@ func live(leaf: Leaf, c: Array) -> void:
 		match what:
 			"figure":
 				node = Stand.new()
-			"title", "medal", "tape", "ring":
-				node = Prop.new(what)
 			"search":
 				node = _search(c)
 			_:
@@ -98,11 +96,6 @@ func live(leaf: Leaf, c: Array) -> void:
 		node.position -= Vector2(0.2 * c[3], 0.3 * c[4])
 		node.size *= Vector2(1.4, 1.7)
 		node.show_figure(c[6], c[7] > 0, c[8])
-	elif node is Prop:
-		var room: Vector2 = {"title": Vector2(1.08, 2.2), "medal": Vector2(1.24, 1.24), "tape": Vector2(1.1, 1.34), "ring": Vector2(1.1, 1.1)}[what]
-		node.position -= node.size * (room - Vector2.ONE) / 2
-		node.size *= room
-		node.fill(room, c[7])
 	leaf.lives.append(id)
 
 func drop(leaf: Leaf) -> void:

@@ -116,7 +116,8 @@ func _process(dt: float) -> void:
 	elif rig.home == Vector3.ZERO:
 		_frame()
 	var scene: String = f.stage.scene if f.stage else "" # what stands behind a page
-	var menu := scene != "" # you stand in front of the field and look into the land
+	var still := scene == "still" # the fight you have left: the camera stays, and everything is out of focus
+	var menu := scene != "" and not still # you stand in front of the field and look into the land
 	if f.stage:
 		_stage(f.stage)
 	elif now:
@@ -131,7 +132,10 @@ func _process(dt: float) -> void:
 	var drift := Vector2.ZERO
 	if now and mode == "play" and not Store.calm():
 		drift = Vector2(now.me.x / rig.half.x * 0.22, now.me.z / rig.half.y * 0.12)
-	rig.follow(now.view if now and mode == "play" else null, size, dt, drift, menu, Store.calm() or fresh_page)
+	if f.stage and scene == "menu":
+		rig.foot = Vector2(f.stage.foot[0], f.stage.foot[1])
+	rig.home_page = scene == "menu"
+	rig.follow(now.view if now and (mode == "play" or still) else null, size, dt, drift, menu, Store.calm() or fresh_page)
 	fresh_page = false
 	shelf.visible = shop
 	if shop:
@@ -139,7 +143,7 @@ func _process(dt: float) -> void:
 	land.show_sky(rig.low > 0)
 	lens.visible = not get_viewport().disable_3d and not shop
 	if lens.visible:
-		lens.look(rig, land.haze)
+		lens.look(rig, land.haze, scene)
 	locker.show_team(f.team if mode == "start" else null, dt, Store.calm())
 	pages.take(f.pages, f.gauge, f.small, dt)
 	_do(f.orders, f.loud)
@@ -162,7 +166,12 @@ func _stage(what: Dictionary) -> void:
 	if what.scene == "soft": # beside the panes, below the black bar
 		land.sky.moon(Vector2(18.5 * minf(1, wide / 2.05), 7.0) if wide > 1 else Vector2(3.4, 9.2), 1.7, phase)
 		return
-	land.sky.moon(Vector2(-10.4 * minf(1, wide / 1.9), 9.0) if wide > 1 else Vector2(2.6, 10.5), 2.5, phase)
+	if what.scene == "menu": # behind your rank
+		var window := get_viewport().get_visible_rect().size
+		var at := rig.project_ray_normal(Vector2(what.night[0], what.night[1]) * window)
+		var far := (land.sky.position.z - rig.position.z) / minf(-0.01, at.z)
+		var p := rig.position + at * far - land.sky.position
+		land.sky.moon(Vector2(p.x, p.y + land.sky.position.y), what.night[2] * 2 * tan(deg_to_rad(rig.fov) / 2) * absf(land.sky.position.z - rig.position.z), phase)
 
 func _do(orders: Array, loud: float) -> void:
 	noise.loud(loud)

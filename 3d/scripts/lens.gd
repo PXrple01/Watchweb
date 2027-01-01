@@ -22,12 +22,15 @@ func _init() -> void:
 	stage.material.shader = load("res://shaders/stage.gdshader")
 	add_child(stage)
 
-func look(rig: Rig, haze: Color) -> void:
-	stage.visible = rig.low > 0
-	back.visible = rig.low == 0
+## scene: what stands behind the page. On the start menu everything is sharp, behind a pause nothing is.
+func look(rig: Rig, haze: Color, scene: String) -> void:
+	var still := scene == "still"
+	stage.visible = still or rig.low > 0 and scene != "menu"
+	stage.material.set_shader_parameter("still", 1.0 if still else 0.0)
+	back.visible = not still and rig.low == 0
 	front.visible = back.visible
-	if stage.visible:
-		stage.material.set_shader_parameter("much", smoothstep(0.0, 1.0, rig.low))
+	stage.material.set_shader_parameter("much", smoothstep(0.0, 1.0, rig.low))
+	if not back.visible:
 		return
 	var window := get_viewport().get_visible_rect().size
 	var top := minf(rig.spot(Vector3(-rig.half.x, 0.5, -rig.half.y - 0.6)).y, rig.spot(Vector3(rig.half.x, 0.5, -rig.half.y - 0.6)).y)

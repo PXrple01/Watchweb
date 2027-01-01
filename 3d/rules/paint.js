@@ -4,7 +4,7 @@ import { rank, tiers } from '../../phase-shift/game.js'
 import { kinds as foes } from '../../phase-shift/foes.js'
 import { heroes } from '../../phase-shift/heroes.js'
 import { places } from '../../phase-shift/places.js'
-import { emblem, tint } from '../../phase-shift/ranks.js'
+import { emblem } from '../../phase-shift/ranks.js'
 import { Move, Text, turn, world } from './page.js'
 import { heavy, rolled, textWidth } from './place.js'
 import { colour, extraRules, kinds, length, real, start, within } from './style.js'
@@ -54,8 +54,7 @@ function bars({o,w,h}, x, y, put) {
   for (const r of o.querySelectorAll('rect')) { const n = k => +r.get(k); put([shapes.clay,near(x+n('x')*kx),near(y+n('y')*ky),near(n('width')*kx),near(n('height')*ky),3,r.has('data-on') ? '#ffb83d' : '#4a3d87',0,0,2,1]) }
 }
 // Where a drawing goes: it may be larger than its box, because lines can stand over the edge
-// bare: something of real clay stands there. Of the tape only the words are left, of the ring only the lightning
-function drawing(box, x, y, put, bare) {
+function drawing(box, x, y, put) {
   const {o,s} = box, view = (o.get('viewBox') ?? `0 0 ${o.get('width') ?? 24} ${o.get('height') ?? 24}`).split(/[ ,]+/).map(Number), flat = o.get('preserveAspectRatio')==='none'
   const [,,vw,vh] = view, k = flat ? null : Math.min(box.w/vw,box.h/vh), kx = k ?? box.w/vw, ky = k ?? box.h/vh, x0 = x+(box.w-vw*kx)/2, y0 = y+(box.h-vh*ky)/2
   const over = s.overX==='visible' && !flat ? Math.max(vw,vh)*.22 : 0, words = []
@@ -63,13 +62,13 @@ function drawing(box, x, y, put, bare) {
   if (o.drawn3!==key) {
     o.drawn3 = key
     start(o)
-    const inner = within(o,() => (bare==='ring' ? o.childNodes.slice(1) : o.childNodes).map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
+    const inner = within(o,() => o.childNodes.map(c => write(c,s,words)).join('')), n = v => v==='none' ? v : plainColour(v)
     const text = `<svg xmlns="http://www.w3.org/2000/svg" width="${near(vw+2*over)}" height="${near(vh+2*over)}" viewBox="${near(view[0]-over)} ${near(view[1]-over)} ${near(vw+2*over)} ${near(vh+2*over)}"><g fill="${n(s.fill)}" stroke="${n(s.stroke)}" stroke-width="${s.strokeWidth}" stroke-linejoin="${s.strokeJoin}" stroke-linecap="${s.strokeCap}"${s.paintOrder==='normal' ? '' : ` paint-order="${s.paintOrder}"`}>${inner}</g></svg>`
     let id = art.all.get(text)
     if (!id) { art.all.set(text,id = art.all.size+1); art.fresh.push([id,text,near(vw+2*over),near(vh+2*over)]) }
     o.art3 = id; o.words3 = words
   }
-  if (bare!=='tape') put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
+  put([shapes.drawing,near(x0-over*kx),near(y0-over*ky),near((vw+2*over)*kx),near((vh+2*over)*ky),o.art3])
   for (const w of o.words3) {
     const size = parseFloat(w.get('font-size') ?? 16)*ky, weight = +(w.get('font-weight') ?? 700), c = w.get('fill')==='currentColor' ? s.color : colour(w.get('fill') ?? '#fff'), text = w.textContent, style = {size,weight,spacing:0}
     const wide = textWidth(text,style), at = w.get('text-anchor')
@@ -124,19 +123,6 @@ function scenery(plan) {
   plan.landStamp3 = plan.stamp3
   return plan.land3 = out.sort((a, b) => a[2]-b[2])
 }
-// What takes the place of a whole part of a page: the name of the game, the sign of your rank and the tape of the pause
-function prop(o) {
-  const c = o.classes()
-  if (o.tag==='h1' && o.querySelector('em')) return ['title',[0]]
-  if (c.includes('phase-crest')) {
-    const name = o.parentElement.querySelector('h2').textContent, at = tiers.findIndex(([,n]) => n===name), arcs = o.querySelectorAll('circle').map(q => parseFloat(q.get('stroke-dasharray')))
-    return ['medal',[name,at===tiers.length-1 ? 1 : arcs[2] ? near(arcs[2]/arcs[0]) : 0,tiers[at+1]?.[1] ?? '',tint(name)]]
-  }
-  if (o.tag==='svg' && o.parentElement?.classes().includes('phase-ring')) return ['ring',[o.box3.s.raw.slice(0,7)]]
-  if (c.includes('phase-tape')) return ['tape',[near(1-(parseFloat(o.querySelector('circle').get('r'))**2-225)/864)]]
-  return null
-}
-
 // --- Boxes -------------------------------------------------------------------------------------------------------
 
 function corners(s, w, h) {
@@ -270,10 +256,9 @@ export function paint(root, first) {
         put([shapes.blend,near(px-size*.4),near(py-size*.13),near(size*.8),near(size*.24),0,[1,.5,.5,.5,.5,[[0,'#0d082a90'],[.45,'#0d082a58'],[1,'#0d082a00']]]])
         put([shapes.portrait,near(px-size/2),near(py-size*.88),near(size),near(size),'world:'+name,0,'#ffffff'])
       }
-      const real3 = o && !globalThis.plain3 ? prop(o) : null, body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
+      const body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
       if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
       else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
-      else if (real3) { put([shapes.spot,near(x),near(y),near(box.w),near(box.h),real3[0],0,real3[1]]); if (real3[0]==='tape' || real3[0]==='ring') drawing(box,x,y,put,real3[0]); else return }
       else if (body?.startsWith('pot')) { const k = box.w*.777; put([shapes.portrait,near(x+(box.w-k)/2),near(y+box.h*.62-k/2),near(k),near(k),body,0,'#ffffff']) }
       else if (body?.startsWith('eyes')) put([shapes.portrait,near(x),near(y),near(box.w),near(box.h),body,0,'#ffffff'])
       else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
