@@ -2078,7 +2078,7 @@ const large = [
       const from = {x:g.hero.x,y:g.hero.y}
       for (const o of g.along(from,p,26)) g.harm(o,smash(g)*1.25*pow(b),'item')
       Object.assign(g.hero,g.free(p.x,p.y,g.hero.r))
-      g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#ffdc94',wide:1.8,end:.3,left:.3})
+      g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,run:true,c:'#ffdc94',wide:1.8,end:.3,left:.3})
       g.goal = null
       safe(g,.4)
       p.left = 0
@@ -2127,7 +2127,7 @@ const large = [
       g.goal = null
       g.stun(o,1)
       safe(g,.3)
-      g.fx.push({kind:'streak',...from,tx:hero.x,ty:hero.y,c:'#cfe0ff',end:.3,left:.3})
+      g.fx.push({kind:'streak',...from,tx:hero.x,ty:hero.y,run:true,c:'#cfe0ff',end:.3,left:.3})
       g.harm(o,smash(g)*.8*pow(b),'item')
     }},{key:'we',cd:10,sound:'flash'}],
   ['staubsauger','Staubsauger','Vacuum Cleaner',2600,{ap:25,ar:20},'ap ar',
@@ -4213,7 +4213,7 @@ const items = [
         last = o
         const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,angle(from,o)+.5,o.r+16)
         Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
-        g.fx.push({kind:'streak',x:from.x,y:from.y,tx:g.hero.x,ty:g.hero.y,c:'#ffd0d8',end:.22,left:.22})
+        g.fx.push({kind:'streak',x:from.x,y:from.y,tx:g.hero.x,ty:g.hero.y,run:true,c:'#ffd0d8',end:.22,left:.22})
         g.spell(o,45+1.1*g.v.ad+.4*g.v.ap,b.key)
         g.say('hit')
       }})
@@ -7181,7 +7181,7 @@ const heroes = [
           const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,g.random()*6.28,o.r+g.hero.r+6)
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
           Object.assign(p,{a:angle(g.hero,o),shot:g.time,n}) // for pose.js
-          g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
+          g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,run:true,c:'#eafffb',end:.24,left:.24})
           g.flair('cut',o,{r:o.r,x0:from.x,y0:from.y,tx:g.hero.x,ty:g.hero.y,side:n%2 ? 1 : -1,way:true})
           g.say('hit')
           g.spell(o,g.by('r','dmg'),'r')
@@ -8438,7 +8438,7 @@ function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'h
       const from = {x:hero.x,y:hero.y}
       const way = Math.min(192*g.v.leap,dist(pos,hero))
       Object.assign(hero,land(hero.x+Math.cos(a)*way,hero.y+Math.sin(a)*way),{from})
-      g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',end:.25,left:.25})
+      g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',run:true,end:.25,left:.25})
       hero.safe = Math.max(hero.safe,.16)
       hero.pull = null
       g.goal = null
@@ -9872,7 +9872,7 @@ function brushes(size, tilt) {
   const wave = (x, y, r, fill, from = .5) => { r *= grown(); put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),WAVE,from) }
   // A crescent around x, y that is thickest in the direction a. wide: how thick, as a share of r · part: how much of the circle
   const blade = (x, y, r, a, fill, wide = .3, part = .36) => { r = r*grown()+2.6; put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),BLADE,wide,((a%TAU)+TAU)%TAU,part) }
-  // Pointed at x, y, and at the other end as well, or round like a drop
+  // Pointed at x, y, and at the other end as well, or round like a drop (drop 1), or a soft trail without a line (drop 2)
   const leaf = (x, y, tx, ty, w, fill, drop = 0) => {
     const a = X(x,y), b = Y(x,y), c = X(tx,ty), d = Y(tx,ty), l = Math.hypot(c-a,d-b) || 1, u = (c-a)/l, v = (d-b)/l, long = l/2+2.6, h = w*grown()/2+2.6
     put((a+c)/2,(b+d)/2,u*long,v*long,-v*h,u*h,paint(fill),LEAF,drop)
@@ -10410,6 +10410,24 @@ function stage(tilt, most) {
     // A ring around a figure lies in the air like a hoop, so that it goes around in front of it and behind it
     const around = (o, r, col, w, part, from) => { fly(9); hoop(o.x,o.y,r,col,w,part,from) }
 
+    // Whoever is very fast leaves a short soft trail. What only jumps somewhere has a streak of its own.
+    const paths = own.paths ??= new WeakMap()
+    function trail(o, c) {
+      let p = paths.get(o)
+      if (!p) paths.set(o,p = [])
+      const q = p.at(-1), d = q ? dist(q,o) : 0, t = g.time-(q?.t ?? g.time)
+      if (q && t>0 && (d>60 || d/t<700 || t>.1)) p.length = 0
+      if (!q || t>0) p.push({x:o.x,y:o.y,t:g.time})
+      while (p.length>1 && g.time-p[0].t>.11) p.shift()
+      const e = p[0], far = dist(e,o)
+      if (calm || far<12) return
+      const k = Math.min(1,far/70)
+      fly(4)
+      b.leaf(e.x,e.y,o.x,o.y,o.r*1.8,shade(c,.55*k),2)
+    }
+    // The same behind a fast shot, in the direction a. way: how far it has come
+    const swift = (x, y, a, speed, r, c, way = 999) => { const long = Math.min(way,speed*.11); if (calm || speed<480 || long<14) return; const e = ahead({x,y},a,-long); b.leaf(e.x,e.y,x,y,r*2.8,shade(c,.6),2) }
+
     // A jagged line that looks the same for its whole life
     function lightning(x, y, tx, ty, col, w, seed = 1) {
       const n = Math.max(3,Math.round(Math.hypot(tx-x,ty-y)/26)), a = Math.atan2(ty-y,tx-x)+Math.PI/2
@@ -10645,9 +10663,11 @@ function stage(tilt, most) {
         bodies.push({id:'crumb'+i%3,x:wx(q.x),z:wz(q.y),y:(up+3)*U,k:r/20,yaw:a+t*5,roll:t*7,a:1,tone:(falls ? '#8a74d6' : o.c.slice(0,7))+'ff'})
       }
     }
+    trail(hero,mint)
     const foes = []
     for (const o of g.foes) {
       if (o.hp<=0 || o.away) continue
+      trail(o,o.c)
       const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tall = o.r*2.45*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1)
       lie()
       if (o.gone>0) under(o.x,o.y,o.r*.95,.5) // field.gd gives everyone else a shadow that fits the feet
@@ -10769,6 +10789,7 @@ function stage(tilt, most) {
         const k = clamp((age-from.late)/.1,0,1), near = ahead(from,angle(from,s.o),20)
         if (from.late) Object.assign(at,{x:near.x+(s.x-near.x)*k,y:near.y+(s.y-near.y)*k})
         if (dist(at,from)<19) continue
+        swift(at.x,at.y,a,s.speed ?? 0,s.r+1,s.c,dist(at,from)-19)
         if (self==='hero:hunter') { glow(at.x,at.y,s.r*3.4,shade(s.c,.32)); lie(); under(at.x,at.y,7,.3); bodies.push({id:'arrow',x:wx(at.x),z:wz(at.y),y:chest*U,k:1.05,yaw:a,roll:0,a:1,flat:1,tone:s.c==='#ffdc94' ? golden : none}); continue }
         const crit = s.c==='#ffdc94', wide = {bulwark:16,dancer:14}[g.kit.id]
         // Who fights from close by sends no shot, only the gust of the stroke
@@ -10782,6 +10803,8 @@ function stage(tilt, most) {
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))
       const r = Math.max(3.4,s.r)
+      if (k>6) fly(chest+r*.7)
+      swift(s.x,s.y,a,s.speed ?? 0,r,s.c,s.q ? (s.way ?? 99)-16 : 99); fly()
       if (k>6) { fly(chest+r*.7); tail(s.x,s.y,a,k*1.15,r*.74,mix(s.c,.22),true); fly() }
       ball(s.x,s.y,r,s.c)
       if (s.q) disc(s.x,s.y,s.r*.5,white)
@@ -10793,7 +10816,7 @@ function stage(tilt, most) {
       lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
       if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:3*U,k:s.r/15,yaw:Math.PI/2-a,roll:g.time*7,a:1,tone:'#b09677ff'}); continue }
-      fly(chest+s.r*.7); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
+      fly(chest+s.r*.7); swift(s.x,s.y,a,Math.hypot(s.vx,s.vy),s.r,s.c); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
       ball(s.x,s.y,s.r,s.c)
     }
     for (const f of g.fx) {
@@ -10844,7 +10867,10 @@ function stage(tilt, most) {
       if (f.kind==='link' || f.kind==='streak' || f.kind==='aim') {
         fly()
         if (f.kind==='link') line(f.x+(f.tx-f.x)*(1-t)*.9,f.y+(f.ty-f.y)*(1-t)*.9,f.tx,f.ty,shade(f.c,t),4)
-        else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t*(f.wide ?? 1))
+        else if (f.run && !calm) { // you were there a moment ago: the trail catches up with you
+          const s = (1-t)**2, x = f.x+(f.tx-f.x)*s, y = f.y+(f.ty-f.y)*s
+          b.leaf(x,y,f.tx,f.ty,30*(.45+.55*t),shade(f.c,.8*t),2)
+        } else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t*(f.wide ?? 1))
         else line(f.x,f.y,f.tx,f.ty,shade(f.c,.6),2)
         continue
       }
@@ -12294,6 +12320,58 @@ function openBench(root, profile, {t, lang, number, plan, go, done}) {
 
 Object.assign($out,{openBench})
 })
+define('phase-shift/glide.js',($need, $out) => {
+// The rules move in steps of 1/120 second, but a screen shows its pictures whenever it wants. Without help some pictures
+// would show no step and others two, and that looks like stuttering. So every picture shows a moment between the last two steps.
+// note() remembers how things were before the last step, show() puts them in between, draws, and puts them back.
+// The rules never see it: what counts is always the true place.
+const far = 40, turn = .4, beat = .02 // larger changes in one step are a jump, a flash for example, and are shown at once
+const most = {x:far,y:far,tx:far,ty:far,r:far,a:turn,face:turn,gap:turn,left:beat,time:beat,born:beat,gone:beat}
+const place = ['x','y'], lists = {
+  foes:['x','y','a','face','born','gone'],bolts:place,shots:['x','y','a','time'],warns:['x','y','tx','ty','a','left'],
+  rings:['x','y','r','gap'],pets:['x','y','a','r','left'],pools:['x','y','left'],mines:['x','y','left'],fx:['x','y','tx','ty','left']
+}
+const between = (now, old, k) => now+(old-now)*k
+
+function glide() {
+  const who = [], key = [], was = []
+  let n = 0, game = null
+  const put = (o, keys) => { for (const k of keys) { const v = o[k]; if (typeof v==='number') { who[n] = o; key[n] = k; was[n++] = v } } }
+  const beams = new Map()
+  function note(g) {
+    n = 0
+    game = g
+    beams.clear()
+    g.time>=0 && put(g,['time'])
+    put(g.hero,place)
+    if (g.hero.cd) put(g.hero.cd,Object.keys(g.hero.cd))
+    for (const k in lists) for (const o of g[k]) put(o,lists[k])
+    for (const o of g.foes) if (o.beams) beams.set(o,o.beams)
+    for (const [b] of g.on) if (b.a!==undefined) put(b,['a'])
+  }
+  // part: how much of the next step has already passed, 0 to 1
+  function show(g, part, draw) {
+    if (game!==g) return draw()
+    const k = 1-part, back = []
+    for (let i = 0; i<n; i++) {
+      const o = who[i], p = key[i], now = o[p], d = was[i]-now
+      if (d===0 || !(Math.abs(d)<(most[p] ?? beat))) continue
+      back.push(o,p,now)
+      o[p] = now+d*k
+    }
+    for (const [o,old] of beams) {
+      const now = o.beams
+      if (!now || now===old || now.length!==old.length) continue
+      back.push(o,'beams',now)
+      o.beams = now.map((l, i) => Math.hypot(l.x-old[i].x,l.y-old[i].y)<far*2 ? {...l,x:between(l.x,old[i].x,k),y:between(l.y,old[i].y,k)} : l)
+    }
+    try { return draw() } finally { for (let i = back.length-3; i>=0; i -= 3) back[i][back[i+1]] = back[i+2] }
+  }
+  return {note,show,clear() { n = 0; game = null; beams.clear() }}
+}
+
+Object.assign($out,{glide})
+})
 define('phase-shift/index.js',($need, $out) => {
 // Phase Shift: the page around the game. It shows what game.js does, plays the sounds and listens
 // to mouse, keys and fingers. openArena opens it.
@@ -12333,6 +12411,7 @@ let lockOf,other,task,title; $need('phase-shift/unlocks.js',m => { lockOf = m.lo
 let picture,sheet,shot,speaker,symbol,yields; $need('phase-shift/view.js',m => { picture = m.picture; sheet = m.sheet; shot = m.shot; speaker = m.speaker; symbol = m.symbol; yields = m.yields })
 let build,change,newPlan,yard; $need('phase-shift/practice.js',m => { build = m.build; change = m.change; newPlan = m.newPlan; yard = m.yard })
 let openBench; $need('phase-shift/practice-view.js',m => { openBench = m.openBench })
+let glide; $need('phase-shift/glide.js',m => { glide = m.glide })
 let sample,slider,small,wire; $need('phase-shift/volume.js',m => { sample = m.sample; slider = m.slider; small = m.small; wire = m.wire })
 
 // Three numbers. Points count differently since there
@@ -12562,9 +12641,10 @@ function openArena(lang) {
     pen.fillStyle = '#ffdc94'
     pen.fillRect(5,26,(long-10)*clamp(part,0,1),3)
   }
+  const smooth = glide()
   function paint() {
     const {hero} = game
-    draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
+    smooth.show(game,clamp(acc/step,0,1),() => draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag}))
     const shift = view && view.k!==1 ? `translate(${((game.width/2-view.x*view.k)*scale).toFixed(2)}px,${((game.height/2-view.y*view.k)*scale).toFixed(2)}px) scale(${view.k.toFixed(4)})` : ''
     if (ground.style.transform!==shift) ground.style.transform = shift
     const place = placeOf(game.wave)
@@ -12712,7 +12792,7 @@ function openArena(lang) {
       game.stroll(aim)
       walk.at = now
     }
-    while (acc>=step) { game.tick(step); drill?.step(step); acc -= step }
+    while (acc>=step) { if (acc<step*2) smooth.note(game); game.tick(step); drill?.step(step); acc -= step }
     if (!drill && profile.earned(game)) rise(true)
     if (game.ult>own.ult) rise()
     for (const s of game.sounds.splice(0)) sound(s)
@@ -12733,6 +12813,7 @@ function openArena(lang) {
     root.focus({preventScroll:true})
     last = performance.now()
     acc = 0
+    smooth.clear()
     captureMouse()
     if (mode==='play') frame = requestAnimationFrame(run)
   }
@@ -14915,6 +14996,9 @@ function table(page, old) {
   const ways = plan.querySelectorAll('line').filter(o => o.has('data-road')).map(o => [...o.dataset.road.split(',').map(Number),o.has('data-on') ? 'on' : o.dataset.look,moved ? up(o) : 1])
   return {size:field(),look,me:[walker.dataset.hero,...me],rooms,ways,moved}
 }
+// The time of the game
+let steered = false // only in checks
+function pass(by) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is
   open({store = {}, lang = 'de', ...more}) {
@@ -14924,7 +15008,9 @@ const acts = {
     own = !!more.own
     return {tilt,places:places.map(({id,glow,edge}) => ({id,glow,edge}))}
   },
-  frame() {
+  // by: how long the last picture was, in milliseconds. Godot evens it out to fit the screen, so every move has the same size.
+  frame({by} = {}) {
+    if (by && !steered) pass(by)
     const old = shown.now
     shown.now = null
     beat()
@@ -14953,7 +15039,7 @@ const acts = {
   // Twice a second Godot says how many pictures there are
   fps({n}) { const o = find('.phase-fps'); if (o && !o.hidden && mode()==='play') o.textContent = n+' FPS' },
   // Only for checks: from now on time passes in steps, no matter how fast the pictures are
-  clock({by}) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 },
+  clock({by}) { steered = true; pass(by) },
   // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
   aim({fx, fy}) { fire('pointermove',canvas(),{clientX:fx,clientY:fy}) },
   point(e) {

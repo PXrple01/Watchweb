@@ -36,6 +36,7 @@ import { lockOf, other, task, title } from './unlocks.js'
 import { picture, sheet, shot, speaker, symbol, yields } from './view.js'
 import { build, change, newPlan, yard } from './practice.js'
 import { openBench } from './practice-view.js'
+import { glide } from './glide.js'
 import { sample, slider, small, wire } from './volume.js'
 
 // Three numbers. Points count differently since there
@@ -265,9 +266,10 @@ export function openArena(lang) {
     pen.fillStyle = '#ffdc94'
     pen.fillRect(5,26,(long-10)*clamp(part,0,1),3)
   }
+  const smooth = glide()
   function paint() {
     const {hero} = game
-    draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag})
+    smooth.show(game,clamp(acc/step,0,1),() => draw(ctx,game,{aim:aiming?.to,view,scale:scale*canvas.width/canvas.clientWidth || 1,zoom:scale,calm:game.calm,own,name:tag}))
     const shift = view && view.k!==1 ? `translate(${((game.width/2-view.x*view.k)*scale).toFixed(2)}px,${((game.height/2-view.y*view.k)*scale).toFixed(2)}px) scale(${view.k.toFixed(4)})` : ''
     if (ground.style.transform!==shift) ground.style.transform = shift
     const place = placeOf(game.wave)
@@ -415,7 +417,7 @@ export function openArena(lang) {
       game.stroll(aim)
       walk.at = now
     }
-    while (acc>=step) { game.tick(step); drill?.step(step); acc -= step }
+    while (acc>=step) { if (acc<step*2) smooth.note(game); game.tick(step); drill?.step(step); acc -= step }
     if (!drill && profile.earned(game)) rise(true)
     if (game.ult>own.ult) rise()
     for (const s of game.sounds.splice(0)) sound(s)
@@ -436,6 +438,7 @@ export function openArena(lang) {
     root.focus({preventScroll:true})
     last = performance.now()
     acc = 0
+    smooth.clear()
     captureMouse()
     if (mode==='play') frame = requestAnimationFrame(run)
   }

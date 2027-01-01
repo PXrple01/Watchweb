@@ -842,7 +842,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
       const from = {x:hero.x,y:hero.y}
       const way = Math.min(192*g.v.leap,dist(pos,hero))
       Object.assign(hero,land(hero.x+Math.cos(a)*way,hero.y+Math.sin(a)*way),{from})
-      g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',end:.25,left:.25})
+      g.fx.push({kind:'streak',x:from.x,y:from.y,tx:hero.x,ty:hero.y,c:'#ffe897',run:true,end:.25,left:.25})
       hero.safe = Math.max(hero.safe,.16)
       hero.pull = null
       g.goal = null

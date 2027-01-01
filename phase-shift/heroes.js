@@ -134,7 +134,7 @@ export const heroes = [
           const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,g.random()*6.28,o.r+g.hero.r+6)
           Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
           Object.assign(p,{a:angle(g.hero,o),shot:g.time,n}) // for pose.js
-          g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#eafffb',end:.24,left:.24})
+          g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,run:true,c:'#eafffb',end:.24,left:.24})
           g.flair('cut',o,{r:o.r,x0:from.x,y0:from.y,tx:g.hero.x,ty:g.hero.y,side:n%2 ? 1 : -1,way:true})
           g.say('hit')
           g.spell(o,g.by('r','dmg'),'r')

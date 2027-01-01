@@ -57,6 +57,24 @@ export function stage(tilt, most) {
     // A ring around a figure lies in the air like a hoop, so that it goes around in front of it and behind it
     const around = (o, r, col, w, part, from) => { fly(9); hoop(o.x,o.y,r,col,w,part,from) }
 
+    // Whoever is very fast leaves a short soft trail. What only jumps somewhere has a streak of its own.
+    const paths = own.paths ??= new WeakMap()
+    function trail(o, c) {
+      let p = paths.get(o)
+      if (!p) paths.set(o,p = [])
+      const q = p.at(-1), d = q ? dist(q,o) : 0, t = g.time-(q?.t ?? g.time)
+      if (q && t>0 && (d>60 || d/t<700 || t>.1)) p.length = 0
+      if (!q || t>0) p.push({x:o.x,y:o.y,t:g.time})
+      while (p.length>1 && g.time-p[0].t>.11) p.shift()
+      const e = p[0], far = dist(e,o)
+      if (calm || far<12) return
+      const k = Math.min(1,far/70)
+      fly(4)
+      b.leaf(e.x,e.y,o.x,o.y,o.r*1.8,shade(c,.55*k),2)
+    }
+    // The same behind a fast shot, in the direction a. way: how far it has come
+    const swift = (x, y, a, speed, r, c, way = 999) => { const long = Math.min(way,speed*.11); if (calm || speed<480 || long<14) return; const e = ahead({x,y},a,-long); b.leaf(e.x,e.y,x,y,r*2.8,shade(c,.6),2) }
+
     // A jagged line that looks the same for its whole life
     function lightning(x, y, tx, ty, col, w, seed = 1) {
       const n = Math.max(3,Math.round(Math.hypot(tx-x,ty-y)/26)), a = Math.atan2(ty-y,tx-x)+Math.PI/2
@@ -292,9 +310,11 @@ export function stage(tilt, most) {
         bodies.push({id:'crumb'+i%3,x:wx(q.x),z:wz(q.y),y:(up+3)*U,k:r/20,yaw:a+t*5,roll:t*7,a:1,tone:(falls ? '#8a74d6' : o.c.slice(0,7))+'ff'})
       }
     }
+    trail(hero,mint)
     const foes = []
     for (const o of g.foes) {
       if (o.hp<=0 || o.away) continue
+      trail(o,o.c)
       const born = o.born>0 ? clamp(1-o.born/.5,.15,1) : 1, up = (o.air || 0)+(o.fly ? o.high ? 34 : 16 : 0), tall = o.r*2.45*(o.id==='swarm' || o.id==='imp' ? 1.15 : 1)
       lie()
       if (o.gone>0) under(o.x,o.y,o.r*.95,.5) // field.gd gives everyone else a shadow that fits the feet
@@ -416,6 +436,7 @@ export function stage(tilt, most) {
         const k = clamp((age-from.late)/.1,0,1), near = ahead(from,angle(from,s.o),20)
         if (from.late) Object.assign(at,{x:near.x+(s.x-near.x)*k,y:near.y+(s.y-near.y)*k})
         if (dist(at,from)<19) continue
+        swift(at.x,at.y,a,s.speed ?? 0,s.r+1,s.c,dist(at,from)-19)
         if (self==='hero:hunter') { glow(at.x,at.y,s.r*3.4,shade(s.c,.32)); lie(); under(at.x,at.y,7,.3); bodies.push({id:'arrow',x:wx(at.x),z:wz(at.y),y:chest*U,k:1.05,yaw:a,roll:0,a:1,flat:1,tone:s.c==='#ffdc94' ? golden : none}); continue }
         const crit = s.c==='#ffdc94', wide = {bulwark:16,dancer:14}[g.kit.id]
         // Who fights from close by sends no shot, only the gust of the stroke
@@ -429,6 +450,8 @@ export function stage(tilt, most) {
       }
       glow(s.x,s.y,s.r*3.4,shade(s.c,.4))
       const r = Math.max(3.4,s.r)
+      if (k>6) fly(chest+r*.7)
+      swift(s.x,s.y,a,s.speed ?? 0,r,s.c,s.q ? (s.way ?? 99)-16 : 99); fly()
       if (k>6) { fly(chest+r*.7); tail(s.x,s.y,a,k*1.15,r*.74,mix(s.c,.22),true); fly() }
       ball(s.x,s.y,r,s.c)
       if (s.q) disc(s.x,s.y,s.r*.5,white)
@@ -440,7 +463,7 @@ export function stage(tilt, most) {
       lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
       if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:3*U,k:s.r/15,yaw:Math.PI/2-a,roll:g.time*7,a:1,tone:'#b09677ff'}); continue }
-      fly(chest+s.r*.7); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
+      fly(chest+s.r*.7); swift(s.x,s.y,a,Math.hypot(s.vx,s.vy),s.r,s.c); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
       ball(s.x,s.y,s.r,s.c)
     }
     for (const f of g.fx) {
@@ -491,7 +514,10 @@ export function stage(tilt, most) {
       if (f.kind==='link' || f.kind==='streak' || f.kind==='aim') {
         fly()
         if (f.kind==='link') line(f.x+(f.tx-f.x)*(1-t)*.9,f.y+(f.ty-f.y)*(1-t)*.9,f.tx,f.ty,shade(f.c,t),4)
-        else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t*(f.wide ?? 1))
+        else if (f.run && !calm) { // you were there a moment ago: the trail catches up with you
+          const s = (1-t)**2, x = f.x+(f.tx-f.x)*s, y = f.y+(f.ty-f.y)*s
+          b.leaf(x,y,f.tx,f.ty,30*(.45+.55*t),shade(f.c,.8*t),2)
+        } else if (f.kind==='streak') line(f.x,f.y,f.tx,f.ty,shade(f.c,t*.6),12*t*(f.wide ?? 1))
         else line(f.x,f.y,f.tx,f.ty,shade(f.c,.6),2)
         continue
       }

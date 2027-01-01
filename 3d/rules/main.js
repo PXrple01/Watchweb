@@ -108,6 +108,9 @@ function table(page, old) {
   const ways = plan.querySelectorAll('line').filter(o => o.has('data-road')).map(o => [...o.dataset.road.split(',').map(Number),o.has('data-on') ? 'on' : o.dataset.look,moved ? up(o) : 1])
   return {size:field(),look,me:[walker.dataset.hero,...me],rooms,ways,moved}
 }
+// The time of the game
+let steered = false // only in checks
+function pass(by) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is
   open({store = {}, lang = 'de', ...more}) {
@@ -117,7 +120,9 @@ const acts = {
     own = !!more.own
     return {tilt,places:places.map(({id,glow,edge}) => ({id,glow,edge}))}
   },
-  frame() {
+  // by: how long the last picture was, in milliseconds. Godot evens it out to fit the screen, so every move has the same size.
+  frame({by} = {}) {
+    if (by && !steered) pass(by)
     const old = shown.now
     shown.now = null
     beat()
@@ -146,7 +151,7 @@ const acts = {
   // Twice a second Godot says how many pictures there are
   fps({n}) { const o = find('.phase-fps'); if (o && !o.hidden && mode()==='play') o.textContent = n+' FPS' },
   // Only for checks: from now on time passes in steps, no matter how fast the pictures are
-  clock({by}) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 },
+  clock({by}) { steered = true; pass(by) },
   // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
   aim({fx, fy}) { fire('pointermove',canvas(),{clientX:fx,clientY:fy}) },
   point(e) {

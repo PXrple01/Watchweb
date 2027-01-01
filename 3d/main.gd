@@ -102,9 +102,9 @@ func _frame() -> void:
 func _process(dt: float) -> void:
 	if not started:
 		return
-	dt = minf(dt, 0.1)
 	_count()
-	var f: Variant = Rules.ask("frame")
+	var f: Variant = Rules.ask("frame", {"by": dt * 1000})
+	dt = minf(dt, 0.1)
 	if not f is Dictionary:
 		return
 	if mode != f.mode: # a page has just opened or closed

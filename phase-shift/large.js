@@ -546,7 +546,7 @@ export const large = [
       const from = {x:g.hero.x,y:g.hero.y}
       for (const o of g.along(from,p,26)) g.harm(o,smash(g)*1.25*pow(b),'item')
       Object.assign(g.hero,g.free(p.x,p.y,g.hero.r))
-      g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,c:'#ffdc94',wide:1.8,end:.3,left:.3})
+      g.fx.push({kind:'streak',...from,tx:g.hero.x,ty:g.hero.y,run:true,c:'#ffdc94',wide:1.8,end:.3,left:.3})
       g.goal = null
       safe(g,.4)
       p.left = 0
@@ -595,7 +595,7 @@ export const large = [
       g.goal = null
       g.stun(o,1)
       safe(g,.3)
-      g.fx.push({kind:'streak',...from,tx:hero.x,ty:hero.y,c:'#cfe0ff',end:.3,left:.3})
+      g.fx.push({kind:'streak',...from,tx:hero.x,ty:hero.y,run:true,c:'#cfe0ff',end:.3,left:.3})
       g.harm(o,smash(g)*.8*pow(b),'item')
     }},{key:'we',cd:10,sound:'flash'}],
   ['staubsauger','Staubsauger','Vacuum Cleaner',2600,{ap:25,ar:20},'ap ar',

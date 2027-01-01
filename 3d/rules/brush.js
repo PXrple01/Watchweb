@@ -86,7 +86,7 @@ export function brushes(size, tilt) {
   const wave = (x, y, r, fill, from = .5) => { r *= grown(); put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),WAVE,from) }
   // A crescent around x, y that is thickest in the direction a. wide: how thick, as a share of r · part: how much of the circle
   const blade = (x, y, r, a, fill, wide = .3, part = .36) => { r = r*grown()+2.6; put(X(x,y),Y(x,y),r,0,0,-r,paint(fill),BLADE,wide,((a%TAU)+TAU)%TAU,part) }
-  // Pointed at x, y, and at the other end as well, or round like a drop
+  // Pointed at x, y, and at the other end as well, or round like a drop (drop 1), or a soft trail without a line (drop 2)
   const leaf = (x, y, tx, ty, w, fill, drop = 0) => {
     const a = X(x,y), b = Y(x,y), c = X(tx,ty), d = Y(tx,ty), l = Math.hypot(c-a,d-b) || 1, u = (c-a)/l, v = (d-b)/l, long = l/2+2.6, h = w*grown()/2+2.6
     put((a+c)/2,(b+d)/2,u*long,v*long,-v*h,u*h,paint(fill),LEAF,drop)

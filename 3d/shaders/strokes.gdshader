@@ -94,6 +94,11 @@ void fragment() {
 		float w = fwidth(at.y), body = leaf(q.x, large.y / large.x, what.y) * (1.0 - rim.y) - abs(at.y), all = leaf(at.x, large.y / large.x, what.y) - abs(at.y);
 		c = mix(ink, mix(c, vec3(1.0), 0.6 * smoothstep(0.35, 0.9, body / max(0.01, 1.0 - rim.y))), smoothstep(-w * 0.5, w * 0.5, body));
 		a *= smoothstep(0.0, w, all);
+		if (what.y > 1.5) { // 2: a trail. No line, and it fades to its end and to its sides
+			c = COLOR.rgb;
+			float half_way = leaf(at.x, large.y / large.x, 1.0);
+			a = COLOR.a * smoothstep(-1.0, 0.9, at.x) * smoothstep(0.0, 0.75, 1.0 - abs(at.y) / max(0.001, half_way)) * step(abs(at.y), half_way);
+		}
 	}
 	ALBEDO = c;
 	ALPHA = a;

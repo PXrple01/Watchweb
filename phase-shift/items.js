@@ -446,7 +446,7 @@ export const items = [
         last = o
         const from = {x:g.hero.x,y:g.hero.y}, q = ahead(o,angle(from,o)+.5,o.r+16)
         Object.assign(g.hero,g.free(q.x,q.y,g.hero.r))
-        g.fx.push({kind:'streak',x:from.x,y:from.y,tx:g.hero.x,ty:g.hero.y,c:'#ffd0d8',end:.22,left:.22})
+        g.fx.push({kind:'streak',x:from.x,y:from.y,tx:g.hero.x,ty:g.hero.y,run:true,c:'#ffd0d8',end:.22,left:.22})
         g.spell(o,45+1.1*g.v.ad+.4*g.v.ap,b.key)
         g.say('hit')
       }})

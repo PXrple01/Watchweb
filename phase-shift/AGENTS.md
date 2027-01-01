@@ -282,6 +282,12 @@ Für alles hier gilt: Bilder und Antworten der Regeln sind vorher und nachher gl
 
 Nur in 3D. Oben im Kampf steht neben dem Tempo, wie viele Bilder pro Sekunde es wirklich sind, zweimal pro Sekunde neu. Am Anfang an, abschaltbar mit „FPS anzeigen“ in den Einstellungen (gespeichert als `phase-shift.fps`). In Menüs ist sie nicht zu sehen. Gezählt wird in `_count` in `3d/main.gd`, gezeigt in `counter` in `3d/rules/main.js`.
 
+### [x] 18. Flüssige Bewegungen
+
+- **Glätten** (`phase-shift/glide.js`, gilt für beide Fassungen): Die Regeln laufen mit 120 Schritten pro Sekunde, der Bildschirm zeigt seine Bilder, wann er will. Bei 144 Hz bewegte sich sonst in jedem fünften bis sechsten Bild nichts. `note` merkt sich vor dem letzten Schritt alle Orte, Winkel und Zeiten, `show` stellt für das Bild alles dazwischen und danach wieder zurück. Die Regeln merken davon nichts. Mehr als 40 Punkte in einem Schritt sind ein Sprung (Flash) und werden sofort gezeigt. Wer den Regeln eine neue Liste mit bewegten Dingen gibt, trägt sie in `lists` ein.
+- **Gleichmäßiger Takt** (nur 3D): `frame` bekommt von Godot in `by`, wie lange das letzte Bild gedauert hat, schon an den Bildschirm angeglichen. Danach läuft die Uhr der Regeln und Seiten (`pass` in `3d/rules/main.js`), nicht mehr nach der Uhr des Computers.
+- **Weiche Spuren** (nur 3D, `3d/rules/scene.js`): hinter Schüssen ab 480 Punkten pro Sekunde (`swift`), hinter dir und Gegnern ab 700 (`trail`) und nach einem Flash oder Sprung (`run:true` an einem `streak`). Gezeichnet mit `leaf`, `drop` 2: ohne Linie, läuft nach hinten und an den Seiten aus. Mit weniger Bewegung gibt es keine. Unschärfe über das ganze Bild gibt es mit Absicht nicht.
+
 ## Regeln und Zeichnung sind getrennt
 
 Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:

@@ -2328,3 +2328,18 @@ test('every ultimate ability shows when it strikes, and that changes nothing in 
     assert.equal(loud.end,play(id,n,false).end)
   }
 })
+
+test('a picture between two steps shows everything in between, and the rules keep their true places', async () => {
+  const {glide} = await import('./phase-shift/glide.js')
+  const list = {shots:[],warns:[],rings:[],pets:[],pools:[],mines:[],fx:[],on:[]}
+  const foe = {x:100,y:50}, bolt = {x:0,y:0}, hero = {x:10,y:10,cd:{q:1}}, g = {time:5,hero,foes:[foe],bolts:[bolt],...list}, smooth = glide()
+  smooth.note(g)
+  Object.assign(foe,{x:102}); Object.assign(bolt,{x:8}); Object.assign(hero,{x:190}) // the hero has jumped
+  g.time += 1/120
+  const now = JSON.stringify(g)
+  const seen = [0,.25,1].map(k => smooth.show(g,k,() => [foe.x,bolt.x,hero.x]))
+  assert.deepEqual(seen,[[100,0,190],[100.5,2,190],[102,8,190]])
+  assert.equal(JSON.stringify(g),now)
+  assert.throws(() => smooth.show(g,.5,() => { throw new Error('no') }))
+  assert.equal(JSON.stringify(g),now)
+})
