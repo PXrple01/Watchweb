@@ -12,13 +12,16 @@ export function closer(g, at, zoom, p) {
   return {x:w+(x-w)*q,y:h+(y-h)*q,k}
 }
 
-// --- A boss enters ------------------------------------------------------------------------------------
+// --- A boss enters, and its second phase -----------------------------------------------------------------
 
-export const film = {go:.15,there:1.15,back:2.45,end:3.35}
+// When the camera leaves, when it is there, when it goes back and when all is over. land: the moment everything shakes.
+export const film = {go:.25,there:1,back:3.3,end:4.2,land:1.15}
+export const shift = {go:0,there:.5,back:1.65,end:2.3,land:.8}
 // Time stands still in the fight while this runs.
-// box: the element with the bars and the title · name, title, over: the three lines · foe: it has defeated you before
-export function entrance(g, box, {calm = false, name, title, over, foe = false}) {
-  const list = g.foes.filter(o => o.boss), spots = list.flatMap(o => [o,...o.parts ?? []]), two = spots.length>1, at = {x:0,y:0}
+// list: who it is about · box: the element with the bars and the title · name, title, over: the three lines · foe: it has defeated you before
+// kind: 'enter' or 'shift'. The 3D version lets a boss fall from the sky or burst with new power at these times.
+function scene(g, box, kind, list, {calm = false, name, title = '', over, foe = false}) {
+  const at = {x:0,y:0}, spots = list.flatMap(o => [o,...o.parts ?? []]), two = spots.length>1, when = kind==='enter' ? film : shift
   for (const p of spots) { at.x += p.x/spots.length; at.y += p.y/spots.length }
   // Two of them have to fit in between the black bars
   const span = k => Math.max(...spots.map(p => p[k]))-Math.min(...spots.map(p => p[k]))+130
@@ -27,30 +30,34 @@ export function entrance(g, box, {calm = false, name, title, over, foe = false})
   if (g.width>g.height && !two) at.x -= .17*g.width/zoom // the name has the left side for itself
   box.toggleAttribute('data-two',two)
   box.toggleAttribute('data-foe',foe)
+  box.dataset.kind = kind
   let time = 0
   const [small,big,line] = box.querySelectorAll('small,b,em')
   small.textContent = over
   big.textContent = name
   line.textContent = title
   box.toggleAttribute('data-on',true)
-  const stop = () => { box.toggleAttribute('data-on',false); for (const o of list) o.born = Math.min(o.born,.02) }
+  const stop = () => { box.toggleAttribute('data-on',false); if (kind==='enter') for (const o of list) o.born = Math.min(o.born,.02) }
   return {
     // Only after a moment, so that a click from the last wave does not end it at once
-    skip() { if (time>.7 && time<film.back) time = film.back },
+    skip() { if (time>.7 && time<when.back) time = when.back },
     stop,
     // Answers with the view, or nothing when it is over
     step(dt) {
+      if (time<when.land && time+dt>=when.land) g.say('boom')
       time += dt
-      if (time>=film.back) box.toggleAttribute('data-on',false)
-      if (time>=film.end || calm && time>=film.back+.3) { stop(); return null }
-      for (const o of list) o.born = Math.max(.02,o.born-dt*1.1)
+      if (time>=when.back) box.toggleAttribute('data-on',false)
+      if (time>=when.end || calm && time>=when.back+.3) { stop(); return null }
+      if (kind==='enter') for (const o of list) o.born = Math.max(.02,o.born-dt*1.1)
       g.fx = g.fx.filter(f => (f.left -= dt)>0)
       if (calm) return closer(g,at,1,0)
-      const p = soft((time-film.go)/(film.there-film.go))*(1-soft((time-film.back)/(film.end-film.back)))
-      return {...closer(g,at,zoom,p),film:p,who}
+      const p = soft((time-when.go)/(when.there-when.go))*(1-soft((time-when.back)/(when.end-when.back)))
+      return {...closer(g,at,zoom,p),film:p,who,kind,beat:time,land:when.land,list}
     }
   }
 }
+export const entrance = (g, box, more) => scene(g,box,'enter',g.foes.filter(o => o.boss),more)
+export const second = (g, box, o, more) => scene(g,box,'shift',[o],more)
 
 // --- Your ultimate ability -----------------------------------------------------------------------------
 

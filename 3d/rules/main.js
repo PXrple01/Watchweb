@@ -97,7 +97,7 @@ const acts = {
     // Everything else steps aside for the entrance of a boss. Bars and name wait until the page stands, so that they can come in softly.
     const film = find('.phase-film')?.has('data-on') ?? false, page = body.children[0]
     stood = film && mode()==='play' ? stood+1 : 0
-    for (const [k,on] of [['data-film',film],['data-title',stood>2]]) if (on!==page.has(k)) page.toggleAttribute(k,on)
+    for (const [k,on] of [['data-film',film],['data-title',stood>2],['data-entry',find('.phase-entry')?.has('data-on') ?? false]]) if (on!==page.has(k)) page.toggleAttribute(k,on)
     const scene = shown.now, small = {}
     if (!scene) shown.now = old
     else for (const k of ['ground','air']) rows[k] = main[k].row.subarray(0,cap(main[k].n)*20)

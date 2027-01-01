@@ -105,6 +105,6 @@ export function go(g, i) {
 export function onward(g) {
   if (!g.board || g.board.nodes[g.board.at]?.row===rows) drawMap(g,Math.floor(g.wave/rows)+1)
   const list = choices(g)
-  if (list.length===1) return go(g,list[0])
+  if (list.length===1) { g.led = true; return go(g,list[0]) } // nobody has read where this leads, so the page says it
   g.state = 'map'
 }

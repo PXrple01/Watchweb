@@ -24,6 +24,7 @@ var facing := PI / 2
 var time := 0.0
 var film := 0.0 ## 1: a boss enters and looks into the camera
 var camera_side := 0.0 ## which stands there then
+var shot := {} ## the film of a boss: kind, beat, land. See scene() in cinema.js
 
 func _init() -> void:
 	ground.position.y = 0.02
@@ -141,8 +142,15 @@ func _show_foes(list: Array, dt: float, spots: Array) -> void:
 		var look: float = clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) * shy + camera_side * (1 - shy) if not f.id in ["shield", "beetle"] else turned(yaw)
 		node.position = Vector3(f.x, f.y + hop - (0.0 if f.y > 0 else sunk(f.id, look, lean) * grown), f.z)
 		node.basis = Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, look) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
-		spots.append(Contact.spot(f.id, node.position, f.y + hop, look, grown))
-		node.scale = Vector3(grown, grown * (1 + 0.02 * sin(step * 0.5)), grown)
+		var tall := 1 + 0.02 * sin(step * 0.5)
+		var up: float = f.y + hop
+		if f.has("act") and shot.has("beat"):
+			grown = f.k * U
+			tall = _act(node, shot.beat, shot.beat - shot.land, shot.land, grown)
+			up = node.position.y
+			tall = clampf(tall, 0.6, 1.5)
+		spots.append(Contact.spot(f.id, node.position, up, look, grown))
+		node.scale = Vector3(grown / sqrt(tall), grown * tall, grown / sqrt(tall))
 		if f.has("reel"): # a very strong hit has knocked it off balance: soft clay that sways on its feet
 			var r: Dictionary = f.reel
 			node.basis = Basis(Vector3(sin(r.a), 0, -cos(r.a)), r.lean) * Basis.from_scale(Vector3(r.wide, r.tall, r.wide)) * node.basis
@@ -154,6 +162,20 @@ func _show_foes(list: Array, dt: float, spots: Array) -> void:
 		if not here.has(key):
 			foes[key].queue_free()
 			foes.erase(key)
+
+## A boss in its film. It falls from the sky, lands like a heavy lump of clay and draws itself up.
+## Or it cowers and trembles, and then bursts with new power. Answers how tall it is.
+func _act(node: Node3D, t: float, after: float, land: float, size: float) -> float:
+	if shot.kind == "enter":
+		if after < 0:
+			node.position.y += 11.0 * (1 - pow(t / land, 2.0))
+			return 1.12
+		return 1 - 0.36 * exp(-after * 6) * cos(after * 15) + 0.17 * sin(PI * clampf((after - 0.85) / 0.75, 0, 1))
+	if after < 0:
+		var k := smoothstep(0.0, land, t)
+		node.position.x += sin(t * 75) * 1.1 * size * k
+		return 1 - 0.27 * k
+	return 1 + 0.36 * exp(-after * 4.5) * cos(after * 12)
 
 func _show_loose(list: Array) -> void:
 	var used := {}

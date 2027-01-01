@@ -112,6 +112,7 @@ func _process(dt: float) -> void:
 			size = fresh
 			_frame()
 		field.film = now.view.get("film", 0.0) if mode == "play" and now.view else 0.0
+		field.shot = now.view if now.view and now.view.has("beat") else {}
 		field.camera_side = rig.side_way
 		field.show_moment(now, "", dt)
 		marks.show_moment(now)

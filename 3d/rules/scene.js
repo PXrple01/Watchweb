@@ -26,7 +26,7 @@ export function stage(tilt, most) {
   const id = o => { if (!ids.has(o)) ids.set(o,++last); return ids.get(o) }
   const wx = x => (x-size[0]/2)*U, wz = y => (y-size[1]/2)*U
 
-  function show(g, {aim, calm = false, own = {}, name = () => '', bare = false} = {}) {
+  function show(g, {aim, calm = false, own = {}, name = () => '', bare = false, view = null} = {}) {
     const {hero} = g, self = 'hero:'+g.kit.id, place = placeOf(g.wave), {disc,under,oval,arc,line,band,shape,ball,glow,stick,hoop,solid,shade,stamp} = b
     size[0] = g.width; size[1] = g.height
     ground.clear(); air.clear()
@@ -243,6 +243,24 @@ export function stage(tilt, most) {
         if (l.from) ball(s.x,s.y,5,mint) // here you can go through
       }
     }
+    // The film of a boss. It hits the ground or bursts: rings run over the field and lumps of clay fly off.
+    // Before its second phase it pulls light into itself.
+    function drama(o) {
+      const s = view.beat-view.land, falls = view.kind==='enter', c = falls ? '#cdbcff' : '#ffb347'
+      if (s<0 && !falls) for (let i = 0; i<14; i++) {
+        const k = (view.beat*1.9+i*.37)%1, q = ahead(o,i*2.4+k*.9,o.r*(4.6-3.9*k)), a = Math.min(1,k*3)*Math.min(1,view.beat*3)
+        fly(6+22*k); ball(q.x,q.y,2.5+3.5*k,shade(c,a))
+      }
+      if (s<0 || s>1.5) return
+      lie(1)
+      for (const [late,far,w] of [[0,6.5,9],[.13,4.6,5]]) { const k = clamp((s-late)/.75,0,1), r = o.r*(1+far*(1-(1-k)**3)); if (k>0 && k<1) { arc(o.x,o.y,r,shade(ink,.5*(1-k)),w*(1-k)+5); arc(o.x,o.y,r,shade(c,1-k),w*(1-k)+1) } }
+      for (let i = 0; i<16; i++) {
+        const a = i*2.399, v = 90+(i*37)%70, t = Math.min(s,.95), up = Math.max(0,(150+(i*53)%110)*t-290*t*t), q = ahead(o,a,o.r*.8+v*t*(1.5-.5*t)), r = (3.2+i%4*1.5)*Math.min(1,(1.5-s)/.35)
+        if (r<1) continue
+        lie(); under(q.x,q.y,r*1.2,.4)
+        bodies.push({id:'crumb'+i%3,x:wx(q.x),z:wz(q.y),y:(up+3)*U,k:r/20,yaw:a+t*5,roll:t*7,a:1,tone:(falls ? '#8a74d6' : o.c.slice(0,7))+'ff'})
+      }
+    }
     const foes = []
     for (const o of g.foes) {
       if (o.hp<=0 || o.away) continue
@@ -263,6 +281,7 @@ export function stage(tilt, most) {
         one.reel = {...sway(o.reel,calm),a:o.reel.a}
         for (const {a,k} of stars(o.reel,calm)) if (k>.3) bodies.push({id:'star',x:wx(o.x+Math.cos(a)*o.r*1.05),z:wz(o.y+Math.sin(a)*o.r*.95),y:(up+o.r*2.5)*U,k:(.2+o.r*.0085)*k,yaw:0,roll:Math.cos(a)*.5,a:1,tone:none})
       }
+      if (view?.list?.includes(o)) { one.act = 1; drama(o) } // the film is about it
       foes.push(one)
       ;(o.parts ?? []).forEach((q, i) => { foes.push({...one,n:one.n+'/'+i,x:wx(q.x),z:wz(q.y),yaw:angle(q,hero),born:.5*born,scar:0}) }) // its reflection
       if (guarded) { const wide = o.id==='shield' ? 1.1 : 1.25; lie(6); hoop(o.x,o.y,o.r+9,g.time-(o.clang ?? -9)<.12 ? white : o.c,4,wide/Math.PI,o.face-wide) } // the side that is protected

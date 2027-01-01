@@ -41,13 +41,11 @@
 
 /* A boss enters: black bars at the edges of the window, and the bars of the game step aside */
 #phase :is(.phase-head,.phase-foot){transition:opacity .4s}
-#phase[data-film] :is(.phase-head,.phase-foot){opacity:0}
-#phase .phase-film{position:fixed}
+#phase:is([data-film],[data-entry]) :is(.phase-head,.phase-foot){opacity:0}
+#phase :is(.phase-film,.phase-entry){position:fixed}
 #phase:not([data-title]) .phase-film i{transform:scaleY(0)}
-#phase:not([data-title]) .phase-film p{opacity:0;transform:translateX(-22px)}
-#phase .phase-film small{font-size:clamp(15px,1.3vw,22px);font-weight:800;letter-spacing:.14em}
-#phase .phase-film b{letter-spacing:-.03em}
-#phase .phase-film em{font-weight:700;color:#fff}
+#phase:not([data-title]) .phase-film :is(u,em){opacity:0}
+#phase:not([data-title]) .phase-film p{opacity:0;transform:scale(1.3)}
 
 /* --- Buttons --- */
 #phase .phase-start{min-height:56px;border-radius:20px;background:var(--sun);color:#2a1505;font-size:17px;box-shadow:0 0 0 4.5px var(--ink),0 6px 0 4.5px var(--ink)}

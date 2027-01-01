@@ -6,7 +6,7 @@ import { placeOf } from './places.js'
 import { choice, ultimate } from './talent-view.js'
 import { furnace } from './melt-view.js'
 import { talentAt, talentOf } from './talents.js'
-import { entrance, lastHit, strip } from './cinema.js'
+import { entrance, lastHit, second, strip } from './cinema.js'
 import { force, inside, placesOf } from './combos.js'
 import { deeds } from './ledger.js'
 import { draw, prepare } from './draw.js'
@@ -21,7 +21,7 @@ import { bar } from './life.js'
 import { ultIcon, ultPicture } from './ult-icons.js'
 import { byId } from './items.js'
 import { mastery, share, ultAt } from './levels.js'
-import { chart, parlour } from './map-view.js'
+import { changes, chart, parlour } from './map-view.js'
 import { moons, moonSign } from './moons.js'
 import { openFile } from './profile.js'
 import { emblem } from './ranks.js'
@@ -85,7 +85,7 @@ export function openArena(lang) {
       <span class="phase-rank"></span><strong data-hud="score"></strong><button data-act="pause" aria-label="Pause">Ⅱ</button>
     </div>
     <div class="phase-field"><div class="phase-ground"></div><canvas aria-label="Phase Shift"></canvas><p class="phase-note" role="status"></p>
-      <div class="phase-film" aria-live="polite"><i></i><i></i><p><small></small><b></b><em></em></p></div><div class="phase-strip" aria-hidden="true"></div></div>
+      <div class="phase-film" aria-live="polite"><u></u><i></i><i></i><p><small></small><b></b><em></em></p></div><div class="phase-entry" aria-live="polite"><u></u><i></i><i></i><p><b></b><span></span></p></div><div class="phase-strip" aria-hidden="true"></div></div>
     <div class="phase-foot">
       <div class="phase-life"><p><b data-hud="level"></b><span data-hud="life"></span></p><canvas aria-hidden="true"></canvas></div>
       <div class="phase-bag" aria-hidden="true">${'<span></span>'.repeat(slots+1)}</div>
@@ -101,7 +101,7 @@ export function openArena(lang) {
   document.body.append(root)
   const find = s => root.querySelector(s)
   const canvas = find('canvas'), ctx = canvas.getContext('2d')
-  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film')
+  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film'), entry = find('.phase-entry')
   const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
   const pace = find('.phase-pace u'), gauge = find('.phase-life canvas'), pen = gauge.getContext('2d')
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
@@ -115,6 +115,7 @@ export function openArena(lang) {
   let game, mode = 'start', frame, last, acc = 0, scale = 1, ending = 0, saved = 0, savedAt = 0
   let aim = {x:650,y:285}, walk = null, aiming = null // a held order to walk, and an ability on its way
   let plan = null, drill = null // the practice yard: what you have put together, and the dummies while you are with them
+  let lately = -9, leaves = 0 // when a boss has changed the last time, and when the name of the room goes away
   let film = null, filmed = 0, slow = null, final = null, view = null, eyes = null // the camera and the strip with your eyes, see cinema.js
   let own = {pain:0}, long = 0, drawn = '', seen = 0, tip = '', tipEnd = 0, gift = null, packed = '', tier = '', idle = true // idle: nobody has played this game yet
   function fresh(width = 960, height = 570, load = null) {
@@ -131,6 +132,9 @@ export function openArena(lang) {
     own = {pain:0,ult:game.ult,shown:game.shown}
     eyes = strip(find('.phase-strip'),game.kit)
     seen = ending = saved = filmed = 0
+    lately = -9
+    clearTimeout(leaves)
+    entry.toggleAttribute('data-on',false)
     film = film?.stop() ?? null
     slow = final = view = null
     packed = ''
@@ -230,6 +234,16 @@ export function openArena(lang) {
     bag()
     if (!game.calm) keys.r.o.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.7,.2,1)'})
   }
+  // You have been led into the next room without a choice: its name like the title of a film, and in one line what it means
+  function arrive() {
+    const {way,twist} = game, list = [...way ? changes(way.m,t) : [],...twist ? changes(twist.m,t) : []], [big,line] = entry.querySelectorAll('b,span')
+    big.textContent = way ? t(way.de,way.en) : t('Kampf','Fight')
+    line.textContent = twist ? `${t(twist.de,twist.en)}: ${t(twist.text.de,twist.text.en)}` : (way && t(way.text.de,way.text.en)) || list.slice(0,2).join(', ') || t('Besiege alle Gegner.','Defeat every enemy.')
+    entry.toggleAttribute('data-on',true)
+    clearTimeout(leaves)
+    leaves = setTimeout(() => entry.toggleAttribute('data-on',false),3000)
+    return true
+  }
   function message() {
     if (gift && gift.end>game.time) return gift.text
     if (game.state==='won') return t('Geschafft','You did it')
@@ -268,7 +282,9 @@ export function openArena(lang) {
     if (game.wave!==seen) {
       seen = game.wave
       const id = game.fresh
-      tip = drill ? '' : game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 || game.bossWave ? '' : t('Neu: ','New: ')+name(id)
+      const led = !drill && game.led && !game.bossWave && arrive()
+      game.led = false
+      tip = drill || led ? '' : game.twist ? `${t(game.twist.de,game.twist.en)}: ${t(game.twist.text.de,game.twist.text.en)}` : !id || seen<2 || game.bossWave ? '' : t('Neu: ','New: ')+name(id)
       tipEnd = game.time+(game.twist ? 3.6 : 2.6)
       put(hud.wave,drill ? t('Übungsplatz','Practice yard') : t('Welle ','Wave ')+seen)
     }
@@ -365,6 +381,15 @@ export function openArena(lang) {
       slow = view = null
       const o = game.bossWave && game.clock<.1 && game.foes.find(o => o.boss)
       if (o) film = entrance(game,screen,{calm:game.calm,foe:!!o.nemesis,over:`${o.nemesis ? t('Dein Erzfeind','Your nemesis') : 'Boss'} \u00b7 ${t('Welle','Wave')} ${game.wave}`,name:name(o.id),title:t(...(o.nemesis ? o.kind.grudge : o.kind.title))})
+    }
+    if (game.turned) {
+      const o = game.turned
+      game.turned = null
+      if (!film && o.hp>0 && game.state==='fight' && !game.calm && !(game.time-lately<6)) { // two of them share one film
+        lately = game.time
+        game.hint = slow = null
+        film = second(game,screen,o,{over:name(o.id),name:t('Zweite Phase','Second phase')})
+      }
     }
     if (film) {
       for (const s of game.sounds.splice(0)) sound(s)

@@ -10,7 +10,7 @@ import * as shop from './phase-shift/shop.js'
 import { scoreBook } from './phase-shift/index.js'
 import { formOf, forms, offers } from './phase-shift/awake.js'
 import { boltsOf, bonds, tied, tints } from './phase-shift/bolts.js'
-import { closer, lastHit } from './phase-shift/cinema.js'
+import { closer, film, lastHit, shift } from './phase-shift/cinema.js'
 import { drawStone, placeOf, places } from './phase-shift/places.js'
 import { contrast } from './colors.js'
 import { chances, combos, comboOf, force, inside, linksOf, placesOf } from './phase-shift/combos.js'
@@ -2282,5 +2282,29 @@ test('every sound the game asks for is there', () => {
   const text = readFileSync('phase-shift/sounds.js','utf8'), there = new Set([...text.matchAll(/^  (\w+):\(\) =>/gm)].map(m => m[1]))
   for (const file of readdirSync('phase-shift').filter(f => f.endsWith('.js'))) {
     for (const [,name] of readFileSync('phase-shift/'+file,'utf8').matchAll(/(?:\bsay|\bsound|\bsample)\('(\w+)'\)/g)) assert.ok(there.has(name),file+' '+name)
+  }
+})
+
+test('the film of a boss stays short, and a second phase is told once', () => {
+  for (const f of [film,shift]) assert.ok(f.go<f.there && f.there<f.back && f.land<f.back && f.back<f.end && f.end<=4.5)
+  const g = newGame(1560,760,dice(3),{hero:'hunter'})
+  g.wave = 4
+  g.next()
+  const o = g.foes.find(f => f.boss)
+  for (let i = 0; i<200 && !g.turned; i++) { g.hero.hp = g.hero.max; o.hp = Math.min(o.hp,o.max*.49); g.tick(.05) }
+  assert.equal(g.turned,o)
+  assert.equal(o.phase,2)
+})
+
+test('the game remembers whether you chose the next room yourself', () => {
+  for (let s = 1; s<6; s++) {
+    const g = newGame(1560,760,dice(s),{hero:'hunter',map:true})
+    g.state = 'map'
+    const list = choices(g)
+    g.led = true
+    g.go(list[0])
+    assert.ok(!g.led)
+    g.onward()
+    assert.equal(!!g.led,g.state!=='map')
   }
 })

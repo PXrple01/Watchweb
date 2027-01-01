@@ -945,7 +945,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     finish()
     return true
   }
-  g.go = i => go(g,i)
+  g.go = i => { g.led = false; return go(g,i) }
   // More enemies follow as soon as there is room for them.
   function reinforce() {
     const room = tune.crowd(g.wave)*g.mod('crowd')*sky().crowd*clamp(g.width*g.height/547200,.65,1.1)
@@ -1100,6 +1100,7 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     g.spark(o.x,o.y,o.c,250,.9)
     g.spark(o.x,o.y,'#ffffff',120,.5)
     g.hint = {de:'Zweite Phase',en:'Second phase',to:g.time+2}
+    g.turned = o // whoever shows the game makes a short film of it, see second() in cinema.js
     g.say('phase')
   }
   function spread(dt) {
