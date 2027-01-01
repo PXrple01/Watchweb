@@ -73,7 +73,7 @@ export function pets(b, g, {bodies, lie, fly, air, wx, wz, calm}) {
       const s = calm ? 1 : 1+Math.max(0,t-.72)*2.4, a = Math.min(1,t*3)
       b.stand(air,f.y+16,19)
       b.seen('',a,() => { b.disc(f.x,f.y+16,19.6*s,'#070815'); b.disc(f.x,f.y+16,17*s,'#4a4180'); b.disc(f.x,f.y+14.5,13.5*s,'#fff6ea')
-        b.ctx.font = `800 ${Math.round(17*s)}px Manrope,sans-serif`; b.ctx.fillStyle = '#2a2350'; b.ctx.fillText(f.text,f.x,f.y+15.5)
+        b.ctx.font = `700 ${Math.round(17*s)}px Jost,Manrope,sans-serif`; b.ctx.fillStyle = '#2a2350'; b.ctx.fillText(f.text,f.x,f.y+15.5)
       })
     }
   }

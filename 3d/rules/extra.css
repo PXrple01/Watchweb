@@ -6,38 +6,38 @@
 #phase .phase-ground{display:none}
 
 /* --- The fight: nothing dark lies on the land. White letters with a thick line, bars and keys of clay --- */
-#phase .phase-head{background:none;box-shadow:none;height:62px;padding-top:4px;text-shadow:var(--bold)}
-#phase .phase-head b{font-size:20px}
-#phase .phase-head [data-hud=wave]{font-size:18px;font-weight:800}
-#phase .phase-head small{color:#fff;font-weight:800}
-#phase .phase-pace i{width:clamp(56px,10vw,170px);height:18px;padding:0;border-radius:9px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
-#phase .phase-head u{background:#ffb83d;clay:roll;border-radius:9px}
-#phase .phase-pace small:last-child{font-size:16px;color:#ffdc94}
-#phase .phase-rank{color:#fff;font-weight:800}
-#phase .phase-rank svg{width:42px;height:42px;margin-block:-6px}
-#phase .phase-head strong{font-size:26px;letter-spacing:-.01em}
-#phase .phase-head button{width:44px;height:42px;margin:0 0 0 2px;border-radius:15px;background:var(--lav);color:#fff;box-shadow:var(--key);text-shadow:none}
+#phase .phase-head{background:none;box-shadow:none;height:54px;padding-top:2px;text-shadow:var(--bold)}
+#phase .phase-head b{font-size:18px}
+#phase .phase-head [data-hud=wave]{font-size:17px;font-weight:600}
+#phase .phase-head small{color:#fff;font-weight:600}
+#phase .phase-pace i{width:clamp(56px,8vw,132px);height:13px;padding:0;border-radius:7px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
+#phase .phase-head u{background:#ffb83d;clay:roll;border-radius:7px}
+#phase .phase-pace small:last-child{font-size:15px;color:#ffdc94}
+#phase .phase-rank{color:#fff;font-weight:600}
+#phase .phase-rank svg{width:34px;height:34px;margin-block:-5px}
+#phase .phase-head strong{font-size:22px}
+#phase .phase-head button{width:38px;height:36px;margin:0 0 0 2px;border-radius:13px;font-size:15px;background:var(--lav);color:#fff;box-shadow:var(--key);text-shadow:none}
 #phase .phase-head button:hover{background:var(--lav2)}
 #phase .phase-foot{background:none;box-shadow:none}
-@media (min-width:721px) and (min-height:511px){#phase .phase-foot{height:80px;padding-bottom:8px}#phase .phase-keys button{width:52px;height:50px}#phase .phase-keys{gap:14px}}
-#phase .phase-life p{font-size:16px;font-weight:800;text-shadow:var(--bold)}
+@media (min-width:721px) and (min-height:511px){#phase .phase-foot{height:66px;padding-bottom:6px}#phase .phase-keys button{width:44px;height:42px}#phase .phase-keys{gap:12px}}
+#phase .phase-life p{font-size:15px;font-weight:600;text-shadow:var(--bold)}
 @media (max-width:720px){#phase .phase-life p{flex:0 0 164px;padding:7px 8px;border-radius:12px;background:#1a1035e0;font-size:13.5px}}
-#phase .phase-life canvas{height:38px}
+#phase .phase-life canvas{height:32px}
 #phase .phase-bag{gap:12px}
-#phase .phase-bag span{width:42px;height:42px;border-radius:14px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
-#phase .phase-bag img{border-radius:13px;clip-path:inset(0 round 13px)}
-#phase .phase-keys button{border-radius:17px;background-color:#1f6f6a;box-shadow:var(--key)}
+#phase .phase-bag span{width:35px;height:35px;border-radius:12px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
+#phase .phase-bag img{border-radius:11px;clip-path:inset(0 round 11px)}
+#phase .phase-keys button{border-radius:14px;background-color:#1f6f6a;box-shadow:var(--key)}
 #phase .phase-keys button:after{display:none}
 #phase .phase-keys [data-skill=d]{background-color:#75551d}
 #phase .phase-keys [data-skill=r]{background-color:var(--lav)}
 #phase .phase-keys [data-rank="0"]{background-color:var(--dent)}
 #phase .phase-keys [data-tool]{background-color:#392d70}
-#phase .phase-keys kbd{font-size:21px}
+#phase .phase-keys kbd{font-size:19px}
 #phase .phase-keys [data-tool] kbd{background:var(--ink);border-radius:9px 0 0}
 #phase .phase-keys [data-skill=r]:not([data-rank="0"]) kbd{width:26px;height:26px;padding:4px 0 0 5px;border-radius:16px 0 10px}
-#phase .phase-keys i{background:#0b0c1cd0;border-radius:17px}
-#phase .phase-keys span{font-size:19px;text-shadow:var(--bold)}
-#phase .phase-keys [data-rank="0"] span{font-size:13px;text-shadow:none}
+#phase .phase-keys i{background:#0b0c1cd0;border-radius:14px}
+#phase .phase-keys span{font-size:17px;text-shadow:var(--bold)}
+#phase .phase-keys [data-rank="0"] span{font-size:12px;text-shadow:none}
 
 /* A boss enters: black bars at the edges of the window, and the bars of the game step aside */
 #phase :is(.phase-head,.phase-foot){transition:opacity .4s}

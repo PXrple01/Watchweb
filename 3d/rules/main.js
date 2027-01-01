@@ -1,7 +1,6 @@
 // What Godot talks to. ask(name, values) answers with JSON, numbers holds the strokes of the picture.
 // The page of the browser version runs behind it without a change: index.js and everything it needs.
 import { openArena } from '../../phase-shift/index.js'
-import { moons } from '../../phase-shift/moons.js'
 import { placeOf, places } from '../../phase-shift/places.js'
 import { beat, body, document, fillStore, fire, window, world } from './page.js'
 import { locker, lockerKey, turn } from './locker.js'
@@ -39,9 +38,8 @@ let stood = 0 // for how many pictures a boss has been entering
 function stage(now) {
   if (!['start','pause','end'].includes(now)) return seen = null
   if (seen && !world.dirty.size) return seen
-  const o = find('.phase-cover'), on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), text = o.querySelector('.phase-card>small')?.textContent.trim() ?? ''
-  const wave = +(/\d+/.exec(o.querySelector('[data-act=continue]')?.textContent ?? '')?.[0] ?? 0)
-  return seen = {moon:on>=0 ? on : Math.max(0,moons.findIndex(m => text===m.de || text===m.en)),place:now==='start' ? wave ? placeOf(wave).id : 'dusk' : null}
+  const o = find('.phase-cover'), on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
+  return seen = {moon:on>=0 ? on : +sky || 0,place:now==='start' ? +wave ? placeOf(+wave).id : 'dusk' : null}
 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is
@@ -74,8 +72,8 @@ const acts = {
     const now = mode(), team = now==='start' ? locker() : locker() && null, at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
     return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at,team}
   },
-  size({width, height, touch, calm}) {
-    Object.assign(world,{width,height,touch,calm})
+  size({width, height, touch, calm, sharp}) {
+    Object.assign(world,{width,height,touch,calm,sharp})
     fire('resize',window)
   },
   // Only for checks: from now on time passes in steps, no matter how fast the pictures are

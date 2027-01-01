@@ -46,7 +46,7 @@ func _draw() -> void:
 
 func _word(w: Dictionary, unit: float) -> void:
 	var size := maxi(9, roundi(w.size * clampf(unit, 0.85, 2)))
-	var font := Look.font(800)
+	var font := Look.font(700)
 	var p := _spot(w.p)
 	var c := Color(w.c as String)
 	c.a *= w.a
@@ -111,7 +111,7 @@ func _bar(b: Dictionary, k: float) -> void:
 		var at := Vector2(left - box * 0.62, p.y + h / 2)
 		draw_circle(at, box * 0.62, Look.INK, true, -1, true)
 		draw_circle(at, box * 0.62 - line * 0.9, Color("#3b3570"), true, -1, true)
-		var font := Look.font(800)
+		var font := Look.font(700)
 		var size := roundi(11.5 * k)
 		var text := str(int(b.level))
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
@@ -125,7 +125,7 @@ func _bar(b: Dictionary, k: float) -> void:
 func _tag(t: Dictionary, unit: float) -> void:
 	if t.a < 0.01 or t.text == "":
 		return
-	var font := Look.font(800)
+	var font := Look.font(700)
 	var size := 48
 	var high := clampf(15.0, 12.0 / unit, 24) * Bodies.U # how large the letters are in the world
 	var k := high / size

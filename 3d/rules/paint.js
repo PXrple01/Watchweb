@@ -9,7 +9,6 @@ import { Move, Text, turn, world } from './page.js'
 import { heavy, rolled, textWidth } from './place.js'
 import { colour, extraRules, kinds, length, real, start, within } from './style.js'
 
-const sharp = 1
 const near = n => Math.round(n*100)/100, clear = c => c.endsWith('00') && c.length===9
 export const shapes = {box:0,blend:1,ring:2,haze:3,text:4,image:5,drawing:6,area:7,clip:8,spot:9,line:10,clay:11,portrait:12,rope:13}
 
@@ -318,7 +317,7 @@ export function paint(root, first) {
     let word = null
     const close = () => { if (word) put(word); word = null }
     for (const l of box.lines) {
-      const x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
+      const sharp = world.sharp ?? 1, x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
       if (l.text===undefined || !l.s.seen) { close(); continue }
       const {s} = l
       if (s.spacing) { close(); put(spread(l.text,s,x,y)); if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color]); continue }

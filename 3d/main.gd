@@ -65,7 +65,7 @@ func _air() -> WorldEnvironment:
 	return o
 
 func _window() -> Dictionary:
-	return {"width": roundi(get_viewport().get_visible_rect().size.x), "height": roundi(get_viewport().get_visible_rect().size.y), "touch": Store.touch(), "calm": Store.calm()}
+	return {"width": roundi(get_viewport().get_visible_rect().size.x), "height": roundi(get_viewport().get_visible_rect().size.y), "touch": Store.touch(), "calm": Store.calm(), "sharp": scale_now}
 
 func _measure() -> void:
 	var w := get_window()
@@ -84,8 +84,8 @@ func _frame() -> void:
 	var window := get_viewport().get_visible_rect().size
 	rig.half = size * Bodies.U / 2
 	# On a phone that lies on its side the field needs every bit of the height
-	var top := minf(96.0 / window.y, 0.155)
-	var low := minf(90.0 / window.y, 0.14)
+	var top := minf(84.0 / window.y, 0.145)
+	var low := minf(78.0 / window.y, 0.13)
 	rig.free = Rect2(0.06, top, 0.88, 1 - top - low)
 	rig.frame(window)
 	land.fit(rig.half)

@@ -229,6 +229,9 @@ Tests: „an upgrade does the same whichever way you aim“, „a second orb of 
 
 Das Design „Filmszene“ kommt Seite für Seite. So hat es die Person entschieden, der das Spiel gehört:
 
+- Der Rahmen steht schon in `style.css` unter „The frame of a film“: `.phase-upper` und `.phase-lower` (die Filmbalken), `.phase-go` (wichtigster Knopf), `.phase-edge` (Knopf daneben), `.phase-word` (Wort mit Zeichen), `.phase-flip` (an/aus), die Farben `--film`, `--pick`, `--quiet`, `--good`. Schrift ist überall Jost, was ihr fehlt (Pfeile), kommt aus Manrope. Nach einer neuen Schrift `node 3d/make/letters.mjs`.
+- `menu` in `index.js` holt jede Seite aus einer eigenen Funktion: `startPage`, `pausePage`, `endPage`.
+- Die Anzeige im Kampf ist etwa ein Fünftel kleiner.
 - Alle Seiten: die 3D-Welt als Bild, schwarze Filmbalken oben und unten, darin liegen Knöpfe und Text. Schrift Jost. Alles etwas kleiner und schärfer als vorher. Lila `#b794ff` nur für den wichtigsten Knopf und die Auswahl. Die Welt dahinter bleibt bunt.
 - Hauptmenü: Figur links, Titel in der Mitte, Rang rechts, alle Knöpfe im unteren Balken, die drei Monde als kleine Filmbilder.
 - Pause: Filmbalken, Figur im Item-Ring und Rang frei vor dem unscharfen Spiel, die Werte und Scalings auf einer dunklen Glastafel in der Mitte. Scalings stehen nur hier.

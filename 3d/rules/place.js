@@ -9,8 +9,8 @@ const none = [0,0,0,0]
 
 // --- Letters ---------------------------------------------------------------------------------------------------
 
-const wide = {600:new Map(),700:new Map(),800:new Map()}
-export const heavy = w => w>=800 ? 800 : w>=700 ? 700 : 600
+const wide = {400:new Map(),500:new Map(),600:new Map(),700:new Map()}
+export const heavy = w => w>=700 ? 700 : w>=600 ? 600 : w>=500 ? 500 : 400
 export function textWidth(text, s) {
   const w = heavy(s.weight), known = wide[w]
   let n = known.get(text)
@@ -18,7 +18,7 @@ export function textWidth(text, s) {
     const {one,pairs} = letters[w]
     n = 0
     let last = ''
-    for (const c of text.replaceAll('tt','\ue000')) { n += (one[c] ?? 600)+(last && pairs[last+c] || 0); last = c } // two t are one letter
+    for (const c of text) { n += (one[c] ?? 600)+(last && pairs[last+c] || 0); last = c }
     if (known.size>6000) known.clear()
     known.set(text,n)
   }

@@ -101,7 +101,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
   const words = (text, x, y, fill, w = 5) => { c.strokeStyle = ink; c.lineWidth = w; c.strokeText(text,x,y); c.fillStyle = fill; c.fillText(text,x,y) }
   // Text that lies on the ground, along the front of an ellipse
   function written(text, x, y, rx, ry, size, col) {
-    c.font = `800 ${Math.round(size)}px Manrope,sans-serif`
+    c.font = `700 ${Math.round(size)}px Jost,Manrope,sans-serif`
     const wide = [...text].map(l => c.measureText(l).width+size*.05), step = .02
     let a = Math.PI/2, way = wide.reduce((n, w) => n+w,0)/2
     const speed = a => Math.hypot(rx*Math.sin(a),ry*Math.cos(a))
@@ -429,7 +429,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     c.strokeRect(x-w/2-17.5,y-2,15,h+4)
     c.fillRect(x-w/2-17.5,y-2,15,h+4)
     bar(c,life,{x:hero.x+8,y,w,h,hp:hero.hp,max:hero.max,guard:hero.guard,col:hero.hp<hero.max*.3 ? '#ff6f80' : mint,line:3,marks:true,calm})
-    c.font = '800 12px Manrope,sans-serif'
+    c.font = '700 12px Jost,Manrope,sans-serif'
     c.textAlign = 'center'
     c.fillStyle = '#ffdc94'
     c.fillText(hero.level,x-w/2-10,y+h/2+.8)
@@ -544,7 +544,7 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     if (f.kind==='word') {
       const pop = calm ? 1 : f.crit ? 1+.35*Math.max(0,t-.72)/.28 : 1, x = f.x, y = f.y-(calm ? 0 : (f.end-f.left)*rise)
       c.globalAlpha = Math.min(1,t*2.4)
-      c.font = `800 ${Math.round(f.size*pop)}px Manrope,sans-serif`
+      c.font = `700 ${Math.round(f.size*pop)}px Jost,Manrope,sans-serif`
       words(f.text,x,y,f.c,f.size*.17+2)
       c.globalAlpha = 1
     } else if (f.kind==='bits') { // splinters

@@ -289,7 +289,7 @@ function compute(lists, parent, tag) {
   take('font-weight','weight',v => v==='bolder' ? parent.weight>=600 ? 900 : 700 : v==='bold' ? 700 : v==='normal' ? 400 : +v)
   take('font-style','italic',v => v==='italic')
   take('letter-spacing','spacing',v => v==='normal' ? 0 : length(v).f(em,em))
-  take('line-height','line',v => v==='normal' ? 1.366 : /^[\d.]+$/.test(v) ? +v : length(v).f(em,em)/em)
+  take('line-height','line',v => v==='normal' ? 1.445 : /^[\d.]+$/.test(v) ? +v : length(v).f(em,em)/em)
   take('text-align','align',v => v==='start' ? 'left' : v==='end' ? 'right' : v)
   take('text-transform','upper',v => v==='uppercase')
   take('white-space','white'); take('text-wrap','balance',v => v==='balance')

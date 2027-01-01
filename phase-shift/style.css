@@ -3,9 +3,11 @@
   /* The comic look: a thick black line around everything. --rim: around a box, --key: around a button, --bold: around large letters */
   --ink:#05050c;--rim:0 0 0 3px var(--ink);--key:0 0 0 3px var(--ink),0 3px 0 3px var(--ink);
   --bold:.075em 0 var(--ink),.065em .037em var(--ink),.038em .065em var(--ink),0 .075em var(--ink),-.037em .065em var(--ink),-.065em .037em var(--ink),-.075em 0 var(--ink),-.065em -.037em var(--ink),-.038em -.065em var(--ink),0 -.075em var(--ink),.038em -.065em var(--ink),.065em -.038em var(--ink);
+  /* The film look: black bars, one violet for what matters, a quiet colour for small words */
+  --film:#000;--pick:#b794ff;--on-pick:#150b28;--quiet:#c4bfd3;--good:#86e8a6;--side:clamp(16px,3.2vw,56px);
   --bar:#262350;--mint:#78f6df;--lilac:#cdb4ff;--gold:#ffdc94;--soft:#d0cce8;--card:#302b60;--ground:#211f42;--deep:#17152f;
   position:fixed;inset:0;z-index:10;isolation:isolate;overflow:hidden;outline:0;
-  color:#f6f7ff;background:var(--bar);font:700 15px/1.4 Manrope,"Segoe UI",system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums;
+  color:#f6f7ff;background:var(--bar);--face:Jost,Manrope,"Segoe UI",system-ui,sans-serif;font:500 16px/1.4 var(--face);letter-spacing:0;font-variant-numeric:tabular-nums;
   user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent
 }
 #phase:fullscreen{width:100%;height:100%}
@@ -17,44 +19,75 @@
 #phase button:disabled{cursor:default}
 #phase :focus-visible{outline:3px solid var(--mint);outline-offset:3px}
 #phase h2:focus-visible{outline:0}
-#phase kbd{font:800 14px/1 Manrope,sans-serif}
+#phase kbd{font:600 15px/1 var(--face)}
+
+/* --- The frame of a film --- */
+/* Black bars above and below the picture. Everything you can press or read lies in them. */
+#phase :is(.phase-upper,.phase-lower){position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px 28px;padding-inline:max(var(--side),env(safe-area-inset-left)) max(var(--side),env(safe-area-inset-right));background:var(--film);color:#fff}
+#phase .phase-upper{min-height:64px}
+#phase :is(.phase-upper,.phase-lower)>div{display:flex;align-items:center;gap:10px 28px;min-width:0}
+#phase .phase-upper h2{font-size:23px;font-weight:600;letter-spacing:0}
+#phase .phase-upper h2 small{margin-left:18px;font-size:18px;font-weight:400;color:var(--quiet)}
+/* Three kinds of buttons: the one that matters, the one beside it, and words with a small sign */
+#phase :is(.phase-go,.phase-edge){display:flex;align-items:center;justify-content:center;gap:11px;min-height:50px;padding:0 24px;border-radius:5px;font-size:19px;font-weight:500}
+#phase .phase-go{background:var(--pick);color:var(--on-pick);font-size:20px;font-weight:600}
+#phase .phase-go:hover{background:#cdb4ff}
+#phase .phase-go:disabled{background:#3a3546;color:var(--quiet)}
+#phase .phase-edge{border:1.5px solid rgb(255 255 255/.4)}
+#phase .phase-edge:hover{background:#ffffff1a}
+#phase .phase-word{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px;font-weight:500;white-space:nowrap}
+#phase .phase-word:hover{color:#dccaff}
+#phase :is(.phase-go,.phase-edge,.phase-word) svg{flex:none;width:17px;height:17px}
+#phase .phase-word svg{color:var(--quiet)}
+/* On or off: <button class="phase-word phase-flip" aria-pressed="true"><i><u></u></i><span>…</span></button> */
+#phase .phase-flip i{flex:none;width:44px;height:24px;padding:3px;border-radius:12px;background:#55506a}
+#phase .phase-flip u{display:block;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .2s}
+#phase .phase-flip[aria-pressed=true] i{background:var(--pick)}
+#phase .phase-flip[aria-pressed=true] u{background:var(--on-pick);transform:translateX(20px)}
+@media (max-width:639px),(max-height:510px){
+  #phase .phase-upper{min-height:48px}
+  #phase .phase-upper h2{font-size:20px}
+  #phase .phase-upper h2 small{margin-left:10px;font-size:15px}
+  #phase :is(.phase-go,.phase-edge){min-height:46px;padding:0 16px;font-size:17px}
+  #phase .phase-word{font-size:16px}
+}
 
 /* --- Bars above and below the field --- */
 #phase .phase-wrap{position:absolute;inset:0;isolation:isolate;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);touch-action:none}
 #phase [data-away]>*{visibility:hidden}
 #phase .phase-head,#phase .phase-foot{position:relative;z-index:1;display:flex;box-shadow:var(--rim);align-items:center;gap:clamp(10px,2vw,26px);background:var(--bar);padding-inline:max(clamp(12px,2vw,34px),env(safe-area-inset-left)) max(clamp(12px,2vw,34px),env(safe-area-inset-right))}
-#phase .phase-head{height:54px;white-space:nowrap}
+#phase .phase-head{height:46px;white-space:nowrap}
 #phase .phase-head b{font-size:16px;font-weight:800;font-style:italic;letter-spacing:-.05em}
 #phase em{color:var(--lilac);font-style:inherit}
 #phase .phase-head small{font-size:14px;color:var(--soft)}
 #phase .phase-pace{display:flex;align-items:center;gap:9px}
-#phase .phase-pace i{width:clamp(52px,10vw,150px);height:10px;margin:0 3px;background:var(--deep);border-radius:3px;box-shadow:var(--rim);overflow:hidden}
+#phase .phase-pace i{width:clamp(52px,8vw,130px);height:8px;margin:0 3px;background:var(--deep);border-radius:3px;box-shadow:var(--rim);overflow:hidden}
 #phase .phase-head u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
 #phase .phase-pace small:last-child{color:var(--gold);min-width:2.2em}
 #phase .phase-rank{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--lilac)}
-#phase .phase-rank svg{width:34px;height:34px;margin-block:-4px}
-#phase .phase-head strong{font-weight:800;font-size:20px;color:var(--mint)}
+#phase .phase-rank svg{width:30px;height:30px;margin-block:-4px}
+#phase .phase-head strong{font-weight:600;font-size:20px;color:var(--mint)}
 #phase .phase-head button{width:44px;height:44px;font-size:18px;margin-right:-10px}
 #phase .phase-head button:hover{background:#ffffff14}
 
-#phase .phase-foot{height:66px}
-#phase .phase-life{flex:1 1 200px;max-width:460px;min-width:0}
+#phase .phase-foot{height:58px}
+#phase .phase-life{flex:1 1 200px;max-width:390px;min-width:0}
 #phase .phase-life p{display:flex;justify-content:space-between;gap:10px;margin:0 6px;font-size:14px;line-height:1;white-space:nowrap}
 #phase .phase-life b{color:#ffdc94}
-#phase .phase-life canvas{position:static;height:32px;cursor:inherit;pointer-events:none}
+#phase .phase-life canvas{position:static;height:28px;cursor:inherit;pointer-events:none}
 #phase .phase-bag{position:relative;display:flex;gap:9px;margin-left:auto}
-#phase .phase-bag span{width:36px;height:36px;border-radius:7px;background:var(--deep);box-shadow:var(--rim);position:relative}
+#phase .phase-bag span{width:32px;height:32px;border-radius:7px;background:var(--deep);box-shadow:var(--rim);position:relative}
 #phase .phase-bag img{display:block;width:100%;height:100%;border-radius:7px;clip-path:inset(0 round 7px)}
 #phase .phase-fill{position:absolute;left:4px;right:4px;bottom:3px;height:4px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--ink);overflow:hidden}
 #phase .phase-fill u{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
 #phase .phase-keys{display:flex;gap:11px}
-#phase .phase-keys button{position:relative;width:46px;height:46px;border-radius:10px;overflow:hidden;background:#17474a center/cover;color:#83ffe5;box-shadow:var(--rim);touch-action:none}
+#phase .phase-keys button{position:relative;width:42px;height:42px;border-radius:9px;overflow:hidden;background:#17474a center/cover;color:#83ffe5;box-shadow:var(--rim);touch-action:none}
 #phase .phase-keys button:after{content:"";position:absolute;inset:0;border:2px solid;border-radius:inherit;pointer-events:none}
 #phase .phase-keys [data-skill=d]{background-color:#53401f;color:var(--gold)}
 #phase .phase-keys [data-skill=r]{background-color:#412f7a;color:#dccaff}
 #phase .phase-keys [data-tool]{color:#fff}
 #phase .phase-keys [data-tool]:after{border-color:#d9b566}
-#phase .phase-keys kbd{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
+#phase .phase-keys kbd{position:absolute;inset:0;display:grid;place-items:center;font-size:19px}
 #phase .phase-keys [data-tool] kbd{inset:auto 0 0 auto;width:21px;height:21px;padding:0 2px 2px 0;font-size:13px;background:var(--ink);border-radius:8px 0 0}
 #phase .phase-keys i{position:absolute;inset:0;background:#0b0c1cd9;transform-origin:50% 100%;transform:scaleY(0)}
 #phase .phase-keys span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}

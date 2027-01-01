@@ -96,11 +96,11 @@ export function openArena(lang) {
     <path d="m6 8 9 6-5 .5-1.6 3Z" fill="#26bca8"/>
   </svg>
   <div class="phase-shop" role="dialog" aria-modal="true" aria-labelledby="phase-title" hidden></div>
-  <div class="phase-cover"><div class="phase-card"></div></div>`
+  <div class="phase-cover"></div>`
   document.body.append(root)
   const find = s => root.querySelector(s)
   const canvas = find('canvas'), ctx = canvas.getContext('2d')
-  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), card = find('.phase-card'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film')
+  const wrap = find('.phase-wrap'), veil = find('.phase-cover'), store = find('.phase-shop'), note = find('.phase-note'), ground = find('.phase-ground'), screen = find('.phase-film')
   const hud = Object.fromEntries([...root.querySelectorAll('[data-hud]')].map(o => [o.dataset.hud,o]))
   const pace = find('.phase-pace u'), gauge = find('.phase-life canvas'), pen = gauge.getContext('2d')
   const keys = Object.fromEntries([...root.querySelectorAll('[data-skill]')].map(o => [o.dataset.skill,{o,rest:o.querySelector('i'),text:o.querySelector('span')}]))
@@ -469,59 +469,85 @@ export function openArena(lang) {
     store.inert = true
     veil.hidden = false
     wrap.toggleAttribute('data-away',true) // no bars of the game behind a menu
-    const first = next==='start', end = next==='end', won = game.state==='won', pausing = next==='pause', waits = first && profile.file.run
-    const at = waits && (waits.wave+(waits.state==='next' ? 1 : 0) || 1) // before the first wave it is still 0
-    veil.dataset.stage = next
     veil.removeAttribute('data-rules')
-    for (const o of veil.querySelectorAll('.phase-top,.phase-left,.phase-right')) o.remove()
-    const legend = touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
-      : t('Rechtsklick zum Laufen oder Angreifen. X greift den Gegner an, der der Maus am nächsten ist.','Right-click to move or attack. X attacks the enemy closest to the mouse.')
-    if (end && !game.score) scores.save(0,game.wave)
+    const {page,ready,stage} = {start:startPage,pause:pausePage,end:endPage}[next]()
+    Object.assign(veil.dataset,{stage:next,sky:game.moon,wave:'',...stage})
+    veil.innerHTML = page
+    ready?.()
+    fullscreenLabel()
+    if (next!=='pause') outdated().then(yes => { const o = find('[data-act=renew]'); if (yes && o) o.hidden = false })
+    veil.scrollTop = 0
+    veil.querySelector('.phase-go,.phase-start').focus({preventScroll:true})
+    if (next!=='start') fade(veil)
+    if (next==='pause' && !still.matches) runOut(veil)
+  }
+  // Every page answers with what lies on it, what has to be done once it stands, and what the 3D version must know
+  // about the land behind it: the moon (sky) and the wave of a run that waits.
+  function startPage() {
+    const waits = profile.file.run, at = waits && (waits.wave+(waits.state==='next' ? 1 : 0) || 1) // before the first wave it is still 0
     const record = scores.read()
-    const sky = moons[game.moon], over = `<small>${moonSign(sky.id)}${t(sky.de,sky.en)}</small>`
-    card.innerHTML = `
-    ${end ? `${over}${won ? `<small>${t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`)}</small>` : ''}
-      <h1>${t('Welle','Wave')} ${game.wave}</h1>
-      ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}${part(b)}</span>`).join('')}</div>${game.bag.some(part) ? `<p class="phase-key">${t('Anteil am Schaden','Share of the damage')}${game.bag.some(b => deeds(game,b).guards) ? `, ${symbol('shield')} ${t('am Schutz','of the protection')}` : ''}</p>` : ''}` : ''}
-      ${lookBack(game,{t,number,figure,picture,symbol})}
-      ${game.fell ? sworn(game.fell) : ''}`
-    : first ? `<small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-moons"></div><div class="phase-pick"></div>`
-    : `${over}<h1>Pause</h1>
-      ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}`}
-    ${news.length && !first ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(pausing && news.length>3 ? -2 : 0).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : u.type==='moon' ? moonSign(u.what) : ''}${title(u,lang)}</span>`).join('')}${pausing && news.length>3 ? `<span>+${news.length-2}</span>` : ''}</div>` : ''}
-    ${pausing ? `<dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>` : ''}
-    ${!end || game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
-    <div class="phase-options">
-      ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
-      ${slider(lang)}
-    </div>
-    ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}
-    ${waits ? `<button class="phase-start" data-act="continue">${moonSign(moons[waits.moon ?? 2].id)}${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
-    <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : first ? t('Runde starten','Play') : end ? t('Neue Runde','Play again') : t('Weiter','Resume')} →</button>
-    ${pausing ? `<button class="phase-start" data-act="quit" data-second>${quitting[0]}</button>` : ''}
-    ${profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''}`
-    const score = first ? record.best ?? 0 : game.score, line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
-    card.insertAdjacentHTML('beforebegin',`<div class="phase-top">${row('renew','again',t('Neue Version laden','Load new version'),'hidden')}${row('fullscreen','screen','','hidden')}</div>
-      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" ${pausing ? '' : 'aria-hidden="true"'}></div>${pausing ? '<div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div>' : row('book','book',t('Akte','File'))}${first ? row('yard','target',t('Üben','Practice')) : ''}${end ? row('lobby','person',t('Figur & Mond','Figure & moon')) : ''}</section>`)
-    card.insertAdjacentHTML('afterend',`<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more:!first ? line(t('Bestwert','Best score'),record.best ?? 0) : record.last===null ? '' : line(t('Letzter Score','Last score'),record.last)})}</div>
-      <div class="phase-rules" inert><p>${legend}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`)
-    if (!first) enter(find('.phase-stand'),game.kit.id,{calm:true})
-    if (pausing) {
+    return {stage:{wave:at || ''},ready() { lobby(); moonRow() },page:`${corner()}
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" aria-hidden="true"></div>${row('book','book',t('Akte','File'))}${row('yard','target',t('Üben','Practice'))}</section>
+      <div class="phase-card"><small>MOBA TRAINER</small><h1>PHASE <em>SHIFT</em></h1><div class="phase-moons"></div><div class="phase-pick"></div>
+        ${options()}
+        ${waits ? `<button class="phase-start" data-act="continue">${moonSign(moons[waits.moon ?? 2].id)}${t(`Weiterspielen: Welle ${at}`,`Continue: wave ${at}`)} →</button>` : ''}
+        <button class="phase-start" data-act="play" ${waits ? 'data-second' : ''}>${waits ? t('Neue Runde','New run') : t('Runde starten','Play')} →</button>
+        ${unsaved()}</div>
+      ${standing(record.best ?? 0,record.last===null ? '' : line(t('Letzter Score','Last score'),record.last))}`}
+  }
+  function pausePage() {
+    const ready = () => {
       const tint = tints(game), ties = find('.phase-ties')
+      enter(find('.phase-stand'),game.kit.id,{calm:true})
       knots = [...game.pairs].sort((a, b) => b.k-a.k).map(c => ({id:c.id,link:c,c:tint(c),k:force(c),at:placesOf(game.bag,c)}))
       ring(find('.phase-stand'),game.bag.map(b => ({k:byId[b.id].k,inner:shot(b)+part(b)})),game.bag.map(talk.title),places(game),knots)
       ties.outerHTML = knots.length ? `<div class="phase-ties" role="group" aria-label="${t('Deine Kombos','Your combos')}">${knots.map(({link,c}, i) => `<button data-tie="${i}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')}</div>` : ''
       tell()
       find('.phase-left').style.setProperty('--low',(find('.phase-ties')?.offsetHeight ?? 0)+'px') // the ring takes what is left
     }
-    if (first) { lobby(); moonRow() }
-    fullscreenLabel()
-    if (!pausing) outdated().then(yes => { const o = find('[data-act=renew]'); if (yes && o) o.hidden = false })
-    veil.scrollTop = 0
-    card.querySelector('.phase-start').focus({preventScroll:true})
-    if (!first) fade(veil)
-    if (pausing && !still.matches) runOut(veil)
+    return {ready,page:`${corner()}
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand"></div><div class="phase-ties"></div><div class="phase-tell" aria-live="polite"></div></section>
+      <div class="phase-card">${sky()}<h1>Pause</h1>
+        ${tape(Math.min(1,game.wave/finale),`${t('Welle','Wave')} ${game.wave || 1}`,`${t('von','of')} ${finale}`)}
+        ${unlocked(news.length>3 ? 2 : 3)}
+        <dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}">${sheet(game,t,number,true)}</dl>
+        ${options()}
+        <button class="phase-start" data-act="play">${t('Weiter','Resume')} →</button>
+        <button class="phase-start" data-act="quit" data-second>${quitting[0]}</button>
+        ${unsaved()}</div>
+      ${standing(game.score,line(t('Bestwert','Best score'),scores.read().best ?? 0))}`}
   }
+  function endPage() {
+    if (!game.score) scores.save(0,game.wave)
+    return {ready() { enter(find('.phase-stand'),game.kit.id,{calm:true}) },page:`${corner()}
+      <section class="phase-left" aria-label="${t('Figur','Figure')}"><div class="phase-stand" aria-hidden="true"></div>${row('book','book',t('Akte','File'))}${row('lobby','person',t('Figur & Mond','Figure & moon'))}</section>
+      <div class="phase-card">${sky()}${game.state==='won' ? `<small>${t(`ALLE ${finale} WELLEN GESCHAFFT`,`ALL ${finale} WAVES CLEARED`)}</small>` : ''}
+        <h1>${t('Welle','Wave')} ${game.wave}</h1>
+        ${game.bag.length ? `<div class="phase-build">${game.bag.map(b => `<span class="${byId[b.id].k}" role="img" aria-label="${talk.title(b)}" title="${talk.title(b)}">${shot(b)}${part(b)}</span>`).join('')}</div>${game.bag.some(part) ? `<p class="phase-key">${t('Anteil am Schaden','Share of the damage')}${game.bag.some(b => deeds(game,b).guards) ? `, ${symbol('shield')} ${t('am Schutz','of the protection')}` : ''}</p>` : ''}` : ''}
+        ${lookBack(game,{t,number,figure,picture,symbol})}
+        ${game.fell ? sworn(game.fell) : ''}
+        ${unlocked()}
+        ${game.mastered ? '' : `<div class="phase-trial"><b>Ult ${bonus}</b> ${trial(lockOf['ult:'+game.kit.id])}</div>`}
+        ${options()}
+        <button class="phase-start" data-act="play">${t('Neue Runde','Play again')} →</button>
+        ${unsaved()}</div>
+      ${standing(game.score,line(t('Bestwert','Best score'),scores.read().best ?? 0))}`}
+  }
+  // --- What more than one of them has ---
+  const corner = () => `<div class="phase-top">${row('renew','again',t('Neue Version laden','Load new version'),'hidden')}${row('fullscreen','screen','','hidden')}</div>`
+  const sky = () => `<small>${moonSign(moons[game.moon].id)}${t(moons[game.moon].de,moons[game.moon].en)}</small>`
+  const options = () => `<div class="phase-options">
+      ${canLock ? `<label><input type="checkbox" data-option="lock" ${lockWanted ? 'checked' : ''}>${t('Maus im Spiel halten · Esc pausiert','Lock cursor to game · Esc pauses')}</label>` : ''}
+      ${slider(lang)}
+    </div>
+    ${denied ? `<p role="status">${t('Der Browser hat die Maussperre blockiert. Versuche es erneut oder entferne das Häkchen.','Mouse lock was blocked. Try again or uncheck the option.')}</p>` : ''}`
+  const unsaved = () => profile.file.kept===false ? `<p role="status">${t('Dein Browser speichert gerade nichts. Dein Fortschritt ist weg, sobald du die Seite schließt.','Your browser does not store anything right now. Your progress is lost once you close the page.')}</p>` : ''
+  // most: so many are shown by name
+  const unlocked = (most = news.length) => news.length ? `<div class="phase-news"><p>${t('Neu freigeschaltet','New unlocks')}</p>${news.slice(-most).map(u => `<span>${u.type==='item' ? `<img src="${picture(u.what)}" alt="">` : u.type==='moon' ? moonSign(u.what) : ''}${title(u,lang)}</span>`).join('')}${news.length>most ? `<span>+${news.length-most}</span>` : ''}</div>` : ''
+  const line = (text, n) => `<p class="phase-past">${text} <b>${number(n)}</b></p>`
+  const standing = (score, more) => `<section class="phase-right" aria-label="${t('Dein Rang','Your rank')}"><div class="phase-peak">${crest(score,{t,number,more})}</div>
+      <div class="phase-rules" inert><p>${touch ? t('Tippe auf Boden oder Gegner. Ziehe Q oder D zum Zielen und lass los.','Tap ground or enemies. Drag Q or D to aim and release.')
+        : t('Rechtsklick zum Laufen oder Angreifen. X greift den Gegner an, der der Maus am nächsten ist.','Right-click to move or attack. X attacks the enemy closest to the mouse.')}</p>${rules(rank(score))}</div>${row('rules','cup',t('Ränge & Regeln','Ranks & rules'),'aria-expanded="false"')}</section>`
   // Who has just become your nemesis, and where you will meet again
   const sworn = ({id,wave,times}) => `<p class="phase-sworn">${figure('scar:'+id)}<span>${times>1 ? t(`${name(id)} ist noch stärker geworden.`,`${name(id)} has grown even stronger.`) : t(`${name(id)} ist jetzt dein Erzfeind.`,`${name(id)} is your nemesis now.`)} ${t(`Ihr seht euch in Welle ${wave} wieder.`,`You will meet again in wave ${wave}.`)}</span></p>`
   // How much of your damage an item has done since you have it, or of your protection if it is better at that

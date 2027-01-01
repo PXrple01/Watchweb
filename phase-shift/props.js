@@ -255,7 +255,7 @@ export function props(c, g, {disc, arc, line, shape, oval, ball, stick, hoop, so
       c.globalAlpha = a
       ball(f.x,f.y,17*s,'#3a3360')
       disc(f.x,f.y-1.5,13.5*s,paper)
-      c.font = `800 ${Math.round(17*s)}px Manrope,sans-serif`
+      c.font = `700 ${Math.round(17*s)}px Jost,Manrope,sans-serif`
       c.fillStyle = '#2a2350'
       c.fillText(f.text,f.x,f.y-.5)
       c.globalAlpha = 1
