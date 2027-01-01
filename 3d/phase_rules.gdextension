@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "phase_rules_start"
+compatibility_minimum = "4.5"
+
+[libraries]
+linux.x86_64 = "res://bin/phase_rules.linux.x86_64.so"
+windows.x86_64 = "res://bin/phase_rules.windows.x86_64.dll"

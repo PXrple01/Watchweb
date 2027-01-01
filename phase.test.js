@@ -2241,3 +2241,9 @@ test('the sliders remember, also what was set before there were two, and survive
   assert.deepEqual(from(gameVolume,{'phase-shift.sound':'off','purpleos.volume':old}),{n:60,off:false})
   assert.deepEqual(from(gameVolume,{'phase-shift.volume':'{"n":20,"off":false}','purpleos.volume':old}),{n:20,off:false})
 })
+test('every sound the game asks for is there', () => {
+  const text = readFileSync('phase-shift/sounds.js','utf8'), there = new Set([...text.matchAll(/^  (\w+):\(\) =>/gm)].map(m => m[1]))
+  for (const file of readdirSync('phase-shift').filter(f => f.endsWith('.js'))) {
+    for (const [,name] of readFileSync('phase-shift/'+file,'utf8').matchAll(/(?:\bsay|\bsound|\bsample)\('(\w+)'\)/g)) assert.ok(there.has(name),file+' '+name)
+  }
+})

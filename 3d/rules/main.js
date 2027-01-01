@@ -1,0 +1,124 @@
+// What Godot talks to. ask(name, values) answers with JSON, numbers holds the strokes of the picture.
+// The page of the browser version runs behind it without a change: index.js and everything it needs.
+import { openArena } from '../../phase-shift/index.js'
+import { moons } from '../../phase-shift/moons.js'
+import { placeOf, places } from '../../phase-shift/places.js'
+import { beat, body, document, fillStore, fire, window, world } from './page.js'
+import { locker, lockerKey, turn } from './locker.js'
+import { loudness } from './noise.js'
+import { main, shown, tilt } from './picture.js'
+import { click, hit, pointer, press, see, soon, update, wheel } from './view.js'
+
+const field = () => world.width>=world.height ? [960,570] : [570,960] // a phone that stands upright gets an upright field
+world.sizes = o => o.tag==='canvas' && o.closest('.phase-field') ? field() : null
+// The frame of the game never changes, so everything in it has to be found only once
+const kept = new Map()
+const find = s => { let o = kept.get(s); if (!o?.isConnected) kept.set(s,o = body.querySelector(s)); return o }
+// The life bar below the field: a list of boxes, and only when it is different
+function gauge() {
+  const o = find('.phase-life canvas'), pen = o?.pen
+  if (!pen?.fresh) return null
+  pen.fresh = false
+  return {id:o.id3,rects:pen.rects.map(r => r.map(n => typeof n==='number' ? Math.round(n*100)/100 : n))}
+}
+
+// The installed game needs a way out, because there is no window around it in fullscreen
+let own = false
+function leaving() {
+  const bar = own && body.querySelector('.phase-cover .phase-top')
+  if (!bar || bar.querySelector('[data-act=quit]')) return
+  const o = document.createElement('button')
+  o.setAttribute('data-act','quit')
+  o.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg><span>${world.lang==='de' ? 'Spiel schließen' : 'Close game'}</span>`
+  o.onclick = () => { world.orders.push(['quit']) }
+  bar.append(o)
+}
+// Where a menu takes place: the land of the run that waits, and the moon in the sky
+let seen = null
+let stood = 0 // for how many pictures a boss has been entering
+function stage(now) {
+  if (!['start','pause','end'].includes(now)) return seen = null
+  if (seen && !world.dirty.size) return seen
+  const o = find('.phase-cover'), on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), text = o.querySelector('.phase-card>small')?.textContent.trim() ?? ''
+  const wave = +(/\d+/.exec(o.querySelector('[data-act=continue]')?.textContent ?? '')?.[0] ?? 0)
+  return seen = {moon:on>=0 ? on : Math.max(0,moons.findIndex(m => text===m.de || text===m.en)),place:now==='start' ? wave ? placeOf(wave).id : 'dusk' : null}
+}
+const acts = {
+  // The first call: what has been saved, the language and how large the window is
+  open({store = {}, lang = 'de', ...more}) {
+    fillStore(store)
+    Object.assign(world,more,{lang})
+    openArena(lang)
+    own = !!more.own
+    return {tilt,places:places.map(({id,glow,edge}) => ({id,glow,edge}))}
+  },
+  frame() {
+    const old = shown.now
+    shown.now = null
+    beat()
+    // Everything else steps aside for the entrance of a boss. Bars and name wait until the page stands, so that they can come in softly.
+    const film = find('.phase-film')?.has('data-on') ?? false, page = body.children[0]
+    stood = film && mode()==='play' ? stood+1 : 0
+    for (const [k,on] of [['data-film',film],['data-title',stood>2]]) if (on!==page.has(k)) page.toggleAttribute(k,on)
+    const scene = shown.now, small = {}
+    if (!scene) shown.now = old
+    else for (const k of ['ground','air']) rows[k] = main[k].row.subarray(0,cap(main[k].n)*20)
+    for (const [o,s] of [...shown.small]) {
+      if (!o.isConnected) { shown.small.delete(o); delete rows[o.id3+'ground']; delete rows[o.id3+'air']; continue }
+      if (!s.now) continue
+      small[o.id3] = {...s.now,ground:s.ground.n,air:s.air.n,size:s.size}
+      s.now = null
+      for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
+    }
+    if (world.dirty.size) leaving()
+    const now = mode(), team = now==='start' ? locker() : locker() && null, at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
+    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at,team}
+  },
+  size({width, height, touch, calm}) {
+    Object.assign(world,{width,height,touch,calm})
+    fire('resize',window)
+  },
+  // Only for checks: from now on time passes in steps, no matter how fast the pictures are
+  clock({by}) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 },
+  // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
+  aim({fx, fy}) { fire('pointermove',canvas(),{clientX:fx,clientY:fy}) },
+  point(e) {
+    if (mode()==='play' && e.kind!=='leave') {
+      const o = grab ? grab : hit(e.x,e.y)
+      if (e.kind==='down') grab = o && o.closest('button') ? o : canvas()
+      const on = grab ?? canvas(), more = {clientX:e.fx,clientY:e.fy,button:e.button ?? 0,pointerType:e.touch ? 'touch' : 'mouse',pointerId:e.touch ? 7 : 1}
+      if (on===canvas()) { fire({down:'pointerdown',up:'pointerup',move:'pointermove'}[e.kind],on,more); if (e.kind==='up') grab = null; return }
+      if (e.kind==='up') grab = null
+      if (on.closest('[data-skill]')) { soon(); fire({down:'pointerdown',up:'pointerup',move:'pointermove'}[e.kind],on,{...more,clientX:e.touch ? e.x : e.fx,clientY:e.touch ? e.y : e.fy}); return }
+    }
+    pointer(e)
+  },
+  wheel({x, y, by}) { wheel(x,y,by) },
+  key({key, code, down, back}) {
+    if (down && lockerKey(key)) return
+    if (down && press(key,back)) return
+    fire(down ? 'keydown' : 'keyup',world.focus?.isConnected ? world.focus : body.children[0],{key,code})
+  },
+  input({id, value}) {
+    const o = find3(id)
+    if (!o) return
+    o.attrs.set('value',String(value))
+    fire('input',o)
+  },
+  // For checks: clicks the first one of these that is there
+  press({find}) { for (const f of find) for (const o of body.querySelectorAll(f)) if (!o.closest('[hidden]') && !o.closest('[inert]') && !o.has('disabled')) { click(o); return f } return '' },
+  full() { world.full ? document.exitFullscreen() : body.children[0].requestFullscreen() },
+  pause() { find('[data-act=pause]')?.click() },
+  blur() { fire('blur',window) },
+  leave() { fire('pagehide',window) }
+}
+let grab = null // what a finger or the mouse holds on to while you fight
+const find3 = id => body.querySelectorAll('input').find(o => o.id3===id)
+const canvas = () => find('.phase-field canvas')
+const cap = n => { let c = 64; while (c<n) c *= 2; return Math.min(c,4096) }
+const mode = () => find('.phase-shop')?.hidden===false && find('.phase-cover')?.hidden!==false ? 'shop' : find('.phase-cover')?.hidden===false ? find('.phase-cover').dataset.stage : 'play'
+const rows = {ground:new Float32Array(0),air:new Float32Array(0)}
+
+globalThis.phase3d = {numbers:rows,
+  bytes(name) { const r = rows[name]; return new Uint8Array(r.buffer,r.byteOffset,r.byteLength) }, // for a web page
+  ask(name, values) { return JSON.stringify(acts[name](JSON.parse(values || '{}')) ?? null) }}

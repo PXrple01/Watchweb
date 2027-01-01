@@ -7,15 +7,16 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 | Fassung | Wo | Stand |
 | --- | --- | --- |
 | Classic, im Browser | `phase-shift/` | online, wird weiter ausgebaut |
-| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | baut **Claude**, nicht mehr Codex. Bis alles geprüft ist, liegt sie nur auf dem Zweig `claude/keen-einstein-vi2tgs` |
+| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Baut **Claude**, nicht mehr Codex |
 
 - Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
 - Classic gibt Regeln, Zahlen und Texte vor. Dateien der 3D-Fassung kommen nie in `phase-shift/`.
 
 ## So ist die 3D-Fassung gebaut
 
-- **Die Regeln werden nicht nachgebaut.** Godot führt den Code aus `phase-shift/` selbst aus, auch die Menüs. `3d/rules/page.js` ist dafür eine winzige Webseite ohne Browser. Alles Neue in Classic ist nach `node 3d/build.mjs` von selbst auch in 3D da. Nur neue Gegner, Geschosse und Bilder brauchen dort noch ein Aussehen.
-- `node build.mjs` in `3d/` schreibt `rules/all.js`, die Bilder und die Modelle. Diese Dateien gehören mit in den Commit.
+- **Die Regeln werden nicht nachgebaut.** Godot führt den Code aus `phase-shift/` selbst aus, auch die Menüs. `3d/rules/page.js` ist dafür eine winzige Webseite ohne Browser. Alles Neue in Classic ist nach `npm run build` von selbst auch in 3D da. Nur neue Gegner, Geschosse und Bilder brauchen dort noch ein Aussehen.
+- `npm run build` im Hauptordner oder `node build.mjs` in `3d/` schreibt `rules/all.js` und die Modelle. Diese Dateien gehören mit in den Commit, `three.test.js` passt darauf auf. `items/` und `fonts/` sind nur Kopien aus `phase-shift/`, Git beachtet sie nicht.
+- Im Browser teilen sich beide Fassungen denselben Spielstand. Die Windows-Version hat ihren eigenen.
 - `rules/`: Regeln, Seiten und Stil. Was nur in 3D anders aussieht, steht in `rules/extra.css`. `scripts/`: was Godot zeichnet. `make/`: die Modelle, sie entstehen aus Code. `tools/`: Prüfungen und Fotos.
 - **Figuren:** Knete mit dicker schwarzer Outline. Die Linie läuft nur außen herum, nie durch den Körper. Nichts ist eckig, nichts hat Knicke, alles hat einen weichen Schatten am Boden.
 - **Licht:** wie ein kleines Spielzeug-Diorama, weich und sauber. Um das Feld liegt eine von fünf Welten, vorne und hinten leicht unscharf.
@@ -82,7 +83,7 @@ Wunsch: Ein viel zu starker Treffer schleudert den Gegner weg, statt ihn nur ver
 
 Code: `fling` in `game.js`, `flung` in `draw.js`. Test: „sends an enemy flying“.
 
-### [ ] 3. Ult-Auftritt
+### [x] 3. Ult-Auftritt
 
 Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur auf, wie im Anime.
 
@@ -91,7 +92,7 @@ Wunsch: Drückst du R, blitzt kurz ein Comic-Streifen mit den Augen deiner Figur
 - Er verdeckt nie die Figur: Steht sie oben, kommt er unten, sonst oben. Er ist höchstens 158 Punkte hoch.
 - Nur wenn die Ult wirklich losgeht, und nie mit „weniger Bewegung“.
 
-Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`.
+Code: `strip` in `cinema.js`, `.phase-strip` in `style.css`, `g.shown` in `game.js`. In 3D sind die Augen eine Nahaufnahme der Knetfigur: `_close` in `3d/scripts/portraits.gd`.
 
 ### [x] 4. Zweite Ult
 
@@ -169,9 +170,47 @@ Wunsch: Jede Figur hält ihre Waffe richtig und schaut dorthin, wohin sie schie�
 
 Code: `pose(g)`, `windup` und `casting` in `pose.js` für beide Fassungen, `draw.js`, in 3D `scene.js`, `3d/scripts/actor.gd` (Bewegungen) und `3d/make/heroes.mjs` (Waffen als eigene Teile). `fury`, `cuts` und `fort` in `heroes.js` merken sich dafür, wann sie zuletzt zugeschlagen haben. Tests: „looks to what it shoots at“ und „a stroke always fits“, dazu die Gruppe `moves` in `3d/rules/check.js`.
 
-### Als Nächstes, daran arbeitet gerade Claude
+### [x] 9. Ton für große Explosionen
 
-Die 3D-Fassung fertig prüfen und veröffentlichen.
+Fehler behoben: Fünfzehn Stellen im Code rufen den Ton `boom`, zum Beispiel bei Knall-Items und bei zwei Ults, aber es gab ihn nicht. Diese Explosionen waren deshalb stumm. Jetzt gibt es einen weichen, tiefen Knall von 0,34 s.
+
+Code: `boom` in `sounds.js`, die Aufnahme für 3D in `3d/sounds/boom.wav`. Zwei Tests passen auf, dass es jeden gerufenen Ton gibt und dass jeder eine Aufnahme hat.
+
+### [x] 10. Boss-Auftritt in 3D
+
+- Ein einzelner Boss wird von vorne und von tief unten gezeigt und schaut dabei in die Kamera. Die eigene Figur steht sichtbar daneben. Zwei Bosse zeigt die Kamera weiter von oben.
+- Solange der Auftritt läuft, blendet die Anzeige aus dem Kampf aus, danach kommt sie weich zurück. Ablauf und Dauer sind in beiden Fassungen gleich.
+
+Code: `entrance` in `cinema.js` sagt mit `who`, wo der Boss steht und wie groß er ist. In 3D `_film` und `_beside` in `3d/scripts/rig.gd`, `field.gd`, `main.gd`, dazu `data-film` in `3d/rules/main.js`.
+
+### [x] 11. Kontaktschatten, Boden und Waffen in 3D
+
+Wunsch: Kontaktschatten, Shader und alle Figuren noch einmal kontrollieren. Betrifft nur 3D, an den Regeln ändert sich nichts.
+
+- Der Schatten kommt aus der Fläche, mit der eine Figur wirklich auf dem Boden steht (die untersten 25 % und 5 % des Modells), nicht mehr aus ihrem Trefferkreis. Bei den eigenen Figuren liegt ein weicher Fleck unter der Kleidung und ein dunkler unter jedem Fuß, der gerade steht. Wer fliegt, hat einen kleinen, blassen Schatten.
+- Eine geneigte Figur wird so weit abgesenkt, dass sie den Boden berührt. Körper und Outline legen sich am Boden an, statt darin abgeschnitten zu werden. Nach unten hin wird die Knete auf den letzten 15 Punkten dunkler.
+- Keine Waffe geht mehr durch Kopf, Körper oder Boden, in keiner Bewegung: Die Hand weicht so weit aus, wie es nötig ist. Der Haken am Stab der Schwarmkönigin zeigt jetzt nach außen.
+- Im Hauptmenü und im Spind stehen die Figuren genauso fest auf ihrem Podest.
+
+Code: `foot` in `3d/make/models.mjs`, `3d/scripts/contact.gd`, `on_ground` und `sunk` in `field.gd`, `touches`, `_free` und `_hold` in `actor.gd`, `resting` in `3d/shaders/flow.gdshaderinc`. `3d/tools/pierce.tscn` prüft alle Waffen in allen Bewegungen.
+
+### [x] 12. Effekte in 3D
+
+Wunsch: alle Effekte noch einmal kontrollieren. Angesehen wurden alle Arten von Effekten und die zwölf Ults. Betrifft nur 3D, an den Regeln ändert sich nichts, der Look „Classic“ bleibt.
+
+- Die Helfer der Items sind jetzt Körper aus Knete statt flacher Bilder: Hase, Käfer, Käferkönigin, Turm aus dem Buch, Lok und Wagen, Schneeball, Abrisskugel, Geschütz, Eier, Taube, Popcorn, Boxhandschuh, Lava-Tropfen, Runen, Felsbrocken.
+- Ringe um eine Figur (Schild, Festung, Eid, Unsichtbarkeit, Zeitring eines Gegners) liegen wie ein Reifen um sie herum. Vorher standen sie aufrecht, und die untere Hälfte steckte im Boden.
+- Schüsse haben einen Schweif, der spitz ausläuft, vorher war es ein Balken. Sehr kleine Schüsse werden mindestens 3,4 Punkte groß gezeichnet, sonst wären sie fast nur Outline. Der Trefferkreis bleibt gleich.
+- Pfützen unter 64 Punkten fließen zu einem Fleck zusammen: erst alle Ränder, dann alle Füllungen.
+- Die Flutwelle bleibt im Spielfeld und hat Schaum aus runden Knetkugeln. Der Zug kommt am Rand des Feldes heraus und verschwindet am anderen.
+- Das Flügelrad des Wirblers, der Stern der Nova und die Zacken von Uhr und Sonne drehen sich um ihre eigene Mitte. Vorher kreisten sie um den Fußpunkt und lösten sich vom Körper.
+- Splitter sind runde Krümel. Unter 1,5 Punkten verschwinden sie, vorher blieb ein schwarzer Punkt. Die Tasten der Schreibmaschine stehen vor dem Gegner.
+
+Code: Modelle in `3d/make/pets.mjs`, Achse der Räder (`hold`) in `3d/make/foes.mjs`, wo sie stehen in `3d/rules/pets.js`, Ringe `around`, Schweif `tail` und Pfützen `wet` in `3d/rules/scene.js`, Licht auf Kugeln in `3d/shaders/strokes.gdshader`.
+
+### Als Nächstes
+
+Nichts Offenes. Erst wieder etwas bauen, wenn es gewünscht wird.
 
 ## Regeln und Zeichnung sind getrennt
 
@@ -199,4 +238,21 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 
 - `npm run build`, dann `node --test` im Hauptordner.
 - `node checks/phase.mjs 8 0.7` lässt einen Test-Spieler spielen und zeigt, ob das Spiel zu leicht oder zu schwer geworden ist.
+- `node 3d/make/check.mjs` probiert in den Regeln der 3D-Fassung jedes Item, jede Kombo, jede Fähigkeit, jeden Gegner, jeden Raum und jede besondere Welle aus. Mit einem Namen dahinter nur eine Gruppe, zum Beispiel `combos`. Dasselbe mit echtem Bild macht `3d/tools/all.tscn`.
+- `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht schwarze Punkte und Löcher in Figuren. `godot --headless --path . res://tools/pierce.tscn` sucht Waffen, die in Kopf oder Körper stecken.
 - Ansehen bei 1783 × 868, auf dem iPad und auf dem Handy, auf Deutsch und auf Englisch.
+
+## Die 3D-Fassung bauen und hochladen
+
+Dafür braucht es Godot 4.8 mit den Export-Vorlagen. In `3d/`:
+
+```sh
+node build.mjs
+godot --headless --path . --import
+godot --headless --path . --export-release Web
+godot --headless --path . --export-release Windows
+```
+
+- `export/web/` kommt nach `phase-shift-3d/` auf den Zweig `gh-pages`, nur dorthin und nicht nach `main`. Zusammen etwa 46 MB. Den Quellcode bekommt `main` wie immer.
+- `export/windows/` enthält `Phase Shift.exe` und eine kleine Datei mit den Regeln, beide müssen im selben Ordner liegen. Mit 118 MB ist das Spiel zu groß für GitHub, darum bekommt die Person, der es gehört, es als Zip.
+- Das Rechenwerk für die Regeln (`native/`, fertig in `bin/`) wird nur neu gebaut, wenn sich darin etwas ändert. Im Browser braucht es das nicht.
