@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101123">
+<title>Phase Shift</title>
+<style>
+html,body { margin:0; height:100%; background:#101123; color:#f1ecff; overflow:hidden; font:600 1rem/1.5 system-ui,sans-serif; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none }
+canvas { display:block; width:100%; height:100%; outline:none }
+#wait { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:1.1rem; background:#101123; text-align:center; transition:opacity .7s }
+#wait.gone { opacity:0; pointer-events:none }
+#wait b { font-size:1.6rem; font-style:italic; letter-spacing:.02em }
+#wait i { color:#c6a9ff }
+#bar { width:min(15rem,60vw); height:.5rem; border-radius:1rem; background:#2b2c52; overflow:hidden }
+#bar span { display:block; height:100%; border-radius:1rem; background:#5af4e1; transform:translateX(-100%); transition:transform .3s }
+#wrong { max-width:26rem; padding:0 1.5rem }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="wait" role="status"><b>PHASE<i>SHIFT</i></b><div id="bar"><span></span></div><div id="wrong" hidden></div></div>
+<script src="$GODOT_URL"></script>
+<script>
+const de = navigator.language.startsWith('de'), wait = document.getElementById('wait'), line = document.querySelector('#bar span'), wrong = document.getElementById('wrong')
+const sorry = text => { wrong.textContent = text; wrong.hidden = false; document.getElementById('bar').hidden = true }
+const missing = Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED})
+if (missing.length) sorry(de ? 'Dieser Browser kann die 3D-Fassung nicht zeigen. Die normale Fassung läuft überall.' : 'This browser cannot show the 3D version. The normal version runs everywhere.')
+else new Engine($GODOT_CONFIG).startGame({onProgress:(now, all) => { if (all) line.style.transform = `translateX(${now/all*100-100}%)` }}).then(() => { wait.classList.add('gone'); setTimeout(() => wait.remove(),900) },e => { console.error(e); sorry(de ? 'Das Laden hat nicht geklappt. Lade die Seite bitte neu.' : 'Loading did not work. Please reload the page.') })
+</script>
+</body>
+</html>

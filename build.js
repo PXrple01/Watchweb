@@ -20,6 +20,9 @@ writeFileSync('sw.js', read('sw.js').replace(/const files = \{[^]*?\n\}/,
 const parts = readdirSync('phase-shift').filter(name => /\.(js|css)$/.test(name)).sort()
 writeFileSync('phase-shift/files.json', '{\n' + parts.map(name => `  "${name}":"${print('phase-shift/' + name)}"`).join(',\n') + '\n}\n')
 
+// The 3D version of it takes its rules and pictures from there.
+await import('./3d/build.mjs')
+
 mkdirSync('dist', { recursive: true })
 for (const path of [...pages, 'sw.js', ...folders]) {
   cpSync(path, 'dist/' + path, { recursive: true })

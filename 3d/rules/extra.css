@@ -1,0 +1,271 @@
+/* What looks different in the 3D version. Everything else comes from phase-shift/style.css.
+   Boxes with a thick black line turn into clay by themselves (rules/paint.js). clay: says which kind it is:
+   dent: pressed in · roll: a small round piece without a line · table: what everything lies on · flat: no clay. */
+#phase{--rim:0 0 0 4px var(--ink);--key:0 0 0 4px var(--ink),0 5px 0 4px var(--ink);--board:0 0 0 6px var(--ink),0 9px 0 6px var(--ink);--slab:#392d70;--sun:#ffcf6e;--lav:#5746a8;--lav2:#6350b5;--dent:#221b47}
+#phase .phase-field{background:none;overflow:visible}
+#phase .phase-ground{display:none}
+
+/* --- The fight: nothing dark lies on the land. White letters with a thick line, bars and keys of clay --- */
+#phase .phase-head{background:none;box-shadow:none;height:62px;padding-top:4px;text-shadow:var(--bold)}
+#phase .phase-head b{font-size:20px}
+#phase .phase-head [data-hud=wave]{font-size:18px;font-weight:800}
+#phase .phase-head small{color:#fff;font-weight:800}
+#phase .phase-pace i{width:clamp(56px,10vw,170px);height:18px;padding:0;border-radius:9px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
+#phase .phase-head u{background:#ffb83d;clay:roll;border-radius:9px}
+#phase .phase-pace small:last-child{font-size:16px;color:#ffdc94}
+#phase .phase-rank{color:#fff;font-weight:800}
+#phase .phase-rank svg{width:42px;height:42px;margin-block:-6px}
+#phase .phase-head strong{font-size:26px;letter-spacing:-.01em}
+#phase .phase-head button{width:44px;height:42px;margin:0 0 0 2px;border-radius:15px;background:var(--lav);color:#fff;box-shadow:var(--key);text-shadow:none}
+#phase .phase-head button:hover{background:var(--lav2)}
+#phase .phase-foot{background:none;box-shadow:none}
+@media (min-width:721px) and (min-height:511px){#phase .phase-foot{height:80px;padding-bottom:8px}#phase .phase-keys button{width:52px;height:50px}#phase .phase-keys{gap:14px}}
+#phase .phase-life p{font-size:16px;font-weight:800;text-shadow:var(--bold)}
+@media (max-width:720px){#phase .phase-life p{flex:0 0 164px;padding:7px 8px;border-radius:12px;background:#1a1035e0;font-size:13.5px}}
+#phase .phase-life canvas{height:38px}
+#phase .phase-bag{gap:12px}
+#phase .phase-bag span{width:42px;height:42px;border-radius:14px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
+#phase .phase-bag img{border-radius:13px;clip-path:inset(0 round 13px)}
+#phase .phase-keys button{border-radius:17px;background-color:#1f6f6a;box-shadow:var(--key)}
+#phase .phase-keys button:after{display:none}
+#phase .phase-keys [data-skill=d]{background-color:#75551d}
+#phase .phase-keys [data-skill=r]{background-color:var(--lav)}
+#phase .phase-keys [data-rank="0"]{background-color:var(--dent)}
+#phase .phase-keys [data-tool]{background-color:#392d70}
+#phase .phase-keys kbd{font-size:21px}
+#phase .phase-keys [data-tool] kbd{background:var(--ink);border-radius:9px 0 0}
+#phase .phase-keys [data-skill=r]:not([data-rank="0"]) kbd{width:26px;height:26px;padding:4px 0 0 5px;border-radius:16px 0 10px}
+#phase .phase-keys i{background:#0b0c1cd0;border-radius:17px}
+#phase .phase-keys span{font-size:19px;text-shadow:var(--bold)}
+#phase .phase-keys [data-rank="0"] span{font-size:13px;text-shadow:none}
+
+/* A boss enters: black bars at the edges of the window, and the bars of the game step aside */
+#phase :is(.phase-head,.phase-foot){transition:opacity .4s}
+#phase[data-film] :is(.phase-head,.phase-foot){opacity:0}
+#phase .phase-film{position:fixed}
+#phase:not([data-title]) .phase-film i{transform:scaleY(0)}
+#phase:not([data-title]) .phase-film p{opacity:0;transform:translateX(-22px)}
+#phase .phase-film small{font-size:clamp(15px,1.3vw,22px);font-weight:800;letter-spacing:.14em}
+#phase .phase-film b{letter-spacing:-.03em}
+#phase .phase-film em{font-weight:700;color:#fff}
+
+/* --- Buttons --- */
+#phase .phase-start{min-height:56px;border-radius:20px;background:var(--sun);color:#2a1505;font-size:17px;box-shadow:0 0 0 4.5px var(--ink),0 6px 0 4.5px var(--ink)}
+#phase .phase-start:hover{background:#ffe2a0}
+#phase .phase-start[data-second]{background:var(--lav);color:#fff;margin-top:14px}
+#phase .phase-start[data-second]:hover{background:var(--lav2)}
+#phase .phase-start[data-act=quit]{min-height:48px}
+#phase :is(.phase-top,.phase-left,.phase-right)>button{border-radius:17px;background:var(--lav);box-shadow:var(--key);color:#fff}
+#phase :is(.phase-top,.phase-left,.phase-right)>button:hover{background:var(--lav2)}
+#phase .phase-top{padding:4px 4px 0}
+#phase .phase-top>button{min-height:40px;padding:0 15px;font-size:14px}
+
+/* --- The menus stand in the land itself, so there is nothing behind them --- */
+#phase .phase-cover[data-stage]{background:none}
+#phase .phase-portal{display:none}
+#phase .phase-stand>div:not(.phase-ring)>i{inset:auto 0 -3%;height:24%;opacity:1;background:radial-gradient(closest-side,#0d082ab0,#0d082a00)}
+#phase .phase-stand:not([data-ring])>div>div{left:12%;width:76%;bottom:17%}
+#phase .phase-card{background:var(--slab);border-radius:34px;box-shadow:var(--board)}
+#phase [data-stage=start] .phase-card{display:flex;flex-direction:column}
+#phase [data-stage=start] h1{order:-1;height:104px;margin:-74px -88px 2px}
+#phase .phase-moons button{background:var(--dent);clay:dent;box-shadow:var(--rim)}
+#phase .phase-moons [aria-pressed=true]{background:#4a3c90;box-shadow:inset 0 0 0 4px #5fe0c8,var(--rim)}
+#phase .phase-moons div{gap:16px;margin-top:8px}
+#phase .phase-moons svg{width:36px;height:36px}
+#phase :is(.phase-moons,.phase-row) [data-locked] svg{opacity:1}
+#phase .phase-row button{border-radius:18px;background:var(--dent);clay:dent;box-shadow:var(--rim)}
+#phase .phase-row button:hover{background:#312763}
+#phase .phase-row button[aria-pressed=true]{background:#4a3c90;box-shadow:inset 0 0 0 4px #5fe0c8,var(--rim)}
+#phase .phase-row svg{width:86%;height:86%}
+#phase .volume-bars{height:36px;padding:5px 10px;border-radius:14px;background:var(--dent);clay:dent;box-shadow:0 0 0 3px var(--ink)}
+#phase .phase-meter{height:14px;border-radius:7px;background:var(--dent);clay:dent;box-shadow:0 0 0 3px var(--ink)}
+#phase .phase-meter u{background:#ffb83d;clay:roll;border-radius:7px}
+
+@media (max-width:899px){
+  #phase [data-stage=start] h1{height:72px;margin:-52px -8px 4px}
+  #phase [data-stage] .phase-card{margin-top:30px;border-radius:28px}
+}
+@media (max-width:639px),(max-height:510px){
+  #phase .phase-keys{gap:11px}
+  #phase [data-stage] .phase-start{box-shadow:0 0 0 4px var(--ink),0 5px 0 4px var(--ink)}
+}
+
+/* Your rank: a sign that stands on its board */
+#phase .phase-peak{--big:min(100%,36vh,330px);flex:none;width:min(100%,350px);margin:calc(var(--big)*.62) calc((100% - min(100%,350px))/2) 10px;padding:0 18px 18px;border-radius:30px;background:var(--slab);box-shadow:var(--board)}
+#phase .phase-crest{width:var(--big);margin:calc(var(--big)*-.62) auto 0}
+#phase .phase-rules{padding:16px 18px;border-radius:26px;background:var(--slab);box-shadow:var(--board)}
+
+/* --- The start menu: how hard, and go. The figure stands alone, all else is behind the gear or in the locker --- */
+@media (min-width:900px){
+  #phase .phase-cover[data-stage=start]:not([data-locker]){grid-template-columns:minmax(0,1fr) min(550px,43vw) minmax(0,1fr)}
+  #phase [data-stage=start]:not([data-locker]) :is(.phase-left,.phase-card,.phase-right){margin-top:34px}
+}
+#phase [data-stage=start] .phase-card>small,#phase [data-stage=start]:not([data-locker]) :is(.phase-pick,.phase-peak p){display:none}
+#phase [data-stage=start] .phase-pick{min-height:0}
+#phase [data-stage=start] .phase-pick h2{font-size:28px;font-weight:800}
+#phase [data-stage=start] .phase-row{margin-top:18px}
+#phase [data-stage=start] .phase-left>button{order:3}
+#phase [data-stage=start] .phase-left>[data-act=locker]{order:2}
+#phase .phase-name{order:1;flex:0 0 100%;margin:0;text-align:center;font-size:27px;font-weight:800;color:#fff;text-shadow:var(--bold)}
+#phase [data-locker] .phase-name{display:none}
+/* Three boards for the three moons */
+#phase [data-stage=start] .phase-moons{margin-top:14px}
+#phase [data-stage=start] .phase-moons p{display:none}
+#phase [data-stage=start] .phase-moons div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0}
+#phase [data-stage=start] .phase-moons button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;width:auto;height:164px;padding:20px 4px 0;border-radius:24px}
+#phase [data-stage=start] .phase-moons svg{flex:none;width:74px;height:74px}
+#phase [data-stage=start] .phase-moons span{display:grid;gap:3px;justify-items:center;font-size:17px;font-weight:800;line-height:1.2;color:#fff}
+#phase [data-stage=start] .phase-moons small{font-size:13px;font-weight:700;color:#cfc6ee}
+@media (min-width:1251px) and (min-height:700px){
+  #phase [data-stage=start] .phase-moons button{height:204px;padding-top:24px;gap:14px}
+  #phase [data-stage=start] .phase-moons svg{width:98px;height:98px}
+  #phase [data-stage=start] .phase-moons span{font-size:19px}
+}
+/* What the figure can do: small, below the card */
+#phase .phase-card{position:relative}
+#phase [data-stage=start]:not([data-locker]) .phase-card{overflow:visible}
+@media (max-width:1250px){#phase [data-stage=start] .phase-left>[data-act=locker]{flex:0 0 100%;max-width:210px;justify-content:center;margin:0 calc((100% - min(100%,210px))/2)}}
+#phase .phase-kit{position:absolute;left:0;right:0;bottom:-62px;display:flex;justify-content:center;gap:13px;margin:0 auto;padding:0;background:none}
+#phase [data-locker] .phase-kit{display:none}
+#phase .phase-kit :is(kbd,.phase-ult){flex:none;width:36px;height:36px;border-radius:12px;font-size:16px;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-kit kbd{display:grid;place-items:center;background:#1f6f6a;color:#fff}
+#phase .phase-kit kbd+kbd{background:#5746a8}
+#phase [data-stage=start] .phase-start{min-height:62px;margin-top:22px;font-size:19px}
+#phase [data-stage=start] .phase-start[data-second]{min-height:52px;margin-top:14px;font-size:16px}
+/* Behind the gear */
+#phase [data-stage=start] .phase-top{position:absolute;z-index:6;right:16px;top:12px;flex-direction:column;align-items:stretch;gap:12px;padding:0}
+#phase [data-stage=start] .phase-top>*{display:none}
+#phase [data-stage=start] .phase-top>[data-act=tune]{display:grid;place-items:center;width:52px;height:48px;padding:0;align-self:flex-end}
+#phase .phase-top>[data-act=tune] svg{width:26px;height:26px;color:#fff}
+#phase [data-stage=start] .phase-top[data-open]{width:300px;padding:14px;border-radius:28px;background:var(--slab);box-shadow:var(--board)}
+#phase [data-stage=start] .phase-top[data-open]>:not([hidden],[data-act=tune],.phase-options){display:flex;width:100%;margin:0;min-height:46px}
+#phase [data-locker] .phase-top{display:none!important}
+#phase [data-stage=start] .phase-top[data-open]>.phase-options{display:flex;order:-1;margin:0}
+#phase [data-stage=start] .phase-top[data-open]>[data-act=tune]{order:-2}
+
+/* --- The locker: the boards step aside, and only here you choose, and all six figures fly on their ring (rules/locker.js, scripts/locker.gd) --- */
+#phase [data-stage=start] .phase-stand i{display:none}
+#phase .phase-left>[data-act=spin],#phase [data-stage] .phase-done{display:none}
+#phase .phase-cover[data-locker]{grid-template-columns:minmax(0,1fr) min(430px,36vw)}
+#phase [data-locker] :is(.phase-right,.phase-left>button){display:none}
+#phase [data-locker] .phase-card>*{display:none}
+#phase [data-locker] .phase-card>:is(.phase-pick,.phase-done){display:block}
+#phase [data-locker] .phase-card{order:2;align-self:center;padding-top:20px}
+#phase [data-locker] .phase-pick h2{font-size:26px}
+#phase [data-locker] .phase-two{gap:8px 24px;margin-bottom:8px}
+#phase [data-locker] .phase-card .phase-about dd button{display:grid;justify-items:center;gap:9px}
+#phase [data-locker] .phase-two .phase-ult{width:46px;height:46px;border-radius:13px}
+#phase [data-locker] .phase-left{align-self:stretch;align-content:center;position:relative}
+#phase [data-locker] .phase-stand{--big:min(78%,66dvh);width:var(--big);margin:0 calc((100% - var(--big))/2) 0}
+#phase [data-locker] .phase-left>[data-act=spin]{position:absolute;bottom:26px;left:50%;display:grid;place-items:center;width:62px;height:54px;min-height:0;margin-left:-76px;padding:0;border-radius:20px}
+#phase [data-locker] .phase-left>[data-act=spin]+[data-act=spin]{margin-left:14px}
+#phase [data-locker] [data-act=spin] svg{width:28px;height:28px;color:#fff}
+@media (max-width:639px),(max-width:899px) and (min-height:511px){
+  #phase .phase-cover[data-locker]{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+  #phase [data-locker] .phase-left{grid-area:2/1}
+  #phase [data-locker] .phase-card{grid-area:3/1;margin-top:0}
+  #phase [data-locker] .phase-stand{--big:min(64%,34dvh)}
+  #phase [data-locker] .phase-left>[data-act=spin]{bottom:14px}
+  #phase [data-stage=start]:not([data-locker]) .phase-card{margin-bottom:62px}
+  #phase [data-stage=start] .phase-moons button{height:132px;padding-top:14px}
+  #phase [data-stage=start] .phase-moons svg{width:58px;height:58px}
+  #phase [data-stage=start] .phase-moons span{font-size:15px}
+  #phase .phase-name{font-size:21px}
+}
+
+@media (max-height:510px){
+  #phase [data-stage=start] h1{height:54px;margin:-40px 0 4px}
+  #phase [data-stage=start] .phase-moons{margin-top:4px}
+  #phase [data-stage=start] .phase-moons button{height:112px;padding-top:12px;gap:7px}
+  #phase [data-stage=start] .phase-moons svg{width:46px;height:46px}
+  #phase [data-stage=start] .phase-moons span{font-size:14px}
+  #phase [data-stage=start]:not([data-locker]) .phase-card{margin-bottom:58px}
+  #phase .phase-kit{bottom:-54px}
+  #phase [data-stage=start] .phase-peak{--big:25vh;margin-top:calc(25vh*.4);padding-bottom:10px}
+  #phase [data-stage=start] .phase-peak :is(h2,strong){font-size:26px}
+  #phase [data-stage=start] .phase-peak .phase-crest{width:25vh}
+  #phase [data-stage=start] .phase-stand{width:min(100%,38vh);margin:0 calc((100% - min(100%,38vh))/2)}
+  #phase .phase-name{font-size:19px}
+  #phase [data-stage=start] .phase-row{margin-top:8px}
+  #phase [data-locker] .phase-card{margin-top:8px}
+  #phase .phase-life canvas{height:32px}
+}
+
+/* --- Pause --- */
+#phase .phase-stand .phase-ring i{width:22px;height:22px;margin:-11px;background:#2b2358;box-shadow:0 0 0 3.5px var(--ink);clay:dent}
+#phase [data-stage=pause] .phase-tell{height:auto;min-height:150px;padding:14px 18px 16px;border-radius:26px;background:var(--slab);box-shadow:var(--board)}
+
+/* --- Pages that lie on a table of clay --- */
+#phase .phase-shop{--card:#392d70;--ground:#261e4e;--deep:#221b47;clay:table}
+/* The bar at the top is a tablet that sticks out from behind the edge */
+#phase :is(.phase-store,.phase-book)>header{padding:10px 20px 12px;margin:0 3px 14px;border-radius:0 0 26px 26px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
+#phase .phase-book header button{border-radius:14px}
+#phase .phase-book nav [aria-pressed=true]{background:var(--lav);box-shadow:var(--key);color:#fff}
+#phase .phase-book header [data-do=close]{border-radius:16px;background:var(--lav);color:#fff}
+#phase .phase-yard>header .phase-start{border-radius:16px;background:var(--sun);color:#2a1505;min-height:44px}
+#phase .phase-yard>header .phase-start:not([aria-pressed=true]):hover{background:#ffe2a0}
+#phase .phase-yard [type=search]{border-radius:15px;background:#1d173e;clay:dent}
+#phase :is(.phase-goods article,.phase-store aside,.phase-book aside,.phase-book li){border-radius:22px;box-shadow:var(--key)}
+#phase .phase-book aside article{box-shadow:none}
+#phase .phase-book li:not([data-on]){background:var(--dent);box-shadow:0 0 0 4px var(--ink);clay:dent}
+#phase .phase-yard li{box-shadow:none;background:none}
+#phase .phase-yard li button{border-radius:20px;background:var(--slab);box-shadow:var(--key)}
+#phase .phase-tiles{gap:15px;padding:5px}
+#phase .phase-tiles button{border-radius:17px;box-shadow:var(--key)}
+#phase .phase-tiles button:has(.phase-blank){background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-tiles img{border-radius:15px}
+#phase .phase-goods .sold{background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-juices button{border-radius:20px;box-shadow:var(--key)}
+#phase :is(.phase-price,.phase-prize article button,.phase-forge>footer button,.phase-learn>footer button,.phase-store [data-do]){border-radius:16px}
+#phase .phase-forge .phase-pot button:not(:has(img)){border-radius:18px;background:var(--dent);clay:dent}
+#phase .phase-pot img{border-radius:15px}
+#phase .phase-prize article{background:var(--card);border-radius:28px;box-shadow:var(--board)}
+#phase .phase-slots span{border-radius:16px;background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-choices button:not(.phase-start){border-radius:20px;background:var(--slab)}
+#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#473a87}
+#phase .phase-choices button:disabled{background:var(--dent)}
+#phase .phase-sign{width:108px;height:108px;background:var(--lav);box-shadow:0 0 0 6px var(--ink),0 8px 0 6px var(--ink)}
+#phase .phase-sign svg{width:58px;height:58px}
+#phase .phase-news span{border-radius:14px;box-shadow:var(--key)}
+#phase .phase-ties button{border-radius:14px;box-shadow:0 0 0 3.5px var(--ink),0 3px 0 3.5px var(--ink)}
+
+#phase .phase-next{background:none;box-shadow:none}
+@media (max-width:639px){
+  #phase :is(.phase-store,.phase-book)>header{padding:8px 10px 10px}
+  #phase .phase-yard [type=search]{flex:1 1 60%}
+}
+
+/* --- The map: rolls of clay are the ways, coins are the rooms --- */
+@media (min-width:900px){#phase .phase-book aside{top:98px;margin-top:4px}}
+#phase .phase-chart{clay:table}
+#phase .phase-plan [data-state=open]:hover{background:#8d7cf0}
+#phase .phase-chart>header{z-index:2;margin:0 14px 16px;border-radius:0 0 26px 26px;padding:12px 24px 13px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
+#phase .phase-road{margin-top:-14px}
+#phase .phase-road:after{box-shadow:none}
+#phase .phase-plan line{stroke:#7d6cc4;stroke-width:9}
+#phase .phase-plan line[data-ink]{stroke:none}
+#phase .phase-plan line[data-off]{stroke:#3f3575}
+#phase .phase-plan line[data-next]{stroke:#f3ecff}
+#phase .phase-plan line[data-been]{stroke:#5fe0c8}
+#phase .phase-plan button{width:50px;height:50px;margin:-25px;background:#5746a8;box-shadow:0 0 0 4px var(--ink),0 5px 0 4px var(--ink)}
+#phase .phase-plan .boss{width:84px;height:84px;margin:-42px;background:#7a2f63}
+#phase .phase-plan .boss svg{width:76px;height:76px;margin-top:-14px}
+#phase .phase-plan .strange:not([data-state=here]) svg{width:42px;height:42px;margin:0}
+#phase .phase-plan .strange{background:#0b0a18}
+#phase .phase-plan .foe{background:#96284c}
+#phase .phase-plan .stop{border-radius:17px;background:#2a6a86}
+#phase .phase-plan [data-state=off]{background:#2d2559;color:#8f84c0}
+#phase .phase-plan [data-state=off].boss svg{opacity:1}
+#phase .phase-plan [data-state=been]{background:#1f7068}
+#phase .phase-plan [data-state=here]{background:#6df0d6}
+#phase .phase-plan [data-state=open]:not(.foe){background:#7a68e0}
+#phase .phase-plan [data-state=open]{box-shadow:0 0 0 5px #ffffff,0 0 0 9px var(--ink),0 5px 0 9px var(--ink)}
+#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 6px #5fd8bd,0 0 0 10px var(--ink),0 5px 0 10px var(--ink)}
+#phase .phase-hint{border-radius:20px;background:var(--slab);box-shadow:var(--key)}
+#phase .phase-chart>footer{border-radius:26px;background:var(--slab);box-shadow:var(--board)}
+@media (max-width:639px),(max-height:510px){
+  #phase .phase-plan button{width:40px;height:40px;margin:-20px;box-shadow:0 0 0 3px var(--ink),0 3px 0 3px var(--ink)}
+  #phase .phase-plan .boss{width:60px;height:60px;margin:-30px}
+  #phase .phase-plan .boss svg{width:54px;height:54px;margin-top:-9px}
+  #phase .phase-plan line{stroke-width:7}
+}
