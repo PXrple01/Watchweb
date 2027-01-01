@@ -7,6 +7,7 @@ const WIDE := 60 / 9.8 ## how wide the picture of the eyes is, the strip in cine
 
 static var all := {} ## name: [picture, how large]
 static var making := {} ## name: [stage, how large, after how many drawn frames]
+static var cutting := {} ## name: [task, its picture, how large]: drawn, and now made smaller in the background
 static var home: Portraits
 static var waiting: Array[CanvasItem] = [] ## drawn again as soon as their pictures are there
 
@@ -16,26 +17,39 @@ func _init() -> void:
 
 ## The stage is only there for a moment. Then a plain picture stays, which needs far less memory.
 func _process(_dt: float) -> void:
-	if making.is_empty():
+	if making.is_empty() and cutting.is_empty():
 		return
 	for key: String in making.keys():
 		var m: Array = making[key]
 		if Engine.get_frames_drawn() < m[2] + 2:
 			continue
-		var image: Image = m[0].get_texture().get_image()
-		if key.begins_with("eyes:"):
-			image.resize(int(m[1] * WIDE), m[1], Image.INTERPOLATE_LANCZOS)
-		else:
-			image = _cut(image, m[1])
-		image.generate_mipmaps()
-		all[key] = [ImageTexture.create_from_image(image), m[1]]
+		if cutting.has(key):
+			_done(key)
+		var image: Array[Image] = [m[0].get_texture().get_image()]
+		cutting[key] = [WorkerThreadPool.add_task(_finish.bind(key, image, m[1])), image, m[1]]
 		m[0].queue_free()
 		making.erase(key)
-	if making.is_empty():
+	for key: String in cutting.keys():
+		if WorkerThreadPool.is_task_completed(cutting[key][0]):
+			_done(key)
+	if making.is_empty() and cutting.is_empty():
 		for o in waiting:
 			if is_instance_valid(o):
 				o.queue_redraw()
 		waiting.clear()
+
+static func _finish(key: String, image: Array[Image], want: int) -> void:
+	if key.begins_with("eyes:"):
+		image[0].resize(int(want * WIDE), want, Image.INTERPOLATE_LANCZOS)
+	else:
+		image[0] = _cut(image[0], want)
+	image[0].generate_mipmaps()
+
+static func _done(key: String) -> void:
+	var c: Array = cutting[key]
+	WorkerThreadPool.wait_for_task_completion(c[0])
+	all[key] = [ImageTexture.create_from_image(c[1][0]), c[2]]
+	cutting.erase(key)
 
 ## Drawn far too large, put exactly into the middle and then made smaller: that gives soft edges everywhere
 static func _cut(image: Image, want: int) -> Image:
@@ -54,7 +68,7 @@ static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Te
 	var there: bool = all.has(key)
 	if there and all[key][1] >= want:
 		return all[key][0]
-	if not making.has(key) or making[key][1] < want:
+	if not (making.has(key) and making[key][1] >= want or cutting.has(key) and cutting[key][2] >= want):
 		if making.has(key):
 			making[key][0].queue_free()
 		making[key] = [_stage(id, want, grey), want, Engine.get_frames_drawn()]

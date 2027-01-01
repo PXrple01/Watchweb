@@ -104,6 +104,8 @@ func _process(dt: float) -> void:
 	var f: Variant = Rules.ask("frame")
 	if not f is Dictionary:
 		return
+	if mode != f.mode: # a page has just opened or closed
+		Rules.tidy(96)
 	mode = f.mode
 	if f.scene:
 		now = f.scene
@@ -163,8 +165,7 @@ func _process(dt: float) -> void:
 		add_child(Warm.new(rig, lens.get_parent()))
 	_do(f.orders, f.loud)
 	if store_dirty:
-		store_dirty = false
-		Store.write(store)
+		store_dirty = not Store.keep(store)
 	_mouse_mode()
 	if window.x < 1:
 		return

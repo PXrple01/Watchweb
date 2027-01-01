@@ -6,6 +6,7 @@ extends RefCounted
 const FILE := "user://phase-shift.json"
 const OWN := "user://window.cfg"
 static var _own: ConfigFile
+static var _task := -1 ## writes in the background
 
 static func read() -> Dictionary:
 	if OS.has_feature("web"):
@@ -17,15 +18,34 @@ static func read() -> Dictionary:
 	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	return old if old is Dictionary else {}
 
+## Writes while the game goes on, so that no picture waits for the disk. Answers false when the last time is not finished yet: ask again later.
+static func keep(store: Dictionary) -> bool:
+	if OS.has_feature("web"):
+		write(store)
+		return true
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return false
+		WorkerThreadPool.wait_for_task_completion(_task)
+	_task = WorkerThreadPool.add_task(_save.bind(JSON.stringify(store)), false, "save")
+	return true
+
+## Writes right now, for the moment before the game closes
 static func write(store: Dictionary) -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("try { for (const [k,v] of Object.entries(%s)) localStorage.setItem(k,v) } catch {}" % JSON.stringify(store), true)
 		return
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+	_save(JSON.stringify(store))
+
+static func _save(text: String) -> void:
 	# First next to the old one, so that nothing is lost if the computer goes off right now
 	var file := FileAccess.open(FILE + ".new", FileAccess.WRITE)
 	if not file:
 		return
-	file.store_string(JSON.stringify(store))
+	file.store_string(text)
 	file.close()
 	DirAccess.rename_absolute(ProjectSettings.globalize_path(FILE + ".new"), ProjectSettings.globalize_path(FILE))
 

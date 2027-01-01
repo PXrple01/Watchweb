@@ -257,6 +257,27 @@ Tests: „the film of a boss stays short …“, „the game remembers whether y
 - **Vollbild:** Die Windows-Version geht im Vollbild auf (`window/size/mode.windows` in `project.godot`).
 - **Gang der Gegner** (`3d/scripts/gait.gd`): 26 Gangarten, jeder Gegner und Boss hat zwei eigene. Wer nacheinander kommt, wechselt sich ab, und jeder geht in leicht anderem Takt. Der erste Gang des Schlägers ist der alte, der gefallen hat. Wer einen neuen Gegner baut, trägt ihn dort ein, ein Test passt darauf auf. Ansehen: `godot --path 3d res://tools/gaits.tscn -- bild.png ghost,hound`.
 
+### [x] 16. Steinboden, Licht und schnelleres Zeichnen
+
+**Aussehen (nur 3D)**
+
+- **Boden:** gehauene Steinplatten mit tiefen Fugen, abgenutzten Kanten, einem Rahmen aus langen Steinen und einem gemeißelten Zeichen für jeden der fünf Orte. Der Stein (768 × 768) und die Zeichen (je 640 × 640) entstehen in `3d/make/floors.mjs` und liegen in `3d/models/floors.bin`. Gezeichnet wird er in `3d/shaders/floor.gdshader`. Welches Zeichen ein Ort hat, steht als `sign` in `LOOKS` (`land.gd`).
+- **Licht:** überall eine Richtung, von links oben (Sonne `(-50, -50, 0)` in `land.gd`, Lampe in `toy.gdshaderinc`). Knete ist matt, ihre Schattenseite bleibt farbig, und die Grenze zum Schatten ist etwas wärmer (`comic.gdshader`). Wer Licht dazubaut, nimmt dieselbe Richtung.
+
+**Schneller, ohne dass sich etwas ändert**
+
+Für alles hier gilt: Bilder und Antworten der Regeln sind vorher und nachher gleich. Bitte nicht aus Versehen zurückbauen.
+
+- **Regeln, auch im Browser:** `linksOf` in `combos.js` merkt sich seine Antworten. `spread` in `game.js` rechnet die Entfernung erst aus, wenn zwei Gegner nah genug sind.
+- **Seiten:** `world.looked` (`3d/rules/page.js`) zählt hoch, sobald sich etwas ändert, das eine CSS-Regel sehen kann. Solange die Zahl gleich bleibt, nehmen `place.js` und `paint.js` ihre fertigen Ergebnisse. Solche Zähler gehören in `world`: `make/bundle.mjs` kopiert eine exportierte `let`-Variable nur einmal.
+- **Speicher der Regeln** (`3d/native/src/rules.cpp`): eigene Verwaltung für kleine Stücke (16 bis 512 Bytes). Aufgeräumt wird nie im Kampf, sondern nur beim Wechsel der Seite und erst ab 96 MB (`Rules.tidy`). Deshalb keine Listen bauen, die sich selbst enthalten. Nach einer Änderung beide Bibliotheken mit `3d/native/build.sh` neu bauen.
+- **Shader:** `3d/scripts/warm.gd` zeichnet beim Start alles einmal unsichtbar klein, was sonst erst später auftaucht. Sonst steht das Bild mitten im Kampf kurz still. Wer einen neuen Shader baut, trägt ihn dort ein.
+- **Landschaft:** `look` in `land.gd` zeichnet nur, was die Kamera sieht oder was seinen Schatten ins Bild wirft, mit 1,6 Metern Rand. Teile der Landschaft lassen Wehen und Aufliegen im Shader weg (`STILL`).
+- **Ringe:** In `layer.gd` und `strokes.gdshader` haben sie ein echtes Loch, damit ihre leere Mitte nichts kostet.
+- **Modelle:** `3d/make/order.mjs` sortiert die Dreiecke so, dass die Grafikkarte 30 bis 43 % weniger Ecken rechnet.
+- **Nebenher:** Speichern (`Store.keep`) und das Verkleinern der kleinen Bilder (`portraits.gd`) laufen im Hintergrund. Beim Schließen schreibt `Store.write` sofort.
+- **Messen:** `godot --headless --path 3d --fixed-fps 60 res://tools/bench.tscn -- frames=900` sagt, wie lange ein Bild braucht. Mit Fenster und `cost=1` zeigt es, was jeder Teil kostet, mit `draw=1` die langsamsten Bilder. Dafür muss ein Lauf gespeichert sein.
+
 ## Regeln und Zeichnung sind getrennt
 
 Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:

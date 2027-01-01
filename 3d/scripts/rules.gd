@@ -35,6 +35,11 @@ static func ask(what: String, values: Dictionary = {}) -> Variant:
 			return null
 	return JSON.parse_string(answer)
 
+## Throws away what the rules no longer need, if that has become more than so many megabytes. Takes a moment, so only where nobody sees it.
+static func tidy(over: int) -> void:
+	if _native:
+		_native.tidy(over)
+
 ## The strokes of a layer as a row of numbers
 static func numbers(layer: String) -> PackedFloat32Array:
 	if _page:
