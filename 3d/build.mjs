@@ -1,5 +1,4 @@
 // Makes everything the 3D version needs out of the browser version: npm run build in the main folder does it.
-import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -27,7 +26,7 @@ write('rules/all.js',bundle(rule('main.js'),setup))
 for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:true})
 // The stone of the field and its carved signs, only when they have changed
 {
-  const mark = createHash('sha256').update(readFileSync(here('make/floors.mjs'))).digest('hex').slice(0,16), list = JSON.parse(readFileSync(here('models/made.txt'),'utf8'))
+  const mark = made.floors, list = JSON.parse(readFileSync(here('models/made.txt'),'utf8'))
   if (list.floors!==mark || !existsSync(here('models/floors.bin'))) { write('models/floors.bin',small((await import('./make/floors.mjs')).floors())); write('models/made.txt',JSON.stringify({...list,floors:mark})) }
 }
 // The dents of the clay on the pages: 128 x 128 points that fit together at all sides

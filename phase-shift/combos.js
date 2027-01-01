@@ -901,7 +901,15 @@ export const combos = list.map(([need,de,en,...effects]) => {
 export const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 export const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
 // The joker stands in for one missing item: the two strongest combos that would need only that. It can not be itself and someone else.
+// The same items always belong to the same combos, so the last answers stay.
+const links = new Map()
 export const linksOf = ids => {
+  const key = ids.join()
+  let out = links.get(key)
+  if (!out) { if (links.size>200) links.clear(); links.set(key,out = search(ids)) }
+  return [...out]
+}
+const search = ids => {
   const all = combos.filter(c => c.need.every(id => ids.includes(id)))
   if (!ids.includes('joker')) return all
   const lack = c => c.need.filter(id => !ids.includes(id))

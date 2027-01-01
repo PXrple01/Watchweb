@@ -25,6 +25,7 @@ var held := false
 var started := false
 var phase := 0.0
 var fresh_page := true
+var warm := false ## Warm gets everything ready that is drawn for the first time later
 var night := Vector3.ZERO ## where the moon is on the start menu, and how large
 var only_place := "" ## for checks: always this place
 
@@ -144,6 +145,7 @@ func _process(dt: float) -> void:
 	rig.push = float(now.push) if now and mode == "play" and now.has("push") else 0.0
 	rig.follow(now.view if now and (mode == "play" or still) else null, size, dt, drift, menu, Store.calm() or fresh_page or map)
 	fresh_page = false
+	land.look(rig)
 	shelf.visible = shop
 	table.visible = map
 	if map:
@@ -156,6 +158,9 @@ func _process(dt: float) -> void:
 		lens.look(rig, land.haze, scene)
 	locker.show_team(f.team if mode == "start" else null, dt, Store.calm())
 	pages.take(f.pages, f.gauge, f.small, dt)
+	if not warm:
+		warm = true
+		add_child(Warm.new(rig, lens.get_parent()))
 	_do(f.orders, f.loud)
 	if store_dirty:
 		store_dirty = false

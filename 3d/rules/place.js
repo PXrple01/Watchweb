@@ -40,12 +40,14 @@ class Box {
   get inline() { return this.s.display==='inline' || this.s.display==='inline-block' }
 }
 export function build(o, parent) {
-  const s = styleOf(o,parent)
+  if (o.at3!==world.looked || o.over3!==parent) { o.style3 = styleOf(o,parent); o.at3 = world.looked; o.over3 = parent }
+  const s = o.style3
   if (s.display==='none' || o.attrs.has('hidden')) return null
   // Nothing in it and nothing around it is different: then it keeps its box, with everything that has been worked out
   const old = o.box3, now = wayNow()
   if (old && old.s===s && old.way===now && old.stamp===o.stamp3 && old.size===size) { old.item = false; return old }
   const box = o.box3 = new Box(o,s,[])
+  if (old) for (const k of [...old.kids,...old.cells ?? []]) if (k.text===undefined) k.up2 = k.up = null // nothing may hold on to the old box, or it stays in memory
   box.way = now; box.stamp = o.stamp3; box.size = size
   if (!box.solid) box.kids = within(o,() => kidsOf(o,s))
   return box
@@ -53,7 +55,8 @@ export function build(o, parent) {
 function kidsOf(o, s) {
   const out = []
   const extra = which => // before and after stand inside, but their rules look at the element itself
-  { const p = pseudoOf(o,which,s); if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
+  { if (o.at4!==world.looked || o.over4!==s) { o.at4 = world.looked; o.over4 = s; o.before3 = pseudoOf(o,'before',s); o.after3 = pseudoOf(o,'after',s) }
+    const p = which==='before' ? o.before3 : o.after3; if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
   extra('before')
   for (const c of o.childNodes) {
     if (isText(c)) { if (c.text) out.push({text:c.text,s}); continue }
@@ -290,6 +293,7 @@ export function lay(box, w, h, bh) {
 }
 function work(box, w, h, bh) {
   const {s} = box
+  box.fresh = true; box.joined = false
   box.w = w
   if (h===null || h===undefined) { h = known(s.height,bh); const k = shape(box); if (h===null && k) h = w/k; if (h!==null) h = clampH(s,h,bh) }
   if (box.solid) { box.h = h ?? clampH(s,natural(box)[1],bh); return }
@@ -548,8 +552,12 @@ function grid(box, cw, ch) {
 // Gives every box its place on the page. hold: the box that things with a place of their own hold on to
 function settle(box, x, y, hold) {
   if (box.wait) { box.wait = false; box.laid = box.key; work(box,box.w,null,box.nat[2]); box.laidH = box.h }
+  const {s} = box, was = box.stood
+  // It holds on to everything inside of it, and nothing about it is different: then everything in it already has its place
+  if (was && !box.fresh && was[0]===x && was[1]===y && was[2]===box.w && was[3]===box.h && was[4]===hold.w && was[5]===hold.h) return
+  const now = [x,y,box.w,box.h,hold.w,hold.h], before = pinned
+  box.fresh = false
   box.ax = x; box.ay = y
-  const {s} = box
   if (s.position==='relative') { box.ax = x += (known(s.left,hold.w) ?? -(known(s.right,hold.w) ?? 0)); box.ay = y += (known(s.top,hold.h) ?? -(known(s.bottom,hold.h) ?? 0)) }
   if (s.shift && !globalThis.still3) { box.ax = x += real(s.shift[0],box.w); box.ay = y += real(s.shift[1] ?? 0,box.h) }
   const mine = s.position!=='static' || s.turn || s.shift ? box : hold
@@ -557,14 +565,16 @@ function settle(box, x, y, hold) {
   box.low = box.h; box.right = box.w
   const p = padsBy(s,box.w)
   const each = k => {
-    if (k.out) { k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
+    if (k.out) { if (k.s.position==='fixed') pinned++; k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
     settle(k,x+k.x,y+k.y,mine)
     if (k.s.overY==='visible') { box.low = Math.max(box.low,k.ay-y+k.low); box.right = Math.max(box.right,k.ax-x+k.right) } else { box.low = Math.max(box.low,k.ay-y+k.h); box.right = Math.max(box.right,k.ax-x+k.w) }
   }
   if (box.cells) { for (const k of box.cells) each(k); for (const k of box.kids) if (k.out) each(k) }
   else for (const k of box.kids) if (k.text===undefined) spill(k,each)
   if (mine===box) for (const k of box.free) loose(k,box)
+  box.stood = mine===box && pinned===before ? now : null
 }
+let pinned = 0 // how many boxes hold on to the window
 // Boxes inside of a line can hold more boxes
 function spill(k, each) { if (k.s.display==='inline' && !k.solid && !k.out) { for (const c of k.kids) if (c.text===undefined) spill(c,each) } else each(k) }
 let top = null
@@ -594,4 +604,4 @@ export function page(o, parent) {
   settle(box,0,0,box)
   return box
 }
-function link(box, up) { box.up2 = up; for (const k of box.cells ?? box.kids) if (k.text===undefined) link(k,box); if (box.cells) for (const k of box.kids) if (k.out) link(k,box) }
+function link(box, up) { box.up2 = up; if (box.joined) return; box.joined = true; for (const k of box.cells ?? box.kids) if (k.text===undefined) link(k,box); if (box.cells) for (const k of box.kids) if (k.out) link(k,box) }

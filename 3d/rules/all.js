@@ -37,14 +37,15 @@ const world = {
   byId:new Map(),
   rested:new Set(), // elements that have just come to rest or have a new place
   repaint:new Set(), // elements that are not in a group of their own yet, but have to look different
+  looked:0, // goes up with everything that a rule of the style sheet could see. Other words in an element are not part of that.
   shown:new Map(), // how everything that moves looks right now
   over:null,held:null,focus:null,keys:false // the element below the mouse, the one that is pressed, the one that the keyboard is on
 }
 let stamps = 0 // every change gets its own number, so that none is overlooked
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
 // Something is different in this element, so everything around it has to look again. on: if it stands on the page
-function touch(o) { version++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
-const mark = (o, words) => { const old = version; if (touch(o)) world.dirty.add(o); if (words) version = old }
+function touch(o, words) { version++; if (!words) world.looked++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
+const mark = (o, words) => { const old = version; if (touch(o,words)) world.dirty.add(o); if (words) version = old }
 
 // --- What a selector means -------------------------------------------------------------------------------
 
@@ -188,8 +189,10 @@ class Element {
   set textContent(v) {
     v = String(v)
     if (this.childNodes.some(o => o instanceof Element)) return this.replaceChildren(...v ? [new Text(v)] : [])
+    const was = this.childNodes.length
     this.childNodes = v ? [new Text(v)] : []
     for (const o of this.childNodes) o.parentElement = this
+    if (!was!==!v) world.looked++ // :empty
     mark(this,true)
   }
   get innerHTML() { return this.childNodes.map(write).join('') }
@@ -1498,7 +1501,15 @@ const combos = list.map(([need,de,en,...effects]) => {
 const force = c => c.k<8 ? 1 : c.k<14 ? 2 : c.k<24 ? 3 : 4
 const comboOf = Object.fromEntries(combos.map(c => [c.id,c]))
 // The joker stands in for one missing item: the two strongest combos that would need only that. It can not be itself and someone else.
+// The same items always belong to the same combos, so the last answers stay.
+const links = new Map()
 const linksOf = ids => {
+  const key = ids.join()
+  let out = links.get(key)
+  if (!out) { if (links.size>200) links.clear(); links.set(key,out = search(ids)) }
+  return [...out]
+}
+const search = ids => {
   const all = combos.filter(c => c.need.every(id => ids.includes(id)))
   if (!ids.includes('joker')) return all
   const lack = c => c.need.filter(id => !ids.includes(id))
@@ -8706,7 +8717,9 @@ function newGame(width = 960, height = 570, random = Math.random, {hero:who = 'h
     for (let i = 0; i<list.length; i++) for (let j = i+1; j<list.length; j++) {
       const a = list[i], b = list[j]
       if (a.still || b.still || a.gone>0 || b.gone>0 || a.boss || b.boss) continue
-      const x = b.x-a.x, y = b.y-a.y, d = Math.hypot(x,y), need = a.r+b.r+6
+      const x = b.x-a.x, y = b.y-a.y, need = a.r+b.r+6
+      if (x>=need || -x>=need || y>=need || -y>=need) continue // most are far apart
+      const d = Math.hypot(x,y)
       if (d>=need || !d) continue
       const s = Math.min(need-d,65*dt)/d/2
       a.x -= x*s; a.y -= y*s; b.x += x*s; b.y += y*s
@@ -9782,6 +9795,7 @@ const U = .025 // one point of the rules in the world
 const each = 20
 const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7, SOFT = 8, WAVE = 9, BLADE = 10, LEAF = 11
 
+const pairs = Array.from({length:256},(_, i) => i.toString(16).padStart(2,'0')) // how much you see of a colour, in letters
 const colours = new Map()
 function read(c) {
   let v = colours.get(c)
@@ -9847,7 +9861,7 @@ function brushes(size, tilt) {
     const c = paint(fill), p = points.map(([x,y]) => [X(x,y),Y(x,y)])
     for (const t of p.length===3 ? [[0,1,2]] : ears(p)) { const [a,b,d] = t.map(i => p[i]); put((b[0]+d[0])/2,(b[1]+d[1])/2,(b[0]-a[0])/2,(b[1]-a[1])/2,(d[0]-a[0])/2,(d[1]-a[1])/2,c,TRI) }
   }
-  const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
+  const shade = (c, a) => c.slice(0,7)+(pairs[Math.round(clamp(a,0,1)*255)] ?? 'NaN')
   const seen = (fill, a, run) => { const old = alpha; alpha *= a; run(); alpha = old }
   const ball = (x, y, r, fill, a = 1) => { const k = grown(), big = (r+2.6)*k; face(X(x,y),Y(x,y),big,paint(fill),BALL,r*k/big) }
   // A ball of clay without a line around it
@@ -10354,7 +10368,15 @@ let pets; $need('rules/pets.js',m => { pets = m.pets })
 let jolt,ults; $need('rules/ult-fx.js',m => { jolt = m.jolt; ults = m.ults })
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
-const mix = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
+// Few colours are mixed again and again, so they stay
+const mixed = new Map()
+const mix = (c, k) => {
+  const key = c+k
+  let out = mixed.get(key)
+  if (!out) { if (mixed.size>2000) mixed.clear(); mixed.set(key,out = blend(c,k)) }
+  return out
+}
+const blend = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
 const fold = (x, a, b) => { const w = Math.max(1,b-a), k = ((x-a)%(2*w)+2*w)%(2*w); return a+(k>w ? 2*w-k : k) }
 const none = 0, struck = 1, icy = 2, golden = 3
 const chest = 12 // how high shots fly
@@ -13537,7 +13559,7 @@ function pseudoOf(o, which, parent) {
 const extraRules = o => rulesFor(o,'own').flatMap(r => r.list).filter(([k]) => k!=='transition')
 // A new window size changes everything that was worked out before
 let size = 0
-const forget = () => { size++; top.clear(); sift() }
+const forget = () => { size++; world.looked++; top.clear(); sift() }
 
 // The style of an element far up, with everything around it
 function styleUp(o) { if (!o) return null; const up = styleUp(o.parentElement); start(o); return styleOf(o,up) }
@@ -13587,12 +13609,14 @@ class Box {
   get inline() { return this.s.display==='inline' || this.s.display==='inline-block' }
 }
 function build(o, parent) {
-  const s = styleOf(o,parent)
+  if (o.at3!==world.looked || o.over3!==parent) { o.style3 = styleOf(o,parent); o.at3 = world.looked; o.over3 = parent }
+  const s = o.style3
   if (s.display==='none' || o.attrs.has('hidden')) return null
   // Nothing in it and nothing around it is different: then it keeps its box, with everything that has been worked out
   const old = o.box3, now = wayNow()
   if (old && old.s===s && old.way===now && old.stamp===o.stamp3 && old.size===size) { old.item = false; return old }
   const box = o.box3 = new Box(o,s,[])
+  if (old) for (const k of [...old.kids,...old.cells ?? []]) if (k.text===undefined) k.up2 = k.up = null // nothing may hold on to the old box, or it stays in memory
   box.way = now; box.stamp = o.stamp3; box.size = size
   if (!box.solid) box.kids = within(o,() => kidsOf(o,s))
   return box
@@ -13600,7 +13624,8 @@ function build(o, parent) {
 function kidsOf(o, s) {
   const out = []
   const extra = which => // before and after stand inside, but their rules look at the element itself
-  { const p = pseudoOf(o,which,s); if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
+  { if (o.at4!==world.looked || o.over4!==s) { o.at4 = world.looked; o.over4 = s; o.before3 = pseudoOf(o,'before',s); o.after3 = pseudoOf(o,'after',s) }
+    const p = which==='before' ? o.before3 : o.after3; if (p) { const b = new Box(null,p,p.content ? [{text:p.content,s:p}] : []); b.owner = o; out.push(b) } }
   extra('before')
   for (const c of o.childNodes) {
     if (isText(c)) { if (c.text) out.push({text:c.text,s}); continue }
@@ -13837,6 +13862,7 @@ function lay(box, w, h, bh) {
 }
 function work(box, w, h, bh) {
   const {s} = box
+  box.fresh = true; box.joined = false
   box.w = w
   if (h===null || h===undefined) { h = known(s.height,bh); const k = shape(box); if (h===null && k) h = w/k; if (h!==null) h = clampH(s,h,bh) }
   if (box.solid) { box.h = h ?? clampH(s,natural(box)[1],bh); return }
@@ -14095,8 +14121,12 @@ function grid(box, cw, ch) {
 // Gives every box its place on the page. hold: the box that things with a place of their own hold on to
 function settle(box, x, y, hold) {
   if (box.wait) { box.wait = false; box.laid = box.key; work(box,box.w,null,box.nat[2]); box.laidH = box.h }
+  const {s} = box, was = box.stood
+  // It holds on to everything inside of it, and nothing about it is different: then everything in it already has its place
+  if (was && !box.fresh && was[0]===x && was[1]===y && was[2]===box.w && was[3]===box.h && was[4]===hold.w && was[5]===hold.h) return
+  const now = [x,y,box.w,box.h,hold.w,hold.h], before = pinned
+  box.fresh = false
   box.ax = x; box.ay = y
-  const {s} = box
   if (s.position==='relative') { box.ax = x += (known(s.left,hold.w) ?? -(known(s.right,hold.w) ?? 0)); box.ay = y += (known(s.top,hold.h) ?? -(known(s.bottom,hold.h) ?? 0)) }
   if (s.shift && !globalThis.still3) { box.ax = x += real(s.shift[0],box.w); box.ay = y += real(s.shift[1] ?? 0,box.h) }
   const mine = s.position!=='static' || s.turn || s.shift ? box : hold
@@ -14104,14 +14134,16 @@ function settle(box, x, y, hold) {
   box.low = box.h; box.right = box.w
   const p = padsBy(s,box.w)
   const each = k => {
-    if (k.out) { k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
+    if (k.out) { if (k.s.position==='fixed') pinned++; k.up = box; k.pad = p; (k.s.position==='fixed' ? top : mine).free.push(k); return }
     settle(k,x+k.x,y+k.y,mine)
     if (k.s.overY==='visible') { box.low = Math.max(box.low,k.ay-y+k.low); box.right = Math.max(box.right,k.ax-x+k.right) } else { box.low = Math.max(box.low,k.ay-y+k.h); box.right = Math.max(box.right,k.ax-x+k.w) }
   }
   if (box.cells) { for (const k of box.cells) each(k); for (const k of box.kids) if (k.out) each(k) }
   else for (const k of box.kids) if (k.text===undefined) spill(k,each)
   if (mine===box) for (const k of box.free) loose(k,box)
+  box.stood = mine===box && pinned===before ? now : null
 }
+let pinned = 0 // how many boxes hold on to the window
 // Boxes inside of a line can hold more boxes
 function spill(k, each) { if (k.s.display==='inline' && !k.solid && !k.out) { for (const c of k.kids) if (c.text===undefined) spill(c,each) } else each(k) }
 let top = null
@@ -14141,7 +14173,7 @@ function page(o, parent) {
   settle(box,0,0,box)
   return box
 }
-function link(box, up) { box.up2 = up; for (const k of box.cells ?? box.kids) if (k.text===undefined) link(k,box); if (box.cells) for (const k of box.kids) if (k.out) link(k,box) }
+function link(box, up) { box.up2 = up; if (box.joined) return; box.joined = true; for (const k of box.cells ?? box.kids) if (k.text===undefined) link(k,box); if (box.cells) for (const k of box.kids) if (k.out) link(k,box) }
 
 Object.assign($out,{heavy,textWidth,build,lay,rolled,page})
 })
@@ -14306,7 +14338,16 @@ function knead(box, x, y, w, h, put) {
   else if (own) lay(x,y,w,h,r,own,frame ? 0 : wide,frame ? 0 : thick,kind)
   return true
 }
+// The same box at the same place looks the same, so what was worked out for it stays
 function decorate(box, x, y, w, h, put) {
+  let old = box.worn
+  if (!old || old.x!==x || old.y!==y || old.w!==w || old.h!==h) {
+    old = box.worn = {x,y,w,h,list:[]}
+    dress(box,x,y,w,h,c => { old.list.push(c) })
+  }
+  for (const c of old.list) put(c)
+}
+function dress(box, x, y, w, h, put) {
   const {s} = box, r = corners(s,w,h), solid = !!(s.back || s.backImage)
   if (!globalThis.plain3 && knead(box,x,y,w,h,put)) {
     if (s.outline?.[0]) { const [wide,off,c] = s.outline, n = wide+off; put([shapes.ring,near(x-n),near(y-n),near(w+2*n),near(h+2*n),wider(r,n),near(wide),c]) }
@@ -14341,99 +14382,100 @@ const scrolls = s => s.overY==='auto' || s.overY==='scroll'
 
 // Answers with all groups: {id, x, y, w, h, o, t, ox, oy, parts} and more for the ones that scroll. parts holds rows of
 // things to draw and the numbers of other groups, in the right order.
+let groups = null // the ones of the page that is being painted. The helpers below stand on their own, because functions that know each other inside of another one would stay in memory
+function group(id, x, y, w, h, more) { const g = {id,x:near(x),y:near(y),w:near(w),h:near(h),...more,parts:[],spots:[]}; groups.set(id,g); return g }
+function draw(box, at) {
+  const {o,s} = box
+  let {g} = at, x0 = at.x0, y0 = at.y0, {clips} = at, later = at.later
+  const layer = alone(box)
+  if (layer) {
+    const id = o ? o.id3 : 'x'+box.owner.id3, t = o?.styles.transform ? turn(o.styles.transform) : s.turn ? turn(s.turn) : [0,0,0,0,1,1,0]
+    const [ox,oy] = s.origin ? [real(s.origin[0]==='center' ? box.w/2 : s.origin[0],box.w),real(s.origin[1]==='center' ? box.h/2 : s.origin[1] ?? box.h/2,box.h)] : [box.w/2,box.h/2]
+    const inner = group(id,box.ax-x0,box.ay-y0,box.w,box.h,{o:s.opacity,t,ox:near(ox),oy:near(oy),box})
+    g.parts.push(id); g.spots.push({group:inner})
+    const dx = box.ax-x0, dy = box.ay-y0
+    clips = clips.map(c => typeof c[4]==='number' || Array.isArray(c[4]) ? [c[0]-dx,c[1]-dy,...c.slice(2)] : c.map(([x,y]) => [x-dx,y-dy]))
+    if (s.turn || o?.styles.transform) clips = []
+    g = inner; x0 = box.ax; y0 = box.ay
+  }
+  const own = layer || s.z!==null || s.isolate || s.position!=='static'
+  if (own) later = []
+  const x = box.ax-x0, y = box.ay-y0
+  const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r) || r.at(-1)?.[0]===shapes.spot && r.at(-1)[5]!=='figure') { // what comes after something of clay lies on top of it
+    g.parts.push(r = []); r.clip = '[]' } return r }
+  const put = c => { const r = run(), want = clips.text3 ??= JSON.stringify(clips); if (r.clip!==want && c[0]!==shapes.text) { r.clip = want; r.push([shapes.clip,clips]) } r.push(c) }
+  if (s.clip) clips = [...clips,Array.isArray(s.clip) ? s.clip.map(([px,py]) => [near(x+px*box.w),near(y+py*box.h)]) : [near(x+s.clip.inset.at(3 % s.clip.inset.length)*box.w),near(y+s.clip.inset[0]*box.h),near(box.w*(1-s.clip.inset.at(3 % s.clip.inset.length)-s.clip.inset.at(1 % s.clip.inset.length))),near(box.h*(1-s.clip.inset[0]-s.clip.inset.at(2 % s.clip.inset.length))),0]]
+  if (s.seen) {
+    const m = stretch(o)
+    let {w,h} = box, sx = x, sy = y
+    if (m) { const k = +m[1], [ox,oy] = s.origin ? s.origin.map((v, i) => real(v,i ? h : w)) : [w/2,h/2]; if (o.styles.transform.startsWith('scaleX')) { sx += ox*(1-k); w *= k } else { sy += oy*(1-k); h *= k } }
+    if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
+    if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
+    const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
+    const body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
+    if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
+    else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
+    else if (body?.startsWith('pot')) { const k = box.w*.777; put([shapes.portrait,near(x+(box.w-k)/2),near(y+box.h*.62-k/2),near(k),near(k),body,0,'#ffffff']) }
+    else if (body?.startsWith('eyes')) put([shapes.portrait,near(x),near(y),near(box.w),near(box.h),body,0,'#ffffff'])
+    else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
+    else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
+    else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)
+    else if (o?.tag==='svg') drawing(box,x,y,put)
+    else if (o?.tag==='img') { const name = file(o.get('src')); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+    else if (o?.styles.backgroundImage) { const name = file(o.styles.backgroundImage); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
+    else if (o?.tag==='canvas') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'canvas',o.id3])
+    else if (o?.tag==='input') input(o,s,x,y,box,put)
+  }
+  if (box.solid) return
+  // What is inside
+  let inner = {g,x0,y0,clips,later}
+  if (scrolls(s) || s.overX==='hidden' && (!s.radius || real(s.radius[0],100)===0) && (s.overY==='hidden' || s.overY==='clip')) {
+    const b = s.border, high = Math.max(box.h,box.low+padBottom(box)), w = box.w-b[1]-b[3], h = box.h-b[0]-b[2]
+    const win = group('s'+(o?.id3 ?? box.owner.id3),x+b[3],y+b[0],w,h,{clip:true,roll:scrolls(s) ? rolled(box) : 0,long:near(high),o:1,box})
+    if (o) { o.long3 = Math.max(0,high-b[0]-b[2]-h); if (o.scrolled>o.long3) { o.scrolled = o.long3; win.roll = o.long3 } }
+    g.parts.push(win.id); g.spots.push({group:win})
+    inner = {g:win,x0:box.ax+b[3],y0:box.ay+b[0],clips:[],later}
+  } else if ((s.overX==='hidden' || s.overX==='clip') && s.overX!=='visible') inner = {...inner,clips:[...clips,[near(x),near(y),near(box.w),near(box.h),corners(s,box.w,box.h)]]}
+  const top = inner.g!==g ? {...inner,later:[]} : inner
+  lines(box,top,put)
+  const list = box.cells ? [...box.cells,...box.kids.filter(k => k.out)] : box.kids
+  if (own || top!==inner) for (const k of list) under(k,top)
+  for (const k of list) each(k,top)
+  const last = top.later
+  if (own || top!==inner) { last.sort((a, b) => (a[0].s.z ?? 0)-(b[0].s.z ?? 0)); for (const [k,to] of last) draw(k,to); last.length = 0 } // the list knows itself, so it has to be emptied or it stays in memory
+}
+// Things that lie behind everything else in their page
+function under(k, at) { if (k.text!==undefined || !k.s) return; if (k.s.z<0 && k.s.z!==null) draw(k,at) }
+function each(k, at) {
+  if (k.text!==undefined) return
+  if (k.s.z!==null && k.s.z<0) return
+  if (k.s.display==='inline' && !k.solid && !k.out && !k.item) { for (const c of k.kids) each(c,at); return }
+  if (k.s.position!=='static' || k.s.z!==null) at.later.push([k,at]); else draw(k,at)
+}
+function lines(box, at, _) {
+  if (!box.lines?.length) return
+  const {g,x0,y0} = at, put = c => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } r.push(c) }
+  let word = null
+  const close = () => { if (word) put(word); word = null }
+  for (const l of box.lines) {
+    const sharp = world.sharp ?? 1, x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
+    if (l.text===undefined || !l.s.seen) { close(); continue }
+    const {s} = l
+    if (s.spacing) { close(); put(spread(l.text,s,x,y)); if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color]); continue }
+    const joined = word && word[2]===near(y) && word.s===s && Math.abs(x-word.end-textWidth(' ',s))<.6
+    if (joined) { word[3] += ' '+l.text; word.end = x+l.w } else if (word && word.s===s && word[2]===near(y) && Math.abs(x-word.end)<.05) { word[3] += l.text; word.end = x+l.w }
+    else { close(); word = [shapes.text,near(x),near(y),l.text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0]; word.s = s; word.end = x+l.w }
+    if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color])
+  }
+  close()
+}
+const spread = (text, s, x, y) => { const at = [], list = [...text]; let part = ''; for (const c of list) { at.push(near(textWidth(part,s))); part += c } return [shapes.text,near(x),near(y),text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0,at] }
 function paint(root, first) {
-  const groups = new Map()
-  function group(id, x, y, w, h, more) { const g = {id,x:near(x),y:near(y),w:near(w),h:near(h),...more,parts:[],spots:[]}; groups.set(id,g); return g }
-  function draw(box, at) {
-    const {o,s} = box
-    let {g} = at, x0 = at.x0, y0 = at.y0, {clips} = at, later = at.later
-    const layer = alone(box)
-    if (layer) {
-      const id = o ? o.id3 : 'x'+box.owner.id3, t = o?.styles.transform ? turn(o.styles.transform) : s.turn ? turn(s.turn) : [0,0,0,0,1,1,0]
-      const [ox,oy] = s.origin ? [real(s.origin[0]==='center' ? box.w/2 : s.origin[0],box.w),real(s.origin[1]==='center' ? box.h/2 : s.origin[1] ?? box.h/2,box.h)] : [box.w/2,box.h/2]
-      const inner = group(id,box.ax-x0,box.ay-y0,box.w,box.h,{o:s.opacity,t,ox:near(ox),oy:near(oy),box})
-      g.parts.push(id); g.spots.push({group:inner})
-      const dx = box.ax-x0, dy = box.ay-y0
-      clips = clips.map(c => typeof c[4]==='number' || Array.isArray(c[4]) ? [c[0]-dx,c[1]-dy,...c.slice(2)] : c.map(([x,y]) => [x-dx,y-dy]))
-      if (s.turn || o?.styles.transform) clips = []
-      g = inner; x0 = box.ax; y0 = box.ay
-    }
-    const own = layer || s.z!==null || s.isolate || s.position!=='static'
-    if (own) later = []
-    const x = box.ax-x0, y = box.ay-y0
-    let now = '[]', set = JSON.stringify(clips)
-    const run = () => { let r = g.parts.at(-1); if (!Array.isArray(r) || r.at(-1)?.[0]===shapes.spot && r.at(-1)[5]!=='figure') { // what comes after something of clay lies on top of it
-      g.parts.push(r = []); r.clip = '[]' } return r }
-    const put = c => { const r = run(), want = JSON.stringify(clips); if (r.clip!==want && c[0]!==shapes.text) { r.clip = want; r.push([shapes.clip,clips]) } r.push(c) }
-    if (s.clip) clips = [...clips,Array.isArray(s.clip) ? s.clip.map(([px,py]) => [near(x+px*box.w),near(y+py*box.h)]) : [near(x+s.clip.inset.at(3 % s.clip.inset.length)*box.w),near(y+s.clip.inset[0]*box.h),near(box.w*(1-s.clip.inset.at(3 % s.clip.inset.length)-s.clip.inset.at(1 % s.clip.inset.length))),near(box.h*(1-s.clip.inset[0]-s.clip.inset.at(2 % s.clip.inset.length))),0]]
-    if (s.seen) {
-      const m = stretch(o)
-      let {w,h} = box, sx = x, sy = y
-      if (m) { const k = +m[1], [ox,oy] = s.origin ? s.origin.map((v, i) => real(v,i ? h : w)) : [w/2,h/2]; if (o.styles.transform.startsWith('scaleX')) { sx += ox*(1-k); w *= k } else { sy += oy*(1-k); h *= k } }
-      if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
-      if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
-      const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
-      const body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
-      if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
-      else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])
-      else if (body?.startsWith('pot')) { const k = box.w*.777; put([shapes.portrait,near(x+(box.w-k)/2),near(y+box.h*.62-k/2),near(k),near(k),body,0,'#ffffff']) }
-      else if (body?.startsWith('eyes')) put([shapes.portrait,near(x),near(y),near(box.w),near(box.h),body,0,'#ffffff'])
-      else if (body) { const k = Math.min(box.w,box.h)*(body.startsWith('moon') ? 1.12 : body.startsWith('rank') ? 1.1 : 1.16); put([shapes.portrait,near(x+(box.w-k)/2),near(y+(box.h-k)/2),near(k),near(k),body,o.closest('[data-locked]') ? 1 : 0,o.parentElement.get('data-state')==='off' ? '#b7aed6' : '#ffffff']) }
-      else if (o?.tag==='svg' && !o.has('viewBox')) ways(box,x,y,put,(l, x, y) => { const solo = group(l.id3,x,y,0,0,{o:1,t:[0,0,0,0,1,1,0],ox:0,oy:0}); g.parts.push(l.id3); return c => solo.parts.push([c]) })
-      else if (o?.tag==='svg' && !globalThis.plain3 && o.parentElement.classes().includes('volume-bars')) bars(box,x,y,put)
-      else if (o?.tag==='svg') drawing(box,x,y,put)
-      else if (o?.tag==='img') { const name = file(o.get('src')); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
-      else if (o?.styles.backgroundImage) { const name = file(o.styles.backgroundImage); if (name) put([shapes.image,near(x),near(y),near(box.w),near(box.h),name,corners(s,box.w,box.h)]) }
-      else if (o?.tag==='canvas') put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'canvas',o.id3])
-      else if (o?.tag==='input') input(o,s,x,y,box,put)
-    }
-    if (box.solid) return
-    // What is inside
-    let inner = {g,x0,y0,clips,later}
-    if (scrolls(s) || s.overX==='hidden' && (!s.radius || real(s.radius[0],100)===0) && (s.overY==='hidden' || s.overY==='clip')) {
-      const b = s.border, high = Math.max(box.h,box.low+padBottom(box)), w = box.w-b[1]-b[3], h = box.h-b[0]-b[2]
-      const win = group('s'+(o?.id3 ?? box.owner.id3),x+b[3],y+b[0],w,h,{clip:true,roll:scrolls(s) ? rolled(box) : 0,long:near(high),o:1,box})
-      if (o) { o.long3 = Math.max(0,high-b[0]-b[2]-h); if (o.scrolled>o.long3) { o.scrolled = o.long3; win.roll = o.long3 } }
-      g.parts.push(win.id); g.spots.push({group:win})
-      inner = {g:win,x0:box.ax+b[3],y0:box.ay+b[0],clips:[],later}
-    } else if ((s.overX==='hidden' || s.overX==='clip') && s.overX!=='visible') inner = {...inner,clips:[...clips,[near(x),near(y),near(box.w),near(box.h),corners(s,box.w,box.h)]]}
-    const top = inner.g!==g ? {...inner,later:[]} : inner
-    lines(box,top,put)
-    const list = box.cells ? [...box.cells,...box.kids.filter(k => k.out)] : box.kids
-    if (own || top!==inner) for (const k of list) under(k,top)
-    for (const k of list) each(k,top)
-    const last = top.later
-    if (own || top!==inner) { last.sort((a, b) => (a[0].s.z ?? 0)-(b[0].s.z ?? 0)); for (const [k,to] of last) draw(k,to) }
-  }
-  // Things that lie behind everything else in their page
-  function under(k, at) { if (k.text!==undefined || !k.s) return; if (k.s.z<0 && k.s.z!==null) draw(k,at) }
-  function each(k, at) {
-    if (k.text!==undefined) return
-    if (k.s.z!==null && k.s.z<0) return
-    if (k.s.display==='inline' && !k.solid && !k.out && !k.item) { for (const c of k.kids) each(c,at); return }
-    if (k.s.position!=='static' || k.s.z!==null) at.later.push([k,at]); else draw(k,at)
-  }
-  function lines(box, at, _) {
-    if (!box.lines?.length) return
-    const {g,x0,y0} = at, put = c => { let r = g.parts.at(-1); if (!Array.isArray(r)) { g.parts.push(r = []); r.clip = '[]' } r.push(c) }
-    let word = null
-    const close = () => { if (word) put(word); word = null }
-    for (const l of box.lines) {
-      const sharp = world.sharp ?? 1, x = box.ax+l.x-x0, y = Math.round((box.ay+l.y)*sharp)/sharp-y0 // letters stand on whole points, that is sharper
-      if (l.text===undefined || !l.s.seen) { close(); continue }
-      const {s} = l
-      if (s.spacing) { close(); put(spread(l.text,s,x,y)); if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color]); continue }
-      const joined = word && word[2]===near(y) && word.s===s && Math.abs(x-word.end-textWidth(' ',s))<.6
-      if (joined) { word[3] += ' '+l.text; word.end = x+l.w } else if (word && word.s===s && word[2]===near(y) && Math.abs(x-word.end)<.05) { word[3] += l.text; word.end = x+l.w }
-      else { close(); word = [shapes.text,near(x),near(y),l.text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0]; word.s = s; word.end = x+l.w }
-      if (s.strike) put([shapes.box,near(x),near(y-s.size*.32),near(l.w),near(Math.max(1,s.size*.075)),0,s.color])
-    }
-    close()
-  }
-  const spread = (text, s, x, y) => { const at = [], list = [...text]; let part = ''; for (const c of list) { at.push(near(textWidth(part,s))); part += c } return [shapes.text,near(x),near(y),text,near(s.size),heavy(s.weight),s.italic ? 1 : 0,s.color,s.bold ? 1 : 0,at] }
+  const out = groups = new Map()
   const main = group(first,root.ax,root.ay,root.w,root.h,{o:1})
   draw(root,{g:main,x0:root.ax,y0:root.ay,clips:[],later:[]})
-  return groups
+  groups = null
+  return out
 }
 const padBottom = box => real(box.s.padding[2],box.w)
 function input(o, s, x, y, box, put) {

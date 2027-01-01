@@ -384,7 +384,7 @@ export function pseudoOf(o, which, parent) {
 export const extraRules = o => rulesFor(o,'own').flatMap(r => r.list).filter(([k]) => k!=='transition')
 // A new window size changes everything that was worked out before
 export let size = 0
-export const forget = () => { size++; top.clear(); sift() }
+export const forget = () => { size++; world.looked++; top.clear(); sift() }
 export { root }
 // The style of an element far up, with everything around it
 export function styleUp(o) { if (!o) return null; const up = styleUp(o.parentElement); start(o); return styleOf(o,up) }

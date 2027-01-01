@@ -1121,7 +1121,9 @@ export function newGame(width = 960, height = 570, random = Math.random, {hero:w
     for (let i = 0; i<list.length; i++) for (let j = i+1; j<list.length; j++) {
       const a = list[i], b = list[j]
       if (a.still || b.still || a.gone>0 || b.gone>0 || a.boss || b.boss) continue
-      const x = b.x-a.x, y = b.y-a.y, d = Math.hypot(x,y), need = a.r+b.r+6
+      const x = b.x-a.x, y = b.y-a.y, need = a.r+b.r+6
+      if (x>=need || -x>=need || y>=need || -y>=need) continue // most are far apart
+      const d = Math.hypot(x,y)
       if (d>=need || !d) continue
       const s = Math.min(need-d,65*dt)/d/2
       a.x -= x*s; a.y -= y*s; b.x += x*s; b.y += y*s

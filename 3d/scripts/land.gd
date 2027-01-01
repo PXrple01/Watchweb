@@ -21,6 +21,9 @@ var weather := Weather.new()
 var sky := Sky3.new()
 var contact := Contact.new()
 var lamps: Array[OmniLight3D] = []
+var _rows := [] ## what _fill has laid out: [node, all places, their middles, how far each one reaches], for look()
+var _seen := Transform3D() ## from where look() has looked last
+var _open := 0.0
 static var _lands := {}
 const STONE := 768
 const SIGN := 640
@@ -137,6 +140,8 @@ func _fill(list: Array) -> void:
 	for t: Array in list:
 		kinds.get_or_add(t[0], []).append(t)
 	kinds["podium:%s:%s" % [place, "wide" if half.x > half.y else "tall"]] = [["", 0, 0, 0, 0, 1]]
+	_rows.clear()
+	_open = 0
 	var bodies := Bodies.open("worlds")
 	contact.show_list(list.filter(func(t: Array) -> bool: return not t[0] in ["step", "lily"]) if place != "reef" else [])
 	for kind: String in kinds:
@@ -144,9 +149,17 @@ func _fill(list: Array) -> void:
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.mesh = bodies[kind][0][1]
 		many.instance_count = kinds[kind].size()
+		var places: Array[Transform3D] = []
+		var middles := PackedVector3Array()
+		var reach := PackedFloat32Array()
+		var box := many.mesh.get_aabb()
 		for i in many.instance_count:
 			var t: Array = kinds[kind][i]
-			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * float(t[5])), Vector3(t[1], t[2], t[3])))
+			places.append(Transform3D(Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * float(t[5])), Vector3(t[1], t[2], t[3])))
+			many.set_instance_transform(i, places[i])
+			middles.append(places[i] * box.get_center())
+			reach.append(box.size.length() / 2 * float(t[5]) + 0.1)
+		many.custom_aabb = many.get_aabb().grow(0.1)
 		var o := MultiMeshInstance3D.new()
 		o.multimesh = many
 		o.name = kind.replace(":", "_")
@@ -156,6 +169,40 @@ func _fill(list: Array) -> void:
 			o.material_override = Bodies.plain()
 			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		things.add_child(o)
+		_rows.append([o, places, middles, reach])
+
+## Only what the camera can see is drawn, and what throws its shadow into the picture. Looks again when the camera has moved a bit.
+func look(cam: Camera3D) -> void:
+	const SPARE := 1.6 # that far outside of the picture everything is still there
+	if _rows.is_empty():
+		return
+	var at := cam.global_transform
+	if _open == cam.fov + cam.size and at.origin.distance_squared_to(_seen.origin) < 0.25 and at.basis.z.distance_squared_to(_seen.basis.z) < 0.0002 and at.basis.x.distance_squared_to(_seen.basis.x) < 0.0002:
+		return
+	_seen = at
+	_open = cam.fov + cam.size
+	var sides := cam.get_frustum()
+	var way := -sun.global_transform.basis.z
+	for row: Array in _rows:
+		var places: Array[Transform3D] = row[1]
+		var middles: PackedVector3Array = row[2]
+		var reach: PackedFloat32Array = row[3]
+		var many: MultiMesh = row[0].multimesh
+		var n := 0
+		for i in places.size():
+			var m := middles[i]
+			var far := reach[i] + SPARE
+			var low := m + way * ((m.y + reach[i] - DEEP + 1) / -way.y) # where its shadow ends
+			var seen := true
+			for side in sides:
+				if side.distance_to(m) > far and side.distance_to(low) > far:
+					seen = false
+					break
+			if seen:
+				many.set_instance_transform(n, places[i])
+				n += 1
+		many.visible_instance_count = n
+		row[0].visible = n > 0
 
 func _light(list: Array, c: Color) -> void:
 	for o in lamps:

@@ -16,9 +16,9 @@ static func paint(stamp := 0) -> ShaderMaterial:
 	if not _paints.has(stamp):
 		var one := ShaderMaterial.new()
 		var number := stamp if stamp >= 0 else 11 - stamp # 1 and 2: you and loose things, 3 to 11: enemies, from 12: the land
-		one.shader = _stamped("comic", number)
+		one.shader = _stamped("comic", number, stamp <= 0)
 		one.next_pass = ShaderMaterial.new()
-		one.next_pass.shader = _stamped("outline", number)
+		one.next_pass.shader = _stamped("outline", number, stamp <= 0)
 		one.next_pass.render_priority = 1
 		one.set_shader_parameter("dents", 1.0 if stamp > 0 else 0.5 / U) # the land is built in the size of the world
 		one.set_shader_parameter("varnish", 1.0 if stamp > 0 else 0.6)
@@ -40,14 +40,17 @@ static func plain() -> ShaderMaterial:
 		_paints["plain"].next_pass = null
 	return _paints["plain"]
 
-static func _stamped(name: String, stamp: int) -> Shader:
-	var shader: Shader = load("res://shaders/%s.gdshader" % name)
+## still: it is a part of the land. Nothing of it ever waves or lies down on something, so it does not have to be worked out
+static func _stamped(name: String, stamp: int, still := false) -> Shader:
+	var code: String = (load("res://shaders/%s.gdshader" % name) as Shader).code
+	if still:
+		code = code.replace("shader_type spatial;", "shader_type spatial;\n#define STILL")
 	if not stamp:
 		var plain := Shader.new()
-		plain.code = shader.code.replace("stencil_mode write, compare_always, 0;", "").replace("stencil_mode read, compare_not_equal, 0;", "").replace(", depth_draw_never", "")
+		plain.code = code.replace("stencil_mode write, compare_always, 0;", "").replace("stencil_mode read, compare_not_equal, 0;", "").replace(", depth_draw_never", "")
 		return plain
 	var own := Shader.new()
-	own.code = shader.code.replace("compare_always, 0", "compare_always, %d" % stamp).replace("compare_not_equal, 0", "compare_not_equal, %d" % stamp)
+	own.code = code.replace("compare_always, 0", "compare_always, %d" % stamp).replace("compare_not_equal, 0", "compare_not_equal, %d" % stamp)
 	return own
 
 ## All meshes of a file: {name: [[group, mesh, place, parent, turn], ...]}

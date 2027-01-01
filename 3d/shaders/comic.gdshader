@@ -21,8 +21,12 @@ varying float above; // how far it is to the ground, in parts of the body
 void vertex() {
 	light_and_gloss = UV.yx;
 	spot = VERTEX * dents;
+#ifdef STILL
+	above = 1000.0;
+#else
 	VERTEX = resting(flowing(VERTEX), MODEL_MATRIX, 0.02);
 	above = (dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, ground.xyz) - ground.w) / max(length(MODEL_MATRIX[1].xyz), 0.0001);
+#endif
 }
 
 void fragment() {

@@ -19,14 +19,15 @@ export const world = {
   byId:new Map(),
   rested:new Set(), // elements that have just come to rest or have a new place
   repaint:new Set(), // elements that are not in a group of their own yet, but have to look different
+  looked:0, // goes up with everything that a rule of the style sheet could see. Other words in an element are not part of that.
   shown:new Map(), // how everything that moves looks right now
   over:null,held:null,focus:null,keys:false // the element below the mouse, the one that is pressed, the one that the keyboard is on
 }
 let stamps = 0 // every change gets its own number, so that none is overlooked
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
 // Something is different in this element, so everything around it has to look again. on: if it stands on the page
-export function touch(o) { version++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
-const mark = (o, words) => { const old = version; if (touch(o)) world.dirty.add(o); if (words) version = old }
+export function touch(o, words) { version++; if (!words) world.looked++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
+const mark = (o, words) => { const old = version; if (touch(o,words)) world.dirty.add(o); if (words) version = old }
 
 // --- What a selector means -------------------------------------------------------------------------------
 
@@ -170,8 +171,10 @@ export class Element {
   set textContent(v) {
     v = String(v)
     if (this.childNodes.some(o => o instanceof Element)) return this.replaceChildren(...v ? [new Text(v)] : [])
+    const was = this.childNodes.length
     this.childNodes = v ? [new Text(v)] : []
     for (const o of this.childNodes) o.parentElement = this
+    if (!was!==!v) world.looked++ // :empty
     mark(this,true)
   }
   get innerHTML() { return this.childNodes.map(write).join('') }

@@ -7,7 +7,9 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
+#include <vector>
 
 extern "C" {
 #include "quickjs.h"
@@ -15,9 +17,81 @@ extern "C" {
 
 using namespace godot;
 
+// The rules ask for thousands of small pieces of memory in every picture. Here they come out of large sheets, sorted by size,
+// and a piece that is given back waits for the next one of its size. That is much faster than asking Windows every time.
+struct Sheets {
+	static const size_t STEP = 16, MOST = 512, SHEET = 1 << 18, HEAD = 16;
+	struct Piece { Piece *next; };
+	Piece *loose[MOST / STEP + 1] = {};
+	char *at = nullptr, *end = nullptr;
+	std::vector<void *> sheets;
+	size_t used = 0; // in bytes, everything that has not been given back
+
+	void *take(size_t size) { // a head before every piece says how large it is
+		size_t kind = size ? (size + STEP - 1) / STEP : 1, full = kind * STEP;
+		char *p;
+		if (size > MOST) {
+			p = (char *)std::malloc(size + HEAD);
+			if (!p) return nullptr;
+			full = size;
+		} else if (loose[kind]) {
+			p = (char *)loose[kind] - HEAD;
+			loose[kind] = loose[kind]->next;
+		} else {
+			if (size_t(end - at) < full + HEAD) {
+				at = (char *)std::malloc(SHEET);
+				if (!at) { end = nullptr; return nullptr; }
+				end = at + SHEET;
+				sheets.push_back(at);
+			}
+			p = at;
+			at += full + HEAD;
+		}
+		*(size_t *)p = full;
+		used += full;
+		return p + HEAD;
+	}
+	static size_t size_of(const void *p) { return p ? *(const size_t *)((const char *)p - HEAD) : 0; }
+	void give(void *p) {
+		if (!p) return;
+		size_t full = size_of(p);
+		used -= full;
+		if (full > MOST) { std::free((char *)p - HEAD); return; }
+		Piece *one = (Piece *)p;
+		one->next = loose[full / STEP];
+		loose[full / STEP] = one;
+	}
+	void *change(void *p, size_t size) {
+		if (!p) return take(size);
+		size_t old = size_of(p);
+		if (size <= old && (old <= MOST || size > MOST) && size * 2 >= old) return p; // it still fits
+		if (old > MOST && size > MOST) {
+			char *q = (char *)std::realloc((char *)p - HEAD, size + HEAD);
+			if (!q) return nullptr;
+			*(size_t *)q = size;
+			used += size - old;
+			return q + HEAD;
+		}
+		void *q = take(size);
+		if (!q) return nullptr;
+		memcpy(q, p, old < size ? old : size);
+		give(p);
+		return q;
+	}
+	~Sheets() { for (void *s : sheets) std::free(s); }
+};
+static const JSMallocFunctions sheet_functions = {
+	[](void *all, size_t count, size_t size) -> void * { void *p = ((Sheets *)all)->take(count * size); if (p) memset(p, 0, count * size); return p; },
+	[](void *all, size_t size) -> void * { return ((Sheets *)all)->take(size); },
+	[](void *all, void *p) { ((Sheets *)all)->give(p); },
+	[](void *all, void *p, size_t size) -> void * { return ((Sheets *)all)->change(p, size); },
+	[](const void *p) -> size_t { return Sheets::size_of(p); }
+};
+
 class PhaseRules : public RefCounted {
 	GDCLASS(PhaseRules, RefCounted)
 
+	Sheets sheets;
 	JSRuntime *runtime = nullptr;
 	JSContext *context = nullptr;
 	String error;
@@ -54,13 +128,14 @@ protected:
 		ClassDB::bind_method(D_METHOD("ask", "name", "values"), &PhaseRules::ask);
 		ClassDB::bind_method(D_METHOD("numbers", "name"), &PhaseRules::numbers);
 		ClassDB::bind_method(D_METHOD("trouble"), &PhaseRules::trouble);
+		ClassDB::bind_method(D_METHOD("tidy", "over"), &PhaseRules::tidy);
 	}
 
 public:
 	PhaseRules() {
-		runtime = JS_NewRuntime();
+		runtime = JS_NewRuntime2(&sheet_functions, &sheets);
 		JS_SetMaxStackSize(runtime, 0); // Godot may call from any thread, so the place of the stack is not fixed
-		JS_SetGCThreshold(runtime, 32 * 1024 * 1024);
+		JS_SetGCThreshold(runtime, (size_t)-1); // tidying up takes longer than a picture may take, so only tidy() does it
 		context = JS_NewContext(runtime);
 		JSValue all = JS_GetGlobalObject(context), clock = JS_NewObject(context), console = JS_NewObject(context);
 		JS_SetPropertyStr(context, clock, "now", JS_NewCFunction(context, now, "now", 0));
@@ -131,6 +206,12 @@ public:
 		JS_FreeValue(context, phase);
 		JS_FreeValue(context, all);
 		return out;
+	}
+	// Throws away what nobody needs any more, if more than so many megabytes are in use. Only for moments
+	// when nothing moves, because it can take longer than one picture. Says how many megabytes are left.
+	int tidy(int over) {
+		if (int(sheets.used >> 20) >= over) JS_RunGC(runtime);
+		return sheets.used >> 20;
 	}
 	// What went wrong last, or nothing
 	String trouble() {

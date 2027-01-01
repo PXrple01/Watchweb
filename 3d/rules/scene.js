@@ -15,7 +15,15 @@ import { pets } from './pets.js'
 import { jolt, ults } from './ult-fx.js'
 
 const mint = '#5af4e1', white = '#ffffff', dark = '#0b0c1c'
-const mix = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
+// Few colours are mixed again and again, so they stay
+const mixed = new Map()
+const mix = (c, k) => {
+  const key = c+k
+  let out = mixed.get(key)
+  if (!out) { if (mixed.size>2000) mixed.clear(); mixed.set(key,out = blend(c,k)) }
+  return out
+}
+const blend = (c, k) => '#'+[1,3,5].map(i => Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+parseInt(ink.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
 const fold = (x, a, b) => { const w = Math.max(1,b-a), k = ((x-a)%(2*w)+2*w)%(2*w); return a+(k>w ? 2*w-k : k) }
 const none = 0, struck = 1, icy = 2, golden = 3
 export const chest = 12 // how high shots fly

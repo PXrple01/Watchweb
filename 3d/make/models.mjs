@@ -1,4 +1,5 @@
 // Collects all bodies of the game, makes clay out of them and writes them as rows of numbers.
+import { order } from './order.mjs'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { cpus } from 'node:os'
 import { knead, smooth } from './clay.mjs'
@@ -46,7 +47,7 @@ function make(model, how, land) {
     for (let i = 0; i<n; i++) { uv[i*2] = gloss[i]; uv[i*2+1] = Math.round(light[i]*128)/128 }
     for (let i = 0; i<index.length; i += 3) { round[i] = index[i]; round[i+1] = index[i+2]; round[i+2] = index[i+1] } // the renderer wants the corners the other way round
     out.push([name,n,round.length,...(hold[name] ?? [0,0,0]),...on[name] || frame[name] ? [on[name] ?? ''] : [],...(frame[name]?.flat() ?? []).map(v => Math.round(v*1e5)/1e5)])
-    rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,round)
+    rows.push(even(pos,land ? 1024 : 64),even(nor,64),color,uv,order(round,n))
   }
   // Where it touches the ground, for the soft shadow below it: middle and half width. Figures lean back in the fight,
   // so they also say how low they start and how large their sole is (field.gd puts its front edge on the ground).

@@ -9,6 +9,7 @@ export const U = .025 // one point of the rules in the world
 const each = 20
 export const DISC = 0, ARC = 1, LINE = 2, TRI = 3, BALL = 4, STICK = 5, GLOW = 6, RECT = 7, SOFT = 8, WAVE = 9, BLADE = 10, LEAF = 11
 
+const pairs = Array.from({length:256},(_, i) => i.toString(16).padStart(2,'0')) // how much you see of a colour, in letters
 const colours = new Map()
 function read(c) {
   let v = colours.get(c)
@@ -74,7 +75,7 @@ export function brushes(size, tilt) {
     const c = paint(fill), p = points.map(([x,y]) => [X(x,y),Y(x,y)])
     for (const t of p.length===3 ? [[0,1,2]] : ears(p)) { const [a,b,d] = t.map(i => p[i]); put((b[0]+d[0])/2,(b[1]+d[1])/2,(b[0]-a[0])/2,(b[1]-a[1])/2,(d[0]-a[0])/2,(d[1]-a[1])/2,c,TRI) }
   }
-  const shade = (c, a) => c.slice(0,7)+Math.round(clamp(a,0,1)*255).toString(16).padStart(2,'0')
+  const shade = (c, a) => c.slice(0,7)+(pairs[Math.round(clamp(a,0,1)*255)] ?? 'NaN')
   const seen = (fill, a, run) => { const old = alpha; alpha *= a; run(); alpha = old }
   const ball = (x, y, r, fill, a = 1) => { const k = grown(), big = (r+2.6)*k; face(X(x,y),Y(x,y),big,paint(fill),BALL,r*k/big) }
   // A ball of clay without a line around it

@@ -11,8 +11,12 @@ uniform vec4 ink : source_color = vec4(0.02, 0.02, 0.047, 1.0);
 
 void vertex() {
 	float grown = length(MODEL_MATRIX[0].xyz);
+#ifdef STILL
+	VERTEX += NORMAL * rim / max(grown, 0.0001);
+#else
 	VERTEX = flowing(VERTEX) + NORMAL * rim / max(grown, 0.0001);
 	VERTEX = resting(VERTEX, MODEL_MATRIX, 0.03);
+#endif
 }
 
 void fragment() {

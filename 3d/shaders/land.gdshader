@@ -63,11 +63,11 @@ void fragment() {
 		c = mix(c, mix(shallow, shore, 1.0 - smoothstep(0.0, wide * 0.8, v)), in_it);
 		glow = max(glow, in_it * shine);
 	}
-	float reach = 9.0;
+	float reach = 9.0, uneven = (hills(p * 0.9 + 4.0) - 0.5) * 0.7;
 	for (int i = 0; i < 4; i++) {
 		if (pools[i].z < 0.01) continue;
 		vec2 q = (p - pools[i].xy) / pools[i].zw;
-		reach = min(reach, (length(q) - 1.0) * min(pools[i].z, pools[i].w) + (hills(p * 0.9 + 4.0) - 0.5) * 0.7);
+		reach = min(reach, (length(q) - 1.0) * min(pools[i].z, pools[i].w) + uneven);
 	}
 	if (reach < 0.6) {
 		// The ground bends down to the water and gets darker there

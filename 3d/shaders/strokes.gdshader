@@ -15,6 +15,14 @@ const float EDGE = 0.065; // how thick the black line around the shapes of an ul
 void vertex() {
 	what = INSTANCE_CUSTOM;
 	large = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
+	int kind = int(what.x + 0.5);
+	bool middle = VERTEX.z > 0.5;
+	VERTEX.z = 0.0;
+	if (!middle && (kind <= 1 || kind == 4 || kind == 6 || kind == 8 || kind == 9)) VERTEX.xy = UV * 1.05; // what is round needs no corners
+	if (middle && (kind == 1 || kind == 9)) { // and a ring has a hole. Some points of the screen away from it, so that its edge stays soft
+		float away = -(MODELVIEW_MATRIX * vec4(UV * what.y, 0.0, 1.0)).z;
+		VERTEX.xy = UV * max(0.0, what.y - 6.0 * away * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(large.x, 0.0001));
+	}
 	at = VERTEX.xy;
 	there = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	NORMAL = vec3(0.0, 1.0, 0.0);

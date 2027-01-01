@@ -17,5 +17,6 @@ vec3 flowing(vec3 p) {
 // Clay that touches the ground lies down on it instead of running into it, and so does its black line
 vec3 resting(vec3 p, mat4 place, float high) {
 	float deep = ground.w + high - dot((place * vec4(p, 1.0)).xyz, ground.xyz);
-	return deep > 0.0 ? p + inverse(mat3(place)) * ground.xyz * deep : p;
+	if (deep > 0.0) p += inverse(mat3(place)) * ground.xyz * deep;
+	return p;
 }
