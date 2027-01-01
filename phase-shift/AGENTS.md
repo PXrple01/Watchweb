@@ -6,8 +6,8 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 | Fassung | Wo | Stand |
 | --- | --- | --- |
-| Classic, im Browser | `phase-shift/` | online, wird nicht mehr eigens weitergebaut |
-| Phase Shift 3D, Godot 4.8, für Windows und Browser | `3d/` | online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Baut **Claude**, nicht mehr Codex |
+| Classic, im Browser | `phase-shift/` | online, bleibt wie sie ist |
+| Phase Shift 3D, Godot 4.8, für Windows | `3d/` | wird weitergebaut, von **Claude**, nicht mehr von Codex. Eine ältere Fassung ist online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/` und bleibt, wie sie ist |
 
 - Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
 - Classic gibt Regeln, Zahlen und Texte vor. Dateien der 3D-Fassung kommen nie in `phase-shift/`.
@@ -226,7 +226,7 @@ Tests: „an upgrade does the same whichever way you aim“, „a second orb of 
 
 ### [x] 14. Filmszene: alle Seiten, Karte in 3D, Boss-Auftritt, neuer Raum, Ults
 
-**Gearbeitet wird nur noch an der Windows-Version (`3d/`).** So will es die Person, der das Spiel gehört. Die Dateien in `phase-shift/` ändern sich nur, wenn die Windows-Version es braucht, denn sie benutzt dieselben Regeln und Seiten. Nichts eigens für den Browser bauen, und Handy- und Tablet-Größen nicht mehr prüfen.
+**Gearbeitet wird nur noch an der Windows-Version (`3d/`).** So will es die Person, der das Spiel gehört. Die Dateien in `phase-shift/` ändern sich nur, wenn die Windows-Version es braucht, denn sie benutzt dieselben Regeln und Seiten. Nichts eigens für den Browser bauen, und Handy- und Tablet-Größen nicht mehr prüfen. **Nichts davon nach `main` oder `gh-pages` hochladen**, sonst ändert sich das Browser-Spiel mit.
 
 **Die Seiten.** Das Bild ist die 3D-Welt. Oben und unten liegen schwarze Filmbalken, darin stehen Knöpfe und Text. Schrift Jost, alles kleiner und schärfer als vorher. Lila `#b794ff` nur für den wichtigsten Knopf und die Auswahl, die Welt dahinter bleibt bunt.
 
@@ -277,17 +277,15 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 - `GODOT=/pfad/zu/godot node make/clean.mjs` in `3d/` sucht schwarze Punkte und Löcher in Figuren. `godot --headless --path . res://tools/pierce.tscn` sucht Waffen, die in Kopf oder Körper stecken.
 - Ansehen bei 1783 × 868, auf Deutsch und auf Englisch.
 
-## Die 3D-Fassung bauen und hochladen
+## Die Windows-Version bauen
 
 Dafür braucht es Godot 4.8 mit den Export-Vorlagen. In `3d/`:
 
 ```sh
 node build.mjs
 godot --headless --path . --import
-godot --headless --path . --export-release Web
 godot --headless --path . --export-release Windows
 ```
 
-- `export/web/` kommt nach `phase-shift-3d/` auf den Zweig `gh-pages`, nur dorthin und nicht nach `main`. Zusammen etwa 46 MB. Den Quellcode bekommt `main` wie immer.
 - `export/windows/` enthält `Phase Shift.exe` und eine kleine Datei mit den Regeln, beide müssen im selben Ordner liegen. Mit 118 MB ist das Spiel zu groß für GitHub, darum bekommt die Person, der es gehört, es als Zip.
-- Das Rechenwerk für die Regeln (`native/`, fertig in `bin/`) wird nur neu gebaut, wenn sich darin etwas ändert. Im Browser braucht es das nicht.
+- Das Rechenwerk für die Regeln (`native/`, fertig in `bin/`) wird nur neu gebaut, wenn sich darin etwas ändert.
