@@ -55,6 +55,10 @@
 #phase .phase-cover{background:none}
 #phase .phase-home .phase-view{background:none}
 #phase .phase-land,#phase .phase-dim,#phase .phase-portal{display:none}
+@media (min-width:900px){
+  #phase [data-locker] .phase-home>.phase-lower{align-items:center;padding-block:0}
+  #phase [data-locker] .phase-row{grid-template-columns:repeat(6,minmax(0,112px))}
+}
 #phase .phase-home .phase-stand>div>i,#phase .phase-halt .phase-stand>div:not(.phase-ring)>i{display:none}
 #phase .phase-halt .phase-stand[data-ring]>div>div{left:20%;width:60%;bottom:12%}
 #phase .phase-meter u{background:#ffb83d}
@@ -70,8 +74,9 @@
 /* --- The map: plates, ways and bosses are real there, the page only draws the signs --- */
 #phase .phase-chart,#phase .phase-road{background:none}
 #phase .phase-plan>svg,#phase .phase-walker{visibility:hidden}
-#phase .phase-plan [data-who] svg{visibility:hidden}
-#phase .phase-plan button[aria-pressed=true]{box-shadow:none;border:3px solid var(--pick)}
+#phase .phase-plan button svg{visibility:hidden} /* real signs of clay lie there, see scripts/table.gd */
+#phase .phase-plan button:hover{background:none!important}
+#phase .phase-plan button[aria-pressed=true]{box-shadow:none}
 
 /* --- Pages between two black bars --- */
 #phase .phase-shop:has(>.phase-scene){background:rgb(20 14 38/.3);clay:flat}

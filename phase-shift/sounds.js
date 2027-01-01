@@ -88,6 +88,8 @@ const sounds = {
   charge:() => { tone(165,440,1.1,.1,'triangle'); noise(300,1100,1.1,.14) },
   boss:() => { tone(73,50,1.3,.34); tone(147,100,1.3,.2,'triangle'); noise(320,90,1.2,.36) },
   phase:() => { tone(110,58,1.1,.3); tone(220,116,1.1,.16,'triangle'); noise(200,2400,.7,.42); [440,415,311].forEach((f, i) => tone(f,f*.99,.6,.09,'triangle',.12+i*.14)) },
+  tick:() => { tone(300,410,.07,.1,'triangle'); noise(900,1500,.03,.05) }, // you choose something in a menu
+  settle:() => tone(150,88,.12,.12),
   wave:() => tone(392,523,.2,.17,'triangle'),
   level:() => { tone(523,526,.3,.13,'triangle'); tone(784,790,.5,.14,'triangle',.1) },
   clear:() => [523,659,784].forEach((f, i) => tone(f,f*1.003,.28,.11,'triangle',i*.08)),

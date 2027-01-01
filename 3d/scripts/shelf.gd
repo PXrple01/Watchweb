@@ -4,6 +4,7 @@ extends Node3D
 ## so the pictures of the items always stand right on them, in every window.
 
 const FOV := 26.0
+const LINE := 0.0062 ## how thick the black line is at a distance of one
 const EYE := 1.1 ## how high the camera stands
 
 var plates: Array[Node3D] = []
@@ -21,6 +22,7 @@ func _init() -> void:
 	add_child(spots)
 
 ## what: {me: [name, x, y of the feet, height, size], stands: [[x, y, width, chosen]]}, all as parts of the window
+## back: where the field ends
 func aim(cam: Camera3D, what: Dictionary, back: float, dt: float) -> void:
 	# The ground ends a little above the plates, whatever the window looks like
 	var first := 1.0
@@ -31,8 +33,11 @@ func aim(cam: Camera3D, what: Dictionary, back: float, dt: float) -> void:
 	cam.fov = FOV
 	cam.h_offset = 0
 	cam.v_offset = 0
+	var down := atan((1 - 2 * line) * up)
+	# So close that the edge of the field is always below the last row, just above the black bar
+	back += minf(5.3, EYE / tan(down + atan(0.55 * up)))
 	cam.position = Vector3(0, EYE, back)
-	cam.rotation = Vector3(-atan((1 - 2 * line) * up), 0, 0)
+	cam.rotation = Vector3(-down, 0, 0)
 	var window := get_viewport().get_visible_rect().size
 	var now := str(what, window, back)
 	if now != key:
@@ -68,6 +73,8 @@ func _place(cam: Camera3D, what: Dictionary, window: Vector2, up: float) -> void
 		var far := EYE / maxf(0.02, k * plate.size.y - way.y)
 		plates[i].position = Vector3(way.x * far, -plate.position.y * k * far, cam.position.z + way.z * far)
 		plates[i].scale = Vector3.ONE * k * far
+		for part: MeshInstance3D in plates[i].get_meta("parts").values(): # the black line is as thick on the screen in every row
+			part.set_instance_shader_parameter("rim", LINE * far)
 		plates[i].get_meta("parts").ring.set_instance_shader_parameter("tone", Color("#d9c6ff") if s[3] else Color("#7a68d8"))
 	var me: Array = what.me
 	if who != me[0]:
@@ -79,6 +86,8 @@ func _place(cam: Camera3D, what: Dictionary, window: Vector2, up: float) -> void
 		body = whole(actor.node)
 	var to := _way(cam, me[1], me[2], window)
 	var off := EYE / maxf(0.02, -to.y)
+	for part: MeshInstance3D in actor.node.get_meta("parts").values():
+		part.set_instance_shader_parameter("rim", LINE * 1.25 * off)
 	at = Vector3(to.x * off, 0, cam.position.z + to.z * off)
 	large = me[3] * minf(1, 0.88 * me[4]) * 2 * up * off / (body.size.y * Bodies.U)
 

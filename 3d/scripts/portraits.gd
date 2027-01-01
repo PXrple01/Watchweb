@@ -58,7 +58,7 @@ static func picture(id: String, size: float, grey: bool, page: CanvasItem) -> Te
 		if making.has(key):
 			making[key][0].queue_free()
 		making[key] = [_stage(id, want, grey), want, Engine.get_frames_drawn()]
-	if not page in waiting:
+	if page and not page in waiting:
 		waiting.append(page)
 	return all[key][0] if there else null
 

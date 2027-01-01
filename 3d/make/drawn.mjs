@@ -6,9 +6,11 @@ import { figure } from '../../phase-shift/figures.js'
 const TAU = Math.PI*2
 // Round things are really round, crystals and other cut things keep their flat sides. No lines on them, like the figures (see heroes.mjs)
 const round = {smooth:true,line:0,crease:62}
+// In an arc the two numbers that are only 0 or 1 may stick to the next one
+const apart = d => d.replace(/([aA])([^a-zA-Z]+)/g,(_, op, text) => op+[...text.matchAll(/\s*,?(-?\d*\.?\d+)[\s,]*(-?\d*\.?\d+)[\s,]*(-?\d*\.?\d+)[\s,]*([01])[\s,]*([01])[\s,]*(-?\d*\.?\d+)[\s,]*(-?\d*\.?\d+)/g)].map(m => m.slice(1).join(' ')).join(' '))
 // All corners of a path, curves in a few straight steps
-function lines(d) {
-  const parts = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g), all = []
+export function lines(d) {
+  const parts = apart(d).match(/[a-zA-Z]|-?\d*\.?\d+(?:e-?\d+)?/g), all = []
   let i = 0, at = [0,0], start = [0,0], last = '', row = null, bend = null
   const n = () => Number(parts[i++]), step = 5
   while (i<parts.length) {

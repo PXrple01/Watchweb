@@ -37,6 +37,7 @@ var spread := 0.0 ## the same, but it starts and stops softly
 var box := Rect2()
 var drift := Rect2() ## how fast the box moves and grows
 var landed := true
+var early := 0
 var show_off := 6.0
 
 func _init() -> void:
@@ -92,6 +93,11 @@ func show_team(team: Variant, dt: float, calm: bool) -> void:
 	for n in riders.size():
 		riders[n].free = team.all[n][1]
 	time += dt
+	# The small pictures below are ready before you open it
+	if early < riders.size() * 8:
+		if early % 8 == 0:
+			Portraits.picture("hero:" + riders[early / 8].id, 104, not riders[early / 8].free, null)
+		early += 1
 	var here := Rect2(team.box[0], team.box[1], team.box[2], team.box[3])
 	var fresh := laps < 0 # the menu has just opened: everything is already in its place
 	if fresh or calm:
@@ -159,7 +165,7 @@ func _choose(id: String, now: int, open: bool, still: bool) -> void:
 		landed = true
 		return
 	landed = false
-	sound.emit("rise" if whole else "roll")
+	sound.emit("tick")
 
 func _land() -> void:
 	landed = true
@@ -168,7 +174,7 @@ func _land() -> void:
 	r.push = -1.1
 	if r.free:
 		r.actor.do_it("hello")
-	sound.emit("thump")
+	sound.emit("settle")
 
 ## Where a point of the window lies in the world, so far away from the eye
 func _out(p: Vector2, far: float) -> Vector3:
@@ -186,7 +192,8 @@ func _track(u: float) -> Vector3:
 	var tall := size.y > size.x
 	# As long as the locker is closed the ring is so small that everyone is hidden behind the one in front
 	var far := near + 6.4 * spread * (1 - k)
-	var reach := (0.42 if tall else 0.25) * spread * lerpf(1.0, 0.74, clampf((1 - k) / 2, 0, 1))
+	# Who is further behind stands closer to the middle, so that everyone can be seen between the two in front of them
+	var reach := (0.42 if tall else 0.262) * spread * lerpf(1.0, 0.74 if tall else 0.45, smoothstep(0.5, 1.5, 1 - k))
 	var high := lerpf(foot.y, 0.3 if tall else 0.42, spread * smoothstep(0.0, 2.0, 1 - k))
 	var p := Vector2(foot.x + sin(angle) * reach, high)
 	return _out(p, far)
@@ -202,7 +209,9 @@ func _ride(r: Rider, n: int, dt: float) -> void:
 	# In the start menu it stands on the ground. In the locker its disc comes out of it and lifts it up.
 	var up_there := smoothstep(0.0, 0.5, spread)
 	r.disc.visible = up_there > 0.01
-	r.disc.scale = Vector3(up_there, 1, up_there) * Bodies.U
+	r.disc.scale = Vector3.ONE * maxf(up_there, 0.01) * Bodies.U # the same in every direction, or else its black line grows into a tall bar
+	for part: MeshInstance3D in r.disc.get_meta("parts").values():
+		part.set_instance_shader_parameter("rim", 0.036 * up_there)
 	r.spot.position = p + Vector3(0, sin(time * 0.9 + n * 1.7) * 0.045 * up_there + r.squash * 0.5 * up_there, 0)
 	# Everything follows the speed of the whole ring, not of one disc: they lean a little into the flight, all alike
 	r.spot.rotation = Vector3(0.17 * up_there, 0, flight * LEAN * up_there)

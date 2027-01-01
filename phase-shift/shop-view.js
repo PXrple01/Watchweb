@@ -121,14 +121,14 @@ export function shelves(root, g, {t, number, sound, done}) {
   }
   function shop() {
     match(g.shop.cards.filter(c => !c.sold).map(c => c.id))
-    const drinks = items.filter(i => i.k==='saft'), place = placeOf(g.wave)
+    const many = g.shop.cards.length, drinks = items.filter(i => i.k==='saft'), place = placeOf(g.wave)
     return `<div class="phase-scene phase-shelf" style="--glow:${place.glow};--edge:${place.edge}">
       <header class="phase-upper"><h2 id="phase-title" tabindex="-1">Shop<small>${t('nach Welle','after wave')} ${g.wave}</small></h2><div><strong class="phase-cores">${number(g.cores)} ${g.cores===1 ? t('Kern','core') : t('Kerne','cores')}</strong>${button('undo',undefined,`${symbol('undo')}<span>${t('Rückgängig','Undo')}</span>`,{off:!g.shop.past.length,more:'class="phase-word"'})}</div></header>
       <section class="phase-floor">
         <div class="phase-self"><p class="phase-purse" ${g.purse>=1e6 ? 'data-long' : ''}><strong>${number(g.purse)}</strong><span>${t('Punkte','points')}</span></p>
           <div class="phase-body" data-hero="${g.kit.id}" data-size="${Math.min(1.35,Math.max(.7,g.v.size))}">${figure('hero:'+g.kit.id)}</div>
           ${button('roll',undefined,`${symbol('dice')}${t('Neu würfeln','Reroll')}, ${number(rollPrice(g))}`,{off:rollPrice(g)>g.purse,more:'class="phase-edge"'})}</div>
-        <div class="phase-stands">${g.shop.cards.map(ware).join('')}</div>
+        <div class="phase-stands" ${many>6 ? `data-many style="--n:${Math.ceil(many/2)}"` : ''} ${habit.sips ? 'data-sips' : ''}>${g.shop.cards.map(ware).join('')}</div>
         <div class="phase-sips">${button('sips',undefined,`Potions${symbol('down')}`,{more:`class="phase-edge" aria-expanded="${habit.sips}"`})}${habit.sips ? `<div class="phase-juices">${drinks.filter(i => i.id!=='wertesplitter').map(juice).join('')}</div>` : ''}${drinks.filter(i => i.id==='wertesplitter').map(juice).join('')}</div>
       </section>
       <footer class="phase-lower">

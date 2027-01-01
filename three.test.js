@@ -45,3 +45,45 @@ test('every page between the waves opens in the 3D version, and its small stages
   for (const size of [...ult.small,...talent.small]) assert.ok(size?.length===2 && size[0]>0,'a small stage without a size')
   assert.ok(boss.film?.r>0 && boss.film.me,'the camera knows where the boss of wave 15 stands')
 })
+// One run from the first wave to the hundredth. After every boss the map has to show the next part of the way, with a room you can go to.
+test('the map leads through all 100 waves, and its rooms always stand on the board', async () => {
+  const { newGame } = await import('./phase-shift/game.js'), { choices, onward, rows } = await import('./phase-shift/map.js')
+  let seed = 11
+  const g = newGame(960,570,() => (seed = seed*16807%2147483647)/2147483647,{map:true,hero:'hunter'}), runs = [], parts = new Set()
+  for (let i = 0; i<400 && g.wave<100; i++) {
+    if (g.state!=='map') { if (g.wave>=100) break; onward(g); continue } // the wave is won, the shop is left
+    const part = Math.floor(g.wave/5)
+    if (!parts.has(part)) { parts.add(part); if (g.wave) runs.push(g.pack()) }
+    assert.ok(g.go(choices(g)[0]))
+  }
+  assert.equal(g.wave,100)
+  assert.ok(parts.size>17,`only ${parts.size} parts`) // now and then there is only one way, then you walk on without a map
+  const code = `import { readFileSync } from 'node:fs'; const text = readFileSync('3d/rules/all.js','utf8'), out = []
+    for (const run of JSON.parse(readFileSync(0,'utf8'))) {
+      (0,eval)(text); const ask = (name, v = {}) => JSON.parse(phase3d.ask(name,JSON.stringify(v)))
+      ask('open',{store:{'phase-shift.file.v1':JSON.stringify({hero:'hunter',sum:9e5,run})},lang:'de',width:1783,height:868,touch:false,calm:false}); ask('size',{width:1783,height:868,touch:false,calm:false}); ask('frame')
+      const pressed = ask('press',{find:['[data-act=continue]']}); let f
+      for (let i = 0; i<12; i++) { ask('clock',{by:500}); await new Promise(d => setTimeout(d,1)); f = ask('frame') }
+      const first = f.stage?.map, room = ask('press',{find:['[data-do=room][data-look=open]']}), go = ask('press',{find:['[data-do=enter]']})
+      for (let i = 0; i<8; i++) { ask('clock',{by:500}); await new Promise(d => setTimeout(d,1)); f = ask('frame') }
+      out.push({pressed,wave:run.wave,rooms:first?.rooms,me:first?.me,room,go,after:f.stage?.map ? 'map' : f.mode})
+    }
+    console.log(JSON.stringify(out))`
+  const list = await new Promise((done, bad) => { const p = execFile('node',['--input-type=module','-e',code],{maxBuffer:1e8},(e, out, err) => { try { done(JSON.parse(out.trim().split('\n').at(-1))) } catch { bad(new Error(err || out)) } }); p.stdin.end(JSON.stringify(runs)) })
+  if (process.env.SEE) console.log(JSON.stringify(list.map(l => [l.wave,l.rooms?.length,l.room,l.go,l.after,l.pressed])))
+  assert.equal(list.length,runs.length)
+  for (const {wave,rooms,me,room,go,after} of list) {
+    assert.ok(rooms?.length>4,`no rooms after wave ${wave}`)
+    for (const [x,z] of [...rooms,me.slice(1)]) assert.ok(Math.abs(x)<=12 && Math.abs(z)<=7.2,`after wave ${wave} something stands beside the board: ${x}, ${z}`)
+    assert.ok(room && go && after!=='map',`after wave ${wave} you can not go on: ${room}, ${go}, ${after}`)
+  }
+})
+test('every enemy has two ways to walk that no other kind has', async () => {
+  const text = readFileSync('3d/scripts/gait.gd','utf8'), { kinds } = await import('./phase-shift/foes.js'), gaits = new Set([...text.matchAll(/^\t\t"(\w+)":/gm)].map(m => m[1])), seen = new Set()
+  const ways = Object.fromEntries([...text.matchAll(/^\t"(\w+)": (\[\[.+\]\]),$/gm)].map(m => [m[1],JSON.parse(m[2])]))
+  for (const id of Object.keys(kinds)) {
+    assert.equal(ways[id]?.length,2,id)
+    assert.notEqual(ways[id][0][0],ways[id][1][0],id)
+    for (const way of ways[id]) { assert.ok(gaits.has(way[0]),way[0]); assert.ok(!seen.has(way.join()),id+' walks like someone else'); seen.add(way.join()) }
+  }
+})

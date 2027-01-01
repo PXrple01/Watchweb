@@ -226,6 +226,16 @@
 #phase .phase-sip small{display:block;font-size:15px;color:#e2ddf0}
 #phase .phase-sip:disabled :is(b,em,small){color:#a8a3b8}
 #phase .phase-sip:disabled img{opacity:.5}
+/* More than six items stand in two rows. They get smaller, and the potions keep a place of their own, also when they lie open. */
+@media (min-width:900px) and (min-height:600px){
+  #phase .phase-stands[data-many]{--ware:min(calc((100vh - 300px)*.185),calc(50vw/var(--n)*.62));right:calc(max(var(--side),env(safe-area-inset-right)) + 190px);padding:6px 0 44px;grid-template:1fr 1fr/repeat(var(--n),minmax(0,1fr))}
+  #phase .phase-stands[data-many][data-sips]{right:calc(max(var(--side),env(safe-area-inset-right)) + 420px)}
+  #phase .phase-stands[data-many] article{padding-bottom:0}
+  #phase .phase-stands[data-many] :is(.phase-ware,.sold b){font-size:18px;line-height:1.2}
+  #phase .phase-stands[data-many] .phase-block{width:min(94%,calc(var(--ware)*1.6));margin-bottom:6px}
+  #phase .phase-stands[data-many] .phase-mate{margin-bottom:5px;padding-block:2px;font-size:14px}
+  #phase .phase-stands[data-many] .phase-beam{bottom:90px}
+}
 /* The bar below: your items, the words, what you can do */
 #phase .phase-shelf>.phase-lower{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto minmax(0,1fr) 300px;align-items:start;gap:16px clamp(20px,3vw,52px);min-height:var(--bar);padding-block:24px max(18px,env(safe-area-inset-bottom))}
 #phase .phase-shelf .phase-own{display:block}

@@ -120,6 +120,12 @@ func _show_foes(list: Array, dt: float, spots: Array) -> void:
 			node.set_meta("id", f.id)
 			node.set_meta("yaw", float(f.yaw))
 			node.set_meta("step", randf() * TAU)
+			node.set_meta("gait", Gait.pick(f.id))
+			node.set_meta("own", randf_range(0.92, 1.08)) # nobody keeps exactly the same time as the others
+			for part: MeshInstance3D in node.get_meta("parts").values(): # the lower half can stay behind
+				if part.name == "body":
+					var box := part.get_aabb()
+					part.set_instance_shader_parameter("hang", Vector2(box.end.y - box.size.y * 0.25, box.size.y * 0.75))
 			node.set_meta("x", float(f.x))
 			node.set_meta("z", float(f.z))
 			foes[key] = node
@@ -130,19 +136,23 @@ func _show_foes(list: Array, dt: float, spots: Array) -> void:
 		var pace := clampf(way.length() / maxf(dt, 0.004) / 2.2, 0, 1.5)
 		var much: float = lerpf(node.get_meta("much", 0.0), minf(pace, 1), 1 - exp(-dt * 9))
 		node.set_meta("much", much)
-		var step: float = node.get_meta("step") + dt * (3.0 + 6.0 * pace)
+		var gait: Array = node.get_meta("gait")
+		var step: float = node.get_meta("step") + dt * (3.0 + 6.0 * pace) * gait[1] * node.get_meta("own")
 		node.set_meta("step", step)
 		var yaw := lerp_angle(node.get_meta("yaw"), f.yaw, 1 - exp(-dt * 9))
 		node.set_meta("yaw", yaw)
 		var grown: float = f.k * U * float(f.born)
-		var hop := absf(sin(step)) * 0.06 * much * float(f.k)
+		var go := Gait.step(gait[0], step, much * gait[2])
+		var hop: float = go.up * float(f.k)
 		# They lean back a little, so that you see their faces from above, and look to you. In its film a boss looks right at you
 		var shy: float = 1 - film if f.boss else 1.0
 		var lean := 0.38 * (0.45 + 0.55 * shy)
 		var look: float = clampf(wrapf(turned(yaw), -PI, PI), -1.15, 1.15) * shy + camera_side * (1 - shy) if not f.id in ["shield", "beetle"] else turned(yaw)
-		node.position = Vector3(f.x, f.y + hop - (0.0 if f.y > 0 else sunk(f.id, look, lean) * grown), f.z)
-		node.basis = Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, look) * Basis(Vector3.BACK, sin(step) * 0.07 * much)
-		var tall := 1 + 0.02 * sin(step * 0.5)
+		node.position = Vector3(f.x + go.side * float(f.k), f.y + hop - (0.0 if f.y > 0 else sunk(f.id, look, lean) * grown), f.z)
+		node.basis = Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, look + go.yaw) * Basis(Vector3.BACK, go.roll) * Basis(Vector3.RIGHT, go.pitch)
+		if node.has_node("body"):
+			(node.get_node("body") as MeshInstance3D).set_instance_shader_parameter("flow", Vector4(go.flow.x, -go.flow.y, go.wave, step))
+		var tall: float = (1 + 0.02 * sin(step * 0.5)) * go.tall
 		var up: float = f.y + hop
 		if f.has("act") and shot.has("beat"):
 			grown = f.k * U

@@ -247,6 +247,16 @@ Tests: „an upgrade does the same whichever way you aim“, „a second orb of 
 
 Tests: „the film of a boss stays short …“, „the game remembers whether you chose the next room yourself“, „every ultimate ability shows when it strikes …“.
 
+### [x] 15. Nach dem ersten Spielen auf dem Windows-PC
+
+- **Karte nach einem Boss:** Die Räume standen neben dem Brett, man kam nicht weiter. `board.js` zählt die Reihen ab dem letzten Boss (`n.row-view.from` in `map-view.js`). Der Test „the map leads through all 100 waves …“ geht an jeder Stelle bis Welle 100 einen Schritt weiter.
+- **Zeichen auf der Karte:** echte Knetstücke, die flach auf ihren Platten liegen (`sign:…` in `3d/make/menus.mjs`, `_sign` in `table.gd`). Die Formen stehen in `phase-shift/signs.js`. Der Raum unter der Maus hebt sich 0,14, der gewählte 0,3. Die Kamera schaut jetzt mit 0,93 (vorher 0,74) auf das Brett, aber immer schräg.
+- **Shop mit mehr als sechs Items:** zwei Reihen, kleinere Bilder, rechts bleiben 190 px für die Potions frei, aufgeklappt 420 px (`data-many`, `data-sips` in `style.css`). `shelf.gd` rückt die Kamera so nah heran, dass der Rand des Feldes unter der letzten Reihe liegt.
+- **Spind:** Eine Scheibe wächst beim Öffnen in alle Richtungen gleich. Nur in die Breite machte aus ihrer Kontur einen hohen schwarzen Balken. Die hinteren Figuren stehen in den Lücken, der Mond gleitet neben die Tafel, die kleinen Bilder sind vorher fertig.
+- **Töne:** In Menüs ist alles 11 dB leiser als im Kampf (`SOFT` in `sounds.gd`). Die Figurenwahl hat eigene, sehr leise Töne: `tick` und `settle`.
+- **Vollbild:** Die Windows-Version geht im Vollbild auf (`window/size/mode.windows` in `project.godot`).
+- **Gang der Gegner** (`3d/scripts/gait.gd`): 26 Gangarten, jeder Gegner und Boss hat zwei eigene. Wer nacheinander kommt, wechselt sich ab, und jeder geht in leicht anderem Takt. Der erste Gang des Schlägers ist der alte, der gefallen hat. Wer einen neuen Gegner baut, trägt ihn dort ein, ein Test passt darauf auf. Ansehen: `godot --path 3d res://tools/gaits.tscn -- bild.png ghost,hound`.
+
 ## Regeln und Zeichnung sind getrennt
 
 Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:

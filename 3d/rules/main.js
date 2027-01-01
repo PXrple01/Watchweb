@@ -5,7 +5,7 @@ import { placeOf, places } from '../../phase-shift/places.js'
 import { symbol } from '../../phase-shift/view.js'
 import { board } from '../../phase-shift/board.js'
 import { beat, body, document, fillStore, fire, peek, window, world } from './page.js'
-import { locker, lockerKey } from './locker.js'
+import { locker, lockerOpen, lockerKey } from './locker.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
 import { click, hit, pointer, press, see, soon, update, wheel } from './view.js'
@@ -60,6 +60,7 @@ function stage(now, dirty) {
 let foot = [.7,.41], night = [.784,.2,.2] // they stay where they are while the locker is open
 function land() {
   const W = world.width, H = world.height, me = find('.phase-cover .phase-stand').getBoundingClientRect(), o = find('.phase-cover .phase-medal').getBoundingClientRect()
+  if (lockerOpen()) { if (W>H) night = [.655,.235,.125]; return } // in the locker it moves out from behind the pane
   if (!o.width || !me.width) return
   foot = [me.bottom/H,me.height/H]
   night = [(o.x+o.width/2)/W,(o.y+o.height*.34)/H,Math.max(o.height*.47,o.width*.5)/H]
@@ -71,13 +72,13 @@ function shelf(page) {
 }
 // The board of the map. What stands on it is written on the page: where on the ground, what it is and how it looks.
 // size: of the field · look: for the camera, see lens() in board.js · me: who you are, and where on the ground
-// old: what it was a moment ago, if the page is still the same · rooms: [x, z, look, large, picked, who stands there, how far it has come up] · ways: [x, z, x, z, look, how far]
+// old: what it was a moment ago, if the page is still the same · rooms: [x, z, look, large, picked, who stands there, how far it has come up, the sign on it, its colour, looked at] · ways: [x, z, x, z, look, how far]
 function table(page, old) {
   const road = page.querySelector('.phase-road'), plan = road.children[0], r = road.getBoundingClientRect(), tall = world.height>world.width, one = board(r.width,r.height,tall)
   const shift = peek(plan)[1], walker = plan.children.at(-1), step = peek(walker)[1], me = one.under(step[0],step[1]), up = o => Math.round(peek(o)[0]*100)/100, moved = page.has('data-flight')
   const look = one.lens([r.x,r.y,world.width,world.height],[shift[0],shift[1],shift[4]])
   if (old && !moved && !old.moved) return {...old,look,me:[old.me[0],...me]}
-  const rooms = plan.children.filter(o => o.has('data-spot')).map(o => [...o.dataset.spot.split(',').map(Number),o.dataset.look,o.has('data-big') ? 1 : 0,o.get('aria-pressed')==='true' ? 1 : 0,o.classes().includes('strange') ? '?' : o.dataset.who ?? '',moved ? up(o) : 1])
+  const rooms = plan.children.filter(o => o.has('data-spot')).map(o => [...o.dataset.spot.split(',').map(Number),o.dataset.look,o.has('data-big') ? 1 : 0,o.get('aria-pressed')==='true' ? 1 : 0,o.classes().includes('strange') ? '?' : o.dataset.who ?? '',moved ? up(o) : 1,o.dataset.icon ?? '',o.classes()[0] ?? '',o.has('data-told') ? 1 : 0])
   const ways = plan.querySelectorAll('line').filter(o => o.has('data-road')).map(o => [...o.dataset.road.split(',').map(Number),o.has('data-on') ? 'on' : o.dataset.look,moved ? up(o) : 1])
   return {size:field(),look,me:[walker.dataset.hero,...me],rooms,ways,moved}
 }

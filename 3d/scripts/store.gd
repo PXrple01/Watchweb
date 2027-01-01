@@ -43,13 +43,6 @@ static func set_hold(on: bool) -> void:
 	_mine().set_value("window", "hold", on)
 	_own.save(OWN)
 
-static func set_full(on: bool) -> void:
-	_mine().set_value("window", "full", on)
-	_own.save(OWN)
-
-static func full() -> bool:
-	return _mine().get_value("window", "full", false)
-
 static func touch() -> bool:
 	return DisplayServer.is_touchscreen_available() and (OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile"))
 

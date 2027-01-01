@@ -7,7 +7,7 @@ const fov = 33*Math.PI/180, up = Math.tan(fov/2)
 
 // w, h: the free part of the window · tall: a window that stands upright, there you walk from the bottom to the top
 export function board(w, h, tall) {
-  const tilt = tall ? .98 : .74, sin = Math.sin(tilt), cos = Math.cos(tilt), half = tall ? [7.125,12] : [12,7.125]
+  const tilt = tall ? 1.02 : .93, sin = Math.sin(tilt), cos = Math.cos(tilt), half = tall ? [7.125,12] : [12,7.125]
   const place = (row, lane) => { const a = (row-steps/2)*far, b = (lane-(lanes-1)/2)*side; return tall ? [b,-a] : [a,b] }
   let d = 20, ox = 0, oy = 0
   // A point of the world in the window: x, y and how many pixels one unit has there

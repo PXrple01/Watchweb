@@ -7,7 +7,11 @@ const RINGS := {"here": "#7ff0d8", "open": "#ffffff", "far": "#8f7bff", "off": "
 const WAYS := {"next": "#ffffff", "far": "#cdbfff", "off": "#4f4866", "been": "#5cc9b2", "on": "#b794ff"}
 const WIDE := 0.34 ## how wide a way is, with its black line
 
+const COLORS := {"warm": "#ffb98a", "gold": "#ffd66e", "lilac": "#c9a8ff", "soft": "#ffffff", "mint": "#86ead0", "red": "#ff8d9d"}
+
 var plates: Array[Node3D] = []
+var signs := {} ## number of the room: the sign that lies on its plate
+var lifts: Array[float] = [] ## how far a plate has come up to you
 var ways: Array[MeshInstance3D] = []
 var guests := {} ## number of the room: the boss that waits there
 var spots := Contact.new()
@@ -35,31 +39,57 @@ func lay(cam: Camera3D, what: Dictionary, dt: float) -> void:
 	cam.position = Vector3(look.eye[0], look.eye[1], look.eye[2])
 	cam.rotation = Vector3(-look.tilt, 0, 0)
 	var dark: Array = []
-	_rooms(what.rooms, dark)
+	_rooms(what.rooms, dark, dt)
 	_ways(what.ways)
 	_walk(what, dt, dark)
 	spots.show_spots(dark)
 
-func _rooms(list: Array, dark: Array) -> void:
+func _rooms(list: Array, dark: Array, dt: float) -> void:
 	while plates.size() < list.size():
 		var p := Bodies.make("plinth", "menus", 2 + plates.size() % 3)
 		_ready_for(p, 0.05)
 		p.rotation.y = plates.size() * 0.6
 		plates.append(p)
+		lifts.append(0.0)
 		if plate.size == Vector3.ZERO:
 			plate = Shelf.whole(p)
 	for i in plates.size():
-		var r: Array = list[i] if i < list.size() else [0, 0, "off", 0, 0, "", 0]
+		var r: Array = list[i] if i < list.size() else [0, 0, "off", 0, 0, "", 0, "", "", 0]
 		var up := smoothstep(0.0, 1.0, float(r[6]))
 		plates[i].visible = up > 0.01
 		var k := (2.15 if r[3] else 1.68) / plate.size.x * up
+		# The one you look at comes up a little, the one you have chosen a little more
+		lifts[i] = lerpf(lifts[i], 0.3 if r[4] else 0.14 if r[9] and r[2] in ["far", "open"] else 0.0, 1 - exp(-dt * 11))
+		var high := lifts[i] * up
 		if up > 0.01:
 			plates[i].scale = Vector3.ONE * k
-			plates[i].position = Vector3(r[0], -plate.position.y * k, r[1])
+			plates[i].position = Vector3(r[0], -plate.position.y * k + high, r[1])
 			var ring := Color("#ff6f8b") if r[5] and r[5] != "?" and r[2] in ["far", "open"] else Color(RINGS[r[2]] as String)
 			plates[i].get_meta("parts").ring.set_instance_shader_parameter("tone", Color("#b794ff") if r[4] else ring)
-			dark.append(Contact.spot("plinth", plates[i].position, 0, plates[i].rotation.y, k))
-		_guest(i, r[5] if up > 0.01 and r[5] != "?" else "", Vector3(r[0], plate.size.y * k, r[1]), up, r[2] == "off")
+			dark.append(Contact.spot("plinth", Vector3(r[0], 0, r[1]), high, plates[i].rotation.y, k))
+		_sign(i, r, k, high)
+		_guest(i, r[5] if up > 0.01 and r[5] != "?" else "", Vector3(r[0], plate.size.y * k + high, r[1]), up, r[2] == "off")
+
+## The sign of a room: a thick piece of clay that lies on its plate, just as flat as the plate itself
+func _sign(i: int, r: Array, k: float, high: float) -> void:
+	var id: String = r[7]
+	var o: Node3D = signs.get(i)
+	if o and o.get_meta("id") != id:
+		o.queue_free()
+		signs.erase(i)
+		o = null
+	if not id:
+		return
+	if not o:
+		o = Bodies.make("sign:" + id, "menus", 5 + i % 4)
+		_ready_for(o, 0.045)
+		o.set_meta("id", id)
+		o.set_meta("foot", Shelf.whole(o).position.y)
+		signs[i] = o
+	o.visible = r[6] > 0.01
+	o.scale = Vector3.ONE * maxf(k, 0.001)
+	o.position = Vector3(r[0], (plate.size.y - float(o.get_meta("foot"))) * k + 0.025 + high, r[1]) # just above its plate, so that the black line goes all around
+	Field.dye(o, Color("#8d86ad") if r[2] in ["off", "been"] else Color(COLORS.get(r[8], "#ffffff") as String))
 
 ## A boss stands on the last plate of its way
 func _guest(i: int, id: String, at: Vector3, up: float, pale: bool) -> void:

@@ -25,6 +25,7 @@ var held := false
 var started := false
 var phase := 0.0
 var fresh_page := true
+var night := Vector3.ZERO ## where the moon is on the start menu, and how large
 var only_place := "" ## for checks: always this place
 
 func _ready() -> void:
@@ -51,7 +52,7 @@ func _ready() -> void:
 	pages.wrote.connect(func(id: int, text: String) -> void: Rules.ask("input", {"id": id, "value": text}))
 	_measure()
 	var lang := "de" if OS.get_locale_language() == "de" else "en"
-	Rules.ask("open", {"store": store, "lang": lang, "own": not OS.has_feature("web")}.merged(_window()))
+	Rules.ask("open", {"store": store, "lang": lang, "own": not OS.has_feature("web"), "full": get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]}.merged(_window()))
 	get_viewport().size_changed.connect(_resized)
 	started = true
 
@@ -148,7 +149,7 @@ func _process(dt: float) -> void:
 	if map:
 		table.lay(rig, f.stage.map, dt)
 	if shop:
-		shelf.aim(rig, f.stage.shelf, rig.half.y + 5.3, dt)
+		shelf.aim(rig, f.stage.shelf, rig.half.y, dt)
 	land.show_sky(rig.low > 0)
 	lens.visible = not get_viewport().disable_3d and not shop
 	if lens.visible:
@@ -180,16 +181,20 @@ func _stage(what: Dictionary) -> void:
 		return
 	if what.scene == "menu": # behind your rank
 		var window := get_viewport().get_visible_rect().size
-		var at := rig.project_ray_normal(Vector2(what.night[0], what.night[1]) * window)
+		var to := Vector3(what.night[0], what.night[1], what.night[2])
+		night = to if fresh_page or night == Vector3.ZERO or Store.calm() else night.lerp(to, 1 - exp(-get_process_delta_time() * 4)) # on the way into the locker it glides
+		var at := rig.project_ray_normal(Vector2(night.x, night.y) * window)
 		var far := (land.sky.position.z - rig.position.z) / minf(-0.01, at.z)
 		var p := rig.position + at * far - land.sky.position
-		land.sky.moon(Vector2(p.x, p.y + land.sky.position.y), what.night[2] * 2 * tan(deg_to_rad(rig.fov) / 2) * absf(land.sky.position.z - rig.position.z), phase)
+		land.sky.moon(Vector2(p.x, p.y + land.sky.position.y), night.z * 2 * tan(deg_to_rad(rig.fov) / 2) * absf(land.sky.position.z - rig.position.z), phase)
 
 func _do(orders: Array, loud: float) -> void:
 	noise.loud(loud)
 	for o: Array in orders:
 		match o[0]:
-			"sound", "sample":
+			"sound":
+				noise.play(o[1], mode != "play")
+			"sample": # so that you hear how loud a fight is
 				noise.play(o[1])
 			"quiet":
 				noise.quiet()

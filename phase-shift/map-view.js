@@ -51,7 +51,7 @@ export function chart(root, g, {t, number, sound, done}) {
 
   // --- The board. Everything on it is in pixels, so that the camera can move over it. ---
   let table, wide, high
-  const ground = n => table.place(n.row,n.lane), spot = (n, y = 0) => { const [x,z] = ground(n); return table.spot(x,y,z) }
+  const ground = n => table.place(n.row-view.from,n.lane), spot = (n, y = 0) => { const [x,z] = ground(n); return table.spot(x,y,z) }
   const stand = ([x,y,k]) => css([x,y,k/base]), big = n => n.boss || n.first
   // The camera comes closer to a room, but never looks past the edge of the picture
   const near = (n, s) => { const [x,y] = spot(n); return [Math.min(0,Math.max(wide*(1-s),wide/2-x*s)),Math.min(0,Math.max(high*(1-s),high/2-y*s)),s] }
@@ -84,7 +84,7 @@ export function chart(root, g, {t, number, sound, done}) {
       const [x,y,k] = spot(n,.25), {icon,name} = n.first ? {} : of(n), look = lookOf(n,i), size = (big(n) ? 2.1 : 1.7)*k, where = ground(n).map(v => v.toFixed(2)).join()
       const who = n.boss && !strange(n) && n!==start ? hunted(n) ? 'scar:'+g.nemesis.id : bossOf(g,n) : ''
       const kind = n.first ? '' : strange(n) ? 'boss strange' : n.boss ? hunted(n) ? 'boss foe' : 'boss' : tone[n.kind] ?? ''
-      const more = `data-spot="${where}" data-row="${n.row}" data-look="${look}" ${big(n) ? 'data-big' : ''} ${who ? `data-who="${who}"` : ''} class="${kind}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size.toFixed(1)}px;height:${(size*.8).toFixed(1)}px;margin:${(-size*.4).toFixed(1)}px ${(-size/2).toFixed(1)}px"`
+      const more = `data-spot="${where}" data-row="${n.row}" data-look="${look}" ${big(n) ? 'data-big' : ''} ${who ? `data-who="${who}"` : icon && n!==start ? `data-icon="${icon}"` : ''} class="${kind}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size.toFixed(1)}px;height:${(size*.8).toFixed(1)}px;margin:${(-size*.4).toFixed(1)}px ${(-size/2).toFixed(1)}px"`
       return n.first ? `<i ${more}></i>` : `<button data-do="room" data-at="${i}" ${more} aria-pressed="${i===picked}" aria-label="${name}, ${t('Welle','wave')} ${(all.act-1)*rows+n.row}${look==='open' ? t(', erreichbar',', reachable') : ''}">${n===start ? '' : who ? figure(who) : symbol(icon)}</button>`
     }).join('')+`<div class="phase-walker" data-hero="${g.kit.id}">${figure('hero:'+g.kit.id)}</div>`
     plan.lastChild.style.transform = stand(spot(start))
@@ -114,6 +114,7 @@ export function chart(root, g, {t, number, sound, done}) {
   function tell(i) {
     if (told===i) return
     told = i
+    for (const b of plan.querySelectorAll('button')) b.toggleAttribute('data-told',Number(b.dataset.at)===i)
     const n = nodes[i]
     if (!n) words.innerHTML = `<p>${t('Wähle deinen nächsten Raum','Choose your next room')}</p>`
     else {

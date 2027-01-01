@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs'
 import { TAU, ball, bend, drum, gem, lathe, mix, move, plate, puff, shift, stretch, tube, turnX, turnZ } from './kit.mjs'
 import { ball3, lump, roll, slab } from './clay.mjs'
 import { looks } from '../../phase-shift/ranks.js'
+import { signs } from '../../phase-shift/signs.js'
+import { ways } from '../../phase-shift/ways.js'
+import { lines } from './drawn.mjs'
 
 const letters = JSON.parse(readFileSync(new URL('./title.json',import.meta.url),'utf8'))
 export const models = {}
@@ -83,6 +86,15 @@ const dish = (list, c, more) => lathe(list,64,c,{...round,...more})
 models.plinth = {
   body:[dish([[31,-9],[36,-8.6],[37.5,-6],[36.6,-3],[34.6,-1.6],[24,-1.5],[0,-1.3]],'#7468bd'),dish([[27,-14],[32,-13.6],[33,-11],[31.6,-8.4],[27,-8.4]],'#4a4187'),dish([[34.2,-3.2],[36.4,-2.6],[36.9,-1.2],[35.8,.2],[34,.3],[32.9,-.6],[32.8,-1.6]],'#e2a34b',{hole:true,gloss:.7})].flat(9),
   ring:[dish([[25,-2],[29.4,-2],[30,-1],[29.2,-.1],[25.4,-.1],[24.7,-1]],'#ffffff',{hole:true,glow:.55})]
+}
+
+// --- The signs of the rooms on the map: thick pieces of clay that lie flat on their plates. They are white and get their colour there ---
+for (const id of new Set([...ways.map(w => w.icon),'ask'])) {
+  const rows = lines(signs[id]).map(o => o.row), all = rows.flat(), [x,y] = [0,1].map(q => (Math.min(...all.map(p => p[q]))+Math.max(...all.map(p => p[q])))/2)
+  const far = Math.max(...all.map(p => Math.hypot(p[0]-x,p[1]-y))), k = 20.5/far // so large that the ring of the plate stays free
+  const b = slab(rows.map(r => r.map(([u,v]) => [(u-x)*k,(y-v)*k])),6.4,'#ffffff',{seed:id.length,cells:48,round:2.2,bump:.25,wave:22,fat:.5,gloss:.3}), {pos,nor} = b.mesh
+  for (const row of [pos,nor]) for (let i = 0; i<row.length; i += 3) [row[i+1],row[i+2]] = [row[i+2],-row[i+1]]
+  models['sign:'+id] = {body:[b]}
 }
 
 // --- The pot of the furnace, with a channel from each side. One point here is four in the drawing of the browser version ---

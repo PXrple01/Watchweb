@@ -15,6 +15,7 @@ boot_splash/show_image=false
 window/size/viewport_width=1600
 window/size/viewport_height=780
 window/size/mode=0
+window/size/mode.windows=3
 window/stretch/mode="disabled"
 
 [importer_defaults]
