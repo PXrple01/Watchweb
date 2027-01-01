@@ -1,7 +1,7 @@
 // All enemies and bosses: the drawings of figures.js as bodies, with a few hints where that is not enough.
 import { kinds } from '../../phase-shift/foes.js'
 import { drawn, front } from './drawn.mjs'
-import { pair, plate } from './kit.mjs'
+import { pair, plate, shift } from './kit.mjs'
 
 // For a part by its number, see drawn.mjs. spin: these parts turn on their own
 const ahead = ([x,y,z]) => [-z,y,x] // drawn from the side, but it looks to the front
@@ -24,5 +24,8 @@ const spins = {whirl:[0,1,2,3],nova:[0],clock:[0,1,2,3,4,5,6,7],sun:[0,1,2,3,4,5
 export const foes = Object.fromEntries(Object.keys(kinds).map(id => {
   const all = drawn(id,hints[id]), wheel = spins[id]
   if (id==='dasher') { const flat = [[2.2,24],[7,27.4],[7,24.4],[2.6,21.4]], z = (x, y) => (front(all,x,y) ?? 12)+.5; all.push(...pair({...plate(flat,3,'#fff1d6',{cut:.3,line:0,rim:0,at:z}),glow:.9})) }
-  return [id,wheel ? {body:all.filter((_, i) => !wheel.includes(i)),wheel:all.filter((_, i) => wheel.includes(i))} : {body:all}]
+  if (!wheel) return [id,{body:all}]
+  // It turns around its own middle, not around the ground below it
+  const own = all.filter((_, i) => wheel.includes(i)), high = own.flat(9).flatMap(b => b.sides.flat().map(p => p[1])), low = high.reduce((a, b) => Math.min(a,b)), y = (low+high.reduce((a, b) => Math.max(a,b)))/2
+  return [id,{hold:{wheel:[0,y,0]},body:all.filter((_, i) => !wheel.includes(i)),wheel:shift(own,0,-y,0)}]
 }))

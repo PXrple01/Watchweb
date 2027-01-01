@@ -203,9 +203,10 @@ Wunsch: alle Effekte noch einmal kontrollieren. Angesehen wurden alle Arten von 
 - Schüsse haben einen Schweif, der spitz ausläuft, vorher war es ein Balken. Sehr kleine Schüsse werden mindestens 3,4 Punkte groß gezeichnet, sonst wären sie fast nur Outline. Der Trefferkreis bleibt gleich.
 - Pfützen unter 64 Punkten fließen zu einem Fleck zusammen: erst alle Ränder, dann alle Füllungen.
 - Die Flutwelle bleibt im Spielfeld und hat Schaum aus runden Knetkugeln. Der Zug kommt am Rand des Feldes heraus und verschwindet am anderen.
+- Das Flügelrad des Wirblers, der Stern der Nova und die Zacken von Uhr und Sonne drehen sich um ihre eigene Mitte. Vorher kreisten sie um den Fußpunkt und lösten sich vom Körper.
 - Splitter sind runde Krümel. Unter 1,5 Punkten verschwinden sie, vorher blieb ein schwarzer Punkt. Die Tasten der Schreibmaschine stehen vor dem Gegner.
 
-Code: Modelle in `3d/make/pets.mjs`, wo sie stehen in `3d/rules/pets.js`, Ringe `around`, Schweif `tail` und Pfützen `wet` in `3d/rules/scene.js`, Licht auf Kugeln in `3d/shaders/strokes.gdshader`.
+Code: Modelle in `3d/make/pets.mjs`, Achse der Räder (`hold`) in `3d/make/foes.mjs`, wo sie stehen in `3d/rules/pets.js`, Ringe `around`, Schweif `tail` und Pfützen `wet` in `3d/rules/scene.js`, Licht auf Kugeln in `3d/shaders/strokes.gdshader`.
 
 ### Als Nächstes
 
