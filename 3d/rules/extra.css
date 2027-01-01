@@ -13,6 +13,7 @@
 #phase .phase-pace i{width:clamp(56px,8vw,132px);height:13px;padding:0;border-radius:7px;background:var(--dent);clay:dent;box-shadow:0 0 0 3.5px var(--ink)}
 #phase .phase-head u{background:#ffb83d;clay:roll;border-radius:7px}
 #phase .phase-pace small:last-child{font-size:15px;color:#ffdc94}
+#phase .phase-head .phase-fps{min-width:4.6em;margin-left:14px;font-size:15px;white-space:nowrap}
 #phase .phase-rank{color:#fff;font-weight:600}
 #phase .phase-rank svg{width:34px;height:34px;margin-block:-5px}
 #phase .phase-head strong{font-size:22px}

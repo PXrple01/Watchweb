@@ -27,6 +27,8 @@ var phase := 0.0
 var fresh_page := true
 var warm := false ## Warm gets everything ready that is drawn for the first time later
 var night := Vector3.ZERO ## where the moon is on the start menu, and how large
+var pictures := 0 ## since the last time they were counted
+var counted := 0 ## when that was, in millionths of a second
 var only_place := "" ## for checks: always this place
 
 func _ready() -> void:
@@ -101,6 +103,7 @@ func _process(dt: float) -> void:
 	if not started:
 		return
 	dt = minf(dt, 0.1)
+	_count()
 	var f: Variant = Rules.ask("frame")
 	if not f is Dictionary:
 		return
@@ -169,6 +172,16 @@ func _process(dt: float) -> void:
 	_mouse_mode()
 	if window.x < 1:
 		return
+
+## How many pictures a second there really are
+func _count() -> void:
+	pictures += 1
+	var at := Time.get_ticks_usec()
+	if at - counted < 500000:
+		return
+	Rules.ask("fps", {"n": roundi(pictures * 1e6 / (at - counted))})
+	pictures = 0
+	counted = at
 
 ## what: {place, moon}: where the menu takes place, and which moon you have chosen
 func _stage(what: Dictionary) -> void:

@@ -278,6 +278,10 @@ Für alles hier gilt: Bilder und Antworten der Regeln sind vorher und nachher gl
 - **Nebenher:** Speichern (`Store.keep`) und das Verkleinern der kleinen Bilder (`portraits.gd`) laufen im Hintergrund. Beim Schließen schreibt `Store.write` sofort.
 - **Messen:** `godot --headless --path 3d --fixed-fps 60 res://tools/bench.tscn -- frames=900` sagt, wie lange ein Bild braucht. Mit Fenster und `cost=1` zeigt es, was jeder Teil kostet, mit `draw=1` die langsamsten Bilder. Dafür muss ein Lauf gespeichert sein.
 
+### [x] 17. FPS-Anzeige
+
+Nur in 3D. Oben im Kampf steht neben dem Tempo, wie viele Bilder pro Sekunde es wirklich sind, zweimal pro Sekunde neu. Am Anfang an, abschaltbar mit „FPS anzeigen“ in den Einstellungen (gespeichert als `phase-shift.fps`). In Menüs ist sie nicht zu sehen. Gezählt wird in `_count` in `3d/main.gd`, gezeigt in `counter` in `3d/rules/main.js`.
+
 ## Regeln und Zeichnung sind getrennt
 
 Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:

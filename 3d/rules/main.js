@@ -4,7 +4,7 @@ import { openArena } from '../../phase-shift/index.js'
 import { placeOf, places } from '../../phase-shift/places.js'
 import { symbol } from '../../phase-shift/view.js'
 import { board } from '../../phase-shift/board.js'
-import { beat, body, document, fillStore, fire, peek, window, world } from './page.js'
+import { beat, body, document, fillStore, fire, localStorage, peek, window, world } from './page.js'
 import { locker, lockerOpen, lockerKey } from './locker.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
@@ -35,6 +35,32 @@ function leaving() {
   o.onclick = () => { world.orders.push(['quit']) }
   bar.append(o)
 }
+// How many pictures a second there are, in the bar above the fight. A switch in the settings hides it.
+const COUNT = 'phase-shift.fps', counts = () => localStorage.getItem(COUNT)!=='off'
+function counter() {
+  const head = body.querySelector('.phase-pace')
+  if (head && !body.querySelector('.phase-fps')) {
+    const o = document.createElement('small')
+    o.setAttribute('class','phase-fps')
+    o.hidden = !counts()
+    const row = head.parentElement
+    row.append(...row.childNodes.flatMap(c => c===head ? [c,o] : [c]))
+  }
+  const box = body.querySelector('.phase-more')
+  if (!box || box.querySelector('[data-act=fps]')) return
+  const b = document.createElement('button')
+  b.setAttribute('data-act','fps')
+  b.setAttribute('class','phase-word phase-flip')
+  b.setAttribute('aria-pressed',String(counts()))
+  b.innerHTML = `<i><u></u></i><span>${world.lang==='de' ? 'FPS anzeigen' : 'Show FPS'}</span>`
+  b.onclick = () => {
+    localStorage.setItem(COUNT,counts() ? 'off' : 'on')
+    b.setAttribute('aria-pressed',String(counts()))
+    body.querySelector('.phase-fps').hidden = !counts()
+  }
+  box.append(b)
+}
+
 // Where a menu takes place: the land of the run that waits, and the moon in the sky.
 // scene: what stands behind a page that covers the fight. soft: only the land, far away and out of focus. Without it nothing is drawn there.
 // still: the fight you have left, far out of focus.
@@ -109,7 +135,7 @@ const acts = {
       s.now = null
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
-    if (world.dirty.size) leaving()
+    if (world.dirty.size) { counter(); leaving() }
     const now = mode(), team = now==='start' ? locker() : locker() && null, dirty = world.dirty.size, pages = update(now==='play'), behind = stage(now,dirty), orders = world.orders.splice(0)
     return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:behind,team}
   },
@@ -117,6 +143,8 @@ const acts = {
     Object.assign(world,{width,height,touch,calm,sharp})
     fire('resize',window)
   },
+  // Twice a second Godot says how many pictures there are
+  fps({n}) { const o = find('.phase-fps'); if (o && !o.hidden && mode()==='play') o.textContent = n+' FPS' },
   // Only for checks: from now on time passes in steps, no matter how fast the pictures are
   clock({by}) { const at = (performance.now3 ?? performance.now())+by; performance.now3 = at; performance.now = () => performance.now3 },
   // --- Mouse and fingers. x, y: on the window · fx, fy: on the field, in the units of the rules ---
