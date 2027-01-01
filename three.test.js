@@ -99,3 +99,10 @@ test('3D: the floor of every place has real cuts and nothing stands out of it', 
     assert.ok(low<-.19 && top<=0 && last===n-1 && count/3<100000,id+' '+shape)
   }
 })
+
+test('3D: a fresh copy of the repo has every letter and sound that Godot asks for', () => {
+  const build = readFileSync('3d/build.mjs','utf8'), here = new Set([...build.matchAll(/'(jost|manrope)'/g)].map(m => `fonts/${m[1]}.woff2`))
+  if (/import\('\.\/make\/signs\.mjs'\)/.test(build)) here.add('fonts/signs.ttf')
+  for (const dir of ['3d','3d/scripts']) for (const name of readdirSync(dir).filter(n => n.endsWith('.gd'))) for (const [,path] of readFileSync(dir+'/'+name,'utf8').matchAll(/res:\/\/([\w\/.-]+\.\w+)"/g))
+    assert.ok(here.has(path) || path.startsWith('items/') || existsSync('3d/'+path),name+' needs '+path)
+})

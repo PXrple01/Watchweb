@@ -1,5 +1,7 @@
 # Phase Shift – Übergabe
 
+**Umgezogen:** Die gültige Fassung dieser Datei liegt im Repo `PXrple01/Phase-Shift-`. Siehe `STAND.md`.
+
 Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind (Claude und Codex). Die Regeln aus `AGENTS.md` im Hauptordner gelten weiter. **Zuerst `phase-shift/STAND.md` lesen:** wo wir stehen, was gewünscht ist und was schon schiefging.
 
 ## Zwei Fassungen
@@ -25,7 +27,6 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 ## Wo gearbeitet wird
 
-- **Der neueste Stand** liegt im Repo `pxrple01/Watchweb` auf dem Zweig `claude/keen-einstein-vi2tgs`, auch für `phase-shift/`. Der Projektordner unten und `main` sind älter. Wer dort weiterarbeitet, holt sich zuerst diesen Zweig.
 - Claude und Codex arbeiten zusammen im Projektordner `Phase-Shift` auf dem Computer der Person, der das Spiel gehört, mit der App Orca. Er enthält nur dieses Spiel und ist ein eigenes Git-Projekt. Sein Platz auf GitHub ist `PXrple01/Phase-Shift-`.
 - Online kam das Spiel bisher aus dem Repo `pxrple01/Watchweb`, inzwischen wird von Phase Shift nichts mehr veröffentlicht. Diese drei sind an beiden Orten gleich: `phase-shift/`, `phase.test.js` und `checks/phase.mjs`. Geändert wird im Projektordner, danach werden die drei nach Watchweb übertragen. Dort gilt dessen `AGENTS.md`: alle Tests, dann nur auf den Arbeitszweig.
 - Hat sich in Watchweb inzwischen etwas geändert, kommt das zuerst in den Projektordner. Nichts blind überschreiben.

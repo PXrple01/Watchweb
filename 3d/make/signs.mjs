@@ -57,4 +57,3 @@ for (const n of names) {
 }
 const file = flat([u32(0x10000),u16(names.length),u16(wide),u16(Math.log2(wide/16)),u16(names.length*16-wide),heads,body])
 writeFileSync(fileURLToPath(new URL('../fonts/signs.ttf',import.meta.url)),Uint8Array.from(file))
-console.log(`signs.ttf: ${list.length} signs, ${file.length} bytes`)

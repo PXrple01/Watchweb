@@ -54,3 +54,4 @@ for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:tru
 for (const name of readdirSync(game('items'))) if (name.endsWith('.webp')) write('items/'+name,readFileSync(game('items/'+name)))
 for (const name of readdirSync(game('ults'))) write('items/ult-'+name,readFileSync(game('ults/'+name)))
 for (const name of ['jost','manrope']) write(`fonts/${name}.woff2`,readFileSync(game(name+'.woff2')))
+await import('./make/signs.mjs') // the star, the dice and a few more
