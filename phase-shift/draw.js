@@ -252,10 +252,9 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     disc(m.x,m.y,4,shade(m.c,a))
   }
 
-  for (const p of g.gems) { // cores, hearts and items that lie around
+  for (const p of g.gems) { // cores and hearts that lie around
     const a = Math.min(1,p.left/.6), y = p.y-3+(calm ? 0 : Math.sin(p.left*2.4)*2)
     oval(p.x,p.y+11,8,3,'#07081599')
-    if (p.kind==='item') { stamp(p.id,p.x,y-6,17); continue }
     if (p.kind==='heart') { heart(p.x,y,shade('#ff6f8b',a),a); if (p.left<3) arc(p.x,p.y,16,shade('#ff9daa',.7),2,p.left/3); continue }
     solid([[p.x,y-11],[p.x+8,y],[p.x,y+11],[p.x-8,y]],shade('#c6a9ff',a),a)
     shape([[p.x,y-11],[p.x,y+11],[p.x-8,y]],shade('#efe4ff',a))
@@ -399,7 +398,6 @@ export function draw(c, g, {aim, view = null, scale = 1, zoom = 1, calm = false,
     const w = clamp(o.r*2.1,22,60), by = Math.max(10,y-size/2-8), life = lifeOf(o,.34)
     if (born<1 || o.decoy) return
     bar(c,life,{x:o.x,y:by,w,h:5,hp:o.hp,max:o.max,guard:Math.max(0,o.shield || 0),col:o.elite ? '#ffb45c' : '#ff5f74',calm})
-    if (o.carry) stamp(o.carry,o.x,Math.max(16,by-20),13) // it carries something for you
     for (let i = 0; i<o.level-1; i++) { disc(o.x-w/2+3+i*8,by-6.5,4,ink); disc(o.x-w/2+3+i*8,by-6.5,2.5,'#ffdc94') }
   }
 

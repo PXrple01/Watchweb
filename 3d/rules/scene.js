@@ -148,11 +148,10 @@ export function stage(tilt, most) {
       const a = m.arm>0 ? .5 : 1
       hoop(m.x,m.y,m.r,shade(m.c,a),3); disc(m.x,m.y,m.r-1,dark); disc(m.x,m.y,4,shade(m.c,a))
     }
-    for (const p of g.gems) { // cores, hearts and items that lie around
+    for (const p of g.gems) { // cores and hearts that lie around
       const a = Math.min(1,p.left/.6), bob = calm ? 0 : Math.sin(p.left*2.4)*2
       lie()
       under(p.x,p.y,8)
-      if (p.kind==='item') { stand(p.y); stamp(p.id,p.x,p.y-20-bob,17); continue }
       if (p.left<3) arc(p.x,p.y,16,shade(p.kind==='heart' ? '#ff9daa' : '#c6a9ff',.7),2,p.left/3)
       bodies.push({id:p.kind==='heart' ? 'heart' : 'core',x:wx(p.x),z:wz(p.y),y:(5+bob)*U,k:a,yaw:calm ? 0 : g.time*2.2+p.x,roll:0,a:1,tone:none})
     }
@@ -276,7 +275,6 @@ export function stage(tilt, most) {
       if (o.boss || born<1 || o.decoy) continue
       const life = lifeOf(o,.34), at = o.y-tall-up-13
       bars.push({p:b.spot(o.x,at),w:clamp(o.r*2.1,22,60),h:5,life,hp:o.hp,max:o.max,guard:Math.max(0,o.shield || 0),c:o.elite ? '#ffb45c' : '#ff5f74',dots:o.level-1})
-      if (o.carry) stamp(o.carry,o.x,at-20,13) // it carries something for you
     }
 
     // A combo is a thread of light around you

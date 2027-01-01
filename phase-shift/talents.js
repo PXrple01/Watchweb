@@ -25,6 +25,8 @@ function plus(o, more) {
 }
 const burst = (o, fn) => ({...o,burst:[...(o.burst ?? []),fn]})
 const here = g => ({x:g.hero.x,y:g.hero.y})
+// Where this Q starts. One that comes back later starts where you stood at the time.
+const start = (g, o) => ({x:o.shot?.x ?? g.hero.x,y:o.shot?.y ?? g.hero.y})
 const later = (g, left, run) => g.plans.push({left,run})
 // Enemies on foot are pulled to a place, bosses are too heavy
 const pull = (g, at, r, far, speed = 620) => { for (const o of g.near(at,r)) if (!o.boss && !(o.air>0)) { const a = angle(o,at), d = Math.min(far,Math.max(0,dist(o,at)-o.r-14)); if (d>4) o.dash = {x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d,speed,left:.3} } }
@@ -85,7 +87,7 @@ hunter(1,'lens','Fernlinse','Far Lens','Je weiter der Strahl schon geflogen ist,
 hunter(1,'tide','Breitwelle','Broad Wave','Statt eines Strahls rollt eine breite Welle los. Sie ist langsamer und bremst Gegner um 30 %.','A broad wave rolls out instead of a beam. It is slower and slows enemies by 30%.',
   {cast:(g, o, next) => next(plus(o,{wide:3,speed:540,left:1.5,look:'wave',touch:x => g.chill(x,.3,1.2)}))})
 hunter(2,'trail','Brandspur','Burning Trail','Der Weg des Strahls brennt zwei Sekunden lang nach.','The path of the beam keeps burning for two seconds.',
-  {cast:(g, o, next) => { next(o); const p = here(g), q = g.point(p.x+Math.cos(o.a)*760,p.y+Math.sin(o.a)*760,0); let wait = .2
+  {cast:(g, o, next) => { next(o); const p = start(g,o), q = g.ahead(p,o.a,760); let wait = .2
     g.pets.push({kind:'trail',c:'#ffb36b',...p,tx:q.x,ty:q.y,r:15,left:2.2,tick:(g, p, dt) => { if ((wait -= dt)>0) return; wait = .4; for (const x of g.along(p,{x:p.tx,y:p.ty},p.r)) g.harm(x,.14*force(g)*o.part,'item') }}) }})
 hunter(2,'pierce','Durchschlag','Punch Through','Mit jedem Gegner, durch den der Strahl fliegt, wird er 35 % stärker.','With every enemy the beam flies through it gets 35% stronger.',
   {cast:(g, o, next) => next(plus(o,{touch:(x, b) => { b.full ??= b.part; b.part = Math.min(b.part*1.35,b.full*3) }}))})
@@ -156,7 +158,7 @@ weaver(3,'fission','Zellteilung','Fission','Beim Platzen fliegen fünf kleine Ku
 // --- Blade Dancer: a dash through everyone ------------------------------------------------------------------------
 
 const dancer = (...a) => row('dancer',...a)
-const goal = (g, o) => ahead(g.hero,o.a,g.by('q','far')*(o.far ?? 1))
+const goal = (g, o) => g.ahead(g.hero,o.a,g.by('q','far')*(o.far ?? (g.has('dancer-long') ? 1.4 : 1)),g.hero.r)
 dancer(1,'double','Doppelsprung','Double Dash','Nach einem Q kannst du gleich noch einmal springen. Jeder Sprung macht 85 % des Schadens.','After a Q you can dash once more right away. Each dash deals 85% of the damage.',
   {show:'again',cast:(g, o, next) => next(part(o,.85)),on:{cast:(g, b, key) => { if (key!=='q') return; const h = g.hero
     if (b.left>0) { h.cd.q = Math.max(.2,b.rest-1.2+b.left); b.left = 0 } else { b.rest = h.cd.q; b.left = 1.2; h.cd.q = .24 } },
@@ -178,7 +180,7 @@ dancer(2,'wind','Rückenwind','Tailwind','Jeder getroffene Gegner macht dich 4 S
 dancer(3,'reset','Kein Halten','No Stopping','Besiegt dein Q einen Gegner, ist es sofort wieder bereit.','When your Q defeats an enemy it is ready again at once.',
   {on:{kill:(g, o, b) => { if (g.time-(o.landed ?? -9)>.45 || b.t>g.time) return; b.t = g.time+.5; later(g,.02,() => { g.hero.cd.q = Math.min(g.hero.cd.q,.2) }) }}})
 dancer(3,'mirror','Spiegeltanz','Mirror Dance','Am Ziel ziehen zwei Spiegelbilder ein Kreuz aus Schnitten.','Where you land two reflections cut a cross.',
-  {cast:(g, o, next) => { const to = goal(g,o); next(o); later(g,.2,() => { for (const s of [-1,1]) slash(g,ahead(to,o.a+s*.8,-120),ahead(to,o.a+s*.8,120),.5*o.part,o.round,30,'#ffd0da') }) }})
+  {cast:(g, o, next) => { const end = goal(g,o); next(o); later(g,.21,() => { const to = o.main ? here(g) : end; for (const s of [-1,1]) slash(g,ahead(to,o.a+s*.8,-120),ahead(to,o.a+s*.8,120),.5*o.part,o.round,30,'#ffd0da') }) }})
 dancer(3,'death','Hauch des Todes','Breath of Death','Je weniger Health ein Gegner hat, desto härter trifft Q, bis zu doppelt so hart.','The less Health an enemy has the harder Q hits, up to twice as hard.',
   {on:{mul:(g, o, b, kind) => isQ(g,kind) ? 2-Math.max(0,o.hp)/o.max : 1}})
 
@@ -212,15 +214,15 @@ swarm(3,'princess','Kleine Königin','Little Queen','Mit jedem Q schlüpft auch 
 
 const time = (...a) => row('time',...a), hour = '#d9b8ff'
 time(1,'road','Zeitstraße','Time Road','Der Strahl lässt auf seinem Weg zwei kleinere Zeitblasen zurück und trifft 20 % härter.','The beam leaves two smaller time bubbles along its way and hits 20% harder.',
-  {cast:(g, o, next) => { const from = here(g); next(part(plus(o,{over:b => { if (o.main) for (const k of [.36,.68]) g.bubble({x:from.x+(b.x-from.x)*k,y:from.y+(b.y-from.y)*k},.62) }}),1.2)) }})
+  {cast:(g, o, next) => { const from = start(g,o); next(part(plus(o,{over:b => { if (o.main) for (const k of [.36,.68]) g.bubble({x:from.x+(b.x-from.x)*k,y:from.y+(b.y-from.y)*k},.62) }}),1.2)) }})
 time(1,'rewind','Rückspulen','Rewind','Am Ende dreht der Strahl um und trifft auf dem Rückweg noch einmal.','At its end the beam turns around and hits again on its way back.',
   {cast:(g, o, next) => next(plus(o,{back:.8,turnAt:.02}))})
 time(1,'still','Stillstand','Standstill','Wo die Zeitblase entsteht, stehen alle Gegner kurz still. Bosse werden nur langsamer.','Where the time bubble appears all enemies stand still for a moment. Bosses only get slower.',
   {bubble:(g, p) => { for (const o of g.near(p,p.r)) g.stun(o,1) }})
 time(1,'aim','Zeitsprung','Time Skip','Der Strahl endet genau dort, wo deine Maus ist. Er trifft 40 % härter, und die Zeitblase ist 35 % größer.','The beam ends exactly where your mouse is. It hits 40% harder, and the time bubble is 35% larger.',
-  {cast:(g, o, next) => next(part(plus(o,{left:clamp(dist(g.hero,o.pos)/1030,.07,.75)}),1.4,{size:1.35*(o.size ?? 1)}))})
-time(1,'scissors','Zeitschere','Time Scissors','Zwei Strahlen fliegen auseinander, jeder mit eigener Zeitblase. Jeder macht 80 % des Schadens.','Two beams fly apart, each with a time bubble of its own. Each deals 80% of the damage.',
-  {cast:(g, o, next) => { for (const s of [-1,1]) next(part(o,.8,{a:o.a+s*.24,size:.85*(o.size ?? 1)})) }})
+  {cast:(g, o, next) => next(part(plus(o,{left:clamp(dist(start(g,o),o.pos)/1030,.07,.75)}),1.4,{size:1.35*(o.size ?? 1)}))})
+time(1,'scissors','Zeitschere','Time Scissors','Zwei Strahlen kreuzen sich dort, wo du hinzielst, jeder mit eigener Zeitblase. Jeder macht 80 % des Schadens.','Two beams cross where you aim, each with a time bubble of its own. Each deals 80% of the damage.',
+  {cast:(g, o, next) => { const far = clamp(dist(start(g,o),o.pos),90,210); for (const s of [-1,1]) next(part(plus(o,{side:-s*far*Math.sin(.24)}),.8,{a:o.a+s*.24,size:.85*(o.size ?? 1)})) }})
 time(2,'decay','Zerfall','Decay','Zeitblasen verletzen alle, die darin stehen.','Time bubbles hurt everyone who stands in them.',
   {bubble:(g, p) => { let wait = .2; p.tick = (g, p, dt) => { if ((wait -= dt)>0) return; wait = .4; for (const o of g.near(p,p.r)) g.harm(o,.28*force(g),'item') } }})
 time(2,'thief','Zeitdieb','Time Thief','Jeder getroffene Gegner bringt Flash und deine Items 0,3 Sekunden früher zurück.','Every enemy you hit brings Flash and your items back 0.3 seconds sooner.',
