@@ -41,6 +41,8 @@
 
 /* A boss enters: black bars at the edges of the window, and the bars of the game step aside */
 #phase :is(.phase-head,.phase-foot){transition:opacity .4s}
+/* A pause on the map or in the shop: nothing of them shines through */
+#phase:has(.phase-cover:not([hidden])) .phase-shop{opacity:0}
 #phase:is([data-film],[data-entry]) :is(.phase-head,.phase-foot){opacity:0}
 #phase :is(.phase-film,.phase-entry){position:fixed}
 #phase:not([data-title]) .phase-film i{transform:scaleY(0)}
