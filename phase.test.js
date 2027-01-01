@@ -23,7 +23,7 @@ import { bare, between, highest, levelAt, need, share } from './phase-shift/leve
 import { about, clues, riddles } from './phase-shift/lore.js'
 import { bossOf, choices, drawMap, lanes, rows, sight, uninvited } from './phase-shift/map.js'
 import { moonSign, moons } from './phase-shift/moons.js'
-import { angle, wrap } from './phase-shift/math.js'
+import { TAU, angle, wrap } from './phase-shift/math.js'
 import { casting, pose, quick, windup } from './phase-shift/pose.js'
 import { build, change, newPlan, waveOf, yard } from './phase-shift/practice.js'
 import { openFile } from './phase-shift/profile.js'
@@ -236,27 +236,30 @@ test('some small items grow into something that nobody sells', () => {
   }
 })
 
-test('in the first acts someone carries a small item, and you get it when it falls', () => {
-  let found = 0
-  for (let seed = 1; seed<9; seed++) {
-    const g = newGame(960,570,dice(seed)), id = g.parcel?.id
-    assert.ok(byId[id].k==='klein' && g.parcel.wave>1 && g.parcel.wave<5)
-    for (let i = 0; i<400 && g.wave<5; i++) {
-      if (g.foes.some(o => o.carry)) assert.ok(g.foes.filter(o => o.carry).length===1 && g.wave>=g.parcel.wave)
+test('no enemy brings an item: while you fight the bag only changes through you', () => {
+  for (let seed = 1; seed<7; seed++) {
+    const g = newGame(960,570,dice(seed))
+    for (let i = 0; i<400 && g.wave<20; i++) {
+      const before = g.bag.length
       for (const o of [...g.foes]) { o.born = 0; g.harm(o,1e9,'item') }
       play(g,.5,() => { g.hero.hp = g.hero.max })
-      if (shop.has(g,id)) { found++; break }
+      assert.ok(g.bag.length===before && g.gems.every(p => !p.kind || p.kind==='heart'))
     }
-    assert.ok(!g.parcel)
+    assert.ok(g.wave>3,'the waves in which someone used to bring something')
   }
-  assert.equal(found,8)
-  // A full bag: points instead
-  const g = field(3)
-  for (const i of items.filter(i => i.k==='teil').slice(0,7)) shop.put(g,i.id)
-  const {purse} = g
-  g.gems.push({kind:'item',id:'murmel',x:g.hero.x,y:g.hero.y,left:9})
-  play(g,.1)
-  assert.ok(g.bag.length===7 && g.purse===purse+Math.round(byId.murmel.p*.7) && !g.gems.length)
+})
+
+test('common enemies never walk faster than 95 % of how you start', () => {
+  const you = (() => { const g = field(3), {x} = g.hero; g.order({x:x+300,y:g.hero.y},0); play(g,.5); return (g.hero.x-x)/.5 })()
+  assert.ok(Math.abs(you-155)<4)
+  for (const id of Object.keys(kinds).filter(id => !kinds[id].boss && !kinds[id].fly)) {
+    const g = field(99)
+    g.wave = 99
+    const o = g.call(id,{x:60,y:60,elite:'quick'})
+    o.rush = 9
+    play(g,.3,() => { g.hero.hp = g.hero.max })
+    assert.ok(!o.speed || o.speed<=.95*155+1e-6,`${id} ${o.speed}`)
+  }
 })
 
 test('with a balloon you walk over rocks, but shots still reach you there', () => {
@@ -1517,6 +1520,42 @@ test('every upgrade works in a fight, for every figure and together with others'
       JSON.stringify(g.talents)
     })
   }
+})
+
+// One Q towards a, with enemies ahead, beside and behind: how much damage each of them takes
+function aimed(hero, ids, a, more = {}) {
+  const g = build({...newPlan(hero),hero,level:14,talents:ids},{random:dice(7)}), h = g.hero, sum = {}, {harm} = g
+  Object.assign(g,{foes:[],queue:[],warns:[],rocks:[],plans:[{waits:true,left:1e9,run() {}}],twist:null})
+  Object.assign(h,{x:480,y:285,hp:h.max,goal:null,vx:0,vy:0})
+  for (const [tag,d,k] of [['near',110,0],['mid',170,0],['far',230,0],['left',150,-TAU/4],['right',150,TAU/4],['back',150,TAU/2]]) Object.assign(g.call('dummy',{x:480+Math.cos(a+k)*d,y:285+Math.sin(a+k)*d,born:0}),{tag,hp:1e7,max:1e7})
+  g.harm = (o, ...rest) => { const d = harm(o,...rest); if (d>0) sum[o.tag] = (sum[o.tag] || 0)+d; return d }
+  g.refresh()
+  Object.assign(g.v,{cr:0},more)
+  h.cd.q = 0
+  g.cast('q',{x:480+Math.cos(a)*200,y:285+Math.sin(a)*200})
+  for (let i = 0; i<180; i++) { g.focus = null; g.chase = false; h.cd.aa = 99; h.hp = h.max; g.tick(1/60); g.sounds.length = 0 }
+  return sum
+}
+
+test('an upgrade does the same whichever way you aim', () => {
+  // These two look for somebody by themselves or bounce off the edge
+  const free = ['hunter-bounce','hunter-storm']
+  for (const h of heroes) for (const t of [null,...talents.filter(t => t.who===h.id && !free.includes(t.id))]) {
+    const rows = [0,1,3,5,6].map(i => aimed(h.id,t ? [t.id] : [],i*TAU/8)), who = r => Object.keys(r).sort().join(' ')
+    for (const r of rows) assert.ok(who(r)===who(rows[0]),`${h.id} ${t?.id ?? 'Q'}: ${who(r)}, not ${who(rows[0])}`)
+    assert.ok(rows[0].near>0 || rows[0].mid>0 || rows[0].far>0,`${h.id} ${t?.id ?? 'Q'} hits nobody ahead`)
+  }
+})
+
+test('a second orb of the Rune Weaver does not get her upgrades twice', () => {
+  const g = build({...newPlan('weaver'),hero:'weaver',level:14,talents:['weaver-third']},{random:dice(7)}), seen = [], {q} = g
+  g.q = o => { seen.push(o); return q(o) }
+  g.by = (by => (key, name) => name==='twin' ? 100 : by(key,name))(g.by)
+  Object.assign(g,{foes:[],queue:[],rocks:[],plans:[{waits:true,left:1e9,run() {}}],twist:null})
+  g.cast('q',{x:g.hero.x+200,y:g.hero.y})
+  play(g,.4)
+  const twin = seen.find(o => o.again)
+  assert.ok(twin && !twin.shot && Math.abs(twin.part-.8*seen[0].part)<1e-9)
 })
 
 test('at levels 3, 9 and 14 you choose one of three upgrades, also after a break', () => {

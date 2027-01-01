@@ -208,9 +208,34 @@ Wunsch: alle Effekte noch einmal kontrollieren. Angesehen wurden alle Arten von 
 
 Code: Modelle in `3d/make/pets.mjs`, Achse der Räder (`hold`) in `3d/make/foes.mjs`, wo sie stehen in `3d/rules/pets.js`, Ringe `around`, Schweif `tail` und Pfützen `wet` in `3d/rules/scene.js`, Licht auf Kugeln in `3d/shaders/strokes.gdshader`.
 
+### [x] 13. Upgrades in alle Richtungen, keine Items im Kampf, Tempo der Gegner
+
+Wunsch: „Breitwelle“ flog seitlich, darum alle Upgrades prüfen. Gegner sollen nichts mehr fallen lassen und immer etwas langsamer sein als die Figur am Anfang.
+
+- 3D: Alle Bögen, die kein ganzer Kreis sind, waren oben und unten vertauscht (Wellen, Ringe mit Lücke, Seite eines Schilds, Zeitringe). Behoben in `arc` in `3d/rules/brush.js`. Der Look „Classic“ war immer richtig.
+- Jedes Upgrade wurde in acht Richtungen geworfen. Jetzt trifft jedes überall dasselbe. Ausnahmen mit Absicht: „Querschläger“ prallt vom Rand ab, „Kleiner Sturm“ sucht sich die nächsten Gegner.
+- „Brandspur“ und der Schnitt der Klingentänzerin enden gerade am Rand, vorher knickten sie schräg ab. Dafür gibt es `g.ahead(von, Richtung, Weite, Rand)` in `game.js`.
+- „Zeitschere“: Die zwei Strahlen starten links und rechts neben der Figur und kreuzen sich am Ziel (Abstand 90 bis 210). Vorher flogen sie ab etwa 110 Punkten am Ziel vorbei. Neuer Text.
+- „Spiegeltanz“: Das Kreuz entsteht dort, wo man wirklich landet, auch mit „Weiter Schnitt“.
+- Runenweberin: Die zweite Kugel bekam ihre Upgrades doppelt. Sie startet jetzt vom Q ohne Upgrades (`raw` in `g.q`) und macht 80 % davon. Ob eine Kugel stark ist, gilt für den ganzen Wurf (`round.strong`).
+- „Zeitstraße“ und „Zeitsprung“ merken sich bei „Déjà-vu“, wo der erste Strahl gestartet ist.
+- Käfer stehen nebeneinander um ihr Ziel statt genau aufeinander. Abstand und Schaden bleiben gleich.
+- Kein Gegner trägt mehr ein Item, und im Kampf liegen keine Items mehr herum (`carry`, `parcel` und Fundstücke `kind:'item'` sind weg). Herzen, Kerne, Items von Bossen und Räumen und alles, was eigene Items oder Kombos bringen, bleiben.
+- Normale Gegner laufen höchstens 95 % von 155, also 147 (`most` in `walk` in `game.js`). Ausnahmen: Bosse und die fliegende Krähe. Bremsen wirkt erst danach.
+
+Tests: „an upgrade does the same whichever way you aim“, „a second orb of the Rune Weaver …“, „no enemy brings an item …“, „common enemies never walk faster …“.
+
 ### Als Nächstes
 
-Nichts Offenes. Erst wieder etwas bauen, wenn es gewünscht wird.
+Das Design „Filmszene“ kommt Seite für Seite. So hat es die Person entschieden, der das Spiel gehört:
+
+- Alle Seiten: die 3D-Welt als Bild, schwarze Filmbalken oben und unten, darin liegen Knöpfe und Text. Schrift Jost. Alles etwas kleiner und schärfer als vorher. Lila `#b794ff` nur für den wichtigsten Knopf und die Auswahl. Die Welt dahinter bleibt bunt.
+- Hauptmenü: Figur links, Titel in der Mitte, Rang rechts, alle Knöpfe im unteren Balken, die drei Monde als kleine Filmbilder.
+- Pause: Filmbalken, Figur im Item-Ring und Rang frei vor dem unscharfen Spiel, die Werte und Scalings auf einer dunklen Glastafel in der Mitte. Scalings stehen nur hier.
+- Shop: Items auf Podesten, ein Lichtkegel auf dem gewählten, die Erklärung wie ein Untertitel und abschaltbar. Tränke: Name und höchstens zwei Wörter Wirkung.
+- Karte: Spielbrett in 3D, die Erklärung zum Raum unten im Balken.
+- Neuer Raum ohne Auswahl: Der Name steht kurz groß oben wie ein Filmtitel, darunter ein Satz. Dann blendet alles weich aus.
+- Danach: mehr Effekte für jede der zwölf Ults, Boss-Auftritt und zweite Phase dramatischer.
 
 ## Regeln und Zeichnung sind getrennt
 

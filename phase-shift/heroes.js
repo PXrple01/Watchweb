@@ -23,7 +23,7 @@ const reach = (g, set, o, n) => { if (!o.silent && !set.has(o)) { set.add(o); if
 
 // Something flies ahead. What upgrades have added to it is in shot.
 function fly(g, {a,part,shot = {}}, {touch, over, turned, r = 10, ...more}) {
-  const {side = 0, wide = 1, touch:touches = [], over:ends = [], ...rest} = shot, p = ahead(g.hero,a+TAU/4,side)
+  const {x = g.hero.x, y = g.hero.y, side = 0, wide = 1, touch:touches = [], over:ends = [], ...rest} = shot, p = ahead({x,y},a+TAU/4,side)
   g.shoot(a,{part,x:p.x,y:p.y,...more,...rest,r:r*wide,turned,touch:(o, b) => { touch?.(o,b); for (const f of touches) f(o,b) },over:b => { over?.(b); for (const f of ends) f(b) }})
 }
 // The orb of the Rune Weaver bursts at a place, first is the one it has hit.
@@ -88,10 +88,10 @@ export const heroes = [
       q:{dmg:grow('Schaden','Damage',36,{ap:1,ad:.5},{wave:1.8}),guard:grow('Schild','Shield',20,{hp:.04,ap:.4}),twin:grow('Chance auf eine zweite Kugel','Chance of a second orb',0,{cr:[1,1]},{max:100,unit:'%'})},
       r:{dmg:grow('Schaden am Ende','Damage at the end',120,{ap:3.6,hp:.15},{wave:5.4,ult:true}),size:grow('Größe','Size',165,{hp:.025},{max:300})}},
     q:(g, o) => {
-      const third = g.has('weaver-third'), strong = g.self.n>=(third ? 3 : 4), n = o.part*(strong ? third ? 3 : 2 : 1)
+      const third = g.has('weaver-third'), strong = o.round.strong ??= g.self.n>=(third ? 3 : 4), n = o.part*(strong ? third ? 3 : 2 : 1)
       if (strong && !o.again) g.guard(g.by('q','guard')*o.part,4)
       fly(g,{...o,part:.35*n},{single:true,r:strong ? 15 : 11,c:'#cf9bff',touch:x => burst(g,x,n,strong,o)})
-      if (!o.again && g.chance(g.by('q','twin')/100)) g.plans.push({left:.14,run:() => g.q({...o,part:.8*o.part,again:true,main:false})})
+      if (!o.again && g.chance(g.by('q','twin')/100)) g.plans.push({left:.14,run:() => g.q({...o.raw,part:.8*o.raw.part,again:true,main:false})})
     },on:{cast:(g, b, key) => { if (key==='q') b.n = b.n>=(g.has('weaver-third') ? 3 : 4) ? 1 : (b.n || 1)+1 }},
     ult:{de:'Großes Siegel',en:'Grand Seal',cd:50,sound:'ult',
       tde:'Ein Siegel auf dem Boden bremst und verletzt alle darin. Nach drei Sekunden bricht es auf.',ten:'A seal on the ground slows and hurts everyone inside. After three seconds it breaks open.',
@@ -113,7 +113,7 @@ export const heroes = [
       r:{dmg:grow('Schaden pro Schnitt','Damage per cut',22,{ad:.9,ap:.9},{wave:2,ult:true}),count:grow('Schnitte','Cuts',10,{as:[1,12]},{max:30})}},
     q:(g, {a,part,round,main,far:more = 1,wide}) => {
       const h = g.hero, far = g.by('q','far')*more
-      g.heal(Math.min(5,slash(g,h,ahead(h,a,far),part,round,wide))*g.by('q','heal')*part,true)
+      g.heal(Math.min(5,slash(g,h,g.ahead(h,a,far,h.r),part,round,wide))*g.by('q','heal')*part,true)
       if (!main) return
       h.dash = {a,speed:far*5,left:.2}
       h.safe = Math.max(h.safe,.32)

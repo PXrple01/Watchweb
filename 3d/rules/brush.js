@@ -61,7 +61,7 @@ export function brushes(size, tilt) {
   function arc(x, y, r, col, w = 2, part = 1, from = -TAU/4, squash = 1) {
     const k = grown(), out = Math.max(.01,r*k+w*k/2)
     if (part<=0) return
-    put(X(x,y),Y(x,y),out,0,0,out*squash,paint(col),ARC,Math.max(0,r*k-w*k/2)/out,((from%TAU)+TAU)%TAU,clamp(part,0,1))
+    put(X(x,y),Y(x,y),out,0,0,-out*squash,paint(col),ARC,Math.max(0,r*k-w*k/2)/out,((from%TAU)+TAU)%TAU,clamp(part,0,1))
   }
   function line(x, y, tx, ty, col, w, kind = LINE, more = 0) {
     const a = X(x,y), b = Y(x,y), c = X(tx,ty), d = Y(tx,ty), l = Math.hypot(c-a,d-b), h = w*grown()/2, u = l>1e-6 ? (c-a)/l : 1, v = l>1e-6 ? (d-b)/l : 0, long = l/2+h
