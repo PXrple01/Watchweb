@@ -27,7 +27,7 @@ const de = navigator.language.startsWith('de'), wait = document.getElementById('
 const sorry = text => { wrong.textContent = text; wrong.hidden = false; document.getElementById('bar').hidden = true }
 const missing = Engine.getMissingFeatures({threads:false})
 if (missing.length) sorry(de ? 'Dieser Browser kann die 3D-Fassung nicht zeigen. Die normale Fassung läuft überall.' : 'This browser cannot show the 3D version. The normal version runs everywhere.')
-else new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":14380460,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({onProgress:(now, all) => { if (all) line.style.transform = `translateX(${now/all*100-100}%)` }}).then(() => { wait.classList.add('gone'); setTimeout(() => wait.remove(),900) },e => { console.error(e); sorry(de ? 'Das Laden hat nicht geklappt. Lade die Seite bitte neu.' : 'Loading did not work. Please reload the page.') })
+else new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":14380764,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}).startGame({onProgress:(now, all) => { if (all) line.style.transform = `translateX(${now/all*100-100}%)` }}).then(() => { wait.classList.add('gone'); setTimeout(() => wait.remove(),900) },e => { console.error(e); sorry(de ? 'Das Laden hat nicht geklappt. Lade die Seite bitte neu.' : 'Loading did not work. Please reload the page.') })
 </script>
 </body>
 </html>
