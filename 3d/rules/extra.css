@@ -198,12 +198,7 @@
 /* --- Pages that lie on a table of clay --- */
 #phase .phase-shop{--card:#392d70;--ground:#261e4e;--deep:#221b47;clay:table}
 /* The bar at the top is a tablet that sticks out from behind the edge */
-#phase .phase-store>header{padding:10px 20px 12px;margin:0 3px 14px;border-radius:0 0 26px 26px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
-#phase :is(.phase-goods article,.phase-store aside){border-radius:22px;box-shadow:var(--key)}
-#phase .phase-goods .sold{background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
-#phase .phase-juices button{border-radius:20px;box-shadow:var(--key)}
-#phase :is(.phase-price,.phase-store [data-do]){border-radius:16px}
-#phase .phase-store .phase-slots span{border-radius:16px;background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
+#phase .phase-goods article{border-radius:22px;box-shadow:var(--key)}
 #phase .phase-choices button:not(.phase-start){border-radius:20px;background:var(--slab)}
 #phase .phase-choices button:not(.phase-start,:disabled):hover{background:#473a87}
 #phase .phase-choices button:disabled{background:var(--dent)}
@@ -212,10 +207,6 @@
 #phase .phase-news span{border-radius:14px;box-shadow:var(--key)}
 #phase .phase-ties button{border-radius:14px;box-shadow:0 0 0 3.5px var(--ink),0 3px 0 3.5px var(--ink)}
 
-#phase .phase-next{background:none;box-shadow:none}
-@media (max-width:639px){
-  #phase .phase-store>header{padding:8px 10px 10px}
-}
 
 /* --- The map: rolls of clay are the ways, coins are the rooms --- */
 #phase .phase-chart{clay:table}
@@ -254,3 +245,9 @@
 /* --- Pages between two black bars --- */
 #phase .phase-shop:has(>.phase-scene){background:rgb(20 14 38/.3);clay:flat}
 #phase .phase-shop:has(>.phase-book){background:rgb(14 11 22/.86);clay:flat}
+/* The shop: the stands and you are real bodies there, see shelf.gd */
+#phase .phase-shop:has(>.phase-shelf){background:none;clay:flat}
+#phase .phase-block:before{display:none}
+#phase .phase-block:after{display:none}
+#phase .phase-body:before{display:none}
+#phase .phase-body svg{visibility:hidden}

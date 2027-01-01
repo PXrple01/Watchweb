@@ -365,8 +365,19 @@ function flex(box, cw, ch) {
       y += k.h+m[0]+m[2]+gapY
       return k
     })
-    const high = Math.max(0,y-(rows.length ? gapY : 0))
-    if (ch!==null && s.justifyContent==='center') for (const k of rows) k.y += Math.max(0,(ch-high)/2)
+    let high = Math.max(0,y-(rows.length ? gapY : 0))
+    if (ch===null) return high
+    // Who may grow gets the room that is left
+    const all = sum(rows.map(k => k.s.grow)), left = ch-high
+    if (all>0 && left>0) {
+      let more = 0
+      for (const k of rows) { k.y += more; if (k.s.grow>0) { const n = left*k.s.grow/Math.max(1,all); lay(k,k.w,k.h+n,ch); more += n } }
+      high += more
+    }
+    const free = ch-high, how = s.justifyContent
+    if (how==='center') for (const k of rows) k.y += Math.max(0,free/2)
+    else if (how==='end') for (const k of rows) k.y += free
+    else if (how==='space-between' && rows.length>1) rows.forEach((k, i) => { k.y += Math.max(0,free)*i/(rows.length-1) })
     return high
   }
   const all = list.map(k => {

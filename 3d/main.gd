@@ -11,6 +11,7 @@ var marks := Marks.new()
 var pages := Pages.new()
 var noise := Sounds.new()
 var lens := Lens.new()
+var shelf := Shelf.new()
 var locker := Locker.new()
 var mode := ""
 var scale_now := 1.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 	add_child(land)
 	add_child(field)
 	add_child(rig)
+	add_child(shelf)
 	rig.make_current()
 	for layer: Array in [[lens, 0], [locker, 1], [marks, 1], [pages, 2]]:
 		var c := CanvasLayer.new()
@@ -114,12 +116,13 @@ func _process(dt: float) -> void:
 	elif rig.home == Vector3.ZERO:
 		_frame()
 	var scene: String = f.stage.scene if f.stage else "" # what stands behind a page
-	var menu := scene in ["menu", "soft"] # you stand in front of the field and look into the land
+	var menu := scene != "" # you stand in front of the field and look into the land
 	if f.stage:
 		_stage(f.stage)
 	elif now:
 		land.go(now.place)
-	field.visible = mode == "play" or rig.low < 0.3
+	var shop := scene == "shop"
+	field.visible = mode == "play" or rig.low < 0.3 and not shop
 	marks.visible = mode == "play"
 	marks.modulate.a = 1 - minf(1, field.film * 4)
 	# Behind the other pages nobody sees the land, so nothing has to be drawn there
@@ -130,8 +133,11 @@ func _process(dt: float) -> void:
 		drift = Vector2(now.me.x / rig.half.x * 0.22, now.me.z / rig.half.y * 0.12)
 	rig.follow(now.view if now and mode == "play" else null, size, dt, drift, menu, Store.calm() or fresh_page)
 	fresh_page = false
+	shelf.visible = shop
+	if shop:
+		shelf.aim(rig, f.stage.shelf, rig.half.y + 5.3, dt)
 	land.show_sky(rig.low > 0)
-	lens.visible = not get_viewport().disable_3d
+	lens.visible = not get_viewport().disable_3d and not shop
 	if lens.visible:
 		lens.look(rig, land.haze)
 	locker.show_team(f.team if mode == "start" else null, dt, Store.calm())
@@ -150,6 +156,9 @@ func _stage(what: Dictionary) -> void:
 	phase = what.moon
 	# Between the figure and the card there is room for the moon, on a phone it stands behind the figure
 	var wide := get_viewport().get_visible_rect().size.aspect()
+	if what.scene == "shop":
+		land.sky.moon(Vector2(-60, 20), 1, phase) # the points shine there
+		return
 	if what.scene == "soft": # beside the panes, below the black bar
 		land.sky.moon(Vector2(18.5 * minf(1, wide / 2.05), 7.0) if wide > 1 else Vector2(3.4, 9.2), 1.7, phase)
 		return

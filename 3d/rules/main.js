@@ -34,16 +34,24 @@ function leaving() {
 }
 // Where a menu takes place: the land of the run that waits, and the moon in the sky.
 // scene: what stands behind a page that covers the fight. soft: only the land, far away and out of focus. Without it nothing is drawn there.
-let seen = null, before = null // before: the page it was for
+// shop: you beside the six stands. The page says where they are, as parts of the window: x and y of the middle of the plate, how wide.
+let seen = null, before = null, at = 0 // before: the page it was for · at: how far it was rolled
 let stood = 0 // for how many pictures a boss has been entering
-function stage(now) {
+function stage(now, dirty) {
   if (now==='play') return seen = null
-  const page = now==='shop' ? find('.phase-shop').children[0] : null
-  if (seen && !world.dirty.size && before===page) return seen
+  const page = now==='shop' ? find('.phase-shop').children[0] : null, down = page ? page.parentElement.scrollTop : 0
+  if (seen && !dirty && before===page && at===down) return seen
   before = page
+  at = down
   const o = find('.phase-cover'), lobby = o.dataset.stage==='start' && (!page || page.matches('.phase-book'))
+  const scene = !page ? 'menu' : page.matches('.phase-shelf') ? 'shop' : page.matches('.phase-scene') ? 'soft' : ''
   const on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
-  return seen = {scene:!page ? 'menu' : page.matches('.phase-scene') ? 'soft' : '',moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
+  return seen = {scene,shelf:scene==='shop' ? shelf(page) : null,moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
+}
+function shelf(page) {
+  const W = world.width, H = world.height, me = page.querySelector('.phase-body'), {x,y,width,height} = me.getBoundingClientRect()
+  return {me:[me.get('data-hero'),(x+width/2)/W,(y+height)/H,height/H,+me.get('data-size')],
+    stands:page.querySelectorAll('.phase-block').map(o => { const r = o.getBoundingClientRect(); return [(r.x+r.width/2)/W,(r.y+r.height*.38)/H,r.width/W,o.closest('[data-on]') ? 1 : 0] })}
 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is
@@ -73,8 +81,8 @@ const acts = {
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
     if (world.dirty.size) leaving()
-    const now = mode(), team = now==='start' ? locker() : locker() && null, at = stage(now), pages = update(now==='play'), orders = world.orders.splice(0)
-    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:at,team}
+    const now = mode(), team = now==='start' ? locker() : locker() && null, dirty = world.dirty.size, pages = update(now==='play'), behind = stage(now,dirty), orders = world.orders.splice(0)
+    return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:behind,team}
   },
   size({width, height, touch, calm, sharp}) {
     Object.assign(world,{width,height,touch,calm,sharp})

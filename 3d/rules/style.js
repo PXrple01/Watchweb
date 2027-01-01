@@ -378,7 +378,7 @@ export function pseudoOf(o, which, parent) {
   const key = which+rules.map(r => r.id).join(), box = parent.kept ??= new Map()
   if (!box.has(key)) box.set(key,compute(rules.map(r => r.list),parent,'span'))
   const s = box.get(key)
-  return s.content===null ? null : s
+  return s.content===null || s.display==='none' ? null : s
 }
 // What the style sheet says about one part of a drawing, without what it gets from around it
 export const extraRules = o => rulesFor(o,'own').flatMap(r => r.list).filter(([k]) => k!=='transition')

@@ -7,7 +7,6 @@ import { figure } from './figures.js'
 import { ink } from './ink.js'
 import { byId, items, val } from './items.js'
 import { placeOf } from './places.js'
-import { scaling } from './scales.js'
 import { block, buy, canSwap, canUpgrade, canWake, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, places, roll, rollPrice, sell, sellPrice, shardPrice, skip, swap, take, top, trying, undo, upgrade, upgradePrice, wake, wakePrice } from './shop.js'
 import { think } from './tip.js'
 import { image, picture, sheet, shot, speaker, symbol, yields } from './view.js'
@@ -25,11 +24,15 @@ export const standOf = (b, {t, number}) => { const [now,goal] = byId[b.id].count
 
 const star = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4l3.7 7.9 8.6 1.1-6.3 6 1.6 8.6-7.6-4.2-7.6 4.2 1.6-8.6-6.3-6 8.6-1.1z" fill="#ffd36b" stroke="${ink}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/><path d="M16 4l3.7 7.9 8.6 1.1-6.3 6 1.6 8.6-7.6-4.2z" fill="#eda93a"/></svg>`
 
+// What stays the way you like it: the explanations, and whether the potions lie open
+const drawer = 'phase-shift.shop'
+const habits = () => { const h = {tips:true,sips:false}; try { Object.assign(h,JSON.parse(window.localStorage.getItem(drawer))) } catch {} return h }
+const keep = h => { try { window.localStorage.setItem(drawer,JSON.stringify(h)) } catch {} }
+
 // root: the empty element for it · leave: called when the next wave is about to start
 export function shelves(root, g, {t, number, sound, done}) {
-  let waking = false, picked = -1, note = '', wanted = '', fresh = [], shown = -1, high = 0 // shown: the card whose values are compared
-  const narrow = matchMedia('(max-width:999px)')
-  const tall = [] // a sold card keeps its height, so nothing below it moves
+  let waking = false, picked = -1, look = -1, note = '', wanted = '', fresh = [], shown = -1, tapped = 0 // look: the stand you have chosen · shown: the card of three whose values are compared
+  const habit = habits()
   const {name,say,plus,pieces,about,title,tale} = speaker(t,number)
   const button = (what, at, inner, {off = false, more = ''} = {}) => `<button data-do="${what}" ${at===undefined ? '' : `data-at="${at}"`} ${off ? 'disabled' : ''} ${more}>${inner}</button>`
   const points = n => `${number(n)} ${t('Punkte','points')}`
@@ -67,31 +70,87 @@ export function shelves(root, g, {t, number, sound, done}) {
   }
 
   const why = {boot:t('Du trägst schon Schuhe','You already wear boots'),keys:t('Alle fünf Tasten sind belegt','All five keys are taken'),full:t('Kein Platz frei','No free place')}
-  const below = (id, own) => byId[id].b.map(x => { const n = own.indexOf(x); if (n<0) return below(x,own); own.splice(n,1); return `<img src="${picture(x)}" width="224" height="224" decoding="sync" alt="${name(x)}${t(', hast du schon',', you own it')}" title="${name(x)}" data-on>` }).join('')
-  function card(c, at) {
-    if (c.sold) return `<article class="sold" style="min-height:${tall[at] ?? 0}px"><p>${t('Gekauft','Bought')}</p></article>`
-    const i = byId[c.id], {price,use} = cost(g,c.id,c.free), no = block(g,c.id,c.free), own = use.map(n => g.bag[n].id), gift = {id:c.id,up:c.up || 0}
-    // What it is made of, a gift needs nothing. Of a part that you do not have yet, the pieces for it that you do have come right after it.
-    const parts = c.free ? '' : i.b.map(id => { const n = own.indexOf(id); if (n>=0) own.splice(n,1); return `<img src="${picture(id)}" width="224" height="224" decoding="sync" alt="${name(id)}${n>=0 ? t(', hast du schon',', you own it') : ''}" title="${name(id)}" ${n>=0 ? 'data-on' : ''}>`+(n>=0 ? '' : below(id,own)) }).join('')
-    const text = about(i,gift) || (i.k==='teil' ? t('Teil für größere Items.','Part of bigger items.') : '')
-    return `<article class="${i.k}"><span class="phase-shot">${image(c.id)}${bolts(g,c.id,luck(c.id).full)}</span><div><h3>${name(c.id)}${c.up ? ` +${c.up}` : ''}</h3><p class="phase-values">${pieces(yields(gift,gift.up))}</p></div>
-      <p>${text}</p>${fits(c.id)}
-      <footer>${parts}${no && no!=='poor' ? `<span>${why[no]}</span>` : price<i.p ? `<s>${number(i.p)}</s>` : ''}${button('buy',at,c.free ? t('Geschenk','Gift') : number(price),{off:!!no,more:`class="phase-price" aria-label="${name(c.id)}, ${points(price)}: ${t('Kaufen','Buy')}"`})}</footer></article>`
+  const below = (id, own) => byId[id].b.map(x => { const n = own.indexOf(x); if (n<0) return below(x,own); own.splice(n,1); return part(x,true) }).join('')
+  const part = (id, on) => `<img src="${picture(id)}" width="224" height="224" decoding="sync" alt="${name(id)}${on ? t(', hast du schon',', you own it') : ''}" title="${name(id)}" ${on ? 'data-on' : ''}>`
+  const open = at => g.shop.cards[at] && !g.shop.cards[at].sold
+  const first = () => g.shop.cards.findIndex(c => !c.sold)
+
+  // One item on its stand. What it does is told in the bar below as soon as you choose it.
+  function ware(c, at) {
+    if (c.sold) return `<article class="sold"><i class="phase-block"></i><b>${t('Gekauft','Bought')}</b></article>`
+    const i = byId[c.id], {price} = cost(g,c.id,c.free), {full,part:half} = luck(c.id), on = at===look
+    const mates = (full[0] ?? half[0])?.need.filter(n => n!==c.id && has(g,n)) ?? [], tied = mates.length && (full.length ? t('Kombo','Combo') : t('2 von 3','2 of 3'))
+    return `<article ${on ? 'data-on' : ''}>${on ? '<i class="phase-beam"></i>' : ''}${button('look',at,`${mates.length ? `<span class="phase-mate" ${full.length ? `style="--tie:${tint(full[0])}"` : ''}>${mates.map(n => image(n)).join('')}${tied}</span>` : ''}
+      <span class="phase-shot">${image(c.id)}${bolts(g,c.id,full)}</span><i class="phase-block"></i><b>${name(c.id)}${c.up ? ` +${c.up}` : ''}</b><span class="phase-cost">${c.free ? t('Geschenk','Gift') : `${price<i.p ? `<s>${number(i.p)}</s> ` : ''}${number(price)}`}</span>`,
+      {more:`class="phase-ware ${i.k}" aria-pressed="${on}" aria-label="${name(c.id)}, ${c.free ? t('Geschenk','Gift') : points(price)}${mates.length ? `, ${full.length ? t('Kombo mit','Combo with') : t('Kombo, 2 von 3:','Combo, 2 of 3:')} ${mates.map(name).join(', ')}` : ''}"`})}</article>`
   }
+  // At most two words for each potion
+  const brief = {heiltrank:t('heilt 40 %','heals 40%'),kraftsaft:t('+15 % für 5','+15% for 5'),lebenssaft:t('+25 % für 5','+25% for 5'),temposaft:t('+Tempo für 5','+speed for 5'),wertesplitter:t('+1 Bonus','+1 bonus')}
   function juice(i) {
-    const over = drunk(g,i.id), price = i.id==='wertesplitter' ? g.shop.perk?.shard ? 0 : shardPrice(g) : i.p
-    return button('drink',i.id,`${image(i.id)}<span><b>${name(i.id)}</b> <em>${over ? t('gekauft','bought') : number(price)}</em><small>${say(t(i.text.de,i.text.en))}</small></span>`,{off:over || price>g.purse})
+    const shard = i.id==='wertesplitter', over = drunk(g,i.id), price = shard ? g.shop.perk?.shard ? 0 : shardPrice(g) : i.p
+    return button('drink',i.id,`${image(i.id)}<span><b>${shard ? t('Splitter','Shard') : name(i.id)}</b> <em>${over ? t('gekauft','bought') : number(price)}</em><small>${brief[i.id]}</small></span>`,{off:over || price>g.purse || shard && !!g.shop.shard,more:'class="phase-sip"'})
   }
-  // The right side: your values, or the item you have tapped
-  function detail() {
-    const b = g.bag[picked]
-    if (!b) return `<aside><div class="phase-hero">${figure('hero:'+g.kit.id)}</div><dl>${sheet(g,t,number)}</dl></aside>`
-    const i = byId[b.id], count = b => b.s ? plus(Object.fromEntries(Object.entries(b.s).map(([k,n]) => [k,n*(1+.1*(b.up || 0))]))) : b.souls ? b.souls.map(s => t(...souls[s])).join(', ') : b.n && collected[b.id] ? plus(collected[b.id](b.n,b)) : ''
-    const both = inside([b]), sum = both.map(count).filter(Boolean).join(', '), stand = both.map(b => standOf(b,{t,number})).filter(Boolean).join(', ')
-    const free = canSwap(g,picked), more = canUpgrade(g,picked), up = b.up || 0
-    return `<aside class="phase-goods"><article class="${i.k}"><span class="phase-shot">${shot(b)}</span><div><h3>${title(b)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${pieces(yields(b,up),more ? yields(b,up+1) : undefined)}</p></div>
-      <div class="phase-tale"><p>${tale(b,more)}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}${stand ? `<em>${stand}</em>` : ''}</p>${bonds(g,b,{t,say})}</div>
-      <div class="phase-acts">${canUpgrade(g,picked) ? button('upgrade',picked,`${t('Verbessern','Upgrade')} <b>${upgradePrice(g,b)} ◆</b>`,{off:upgradePrice(g,b)>g.cores,more:`aria-label="${t('Verbessern für','Upgrade for')} ${upgradePrice(g,b)} ${t('Kerne','cores')}"`}) : canWake(g,picked) ? button('rouse',undefined,t('Erwecken','Awaken')) : b.up===top ? `<small>${b.live ? t('Erwacht','Awake') : t('Höchste Stufe','Highest step')}</small>` : ''}${both.some(b => b.id==='wundertuete' && !b.rolled) ? button('again',picked,t('Werte neu würfeln','Reroll its values')) : ''}${free ? button('swap',picked,t('Gegen ein anderes tauschen','Swap for another one')) : ''}${button('sell',picked,`${t('Verkaufen für','Sell for')} ${number(sellPrice(b,g))}`)}</div></article></aside>`
+  // The words in the bar below: what you have chosen, like the subtitle of a film
+  function caption() {
+    if (g.shop.shard) return `<h3>${t('Wähle einen Bonus für den ganzen Lauf','Choose a bonus for the whole run')}</h3><div class="phase-shard">${g.shop.shard.map((s, at) => button('choose',at,plus({[s.k]:s.n}),{more:'class="phase-edge"'})).join('')}</div>`
+    const said = note ? `<p class="phase-said">${note}</p>` : '', b = g.bag[picked], c = open(look) ? g.shop.cards[look] : null
+    if (b) {
+      const count = b => b.s ? plus(Object.fromEntries(Object.entries(b.s).map(([k,n]) => [k,n*(1+.1*(b.up || 0))]))) : b.souls ? b.souls.map(s => t(...souls[s])).join(', ') : b.n && collected[b.id] ? plus(collected[b.id](b.n,b)) : ''
+      const both = inside([b]), sum = both.map(count).filter(Boolean).join(', '), stand = both.map(b => standOf(b,{t,number})).filter(Boolean).join(', ')
+      const more = canUpgrade(g,picked), up = b.up || 0
+      return `${said}<h3>${title(b)}${b.up ? ` +${b.up}` : ''}</h3><p class="phase-values">${pieces(yields(b,up),more ? yields(b,up+1) : undefined)}</p>${habit.tips ? `<p>${tale(b,more)}</p>` : ''}${sum ? `<em>${t('Bisher:','So far:')} ${sum}</em>` : ''}${stand ? `<em>${stand}</em>` : ''}${bonds(g,b,{t,say:habit.tips ? say : () => ''})}`
+    }
+    if (!c) return said
+    const i = byId[c.id], {use} = cost(g,c.id,c.free), own = use.map(n => g.bag[n].id), gift = {id:c.id,up:c.up || 0}
+    // What it is made of, a gift needs nothing. Of a part that you do not have yet, the pieces for it that you do have come right after it.
+    const parts = c.free ? '' : i.b.map(id => { const n = own.indexOf(id); if (n>=0) own.splice(n,1); return part(id,n>=0)+(n>=0 ? '' : below(id,own)) }).join('')
+    const change = sheet(g,t,number,true,trying(g,c.id,use,c.up)), text = about(i,gift) || (i.k==='teil' ? t('Teil für größere Items.','Part of bigger items.') : '')
+    return `${said}<h3>${name(c.id)}${c.up ? ` +${c.up}` : ''}${parts ? `<span class="phase-parts">${parts}</span>` : ''}</h3>${change ? `<dl class="phase-change">${change}</dl>` : `<p class="phase-values">${pieces(yields(gift,gift.up))}</p>`}${habit.tips && text ? `<p>${text}</p>` : ''}`
+  }
+  // The buttons beside it: for an item on a stand, or for one of your own
+  function acts() {
+    const b = g.bag[picked], c = open(look) ? g.shop.cards[look] : null, cores = n => `${n} ${n===1 ? t('Kern','core') : t('Kerne','cores')}`
+    if (b) {
+      const both = inside([b]), price = canUpgrade(g,picked) && upgradePrice(g,b)
+      return `${price ? button('upgrade',picked,`${t('Verbessern','Upgrade')}, ${cores(price)}`,{off:price>g.cores,more:'class="phase-go"'}) : canWake(g,picked) ? button('rouse',undefined,t('Erwecken','Awaken'),{more:'class="phase-go"'}) : b.up===top ? `<small>${b.live ? t('Erwacht','Awake') : t('Höchste Stufe','Highest step')}</small>` : ''}
+        ${button('sell',picked,`${t('Verkaufen','Sell')}, +${number(sellPrice(b,g))}`,{more:'class="phase-edge"'})}${canSwap(g,picked) ? button('swap',picked,t('Tauschen','Swap'),{more:`class="phase-edge" aria-label="${t('Gegen ein anderes tauschen','Swap for another one')}"`}) : ''}${both.some(b => b.id==='wundertuete' && !b.rolled) ? button('again',picked,t('Werte neu würfeln','Reroll its values'),{more:'class="phase-edge"'}) : ''}`
+    }
+    if (!c) return ''
+    const {price} = cost(g,c.id,c.free), no = block(g,c.id,c.free)
+    return button('buy',look,no && no!=='poor' ? why[no] : c.free ? t('Geschenk nehmen','Take the gift') : `${t('Kaufen','Buy')}, ${number(price)}`,{off:!!no,more:`class="phase-go" aria-label="${name(c.id)}, ${points(price)}: ${no && no!=='poor' ? why[no] : t('Kaufen','Buy')}"`})
+  }
+  function shop() {
+    match(g.shop.cards.filter(c => !c.sold).map(c => c.id))
+    const drinks = items.filter(i => i.k==='saft'), place = placeOf(g.wave)
+    return `<div class="phase-scene phase-shelf" style="--glow:${place.glow};--edge:${place.edge}">
+      <header class="phase-upper"><h2 id="phase-title" tabindex="-1">Shop<small>${t('nach Welle','after wave')} ${g.wave}</small></h2><div><strong class="phase-cores">${number(g.cores)} ${g.cores===1 ? t('Kern','core') : t('Kerne','cores')}</strong>${button('undo',undefined,`${symbol('undo')}<span>${t('Rückgängig','Undo')}</span>`,{off:!g.shop.past.length,more:'class="phase-word"'})}</div></header>
+      <section class="phase-floor">
+        <div class="phase-self"><p class="phase-purse" ${g.purse>=1e6 ? 'data-long' : ''}><strong>${number(g.purse)}</strong><span>${t('Punkte','points')}</span></p>
+          <div class="phase-body" data-hero="${g.kit.id}" data-size="${Math.min(1.35,Math.max(.7,g.v.size))}">${figure('hero:'+g.kit.id)}</div>
+          ${button('roll',undefined,`${symbol('dice')}${t('Neu würfeln','Reroll')}, ${number(rollPrice(g))}`,{off:rollPrice(g)>g.purse,more:'class="phase-edge"'})}</div>
+        <div class="phase-stands">${g.shop.cards.map(ware).join('')}</div>
+        <div class="phase-sips">${button('sips',undefined,`Potions${symbol('down')}`,{more:`class="phase-edge" aria-expanded="${habit.sips}"`})}${habit.sips ? `<div class="phase-juices">${drinks.filter(i => i.id!=='wertesplitter').map(juice).join('')}</div>` : ''}${drinks.filter(i => i.id==='wertesplitter').map(juice).join('')}</div>
+      </section>
+      <footer class="phase-lower">
+        <div class="phase-own"><p>${t('Deine Items','Your items')}</p><div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${Array.from({length:places(g)},(_, at) => { const b = g.bag[at]; return b ? button('pick',at,`${shot(b)}${boltsOf(g,b)}${[b.id,b.mate?.id].filter(id => ties.has(id)).slice(0,1).map(id => `<i class="phase-tie" style="--tie:${ties.get(id)}"></i>`).join('')}${inside([b]).some(b => b.key) ? `<kbd>${inside([b]).map(b => b.key).filter(Boolean).join(' ').toUpperCase()}</kbd>` : ''}${b.up ? `<small>+${b.up}</small>` : ''}`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}${b.up ? ` +${b.up}` : ''}" aria-pressed="${at===picked}"`}) : '<span></span>' }).join('')}</div></div>
+        <div class="phase-caption" aria-live="polite">${caption()}</div>
+        <div class="phase-deal"><div class="phase-acts">${acts()}</div>
+          ${button('tips',undefined,`<i><u></u></i><span>${t('Erklärung','Explanation')}</span>`,{more:`class="phase-word phase-flip" aria-pressed="${habit.tips}"`})}${button('next',undefined,`${t('Weiter','Continue')}${symbol('play')}`,{more:'class="phase-word phase-on"'})}</div>
+      </footer>
+    </div>`
+  }
+  // The points run down softly to what is left
+  let told = g.purse, counting = 0
+  function count() {
+    const o = root.querySelector('.phase-purse strong'), from = told, to = told = g.purse
+    if (!o || from===to || g.calm || matchMedia('(prefers-reduced-motion:reduce)').matches) return
+    const mine = ++counting, start = performance.now()
+    ;(function step() {
+      if (mine!==counting || !o.isConnected) return
+      const k = Math.min(1,(performance.now()-start)/700)
+      o.textContent = number(Math.round(to+(from-to)*(1-k)**3))
+      if (k<1) setTimeout(step,40)
+    })()
   }
   // An item wakes up: three things it could do from then on, each in a small fight
   function rouse() {
@@ -103,38 +162,12 @@ export function shelves(root, g, {t, number, sound, done}) {
           ${button('wake',id,`${t('Erwecken','Awaken')} <b>${wakePrice} ◆</b>`,{off:g.cores<wakePrice,more:`class="phase-go" aria-label="${t(f.de,f.en)}: ${t(`Erwecken für ${wakePrice} Kerne`,`Awaken for ${wakePrice} cores`)}"`})}</article>` }).join('')}</div>
       <footer class="phase-lower">${button('sleep',undefined,`${symbol('undo')}${t('Zurück','Back')}`,{more:'class="phase-word"'})}</footer></div>`
   }
-  // What an item would change, before you buy it. Wide: in the column with your values. Narrow: in its card.
-  // On the page with one of three it has a line of its own.
+  // One of three: what an item would change, in the bar below
   function compare(at) {
-    const prize = g.state==='prize', c = prize ? undefined : g.shop.cards[at], id = prize ? g.prize[at] : c?.sold ? undefined : c?.id
+    const id = g.prize[at]
     if (shown===(id ? at : -1)) return
     shown = id ? at : -1
-    const next = id ? trying(g,id,prize ? [] : cost(g,id,c.free).use,c?.up) : null
-    if (prize) return void (root.querySelector('.phase-change').innerHTML = next ? sheet(g,t,number,true,next) : '')
-    if (narrow.matches) {
-      const old = root.querySelector('.phase-change')
-      if (old) old.remove()
-      if (!next) return
-      const list = sheet(g,t,number,true,next) || `<div><dt>${t('Ändert keine Stats','Changes no stats')}</dt></div>`
-      root.querySelectorAll('.phase-store>.phase-goods>article')[at].querySelector('footer').insertAdjacentHTML('beforebegin',`<dl class="phase-change">${list}</dl>`)
-      return
-    }
-    root.querySelector('aside').outerHTML = next ? `<aside data-try><h3>${image(id)}<span>${name(id)}</span></h3><dl>${sheet(g,t,number,false,next)}</dl></aside>` : detail()
-    steady()
-    grown()
-    root.querySelector('.phase-grow').innerHTML = scaling(g,t,number,next)
-  }
-  // The box on the right only ever grows, so the page does not jump while you look at your items
-  function steady() {
-    const o = root.querySelector('aside')
-    if (!o || narrow.matches) return
-    if (high) o.style.minHeight = high+'px'
-    high = o.offsetHeight
-  }
-  // Your figure in the shop is as big as in the fight
-  function grown() {
-    const hero = root.querySelector('.phase-hero svg')
-    if (hero) hero.style.transform = `scale(${Math.min(1.9,Math.max(.55,g.v.size))})`
+    root.querySelector('.phase-change').innerHTML = id ? sheet(g,t,number,true,trying(g,id,[])) : ''
   }
   // Tells about combos that have just come together
   function news() {
@@ -142,26 +175,6 @@ export function shelves(root, g, {t, number, sound, done}) {
     if (list.length) { sound('prize'); fresh = list.flatMap(c => c.need) }
     return list.map(c => ` ${t('Neue Kombo','New combo')}: ${t(c.de,c.en)}. ${say(t(c.text.de,c.text.en))}`).join('')
   }
-  function shop() {
-    match(g.shop.cards.filter(c => !c.sold).map(c => c.id))
-    return `<div class="phase-store">
-      <header><h2 id="phase-title" tabindex="-1">Shop <span>${t('nach Welle','after wave')} ${g.wave}</span></h2><strong>${points(g.purse)}</strong><span class="phase-cores"><b>${number(g.cores)}</b> ${t('Kerne','cores')}</span>
-        ${button('undo',undefined,t('Zurücknehmen','Undo'),{off:!g.shop.past.length})}${button('roll',undefined,`${t('Neu würfeln','Reroll')} <b>${number(rollPrice(g))}</b>`,{off:rollPrice(g)>g.purse})}</header>
-      <div class="phase-goods">${g.shop.cards.map(card).join('')}</div>
-      <div class="phase-own">
-        <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${Array.from({length:places(g)},(_, at) => { const b = g.bag[at]; return b ? button('pick',at,`${shot(b)}${boltsOf(g,b)}${[b.id,b.mate?.id].filter(id => ties.has(id)).slice(0,1).map(id => `<i class="phase-tie" style="--tie:${ties.get(id)}"></i>`).join('')}${inside([b]).some(b => b.key) ? `<kbd>${inside([b]).map(b => b.key).filter(Boolean).join(' ').toUpperCase()}</kbd>` : ''}${b.up ? `<small>+${b.up}</small>` : ''}`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}${b.up ? ` +${b.up}` : ''}" aria-pressed="${at===picked}"`}) : '<span></span>' }).join('')}</div>
-        <p role="status" ${note ? 'data-on' : ''}>${note || (g.bag.length ? t('Tippe auf ein Item, um es zu verbessern oder zu verkaufen.','Tap an item to upgrade or sell it.') : '')}</p>
-      </div>
-      <div class="phase-side">
-        ${detail()}
-        ${g.shop.shard ? `<div class="phase-shard"><p>${t('Wähle einen Bonus für den ganzen Lauf:','Choose a bonus for the whole run:')}</p>${g.shop.shard.map((s, at) => button('choose',at,plus({[s.k]:s.n}))).join('')}</div>`
-          : `<div class="phase-juices">${items.filter(i => i.k==='saft').map(juice).join('')}</div>`}
-      </div>
-      <section class="phase-grow" aria-label="${t('Womit deine Fähigkeiten stärker werden','What makes your abilities stronger')}">${scaling(g,t,number)}</section>
-      <footer class="phase-next">${button('next',undefined,`${t('Weiter','Continue')} →`,{more:'class="phase-start"'})}</footer>
-    </div>`
-  }
-
   // A star on the card that would make you strongest right now, see tip.js. It is worked out card by card,
   // so the page never stands still. Afterwards it stays until you have bought or changed something.
   let best = -1, asked = '', turn = 0
@@ -180,7 +193,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     },80)
   }
   function pin(soft) {
-    const card = root.querySelectorAll('.phase-store>.phase-goods>article')[best]
+    const card = root.querySelectorAll('.phase-stands>article')[best]?.querySelector('.phase-shot')
     if (!card) return
     const tip = t('Bringt dir gerade am meisten','Helps you most right now')
     card.insertAdjacentHTML('afterbegin',`<i class="phase-star" role="img" aria-label="${tip}" title="${tip}">${star}</i>`)
@@ -200,10 +213,8 @@ export function shelves(root, g, {t, number, sound, done}) {
       root.scrollTop = 0
       return root.querySelector('h2').focus({preventScroll:true})
     }
-    steady()
-    grown()
     root.scrollTop = focus==='start' ? 0 : top
-    if (g.state==='shop') advise()
+    if (g.state==='shop') { advise(); count() }
     // The new place and new lightning come softly
     if (more && !g.calm) root.querySelector('.phase-own .phase-slots>:last-child').animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:1100,easing:'cubic-bezier(.2,.8,.2,1)'})
     if (!g.calm) g.bag.forEach((b, at) => { if (inside([b]).some(b => fresh.includes(b.id))) root.querySelectorAll('.phase-own .phase-bolts,.phase-give .phase-bolts').forEach(o => { if (o.parentElement.dataset.at===String(at)) o.animate([{opacity:0},{opacity:1}],{duration:900,easing:'ease-out'}) }) })
@@ -218,20 +229,25 @@ export function shelves(root, g, {t, number, sound, done}) {
     root.onclick = root.onpointerover = root.onpointerleave = root.onfocusin = null
     done()
   }
-  const cardOf = e => [...root.querySelectorAll(':is(.phase-store>.phase-goods,.phase-prize>.phase-deck)>article')].indexOf(e.target.closest?.('article'))
-  const hovers = () => g.state==='prize' || g.state==='shop' && !narrow.matches
+  const cardOf = e => [...root.querySelectorAll('.phase-prize>.phase-deck>article')].indexOf(e.target.closest?.('article'))
+  const hovers = () => g.state==='prize'
   root.onpointerover = e => { if (e.pointerType==='mouse' && hovers()) compare(cardOf(e)) }
   root.onpointerleave = e => { if (e.pointerType==='mouse' && hovers()) compare(-1) }
   root.onfocusin = e => { if (e.target.matches(':focus-visible') && hovers()) compare(cardOf(e)) }
   root.onclick = e => {
     const b = e.target.closest('button')
     if (!b) { // a tap on a card shows what it would change
-      const at = cardOf(e)
-      if (at>=0) compare(shown===at && narrow.matches ? -1 : at)
+      const at = hovers() ? cardOf(e) : -1
+      if (at>=0) compare(at)
       return
     }
     if (b.disabled) return
-    const what = b.dataset.do, id = b.dataset.at, at = Number(id)
+    const id = b.dataset.at, at = Number(id), now = performance.now()
+    let what = b.dataset.do
+    if (what==='look') { // the second click right after the first one buys it, as in League
+      if (at===look && now-tapped<450 && !block(g,g.shop.cards[at].id,g.shop.cards[at].free)) what = 'buy'
+      tapped = now
+    }
     wanted = `[data-do="${what}"]`+(id===undefined ? '' : `[data-at="${id}"]`)
     const before = g.bag.map(x => x.id), called = g.bag[at] && title(g.bag[at])
     if (what==='take' || what==='give') {
@@ -251,12 +267,11 @@ export function shelves(root, g, {t, number, sound, done}) {
     }
     if (what==='buy') {
       const {id} = g.shop.cards[at]
-      tall[at] = b.closest('article').offsetHeight
       if (!buy(g,at)) return
       const used = [...new Set(before.filter(x => !g.bag.some(y => y.id===x)))]
       note = t(`${name(id)} gekauft.`,`${name(id)} bought.`)
       if (used.length) note += ' '+t(`${used.map(name).join(' und ')} ${used.length>1 ? 'stecken' : 'steckt'} jetzt darin.`,`${used.map(name).join(' and ')} ${used.length>1 ? 'are' : 'is'} part of it now.`)
-      picked = -1
+      picked = look = -1
       sound('buy')
     } else if (what==='sell') {
       if (!sell(g,at)) return
@@ -277,7 +292,9 @@ export function shelves(root, g, {t, number, sound, done}) {
       waking = false
       note = t(`${title(g.bag[picked])} ist erwacht.`,`${title(g.bag[picked])} has woken up.`)
       sound('prize')
-    } else if (what==='pick') picked = picked===at ? -1 : at
+    } else if (what==='look') { look = at; picked = -1; note = '' }
+    else if (what==='pick') { picked = picked===at ? -1 : at; look = picked<0 ? first() : -1; note = '' }
+    else if (what==='tips' || what==='sips') { habit[what] = !habit[what]; keep(habit) }
     else if (what==='drink') {
       if (!drink(g,id)) return
       if (id!=='wertesplitter') note = t(`${name(id)} getrunken.`,`${name(id)} used.`)
@@ -290,11 +307,14 @@ export function shelves(root, g, {t, number, sound, done}) {
     } else if (what==='roll') {
       if (!roll(g)) return
       note = ''
+      picked = -1
+      look = first()
       sound('roll')
     } else if (what==='undo') {
       if (!undo(g)) return
       note = ''
       picked = -1
+      look = first()
       sound('sell')
     } else if (what==='swap') {
       const next = swap(g,at)
@@ -309,11 +329,11 @@ export function shelves(root, g, {t, number, sound, done}) {
       return close()
     }
     show()
-    if (what==='pick' && picked>=0) root.querySelector('aside').scrollIntoView({block:'nearest'})
   }
 
   if (g.state==='prize') { if (!g.prize) openPrize(g) }
   else if (!g.shop) openShop(g)
+  if (g.shop) look = first()
   if (g.shop?.news?.length) note = g.shop.news.splice(0).map(n => t(n.de,n.en)).join(' ')
   if (g.shop?.anvil) { note = t(`Amboss: ${name(g.shop.anvil)} ist besser geworden.`,`Anvil: ${name(g.shop.anvil)} got better.`); g.shop.anvil = '' }
   show('start')

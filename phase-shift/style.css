@@ -39,6 +39,8 @@
 #phase .phase-word:hover{color:#dccaff}
 #phase :is(.phase-go,.phase-edge,.phase-word) svg{flex:none;width:17px;height:17px}
 #phase .phase-word svg{color:var(--quiet)}
+#phase .phase-word:disabled{color:#8f8a9e}
+#phase .phase-word:disabled svg{opacity:.5}
 /* On or off: <button class="phase-word phase-flip" aria-pressed="true"><i><u></u></i><span>…</span></button> */
 #phase .phase-flip i{flex:none;width:44px;height:24px;padding:3px;border-radius:12px;background:#55506a}
 #phase .phase-flip u{display:block;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .2s}
@@ -50,6 +52,8 @@
   #phase .phase-upper h2 small{margin-left:10px;font-size:15px}
   #phase :is(.phase-go,.phase-edge){min-height:46px;padding:0 16px;font-size:17px}
   #phase .phase-word{font-size:16px}
+  #phase .phase-shelf>.phase-upper,#phase .phase-shelf>.phase-upper>div{gap:14px}
+  #phase .phase-shelf>.phase-upper .phase-cores{font-size:17px}
 }
 
 /* --- Pages between two black bars: one of three, the furnace, the file and the practice yard --- */
@@ -164,6 +168,156 @@
   #phase .phase-forge .phase-deck>p{margin-top:10px;padding:14px;font-size:15px}
   #phase .phase-forge article{padding:12px}
   #phase .phase-forge .phase-slots{grid-template-columns:repeat(var(--n),42px);gap:12px}
+}
+
+/* The shop: six items on their stands, you beside them. What you choose is told in the bar below, like a subtitle. */
+/* --bar: how high that bar is · --ware: how large the pictures are */
+#phase .phase-shop:has(>.phase-shelf){background:linear-gradient(#12112a,#2a2657 38%,#221e49 38.2%,#15122f)}
+#phase .phase-shelf{--bar:208px;--ware:clamp(84px,7vw,124px);position:relative}
+#phase .phase-shelf>.phase-upper h2{white-space:nowrap}
+#phase .phase-shelf>.phase-upper .phase-cores{font-size:20px;white-space:nowrap;font-weight:600;color:var(--pick)}
+#phase .phase-floor{position:relative;margin-bottom:var(--bar);background:linear-gradient(rgb(7 9 26/.62),rgb(7 9 26/.2) 48%,rgb(7 9 26/.62) 84%)}
+#phase .phase-self{position:absolute;left:0;top:0;bottom:0;width:24.5%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 12px 26px}
+#phase .phase-purse{display:flex;flex-direction:column;align-items:center;line-height:1;text-shadow:0 3px 0 rgb(0 0 0/.45),0 0 26px rgb(8 4 24/.8)}
+#phase .phase-purse strong{font-size:clamp(50px,5.4vw,96px);font-weight:700;letter-spacing:-.01em;color:#ffd23f}
+#phase .phase-purse[data-long] strong{font-size:clamp(42px,4.3vw,76px)}
+#phase .phase-purse span{margin-top:4px;font-size:20px;font-weight:600;color:#ffe9a3}
+#phase .phase-body{position:relative;flex:1;align-self:stretch;min-height:60px;margin:10px 0 14px}
+#phase .phase-body:before{content:'';position:absolute;left:50%;bottom:0;width:220px;max-width:90%;height:26px;border-radius:50%;background:rgb(5 4 16/.55);transform:translate(-50%,45%)}
+#phase .phase-body svg{position:absolute;left:50%;bottom:0;width:min(100%,290px);height:100%;transform:translateX(-50%)}
+#phase .phase-self .phase-edge{background:rgb(15 14 20/.72);font-size:18px;white-space:nowrap}
+#phase .phase-shelf .phase-edge:disabled{border-color:rgb(255 255 255/.18);color:var(--quiet)}
+#phase .phase-stands{position:absolute;left:24.5%;right:1.4%;top:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#phase .phase-stands article{position:relative;display:flex;flex-direction:column;justify-content:end;align-items:center;min-width:0;padding-bottom:54px;text-align:center}
+#phase .phase-ware{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;border-radius:12px;font-size:20px;line-height:1.25;text-shadow:0 1px 8px rgb(6 2 20/.9)}
+#phase .phase-stands b{display:block;max-width:100%;padding:0 4px;font-weight:600;overflow-wrap:break-word;hyphens:auto}
+#phase .phase-ware .phase-shot{z-index:1;width:var(--ware);height:var(--ware);margin-bottom:calc(var(--ware)*-.2);transition:transform .25s ease-out}
+#phase .phase-ware .phase-shot img{border-radius:12%}
+#phase .phase-ware:hover .phase-shot{transform:translateY(-4px)}
+#phase .phase-ware[aria-pressed=true] .phase-shot{transform:translateY(-10px)}
+#phase .phase-ware[aria-pressed=true] .phase-shot img:not(.phase-half){box-shadow:0 0 0 4px var(--pick),0 0 0 8px #000}
+#phase .phase-cost{font-weight:500}
+#phase .phase-ware[aria-pressed=true] .phase-cost{font-weight:600;color:var(--pick)}
+#phase .phase-cost s{color:var(--quiet);font-weight:400}
+/* The stand: a round plate. The 3D version puts a real one there, see shelf.gd. */
+#phase .phase-block{position:relative;display:block;width:94%;height:calc(var(--ware)*.5);margin-bottom:10px}
+#phase .phase-block:before{content:'';position:absolute;inset:24% 0 0;border-radius:50%;background:#2c2660;box-shadow:0 0 0 4px #000}
+#phase .phase-block:after{content:'';position:absolute;inset:0 0 24%;border-radius:50%;border:4px solid #8f7bff;background:#443a86;box-shadow:0 0 0 1.5px #000}
+#phase .phase-stands [data-on] .phase-block:after{background:#5b4cb0;border-color:#c9b4ff}
+#phase .phase-beam{position:absolute;left:-14%;right:-14%;top:0;bottom:130px;clip-path:polygon(41% 0,59% 0,100% 100%,0 100%);background:linear-gradient(rgb(226 208 255/.34),rgb(226 208 255/.05) 84%,rgb(226 208 255/0));pointer-events:none}
+#phase .phase-stands .sold b{padding-bottom:25px;font-size:18px;font-weight:500;color:var(--quiet)}
+/* It belongs to something you carry */
+#phase .phase-mate{z-index:2;display:flex;align-items:center;gap:6px;margin-bottom:9px;padding:4px 8px 4px 5px;border-radius:6px;background:#000;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap}
+#phase .phase-mate img{width:22px;height:22px;border-radius:4px}
+#phase .phase-mate[style] img{box-shadow:0 0 0 2px var(--tie)}
+#phase .phase-ware .phase-star{left:-15px;top:-15px;z-index:2}
+/* The potions come out of their drawer, the shard has a place of its own */
+#phase .phase-sips{position:absolute;z-index:3;right:max(var(--side),env(safe-area-inset-right));top:18px;display:grid;justify-items:end;gap:8px}
+#phase .phase-sips>.phase-edge{min-height:44px;padding:0 16px;background:rgb(15 14 20/.86);font-size:18px}
+#phase .phase-sips>.phase-edge svg{width:14px;height:14px;transition:transform .25s}
+#phase .phase-sips>[aria-expanded=true] svg{transform:rotate(180deg)}
+#phase .phase-juices{display:grid;grid-template-columns:repeat(2,minmax(0,190px));gap:2px 10px;padding:8px;border-radius:12px;border:1px solid rgb(255 255 255/.16);background:rgb(15 14 20/.9)}
+#phase .phase-sip{display:flex;align-items:center;gap:12px;min-height:50px;padding:4px 12px 4px 7px;border-radius:8px;text-align:left;font-size:16px;line-height:1.2;white-space:nowrap}
+#phase .phase-sips>.phase-sip{background:rgb(15 14 20/.86);border:1px solid rgb(255 255 255/.16)}
+#phase .phase-sip:not(:disabled):hover{background:#ffffff1f}
+#phase .phase-sip img{flex:none;width:36px;height:36px;border-radius:12%}
+#phase .phase-sip b{font-weight:600}
+#phase .phase-sip em{display:inline;font-style:normal;font-weight:600;color:var(--pick)}
+#phase .phase-sip small{display:block;font-size:15px;color:#e2ddf0}
+#phase .phase-sip:disabled :is(b,em,small){color:#a8a3b8}
+#phase .phase-sip:disabled img{opacity:.5}
+/* The bar below: your items, the words, what you can do */
+#phase .phase-shelf>.phase-lower{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:auto minmax(0,1fr) 300px;align-items:start;gap:16px clamp(20px,3vw,52px);min-height:var(--bar);padding-block:24px max(18px,env(safe-area-inset-bottom))}
+#phase .phase-shelf .phase-own{display:block}
+#phase .phase-own>p{margin-bottom:13px;font-size:17px;color:var(--quiet)}
+#phase .phase-shelf .phase-slots{grid-template-columns:repeat(var(--n),52px);gap:13px}
+#phase .phase-shelf .phase-slots small{position:absolute;left:auto;right:-7px;top:-9px;padding:0 4px;border-radius:4px;background:#000;color:var(--pick);font-size:14px;font-weight:600;line-height:18px}
+#phase .phase-shelf .phase-caption{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:820px;justify-self:center;text-align:center}
+#phase .phase-caption h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;font-size:26px}
+#phase .phase-caption>p{font-size:20px;line-height:1.38;text-wrap:balance}
+#phase .phase-caption .phase-values{font-size:18px}
+#phase .phase-caption .phase-said{color:#ffe08a;font-size:18px}
+#phase .phase-caption .phase-said:only-child{margin-top:34px;font-size:23px}
+#phase .phase-caption .phase-said:not(:only-child){position:absolute;left:24.5%;right:1.4%;bottom:100%;margin-bottom:12px;text-shadow:0 1px 8px rgb(6 2 20)}
+#phase .phase-caption .phase-bond{margin-top:2px;font-size:17px}
+#phase .phase-caption em{font-size:17px;font-style:normal;font-weight:500}
+#phase .phase-caption .phase-change{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:0;font-size:17px;font-weight:500}
+#phase .phase-caption .phase-change div{gap:8px}
+#phase .phase-parts{display:flex;align-items:center;gap:8px}
+#phase .phase-parts img{width:28px;height:28px;border-radius:5px;opacity:.5}
+#phase .phase-parts [data-on]{opacity:1;box-shadow:0 0 0 2px var(--good)}
+#phase .phase-shard{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;margin-top:10px}
+#phase .phase-shelf .phase-deal{display:grid;grid-template-columns:1fr auto;gap:8px 20px}
+#phase .phase-deal .phase-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:50px;padding:0}
+#phase .phase-acts>*{flex:1 1 auto}
+#phase .phase-acts>:is(.phase-go,small){flex:1 1 100%;text-align:center}
+#phase .phase-acts .phase-edge{min-height:42px;padding:0 12px;font-size:17px;white-space:nowrap}
+#phase .phase-acts small{font-size:17px;color:#ffe9b0}
+#phase .phase-on{justify-content:end;font-size:20px;font-weight:600}
+#phase .phase-on svg{width:15px;height:15px;color:#fff}
+@media (min-width:1000px) and (max-width:1599px){
+  #phase .phase-shelf>.phase-lower{grid-template-columns:auto minmax(0,1fr) 272px}
+  #phase .phase-shelf .phase-slots{--n:4}
+  #phase .phase-ware,#phase .phase-stands .sold b{font-size:18px}
+}
+@media (max-width:999px){ /* the stands in two rows, everything below each other */
+  #phase .phase-shelf{--ware:clamp(64px,11.5vw,118px)}
+  #phase .phase-floor{display:grid;grid-template-rows:auto auto 1fr;margin-bottom:0}
+  #phase .phase-self{position:relative;width:auto;display:grid;grid-template:auto auto/minmax(0,34%) minmax(0,1fr);justify-items:center;align-items:center;gap:8px 12px;padding:14px max(var(--side),env(safe-area-inset-left)) 6px}
+  #phase .phase-body{grid-row:1/3;justify-self:stretch;margin:0;min-height:clamp(100px,12.5vh,200px)}
+  #phase :is(.phase-purse,.phase-purse[data-long]) strong{font-size:clamp(44px,12vw,92px)}
+  #phase .phase-purse span{font-size:17px}
+  #phase .phase-sips{position:relative;right:auto;top:auto;justify-items:stretch;grid-template-columns:1fr 1fr;align-items:start;padding:4px max(var(--side),env(safe-area-inset-left))}
+  #phase .phase-sips>.phase-edge{min-height:50px}
+  #phase .phase-juices{grid-row:2;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #phase .phase-stands{order:3;position:relative;left:auto;right:auto;grid-template:1fr 1fr/repeat(3,minmax(0,1fr));gap:4px;padding:4px 6px 10px}
+  #phase .phase-stands article{padding-bottom:6px}
+  #phase .phase-ware,#phase .phase-stands .sold b{font-size:16px}
+  #phase .phase-block{margin-bottom:6px}
+  #phase .phase-beam{bottom:70px}
+  #phase .phase-mate{margin-bottom:7px;font-size:14px}
+  #phase .phase-shelf>.phase-lower{position:sticky;grid-template-columns:minmax(0,1fr);gap:10px;min-height:0;padding-block:12px max(12px,env(safe-area-inset-bottom))}
+  #phase .phase-shelf .phase-caption{order:-1;justify-self:stretch;max-width:none;gap:3px}
+  #phase .phase-caption h3{font-size:20px}
+  #phase .phase-caption>p{font-size:16px}
+  #phase .phase-caption :is(.phase-values,.phase-change,.phase-said,.phase-bond,em){font-size:15.5px}
+  #phase .phase-caption .phase-said:only-child{margin-top:0;font-size:18px}
+  #phase .phase-caption .phase-said:not(:only-child){position:static;margin:0}
+  #phase .phase-own>p{display:none}
+  #phase .phase-shelf .phase-slots{grid-template-columns:repeat(var(--n),minmax(0,52px));justify-content:center;gap:10px}
+  #phase .phase-shelf .phase-deal{gap:0 20px}
+}
+@media (min-width:560px) and (max-width:999px) and (min-height:641px){ /* a tablet that stands */
+  #phase :is(.phase-purse,.phase-purse[data-long]) strong{font-size:clamp(44px,9.5vw,92px)}
+  #phase .phase-shelf .phase-deal{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  #phase .phase-deal .phase-acts{grid-column:1/2}
+}
+@media (max-height:640px) and (min-width:640px){ /* a phone on its side */
+  #phase .phase-shelf{--bar:122px;--ware:clamp(50px,7vw,76px)}
+  #phase .phase-floor{display:block;margin-bottom:var(--bar)}
+  #phase .phase-self{position:absolute;width:24.5%;display:flex;padding:8px 6px 10px;gap:0}
+  #phase .phase-body{min-height:30px;margin:4px 0 6px}
+  #phase :is(.phase-purse,.phase-purse[data-long]) strong{font-size:clamp(28px,4.4vw,44px)}
+  #phase .phase-purse span{margin-top:0;font-size:14px}
+  #phase .phase-self .phase-edge{min-height:40px;padding:0 10px;font-size:15px}
+  #phase .phase-stands{position:absolute;left:24.5%;right:1.4%;padding:0;gap:0;grid-template:1fr/repeat(6,minmax(0,1fr))}
+  #phase .phase-stands article{padding-bottom:8px}
+  #phase .phase-ware,#phase .phase-stands .sold b{font-size:14px;line-height:1.15}
+  #phase .phase-block{margin-bottom:3px}
+  #phase .phase-beam{bottom:60px}
+  #phase .phase-sips{position:absolute;right:max(var(--side),env(safe-area-inset-right));top:6px;grid-template-columns:auto auto;padding:0}
+  #phase .phase-sips>:is(.phase-edge,.phase-sip){min-height:40px;padding-block:2px}
+  #phase .phase-juices{position:absolute;right:0;top:46px;grid-template-columns:184px 184px;background:#0f0e14}
+  #phase .phase-shelf>.phase-lower{position:absolute;grid-template-columns:auto minmax(0,1fr) 268px;gap:8px 16px;min-height:var(--bar);padding-block:8px max(6px,env(safe-area-inset-bottom))}
+  #phase .phase-shelf .phase-caption{order:0;gap:1px}
+  #phase .phase-caption h3{font-size:17px}
+  #phase .phase-caption>p{font-size:14.5px;line-height:1.28}
+  #phase .phase-caption :is(.phase-values,.phase-change,.phase-said,.phase-bond,em){font-size:14px}
+  #phase .phase-parts img{width:20px;height:20px}
+  #phase .phase-own>p{display:none}
+  #phase .phase-shelf .phase-slots,#phase .phase-shelf .phase-slots[data-wide]{--n:4;grid-template-columns:repeat(4,38px);gap:10px;padding-top:4px}
+  #phase .phase-deal .phase-acts{min-height:44px;gap:6px}
+  #phase .phase-acts :is(.phase-go,.phase-edge){flex:1 1 auto;min-height:42px;padding:0 8px;font-size:14.5px}
 }
 
 /* The file: a dark veil over the land, so that the small pictures and the many words stay easy to read */
@@ -385,8 +539,8 @@
 #phase .phase-card p{font-size:15px;line-height:1.55;font-weight:600;color:#dcdaf0;margin:10px auto 0;max-width:360px}
 #phase .phase-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 18px}
 #phase .phase-legend span{display:flex;align-items:center;gap:9px}
-#phase :is(.phase-legend,.phase-pick,.phase-grow) kbd{flex:none;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#83ffe5;background:#17474a;box-shadow:0 0 0 2.5px var(--ink)}
-#phase :is(.phase-legend span+span,.phase-pick [data-r],.phase-grow div+div) kbd,#phase .phase-pick kbd[data-r]{color:var(--gold);background:#53401f}
+#phase :is(.phase-legend,.phase-pick) kbd{flex:none;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#83ffe5;background:#17474a;box-shadow:0 0 0 2.5px var(--ink)}
+#phase :is(.phase-legend span+span,.phase-pick [data-r]) kbd,#phase .phase-pick kbd[data-r]{color:var(--gold);background:#53401f}
 #phase .phase-options{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin-top:8px;font-size:14px;color:#ded6f8}
 #phase .phase-options label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
 /* Volume: the bars of an old television */
@@ -448,28 +602,15 @@
 
 /* --- Shop --- */
 #phase .phase-shop{position:absolute;isolation:isolate;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--ground);touch-action:pan-y}
-#phase .phase-store{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1220px;margin:auto;padding:0 max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-#phase .phase-store>*{min-width:0}
 #phase h2{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.2;outline:0}
-#phase .phase-store>header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;background:var(--ground);box-shadow:-9px 0 var(--ground),17px 0 var(--ground)}
-#phase .phase-store>header strong{color:var(--mint);font-size:20px;font-weight:800}
-#phase .phase-store>header [data-do=undo]{margin-left:auto}
-#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]){min-height:42px;padding:8px 16px;background:#443c80;box-shadow:var(--key);font-weight:800}
-#phase .phase-store :is([data-do=undo],[data-do=roll],[data-do=sell],[data-do=swap],[data-do=again],[data-do=choose]):hover{background:#544b9a}
-#phase [data-do=roll] b{color:var(--gold);font-weight:800;margin-left:4px}
-#phase .phase-store button:disabled{background:#2c2857;color:#c9c6e0}
-#phase [data-do=roll]:disabled b{color:inherit}
 #phase .phase-goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,258px),1fr));gap:14px}
 #phase .phase-goods article{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:10px 16px;padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
 #phase .phase-goods :is(article>img,.phase-shot){width:60px;height:60px;margin:3px}
 #phase .phase-shot{position:relative;display:block}
 /* The card that helps you most has a star on its corner */
-#phase .phase-goods article:has(>.phase-star){position:relative}
 #phase .phase-star{position:absolute;z-index:1;left:-7px;top:-11px;width:34px;height:34px}
 #phase .phase-star svg{display:block;width:100%;height:100%;overflow:visible}
 #phase .phase-shot img{width:100%;height:100%}
-#phase .phase-goods .phase-fits{align-self:end;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
-#phase .phase-goods .phase-fits[style]{color:#f3f0ff}
 #phase .phase-fits img{width:28px;height:28px;border-radius:6px}
 #phase .phase-fits[style] img{box-shadow:0 0 0 2px var(--tie)}
 #phase .phase-tie{position:absolute;inset:-9px;border:3px solid var(--tie);border-radius:15px;pointer-events:none}
@@ -487,37 +628,16 @@
 @keyframes phase-breathe{from{opacity:.5}to{opacity:1}}
 #phase .phase-wakes{display:block;margin-top:5px}
 #phase .phase-wakes b{color:#ffe9b0}
-#phase .phase-goods .sold{background:#1b1936;color:var(--soft)}
 #phase h3{font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
 #phase .phase-values{font-size:14px;line-height:1.4;color:var(--mint);margin-top:3px}
 #phase .phase-values span{display:inline-block}
-#phase .phase-goods :is(article>p,.phase-tale){grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}
+#phase .phase-goods article>p{grid-column:1/-1;font-size:15px;line-height:1.45;font-weight:600;color:#e8e6f6}
 /* What a combo does, with a bolt in the colour of its lightning */
 #phase .phase-bond{margin-top:9px;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6}
 #phase .phase-bond b{color:#fff;color:color-mix(in srgb,var(--tie) 60%,#fff);font-weight:800}
 #phase :is(.phase-bond,.phase-ties) svg{flex:none;width:17px;height:17px;color:var(--tie);stroke:var(--ink);stroke-width:5;stroke-linejoin:round;paint-order:stroke}
 #phase .phase-bond svg{display:inline-block;margin:0 6px -3px 1px}
-#phase .phase-store em,#phase .phase-prize em{display:block;color:var(--gold);font-weight:700}
-#phase .phase-goods footer{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:44px;font-size:14px;color:var(--soft)}
-#phase .phase-goods footer img{width:28px;height:28px;border-radius:5px;opacity:.55;box-shadow:0 0 0 2px var(--ink)}
-#phase .phase-goods footer img[data-on]{opacity:1;box-shadow:0 0 0 2px var(--mint),0 0 0 4px var(--ink)}
-#phase .phase-goods footer s{color:#c4c1dd}
-#phase .phase-goods footer :is(span,s){margin-left:auto;text-align:right}
-#phase .phase-price{min-width:84px;min-height:42px;padding:8px 14px;background:var(--mint);box-shadow:var(--key);color:#0c1a2c;font-weight:800;font-size:16px}
-#phase .phase-goods footer>.phase-price{margin-left:auto}
-#phase .phase-goods footer>:is(span,s)+.phase-price{margin-left:4px}
-#phase .phase-price:not(:disabled):hover{background:#a6fbeb}
-
-#phase .phase-juices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:13px}
-#phase .phase-juices button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:15px;align-items:center;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--rim);min-height:66px;font-size:15px;line-height:1.35}
-#phase .phase-juices button:not(:disabled):hover{background:#3d3673}
-#phase .phase-juices img{width:40px;height:40px}
-#phase .phase-juices b{color:#fff}
-#phase .phase-juices em{display:inline}
-#phase .phase-juices small{display:block;font-size:14px;font-weight:600;color:var(--soft)}
-#phase .phase-juices button:disabled :is(b,em,small){color:#c9c6e0}
-#phase .phase-juices button:disabled img{opacity:.45}
-#phase .phase-shard{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:66px}
+#phase :is(.phase-prize,.phase-caption) em{display:block;color:var(--gold);font-weight:700}
 
 #phase .phase-slots{--n:7;display:grid;grid-template-columns:repeat(var(--n),minmax(0,60px));gap:clamp(12px,1.3vw,15px)}
 #phase .phase-slots[data-wide]{--n:8} /* one place more */
@@ -526,13 +646,8 @@
 #phase .phase-slots img{width:100%;height:100%}
 #phase .phase-slots button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:5px}
 #phase .phase-slots kbd{position:absolute;right:-5px;bottom:-5px;padding:3px 5px;background:var(--ink);border-radius:6px;font-size:13px}
-#phase .phase-own p{margin-top:10px;min-height:1.45em;font-size:15px;line-height:1.45;font-weight:600;color:var(--soft)}
-#phase .phase-own p[data-on]{color:var(--gold)}
 #phase .phase-acts{grid-column:1/-1;display:grid;gap:13px;padding:0 3px 5px}
 
-#phase .phase-store aside{scroll-margin-block:66px 84px;padding:16px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
-#phase .phase-store aside.phase-goods{display:grid;grid-template-columns:minmax(0,1fr);padding:0}
-#phase .phase-store aside article{height:100%}
 #phase .phase-hero{height:128px;display:grid;place-items:end center;background:radial-gradient(ellipse 74px 13px at 50% calc(100% - 8px),#1f1c40 98%,#0000)}
 #phase .phase-hero svg{width:64px;height:64px;margin-bottom:8px;transform-origin:50% 92%}
 #phase dl{display:grid;gap:3px;margin-top:14px;font-size:15px;font-weight:600}
@@ -543,83 +658,12 @@
 #phase dl [data-worse] dd{color:#ffa3ae}
 #phase dl [data-other] dd{color:var(--gold)}
 #phase dl :is([data-better],[data-worse],[data-other]) dd{white-space:nowrap}
-#phase .phase-grow dl :is([data-better],[data-worse]) dd+dd{color:var(--soft);white-space:normal}
-/* What an item would change */
-#phase aside[data-try] h3{display:flex;align-items:center;gap:12px;min-height:44px}
-#phase aside[data-try] img{width:44px;height:44px;border-radius:8px}
-#phase .phase-store aside[data-try] dl{font-size:14px;margin-top:8px}
-#phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:var(--deep);font-size:14px}
-#phase .phase-grow{background:var(--card);box-shadow:var(--rim);border-radius:13px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
-#phase .phase-grow h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:15px;min-height:28px}
-#phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
-#phase .phase-grow h3 small[data-list]{white-space:normal;line-height:1.35}
-#phase .phase-grow dl{gap:10px;margin-top:10px}
-#phase .phase-grow dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px}
-#phase .phase-grow dt{color:inherit}
-#phase .phase-grow dl dd+dd{grid-column:1/-1;font-size:13px;font-weight:600;line-height:1.45;color:var(--soft)}
-#phase .phase-grow dd b{color:var(--mint);font-weight:700;white-space:nowrap}
 #phase .phase-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 26px;margin:16px 0 10px;text-align:left;font-size:14px}
 @media (max-width:420px){#phase .phase-stats{gap:5px 14px}#phase .phase-stats div{gap:4px}}
-#phase .phase-next{position:sticky;bottom:0;z-index:2;padding:0 3px;background:var(--ground);box-shadow:-9px 0 var(--ground),9px 0 var(--ground)}
-@media (max-width:999px){
-  #phase .phase-store>header{gap:8px 10px}
-  #phase .phase-store>header button{padding-inline:13px}
-  #phase .phase-store aside{scroll-margin-top:112px}
-  #phase .phase-side{display:contents}
-  #phase :is(.phase-juices,.phase-shard){order:1}
-  #phase .phase-own{order:2}
-  #phase .phase-store :is(aside,.phase-grow){order:3}
-  #phase .phase-next{order:4}
-}
 @media (min-width:1000px){
-  #phase .phase-store{grid-template-columns:minmax(0,1fr) 266px;gap:14px 22px;min-height:100%;align-content:center;padding-inline:24px;padding-bottom:14px}
-  #phase .phase-store>header{padding:10px 0 0}
-  #phase .phase-side{display:grid;gap:14px;grid-column:2;grid-row:2/span 3;align-content:start}
-  #phase .phase-own{align-self:start}
   #phase .phase-hero{height:100px}
-  #phase .phase-store aside{padding:12px 16px}
-  #phase .phase-store dl{gap:2px;margin-top:10px}
-  #phase .phase-store aside :is(article,dl){font-size:15px}
-  #phase .phase-store aside.phase-goods article{min-height:341px;padding:14px}
   #phase .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #phase .phase-store>.phase-goods article{padding:12px;gap:8px 13px}
-  #phase .phase-juices{grid-template-columns:minmax(0,1fr);gap:9px}
-  #phase .phase-juices button{grid-template-columns:32px minmax(0,1fr);min-height:45px;padding:4px 10px;gap:13px;line-height:1.25}
-  #phase .phase-juices img{width:32px;height:32px}
-  #phase .phase-shard button{flex:1 1 100%}
-  #phase .phase-own{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;padding:7px 0 7px 5px}
   #phase .phase-slots{grid-template-columns:repeat(var(--n),54px);gap:17px}
-  #phase .phase-own p{margin:0}
-  #phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding-top:10px}
-  #phase .phase-next .phase-start{margin:0;min-height:46px}
-}
-@media (min-width:1000px) and (min-height:840px){#phase .phase-store aside{min-height:400px}}
-@media (min-width:1000px) and (max-height:839px){
-  #phase .phase-store{row-gap:11px}
-  #phase .phase-store>.phase-goods{gap:12px 14px}
-  #phase .phase-store>.phase-goods article{padding:10px 12px}
-  #phase .phase-own{padding-block:4px}
-}
-@media (min-width:1000px) and (max-width:1159px){ /* an iPad on its side: long names and both buttons still fit */
-  #phase .phase-store h2 span{display:none}
-  #phase .phase-store>.phase-goods article{grid-template-columns:56px minmax(0,1fr)}
-  #phase .phase-store>.phase-goods .phase-shot{width:52px;height:52px}
-  #phase .phase-store>.phase-goods h3{font-size:16px}
-}
-@media (min-width:1200px) and (max-width:1399px){
-  #phase .phase-grow{padding:10px 16px 12px}
-  #phase .phase-grow dl{gap:5px;margin-top:6px}
-  #phase .phase-grow dl div{grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline}
-  #phase .phase-grow dl dd+dd{grid-area:1/2}
-  #phase .phase-grow dl dd:not(dd+dd){grid-area:1/3}
-}
-@media (min-width:1400px){
-  #phase .phase-store{max-width:1500px;grid-template-columns:minmax(0,1fr) 266px 256px}
-  #phase .phase-store>header{grid-column:1;grid-row:1}
-  #phase .phase-store>.phase-goods{grid-column:1;grid-row:2}
-  #phase .phase-store>.phase-own{grid-column:1;grid-row:3}
-  #phase .phase-side{grid-row:2/span 2}
-  #phase .phase-grow{grid-column:3;grid-row:2/span 2;align-self:start;grid-template-columns:minmax(0,1fr)}
 }
 
 #phase .phase-room h2{text-shadow:var(--bold);letter-spacing:-.01em}
@@ -824,8 +868,6 @@
 /* --- Cores, upgrades and combos in the shop --- */
 #phase .phase-cores{color:var(--lilac);font-size:15px}
 #phase .phase-cores b{font-size:20px;font-weight:800}
-#phase .phase-store :is([data-do=upgrade],[data-do=rouse]){min-height:42px;padding:8px 16px;background:var(--lilac);box-shadow:var(--key);color:#181127;font-weight:800}
-#phase .phase-store :is([data-do=upgrade],[data-do=rouse]):not(:disabled):hover{background:#e0d0ff}
 #phase .phase-acts small{font-size:14px;color:var(--gold)}
 #phase .phase-slots button>small{position:absolute;left:-5px;top:-5px;padding:2px 5px;border-radius:6px;background:var(--ink);color:var(--lilac);font-size:13px;line-height:1.2}
 #phase .phase-give .phase-slots button>small{position:static;background:none;color:var(--gold)}
@@ -911,10 +953,6 @@
 #phase .phase-choices button:disabled img{opacity:.45}
 
 @media (max-width:560px){
-  #phase .phase-store>header::before{content:'';flex-basis:100%;margin-top:-8px;order:1} /* both buttons go to the next line together */
-  #phase .phase-store>header button{order:2}
-  #phase .phase-store h2 span{display:none}
-  #phase .phase-own p{margin-top:18px}
   #phase .phase-chart>header h2{flex-basis:100%}
   #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
   #phase .phase-chart>footer .phase-start{width:100%}
@@ -956,16 +994,4 @@
 @media (max-width:380px){#phase .phase-slots{gap:4px}}
 @media (min-width:1000px) and (max-width:1199px){#phase .phase-slots[data-wide]{grid-template-columns:repeat(8,46px);gap:13px}}
 @media (max-width:639px){#phase .phase-slots[data-wide]{--n:4;gap:14px}#phase .phase-build:has(>:nth-child(8)){max-width:200px;margin-inline:auto}} /* two rows, so that a finger still meets them */
-@media (min-width:640px) and (max-width:999px) and (max-height:510px){
-  #phase .phase-store{grid-template-columns:minmax(0,1fr) 150px}
-  #phase .phase-store h2,#phase .phase-store>header strong{font-size:18px}
-  #phase .phase-store h2 span{display:none}
-  #phase .phase-store aside{scroll-margin-block:66px 10px}
-  #phase .phase-store>header{gap:8px 12px}
-  #phase .phase-store>header button{padding-inline:12px}
-  #phase .phase-store>*,#phase .phase-side>*{grid-column:1/-1}
-  #phase .phase-store>header{grid-column:1;padding:8px 0}
-  #phase .phase-next{grid-column:2;grid-row:1;top:0;bottom:auto;padding:8px 0}
-  #phase .phase-next .phase-start{margin:0;min-height:44px}
-}
 @media (prefers-reduced-motion:reduce){#phase .phase-note{transition:none}}
