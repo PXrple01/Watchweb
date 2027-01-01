@@ -31,7 +31,7 @@ static func key(v: Variant) -> String:
 ## page: what rules/view.js has found out · small: moments for the small stages
 func take(page: Dictionary, gauge: Variant, small: Dictionary, dt: float) -> void:
 	for a: Array in page.art:
-		art[int(a[0])] = [a[1], float(a[2]), float(a[3]), null, 0.0]
+		art[int(a[0])] = [a[1], float(a[2]), float(a[3]), []] # the last one: pictures of it, each with its size
 	for id: Variant in page.gone:
 		var old: Group = groups.get(key(id))
 		if old:

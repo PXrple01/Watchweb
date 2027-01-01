@@ -961,96 +961,96 @@
 #phase .phase-card .phase-about dd button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:currentColor}
 #phase .phase-about dd p{margin:3px 0 0}
 
-/* --- Map --- */
-#phase .phase-chart{position:relative;display:grid;background:var(--ground);grid-template-rows:auto minmax(0,1fr);height:100%}
-#phase .phase-chart>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding:14px max(16px,2vw,env(safe-area-inset-right)) 10px max(16px,2vw,env(safe-area-inset-left));font-size:15px;color:var(--soft)}
-#phase .phase-chart>header h2{margin-right:auto;color:#fff}
-#phase .phase-chart>header h2 small{margin-left:8px;font-size:15px;font-weight:700;letter-spacing:0;color:var(--soft);white-space:nowrap}
-#phase .phase-chart>header b{color:var(--mint)}
-#phase .phase-chart>header .phase-cores b{color:var(--lilac);font-size:15px}
+/* --- Map: a board with plates, the answer stands in the bar below --- */
+#phase .phase-chart{height:100%;grid-template-rows:auto minmax(0,1fr) auto}
+#phase .phase-have{font-size:20px;color:var(--quiet)}
+#phase .phase-have b{color:#fff;white-space:nowrap}
+#phase .phase-have .phase-cores{font-size:inherit;color:var(--pick)}
 #phase .phase-road{position:relative;overflow:hidden;touch-action:manipulation}
-/* The camera moves this one. The edges are soft, so that nothing is cut off hard. */
-#phase .phase-plan{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#phase .phase-plan{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0} /* the camera moves this one */
 #phase .phase-plan>svg{position:absolute;left:0;top:0;overflow:visible}
-#phase .phase-road:after{content:"";position:absolute;z-index:1;inset:-2px;pointer-events:none;box-shadow:inset 0 0 22px 8px var(--ground)}
-#phase .phase-hint{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,80%);padding:9px 14px;border-radius:12px;background:#342e64;box-shadow:0 0 0 4px var(--ink);text-align:center;font-size:14px;line-height:1.4;font-weight:600;color:#e8e6f6;pointer-events:none;opacity:0;transition:opacity .18s}
-#phase .phase-hint b{display:block;color:#fff;font-size:15px}
-#phase .phase-hint span{display:block}
-#phase .phase-hint[data-on]{opacity:1}
-#phase .phase-plan line{stroke:#6d64ad;stroke-width:4;stroke-linecap:round}
-#phase .phase-plan line[data-next]{stroke:#f0ebff}
-#phase .phase-plan line[data-been]{stroke:var(--mint)}
-#phase .phase-plan line[data-ink]{stroke:var(--ink);stroke-width:10}
-#phase .phase-plan button{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;background:#4d4590;color:#fff;box-shadow:0 0 0 4px var(--ink)}
-#phase .phase-plan button svg{width:25px;height:25px;fill:currentColor}
-#phase .phase-plan button:not(.boss) svg{stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
-#phase .phase-plan button:after{content:"";position:absolute;inset:-5px}
-#phase .phase-plan .boss{width:64px;height:64px;margin:-32px;background:#6b3163}
-#phase .phase-plan .boss svg{width:52px;height:52px}
-#phase .phase-plan .stop{border-radius:13px;background:#2b6077}
+#phase .phase-dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#phase .phase-plan .rim{fill:#d9a24c;stroke:var(--ink);stroke-width:5}
+#phase .phase-plan .floor{fill:var(--glow)}
+#phase .phase-plan .tiles{fill:none;stroke:rgb(255 255 255/.06);stroke-width:2}
+#phase .phase-plan line{stroke-linecap:round;stroke:#c9b8ff}
+#phase .phase-plan line[data-ink]{stroke:var(--ink)}
+#phase .phase-plan line[data-look=next]{stroke:#fff}
+#phase .phase-plan line[data-look=off]{stroke:#4d4768}
+#phase .phase-plan line[data-look=been]{stroke:#5cc9b2}
+#phase .phase-plan line[data-on]{stroke:var(--pick)}
+#phase .phase-plan g{--ring:#8f7bff}
+#phase .phase-plan g[data-boss]{--ring:#ff6f8b}
+#phase .phase-plan g[data-look=open]{--ring:#fff}
+#phase .phase-plan g[data-look=been]{--ring:#3f9c8a}
+#phase .phase-plan g[data-look=off]{--ring:#4d4768}
+#phase .phase-plan g[data-look=here]{--ring:#7ff0d8}
+#phase .phase-plan g ellipse{fill:var(--ink)}
+#phase .phase-plan g .a{fill:#d9a24c}
+#phase .phase-plan g .b{fill:var(--ring)}
+#phase .phase-plan g .c{fill:#4b3c8c}
+#phase .phase-plan g[data-strange] .c{fill:#05050c}
+#phase .phase-plan :is(button,i){position:absolute;display:grid;place-items:center;border-radius:50%;color:#fff}
+#phase .phase-plan button{outline-offset:2px}
+#phase .phase-plan button svg{width:52%;height:65%;fill:currentColor;overflow:visible}
+#phase .phase-plan button:not([data-who]) svg{stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
+#phase .phase-plan [data-who] svg{width:96%;height:120%;margin-top:-52%}
+#phase .phase-plan button:hover:not([data-look=off],[data-look=been]){background:rgb(255 255 255/.16)}
+#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 3px var(--pick),0 0 0 6px var(--ink)}
 #phase .phase-plan .warm{color:#ffb98a}
 #phase .phase-plan .gold{color:var(--gold)}
 #phase .phase-plan .lilac{color:var(--lilac)}
 #phase .phase-plan .mint{color:var(--mint)}
-#phase .phase-plan .red{color:#ff9daa}
-#phase .phase-plan .foe{background:#8f2445;color:#ff9daa}
-#phase .phase-plan .strange{background:#05050c;color:#fff}
-#phase .phase-plan .strange:not([data-state=here]) svg{width:34px;height:34px;stroke:none}
-#phase .phase-plan [data-state=off]{background:#2a2750;color:#8f8abb}
-#phase .phase-plan [data-state=off].boss svg{opacity:.35}
-#phase .phase-plan line[data-off]{stroke:#3a3668}
-#phase .phase-plan [data-state=been]{background:#1f6a66;color:#d9fff8}
-#phase .phase-plan [data-state=here]{background:var(--mint);color:#0c1a2c}
-#phase .phase-plan [data-state=open]:not(.foe){background:#7468d4}
-#phase .phase-plan [data-state=open]:hover{background:#877bea}
-#phase .phase-plan [data-state=open]{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink)}
-#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 5px var(--mint),0 0 0 9px var(--ink)}
-/* You, on your way from room to room */
-#phase .phase-walker{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
-#phase .phase-walker:before{content:"";position:absolute;left:-13px;top:6px;width:26px;height:8px;border-radius:50%;background:#070815a0}
-#phase .phase-walker svg{position:absolute;left:-26px;top:-38px;width:52px;height:52px}
-#phase .phase-chart:not([data-trip]) [data-state=here] svg{opacity:0}
-/* What you have chosen. Nothing is there before that. */
-#phase .phase-chart>footer{position:absolute;z-index:3;inset:auto 0 max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:22px;width:min(720px,100% - 24px);margin:auto;padding:13px 16px 13px 20px;border-radius:16px;background:#342e64;box-shadow:0 0 0 5px var(--ink)}
-#phase .phase-chart>footer:empty{display:none}
-#phase .phase-chart>footer>div{flex:1;min-width:0}
-#phase .phase-chart>footer div p{font-weight:600;line-height:1.45;color:#e8e6f6}
-#phase .phase-chart>footer .phase-values{color:var(--mint)}
-#phase .phase-chart>footer .phase-start{width:auto;margin:0;padding:0 24px;white-space:nowrap}
-
-/* --- Stops on the way --- */
-#phase .phase-room{display:grid;gap:16px;align-content:center;justify-items:center;min-height:100%;max-width:580px;margin:auto;padding:26px 18px;text-align:center}
-#phase .phase-sign{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:#443c80;box-shadow:0 0 0 5px var(--ink);color:var(--gold)}
-#phase .phase-sign svg{width:46px;height:46px;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round;paint-order:stroke}
-#phase .phase-room h2{font-size:clamp(25px,4vw,32px)}
-#phase .phase-room>p{font-size:17px;line-height:1.5;font-weight:600;color:#e8e6f6;min-height:3em}
-#phase .phase-choices{display:grid;gap:15px;width:100%;padding:0 3px 6px}
-#phase .phase-choices button:not(.phase-start){display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 18px;text-align:left;background:#3d3673;box-shadow:var(--key);border-radius:12px;font-size:16px;line-height:1.4}
-#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#4d4590}
-#phase .phase-choices button:disabled{background:#2c2857;color:#c9c6e0}
-#phase .phase-choices img{width:40px;height:40px;margin:2px;border-radius:7px;box-shadow:var(--rim)}
-#phase .phase-choices button:disabled img{opacity:.45}
-
-@media (max-width:560px){
-  #phase .phase-chart>header h2{flex-basis:100%}
-  #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
-  #phase .phase-chart>footer .phase-start{width:100%}
-  #phase .phase-pick{min-height:268px}
-  #phase .phase-options{margin-top:0}
+#phase .phase-plan .red{color:#ff8d9d}
+#phase .phase-plan :is([data-look=off],[data-look=been]){color:#9a93b8}
+#phase .phase-plan [data-look=off][data-who] svg{opacity:.45}
+#phase .phase-walker{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
+#phase .phase-walker svg{position:absolute;left:-58px;top:-106px;width:116px;height:116px}
+#phase .phase-chart>.phase-lower{display:grid;grid-template-columns:240px minmax(0,1fr) 240px;min-height:124px;padding-block:12px max(12px,env(safe-area-inset-bottom))}
+#phase .phase-answer{grid-column:2;text-align:center;line-height:1.35}
+#phase .phase-answer h3{font-size:25px}
+#phase .phase-answer p{font-size:20px}
+#phase .phase-answer .phase-values{font-size:17px}
+#phase .phase-chart>.phase-lower>.phase-go{width:100%;grid-column:3}
+@media (max-width:899px){
+  #phase .phase-have{font-size:16px}
+  #phase .phase-chart>.phase-lower{grid-template-columns:minmax(0,1fr) 180px}
+  #phase .phase-chart .phase-answer{grid-column:1;text-align:left}
+  #phase .phase-chart>.phase-lower>.phase-go{grid-column:2}
+  #phase .phase-answer h3{font-size:21px}
+  #phase .phase-answer :is(p,.phase-values){font-size:16px}
+}
+@media (max-width:559px){
+  #phase .phase-chart>.phase-upper{flex-wrap:wrap;gap:0 16px;padding-block:8px}
+  #phase .phase-chart>.phase-upper h2{flex-basis:100%}
+  #phase .phase-chart .phase-have{width:100%;justify-content:space-between;gap:12px;font-size:15px}
+  #phase .phase-chart>.phase-lower{grid-template-columns:minmax(0,1fr);align-content:space-between;min-height:176px}
+  #phase .phase-chart>.phase-lower>.phase-go{grid-column:1}
 }
 @media (max-height:510px){
-  #phase .phase-plan button{width:36px;height:36px;margin:-18px;box-shadow:0 0 0 3px var(--ink)}
-  #phase .phase-plan button:not(.boss) svg{width:21px;height:21px}
-  #phase .phase-plan .boss{width:50px;height:50px;margin:-25px}
-  #phase .phase-plan .boss svg{width:42px;height:42px}
-  #phase .phase-plan line{stroke-width:3}
-  #phase .phase-plan line[data-ink]{stroke-width:8}
-  #phase .phase-plan [data-state=open]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
-  #phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 4px var(--mint),0 0 0 7px var(--ink)}
+  #phase .phase-chart>.phase-lower{grid-template-columns:minmax(0,1fr) 150px;min-height:78px;padding-block:6px}
+  #phase .phase-chart .phase-answer{grid-column:1;text-align:left;line-height:1.25}
+  #phase .phase-chart>.phase-lower>.phase-go{grid-column:2}
+  #phase .phase-answer h3{font-size:17px}
+  #phase .phase-answer :is(p,.phase-values){font-size:14px}
 }
-@media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{bottom:max(6px,env(safe-area-inset-bottom));padding-block:7px}#phase .phase-chart>header{padding-block:8px 4px}}
 
-@media (max-width:480px){#phase [data-stage=start] .phase-left{gap:9px}#phase [data-stage=start] .phase-left>button{gap:7px;padding:0 9px}}
+/* --- Stops on the way --- */
+#phase .phase-stop{align-content:center;justify-items:center;display:grid;gap:22px;max-width:760px;margin:auto;padding:28px var(--side);text-align:center}
+#phase .phase-stop>p{font-size:23px;line-height:1.45;text-wrap:balance}
+#phase .phase-choices{display:grid;gap:12px;width:min(100%,620px)}
+#phase .phase-choices button{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 20px;text-align:left;font-size:19px;line-height:1.35;border-radius:12px;border:1px solid rgb(255 255 255/.16);background:rgb(15 14 20/.86)}
+#phase .phase-choices button:not(:disabled):hover{border-color:var(--pick)}
+#phase .phase-choices button:disabled{color:#a8a2bb;background:rgb(15 14 20/.6)}
+#phase .phase-choices img{width:44px;height:44px;border-radius:8px}
+#phase .phase-choices button:disabled img{opacity:.45}
+#phase .phase-halted>.phase-lower{justify-content:center}
+#phase .phase-halted .phase-go{width:min(100%,300px)}
+@media (max-width:559px),(max-height:510px){
+  #phase .phase-stop{gap:14px;padding-block:16px}
+  #phase .phase-stop>p{font-size:18px}
+  #phase .phase-choices button{min-height:52px;font-size:16px}
+}
 
 /* --- Small screens --- */
 @media (max-width:1100px){#phase .phase-bag{display:none}#phase .phase-keys{margin-left:auto}}

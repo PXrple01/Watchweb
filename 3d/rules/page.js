@@ -307,6 +307,10 @@ export class Move {
     if (t>=1 && !this.over) { this.over = true; this.yes(this); this.onfinish?.() }
     if (t>=1 && fill!=='both' && fill!=='forwards') { world.moves.delete(this); return null }
     if (t>=1 && !this.o.isConnected) { world.moves.delete(this); return null }
+    return this.look(t)
+  }
+  // How it looks after this share of its time
+  look(t) {
     const p = curve(this.time.easing)(Math.min(1,Math.max(0,t))), mix = key => {
       const list = this.frames.filter(f => f[key]!==null)
       if (!list.length) return null
@@ -319,6 +323,17 @@ export class Move {
   }
   finish() { this.from = performance.now()-this.time.delay-this.time.duration; if (!this.over) { this.over = true; this.yes(this); this.onfinish?.() } }
   cancel() { world.moves.delete(this); world.rested.add(this.o); if (!this.over) this.no(new Error('cancelled')) }
+}
+// How something looks right now, [opacity, transform], for whoever has to move along with it. It only looks and never ends a movement.
+export function peek(o) {
+  let out = [1,turn(o.styles.transform)]
+  for (const m of world.moves) {
+    const {delay,duration,fill} = m.time, t = (performance.now()-m.from-delay)/Math.max(1,duration)
+    if (m.o!==o || t<0 && fill!=='both' && fill!=='backwards' || t>=1 && fill!=='both' && fill!=='forwards') continue
+    const now = m.look(Math.min(1,t))
+    out = [now[0] ?? out[0],now[1] ?? out[1]]
+  }
+  return out
 }
 // How every group of the pages looks when nothing moves it. view.js fills this in.
 export const looks = new Map()

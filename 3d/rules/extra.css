@@ -72,54 +72,21 @@
 #phase .phase-shop{--card:#392d70;--ground:#261e4e;--deep:#221b47;clay:table}
 /* The bar at the top is a tablet that sticks out from behind the edge */
 #phase .phase-goods article{border-radius:22px;box-shadow:var(--key)}
-#phase .phase-choices button:not(.phase-start){border-radius:20px;background:var(--slab)}
-#phase .phase-choices button:not(.phase-start,:disabled):hover{background:#473a87}
-#phase .phase-choices button:disabled{background:var(--dent)}
-#phase .phase-sign{width:108px;height:108px;background:var(--lav);box-shadow:0 0 0 6px var(--ink),0 8px 0 6px var(--ink)}
-#phase .phase-sign svg{width:58px;height:58px}
 #phase .phase-news span{border-radius:14px;box-shadow:var(--key)}
 
 
 
-/* --- The map: rolls of clay are the ways, coins are the rooms --- */
-#phase .phase-chart{clay:table}
-#phase .phase-plan [data-state=open]:hover{background:#8d7cf0}
-#phase .phase-chart>header{z-index:2;margin:0 14px 16px;border-radius:0 0 26px 26px;padding:12px 24px 13px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
-#phase .phase-road{margin-top:-14px}
-#phase .phase-road:after{box-shadow:none}
-#phase .phase-plan line{stroke:#7d6cc4;stroke-width:9}
-#phase .phase-plan line[data-ink]{stroke:none}
-#phase .phase-plan line[data-off]{stroke:#3f3575}
-#phase .phase-plan line[data-next]{stroke:#f3ecff}
-#phase .phase-plan line[data-been]{stroke:#5fe0c8}
-#phase .phase-plan button{width:50px;height:50px;margin:-25px;background:#5746a8;box-shadow:0 0 0 4px var(--ink),0 5px 0 4px var(--ink)}
-#phase .phase-plan .boss{width:84px;height:84px;margin:-42px;background:#7a2f63}
-#phase .phase-plan .boss svg{width:76px;height:76px;margin-top:-14px}
-#phase .phase-plan .strange:not([data-state=here]) svg{width:42px;height:42px;margin:0}
-#phase .phase-plan .strange{background:#0b0a18}
-#phase .phase-plan .foe{background:#96284c}
-#phase .phase-plan .stop{border-radius:17px;background:#2a6a86}
-#phase .phase-plan [data-state=off]{background:#2d2559;color:#8f84c0}
-#phase .phase-plan [data-state=off].boss svg{opacity:1}
-#phase .phase-plan [data-state=been]{background:#1f7068}
-#phase .phase-plan [data-state=here]{background:#6df0d6}
-#phase .phase-plan [data-state=open]:not(.foe){background:#7a68e0}
-#phase .phase-plan [data-state=open]{box-shadow:0 0 0 5px #ffffff,0 0 0 9px var(--ink),0 5px 0 9px var(--ink)}
-#phase .phase-plan button[aria-pressed=true]{box-shadow:0 0 0 6px #5fd8bd,0 0 0 10px var(--ink),0 5px 0 10px var(--ink)}
-#phase .phase-hint{border-radius:20px;background:var(--slab);box-shadow:var(--key)}
-#phase .phase-chart>footer{border-radius:26px;background:var(--slab);box-shadow:var(--board)}
-@media (max-width:639px),(max-height:510px){
-  #phase .phase-plan button{width:40px;height:40px;margin:-20px;box-shadow:0 0 0 3px var(--ink),0 3px 0 3px var(--ink)}
-  #phase .phase-plan .boss{width:60px;height:60px;margin:-30px}
-  #phase .phase-plan .boss svg{width:54px;height:54px;margin-top:-9px}
-  #phase .phase-plan line{stroke-width:7}
-}
+/* --- The map: plates, ways and bosses are real there, the page only draws the signs --- */
+#phase .phase-chart,#phase .phase-road{background:none}
+#phase .phase-plan>svg,#phase .phase-walker{visibility:hidden}
+#phase .phase-plan [data-who] svg{visibility:hidden}
+#phase .phase-plan button[aria-pressed=true]{box-shadow:none;border:3px solid var(--pick)}
 
 /* --- Pages between two black bars --- */
 #phase .phase-shop:has(>.phase-scene){background:rgb(20 14 38/.3);clay:flat}
 #phase .phase-shop:has(>.phase-book){background:rgb(14 11 22/.86);clay:flat}
 /* The shop: the stands and you are real bodies there, see shelf.gd */
-#phase .phase-shop:has(>.phase-shelf){background:none;clay:flat}
+#phase .phase-shop:is(:has(>.phase-shelf),:has(>.phase-chart)){background:none;clay:flat}
 #phase .phase-block:before{display:none}
 #phase .phase-block:after{display:none}
 #phase .phase-body:before{display:none}

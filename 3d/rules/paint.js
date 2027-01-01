@@ -96,33 +96,6 @@ function bodyOf(o) {
   if (o.get('viewBox')==='0 0 100 100' && !o.closest('.phase-ring')) return o.body3 = 'rank:'+(ranked.get([...o.querySelectorAll('path')].at(-1)?.get('fill')) ?? '')
   return o.body3 = null
 }
-// What grows beside the ways of the map: small bodies of the land you are in, away from everything you can press.
-// Each place has its own colour of the ground and its own things: [name, how large]
-const lands = {
-  dusk:['#2a2157',['blossom1',92],['blossom2',84],['bush1',50],['blossom4',88],['stone1',44],['lantern',60],['bush2',48]],
-  frost:['#1f3560',['fir1',92],['fir2',84],['ice1',58],['fir3',88],['cliff1',62],['heap1',46],['hut',74]],
-  moss:['#1c3f4a',['mushroom1',80],['fern1',56],['mushroom2',72],['pillar1',74],['mossrock1',50],['mushroom3',66],['root1',58]],
-  ember:['#45233f',['columns1',74],['burnt1',84],['lavarock1',54],['columns2',68],['brazier',56],['burnt2',78],['vent',56]],
-  reef:['#30205f',['crystal1',72],['coral',64],['starstone',58],['crystal2',68],['arch',82],['crystal3',62],['beacon',62]]}
-const placeAt = o => places.find(p => p.map===o.styles['--ground'])?.id ?? 'dusk'
-function scenery(plan) {
-  if (plan.land3 && plan.landStamp3===plan.stamp3) return plan.land3
-  const spots = plan.children.filter(b => b.tag==='button').map(b => [parseFloat(b.styles.left),parseFloat(b.styles.top)]), out = [], [,...kinds] = lands[placeAt(plan.closest('.phase-chart'))]
-  const ways = plan.querySelectorAll('line').map(l => ['x1','y1','x2','y2'].map(k => +l.get(k)))
-  const free = (x, y) => { let far = 1e9; for (const [a,b] of spots) far = Math.min(far,Math.hypot(x-a,y-b)-26); for (const [a,b,c,d] of ways) { const u = c-a, v = d-b, t = Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v || 1))); far = Math.min(far,Math.hypot(x-a-u*t,y-b-v*t)) } return far }
-  let seed = 11
-  const chance = () => (seed = seed*16807%2147483647)/2147483647
-  if (spots.length) {
-    const [l,r,o,u] = [Math.min(...spots.map(p => p[0]))-420,Math.max(...spots.map(p => p[0]))+420,Math.min(...spots.map(p => p[1]))-300,Math.max(...spots.map(p => p[1]))+300]
-    for (let y = o; y<u; y += 96) for (let x = l; x<r; x += 118) {
-      const px = x+chance()*80, py = y+chance()*60, [name,size] = kinds[Math.floor(chance()*chance()*kinds.length)], large = size*(.85+chance()*.3)
-      if (chance()<.62 || free(px,py)<large*.62+8 || out.some(([,a,b]) => Math.hypot(a-px,b-py)<88)) continue
-      out.push([name,px,py,large])
-    }
-  }
-  plan.landStamp3 = plan.stamp3
-  return plan.land3 = out.sort((a, b) => a[2]-b[2])
-}
 // --- Boxes -------------------------------------------------------------------------------------------------------
 
 function corners(s, w, h) {
@@ -171,7 +144,7 @@ const ink = '#05050cff', deep = c => parseInt(c.slice(1,3),16)*.3+parseInt(c.sli
 function knead(box, x, y, w, h, put) {
   const {s,o} = box, list = s.shadow ?? [], rings = list.filter(([dx,dy,blur,,,inside]) => !inside && !dx && !dy && !blur).sort((a, b) => a[3]-b[3]), line = rings.at(-1)
   if (s.clay==='flat') return false
-  if (s.clay==='table' && s.back) { put([shapes.clay,Math.round(x),Math.round(y),Math.round(w),Math.round(h),0,o?.styles['--ground'] ? lands[placeAt(o)][0] : s.back.slice(0,7),0,0,3,0]); return true }
+  if (s.clay==='table' && s.back) { put([shapes.clay,Math.round(x),Math.round(y),Math.round(w),Math.round(h),0,s.back.slice(0,7),0,0,3,0]); return true }
   const own = s.back?.endsWith('ff') ? s.back : null, seed = (o?.id3 ?? 5)*7%31
   const lay = (x, y, w, h, r, c, line, thick, kind) => put([shapes.clay,Math.round(x),Math.round(y),Math.round(x+w)-Math.round(x),Math.round(y+h)-Math.round(y),near(Math.min(127,Array.isArray(r) ? Math.max(...r) : r)),c.slice(0,7),line,thick,kind,seed])
   if (s.clay==='roll' && own) { lay(x,y,w,h,corners(s,w,h),own,0,0,2); return true }
@@ -252,10 +225,6 @@ export function paint(root, first) {
       if (w>.01 && h>.01) decorate(box,sx,sy,w,h,put)
       if (o && s.pointer) g.spots.push({o,x,y,w:box.w,h:box.h,clips})
       const large = o?.tag==='svg' && !o.has('class') && o.closest('.phase-stand') && !o.closest('.phase-ring') // the large figure of the menus is a real body
-      if (!globalThis.plain3 && o?.classes().includes('phase-plan')) for (const [name,px,py,size] of scenery(o)) {
-        put([shapes.blend,near(px-size*.4),near(py-size*.13),near(size*.8),near(size*.24),0,[1,.5,.5,.5,.5,[[0,'#0d082a90'],[.45,'#0d082a58'],[1,'#0d082a00']]]])
-        put([shapes.portrait,near(px-size/2),near(py-size*.88),near(size),near(size),'world:'+name,0,'#ffffff'])
-      }
       const body = o?.tag==='svg' && !large && !globalThis.plain3 ? bodyOf(o) : null
       if (large && !globalThis.plain3 && o.closest('[data-stage=start]')) ; // it flies outside of the page, see locker.js
       else if (large) put([shapes.spot,near(x),near(y),near(box.w),near(box.h),'figure',o.closest('[data-figure]')?.get('data-figure') ?? '',o.closest('[data-dim]') ? 1 : 0,s.raw.slice(0,7)])

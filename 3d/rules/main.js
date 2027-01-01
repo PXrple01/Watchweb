@@ -3,7 +3,8 @@
 import { openArena } from '../../phase-shift/index.js'
 import { placeOf, places } from '../../phase-shift/places.js'
 import { symbol } from '../../phase-shift/view.js'
-import { beat, body, document, fillStore, fire, window, world } from './page.js'
+import { board } from '../../phase-shift/board.js'
+import { beat, body, document, fillStore, fire, peek, window, world } from './page.js'
 import { locker, lockerKey } from './locker.js'
 import { loudness } from './noise.js'
 import { main, shown, tilt } from './picture.js'
@@ -37,21 +38,24 @@ function leaving() {
 // Where a menu takes place: the land of the run that waits, and the moon in the sky.
 // scene: what stands behind a page that covers the fight. soft: only the land, far away and out of focus. Without it nothing is drawn there.
 // still: the fight you have left, far out of focus.
+// map: the board with the rooms, see table()
 // shop: you beside the six stands. The page says where they are, as parts of the window: x and y of the middle of the plate, how wide.
 // foot: on the start menu, where the figure stands and how high it is · night: where the moon is and how large, behind your rank
-let seen = null, before = null, at = 0 // before: the page it was for · at: how far it was rolled
+let seen = null, before = null, at = 0, stamp = 0 // before: the page it was for · at: how far it was rolled · stamp: grows with everything that changes on it
 let stood = 0 // for how many pictures a boss has been entering
 function stage(now, dirty) {
   if (now==='play') return seen = null
   const page = now==='shop' ? find('.phase-shop').children[0] : null, down = page ? page.parentElement.scrollTop : 0
-  if (seen && !dirty && before===page && at===down) return seen
+  const fresh = (page ?? find('.phase-cover')).stamp3
+  if (seen && !dirty && before===page && at===down && stamp===fresh) { if (seen.map) seen.map = table(page,seen.map); return seen }
   before = page
   at = down
+  stamp = fresh
   const o = find('.phase-cover'), lobby = o.dataset.stage==='start' && (!page || page.matches('.phase-book'))
-  const scene = !page ? o.dataset.stage==='start' ? 'menu' : 'still' : page.matches('.phase-shelf') ? 'shop' : page.matches('.phase-scene') ? 'soft' : ''
+  const scene = !page ? o.dataset.stage==='start' ? 'menu' : 'still' : page.matches('.phase-shelf') ? 'shop' : page.matches('.phase-chart') ? 'map' : page.matches('.phase-scene') ? 'soft' : ''
   if (scene==='menu') land()
   const on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
-  return seen = {scene,shelf:scene==='shop' ? shelf(page) : null,foot,night,moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
+  return seen = {scene,shelf:scene==='shop' ? shelf(page) : null,map:scene==='map' ? table(page) : null,foot,night,moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
 }
 let foot = [.7,.41], night = [.784,.2,.2] // they stay where they are while the locker is open
 function land() {
@@ -64,6 +68,18 @@ function shelf(page) {
   const W = world.width, H = world.height, me = page.querySelector('.phase-body'), {x,y,width,height} = me.getBoundingClientRect()
   return {me:[me.get('data-hero'),(x+width/2)/W,(y+height)/H,height/H,+me.get('data-size')],
     stands:page.querySelectorAll('.phase-block').map(o => { const r = o.getBoundingClientRect(); return [(r.x+r.width/2)/W,(r.y+r.height*.38)/H,r.width/W,o.closest('[data-on]') ? 1 : 0] })}
+}
+// The board of the map. What stands on it is written on the page: where on the ground, what it is and how it looks.
+// size: of the field · look: for the camera, see lens() in board.js · me: who you are, and where on the ground
+// old: what it was a moment ago, if the page is still the same · rooms: [x, z, look, large, picked, who stands there, how far it has come up] · ways: [x, z, x, z, look, how far]
+function table(page, old) {
+  const road = page.querySelector('.phase-road'), plan = road.children[0], r = road.getBoundingClientRect(), tall = world.height>world.width, one = board(r.width,r.height,tall)
+  const shift = peek(plan)[1], walker = plan.children.at(-1), step = peek(walker)[1], me = one.under(step[0],step[1]), up = o => Math.round(peek(o)[0]*100)/100, moved = page.has('data-flight')
+  const look = one.lens([r.x,r.y,world.width,world.height],[shift[0],shift[1],shift[4]])
+  if (old && !moved && !old.moved) return {...old,look,me:[old.me[0],...me]}
+  const rooms = plan.children.filter(o => o.has('data-spot')).map(o => [...o.dataset.spot.split(',').map(Number),o.dataset.look,o.has('data-big') ? 1 : 0,o.get('aria-pressed')==='true' ? 1 : 0,o.classes().includes('strange') ? '?' : o.dataset.who ?? '',moved ? up(o) : 1])
+  const ways = plan.querySelectorAll('line').filter(o => o.has('data-road')).map(o => [...o.dataset.road.split(',').map(Number),o.has('data-on') ? 'on' : o.dataset.look,moved ? up(o) : 1])
+  return {size:field(),look,me:[walker.dataset.hero,...me],rooms,ways,moved}
 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is

@@ -12,6 +12,7 @@ var pages := Pages.new()
 var noise := Sounds.new()
 var lens := Lens.new()
 var shelf := Shelf.new()
+var table := Table.new()
 var locker := Locker.new()
 var mode := ""
 var scale_now := 1.0
@@ -36,6 +37,7 @@ func _ready() -> void:
 	add_child(field)
 	add_child(rig)
 	add_child(shelf)
+	add_child(table)
 	rig.make_current()
 	for layer: Array in [[lens, 0], [locker, 1], [marks, 1], [pages, 2]]:
 		var c := CanvasLayer.new()
@@ -117,13 +119,14 @@ func _process(dt: float) -> void:
 		_frame()
 	var scene: String = f.stage.scene if f.stage else "" # what stands behind a page
 	var still := scene == "still" # the fight you have left: the camera stays, and everything is out of focus
-	var menu := scene != "" and not still # you stand in front of the field and look into the land
+	var map := scene == "map" # the field from above, with the rooms on it
+	var menu := scene != "" and not still and not map # you stand in front of the field and look into the land
 	if f.stage:
 		_stage(f.stage)
 	elif now:
 		land.go(now.place)
 	var shop := scene == "shop"
-	field.visible = mode == "play" or rig.low < 0.3 and not shop
+	field.visible = mode == "play" or rig.low < 0.3 and not shop and not map
 	marks.visible = mode == "play"
 	marks.modulate.a = 1 - minf(1, field.film * 4)
 	# Behind the other pages nobody sees the land, so nothing has to be drawn there
@@ -135,9 +138,13 @@ func _process(dt: float) -> void:
 	if f.stage and scene == "menu":
 		rig.foot = Vector2(f.stage.foot[0], f.stage.foot[1])
 	rig.home_page = scene == "menu"
-	rig.follow(now.view if now and (mode == "play" or still) else null, size, dt, drift, menu, Store.calm() or fresh_page)
+	rig.projection = Camera3D.PROJECTION_PERSPECTIVE
+	rig.follow(now.view if now and (mode == "play" or still) else null, size, dt, drift, menu, Store.calm() or fresh_page or map)
 	fresh_page = false
 	shelf.visible = shop
+	table.visible = map
+	if map:
+		table.lay(rig, f.stage.map, dt)
 	if shop:
 		shelf.aim(rig, f.stage.shelf, rig.half.y + 5.3, dt)
 	land.show_sky(rig.low > 0)
@@ -156,6 +163,9 @@ func _process(dt: float) -> void:
 
 ## what: {place, moon}: where the menu takes place, and which moon you have chosen
 func _stage(what: Dictionary) -> void:
+	if what.map and size != Vector2(what.map.size[0], what.map.size[1]):
+		size = Vector2(what.map.size[0], what.map.size[1])
+		_frame()
 	land.go(only_place if only_place else what.place if what.place else now.place if now else "dusk")
 	phase = what.moon
 	# Between the figure and the card there is room for the moon, on a phone it stands behind the figure

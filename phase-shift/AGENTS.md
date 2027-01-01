@@ -227,6 +227,8 @@ Tests: „an upgrade does the same whichever way you aim“, „a second orb of 
 
 ### Als Nächstes
 
+**Gearbeitet wird nur noch an der Windows-Version (`3d/`).** So will es die Person, der das Spiel gehört. Die Dateien in `phase-shift/` ändern sich nur, wenn die Windows-Version es braucht, denn sie benutzt dieselben Regeln und Seiten. Nichts eigens für den Browser bauen, und Handy- und Tablet-Größen nicht mehr prüfen.
+
 Das Design „Filmszene“ kommt Seite für Seite. So hat es die Person entschieden, der das Spiel gehört:
 
 - Der Rahmen steht schon in `style.css` unter „The frame of a film“: `.phase-upper` und `.phase-lower` (die Filmbalken), `.phase-go` (wichtigster Knopf), `.phase-edge` (Knopf daneben), `.phase-word` (Wort mit Zeichen), `.phase-flip` (an/aus), die Farben `--film`, `--pick`, `--quiet`, `--good`. Schrift ist überall Jost, was ihr fehlt (Pfeile), kommt aus Manrope. Nach einer neuen Schrift `node 3d/make/letters.mjs`.

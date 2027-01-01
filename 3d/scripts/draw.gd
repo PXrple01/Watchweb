@@ -385,13 +385,15 @@ static func drawing(id: int, w: float, h: float) -> Texture2D:
 	if not a:
 		return null
 	var want: float = clampf(maxf(w / a[1], h / a[2]) * Pages.sharp * 1.15, 0.05, 2400 / maxf(a[1], a[2]))
-	if a[3] and a[4] >= want * 0.86 and a[4] <= want * 2.2:
-		return a[3]
+	for t: Array in a[3]: # the same sign can be on a page in several sizes, so none of them may be thrown away
+		if t[1] >= want * 0.86 and t[1] <= want * 2.2:
+			return t[0]
 	var image := Image.new()
 	if image.load_svg_from_string(a[0], want) != OK or image.is_empty():
 		return null
 	image.fix_alpha_edges()
 	image.generate_mipmaps()
-	a[3] = ImageTexture.create_from_image(image)
-	a[4] = want
-	return a[3]
+	if a[3].size() > 7:
+		a[3].pop_front()
+	a[3].append([ImageTexture.create_from_image(image), want])
+	return a[3][-1][0]
