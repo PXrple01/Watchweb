@@ -10,7 +10,7 @@ import { placeOf } from './places.js'
 import { scaling } from './scales.js'
 import { block, buy, canSwap, canUpgrade, canWake, choose, cost, drink, drunk, full, has, leave, again, openPrize, openShop, places, roll, rollPrice, sell, sellPrice, shardPrice, skip, swap, take, top, trying, undo, upgrade, upgradePrice, wake, wakePrice } from './shop.js'
 import { think } from './tip.js'
-import { image, picture, sheet, shot, speaker, yields } from './view.js'
+import { image, picture, sheet, shot, speaker, symbol, yields } from './view.js'
 
 // What an item has collected in this run
 const collected = {
@@ -39,13 +39,13 @@ export function shelves(root, g, {t, number, sound, done}) {
   function prize() {
     match(g.prize)
     const chosen = g.prize[picked]
-    return `<div class="phase-prize">
-      ${g.wave ? '' : `<small>${t('Zum Start geschenkt','A gift to start with')}</small>`}<h2 id="phase-title" tabindex="-1">${t('Wähle eins','Choose one')}</h2>
-      <div class="phase-goods">${g.prize.map((id, at) => { const i = byId[id]
-        return `<article class="${i.k}" ${at===picked ? 'data-on' : ''}><span class="phase-shot">${image(id)}${bolts(g,id,luck(id).full)}</span><div><h3>${name(id)}</h3><p class="phase-values">${pieces(i.s)}</p></div><p>${about(i)}</p>${fits(id)}${button('take',at,t('Nehmen','Take'),{more:`aria-label="${name(id)}: ${t('Nehmen','Take')}" aria-pressed="${at===picked}"`})}</article>` }).join('')}</div>
-      <dl class="phase-change" aria-live="polite"></dl>
+    return `<div class="phase-scene phase-prize">
+      <header class="phase-upper"><h2 id="phase-title" tabindex="-1">${t('Wähle eins','Choose one')}${g.wave ? '' : `<small>${t('Zum Start geschenkt','A gift to start with')}</small>`}</h2></header>
+      <div class="phase-deck">${g.prize.map((id, at) => { const i = byId[id]
+        return `<article class="${i.k}" ${at===picked ? 'data-on' : ''}><span class="phase-shot">${image(id)}${bolts(g,id,luck(id).full)}</span><div><h3>${name(id)}</h3><p class="phase-values">${pieces(i.s)}</p></div><p>${about(i)}</p>${fits(id)}${button('take',at,t('Nehmen','Take'),{more:`class="phase-go" aria-label="${name(id)}: ${t('Nehmen','Take')}" aria-pressed="${at===picked}"`})}</article>` }).join('')}</div>
+      <footer class="phase-lower"><dl class="phase-change" aria-live="polite"></dl>
       ${chosen && full(g,chosen) ? `<div class="phase-give"><p>${t('Alle Plätze sind voll. Welches Item gibst du dafür ab?','All places are taken. Which item do you give away for it?')}</p>
-        <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${g.bag.map((b, at) => button('give',at,`${shot(b)}${boltsOf(g,b)}<small>+${number(sellPrice(b,g))}</small>`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}, ${points(sellPrice(b,g))}"`})).join('')}</div>${button('skip',undefined,t('Alles behalten','Keep everything'))}</div>` : ''}
+        <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${g.bag.map((b, at) => button('give',at,`${shot(b)}${boltsOf(g,b)}<small>+${number(sellPrice(b,g))}</small>`,{more:`class="${byId[b.id].k}" aria-label="${title(b)}, ${points(sellPrice(b,g))}"`})).join('')}</div>${button('skip',undefined,t('Alles behalten','Keep everything'),{more:'class="phase-edge"'})}</div>` : ''}</footer>
     </div>`
   }
 
@@ -96,12 +96,12 @@ export function shelves(root, g, {t, number, sound, done}) {
   // An item wakes up: three things it could do from then on, each in a small fight
   function rouse() {
     const b = g.bag[picked], place = placeOf(g.wave)
-    return `<div class="phase-prize phase-learn" style="--glow:${place.glow};--edge:${place.edge}">
-      <header><small>${t('Einmal im Lauf','Once in a run')}${g.wide ? '' : ` · ${t('dazu ein achter Platz','with an eighth place')}`}</small><h2 id="phase-title" tabindex="-1">${t(`${title(b)} erwacht`,`${title(b)} wakes up`)}</h2></header>
-      <div class="phase-goods">${offers(b).map(id => { const f = formOf[id]
+    return `<div class="phase-scene phase-prize phase-learn" style="--glow:${place.glow};--edge:${place.edge}">
+      <header class="phase-upper"><h2 id="phase-title" tabindex="-1">${t(`${title(b)} erwacht`,`${title(b)} wakes up`)}<small>${t('Einmal im Lauf','Once in a run')}${g.wide ? '' : t(', dazu ein achter Platz',', with an eighth place')}</small></h2></header>
+      <div class="phase-deck">${offers(b).map(id => { const f = formOf[id]
         return `<article>${f.still ? `<span class="phase-twin">${image(b.id)}${image(b.id)}</span>` : `<canvas data-form="${id}" aria-hidden="true"></canvas>`}<h3>${t(f.de,f.en)}</h3><p>${say(t(f.text.de,f.text.en))}</p>
-          ${button('wake',id,`${t('Erwecken','Awaken')} <b>${wakePrice} ◆</b>`,{off:g.cores<wakePrice,more:`aria-label="${t(f.de,f.en)}: ${t(`Erwecken für ${wakePrice} Kerne`,`Awaken for ${wakePrice} cores`)}"`})}</article>` }).join('')}</div>
-      <footer>${button('sleep',undefined,`← ${t('Zurück','Back')}`)}</footer></div>`
+          ${button('wake',id,`${t('Erwecken','Awaken')} <b>${wakePrice} ◆</b>`,{off:g.cores<wakePrice,more:`class="phase-go" aria-label="${t(f.de,f.en)}: ${t(`Erwecken für ${wakePrice} Kerne`,`Awaken for ${wakePrice} cores`)}"`})}</article>` }).join('')}</div>
+      <footer class="phase-lower">${button('sleep',undefined,`${symbol('undo')}${t('Zurück','Back')}`,{more:'class="phase-word"'})}</footer></div>`
   }
   // What an item would change, before you buy it. Wide: in the column with your values. Narrow: in its card.
   // On the page with one of three it has a line of its own.
@@ -218,7 +218,7 @@ export function shelves(root, g, {t, number, sound, done}) {
     root.onclick = root.onpointerover = root.onpointerleave = root.onfocusin = null
     done()
   }
-  const cardOf = e => [...root.querySelectorAll(':is(.phase-store,.phase-prize)>.phase-goods>article')].indexOf(e.target.closest?.('article'))
+  const cardOf = e => [...root.querySelectorAll(':is(.phase-store>.phase-goods,.phase-prize>.phase-deck)>article')].indexOf(e.target.closest?.('article'))
   const hovers = () => g.state==='prize' || g.state==='shop' && !narrow.matches
   root.onpointerover = e => { if (e.pointerType==='mouse' && hovers()) compare(cardOf(e)) }
   root.onpointerleave = e => { if (e.pointerType==='mouse' && hovers()) compare(-1) }

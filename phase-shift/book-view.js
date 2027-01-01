@@ -70,9 +70,9 @@ export function openBook(root, profile, {t, lang, number, done}) {
   }
   function show(focus) {
     const old = root.querySelector('.phase-list'), kept = focus==='page' ? 0 : root.scrollTop, deep = focus==='page' ? 0 : old?.scrollTop || 0
-    root.innerHTML = `<div class="phase-book" data-page="${page}"><header><h2 id="phase-title" tabindex="-1">${t('Akte','File')}</h2>
-      <nav>${pages.map(([id,de,en]) => `<button data-do="page" data-at="${id}" aria-pressed="${id===page}">${t(de,en)}</button>`).join('')}</nav><button data-do="close">${t('Schließen','Close')}</button></header>
-      <div class="phase-pages">${parts[page]()}</div></div>`
+    root.innerHTML = `<div class="phase-scene phase-book" data-page="${page}"><header class="phase-upper"><h2 id="phase-title" tabindex="-1">${t('Akte','File')}</h2><button class="phase-word" data-do="close">${symbol('close')}${t('Schließen','Close')}</button></header>
+      <div class="phase-pages">${parts[page]()}</div>
+      <footer class="phase-lower"><nav>${pages.map(([id,de,en]) => `<button class="phase-word" data-do="page" data-at="${id}" aria-pressed="${id===page}">${t(de,en)}</button>`).join('')}</nav></footer></div>`
     root.scrollTop = kept
     root.querySelector('.phase-list').scrollTop = deep
     ;(focus && focus!=='start' && root.querySelector(focus==='page' ? `[data-at="${page}"]` : `[data-at="${focus}"]`) || root.querySelector('h2')).focus({preventScroll:true})

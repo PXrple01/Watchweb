@@ -198,29 +198,12 @@
 /* --- Pages that lie on a table of clay --- */
 #phase .phase-shop{--card:#392d70;--ground:#261e4e;--deep:#221b47;clay:table}
 /* The bar at the top is a tablet that sticks out from behind the edge */
-#phase :is(.phase-store,.phase-book)>header{padding:10px 20px 12px;margin:0 3px 14px;border-radius:0 0 26px 26px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
-#phase .phase-book header button{border-radius:14px}
-#phase .phase-book nav [aria-pressed=true]{background:var(--lav);box-shadow:var(--key);color:#fff}
-#phase .phase-book header [data-do=close]{border-radius:16px;background:var(--lav);color:#fff}
-#phase .phase-yard>header .phase-start{border-radius:16px;background:var(--sun);color:#2a1505;min-height:44px}
-#phase .phase-yard>header .phase-start:not([aria-pressed=true]):hover{background:#ffe2a0}
-#phase .phase-yard [type=search]{border-radius:15px;background:#1d173e;clay:dent}
-#phase :is(.phase-goods article,.phase-store aside,.phase-book aside,.phase-book li){border-radius:22px;box-shadow:var(--key)}
-#phase .phase-book aside article{box-shadow:none}
-#phase .phase-book li:not([data-on]){background:var(--dent);box-shadow:0 0 0 4px var(--ink);clay:dent}
-#phase .phase-yard li{box-shadow:none;background:none}
-#phase .phase-yard li button{border-radius:20px;background:var(--slab);box-shadow:var(--key)}
-#phase .phase-tiles{gap:15px;padding:5px}
-#phase .phase-tiles button{border-radius:17px;box-shadow:var(--key)}
-#phase .phase-tiles button:has(.phase-blank){background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
-#phase .phase-tiles img{border-radius:15px}
+#phase .phase-store>header{padding:10px 20px 12px;margin:0 3px 14px;border-radius:0 0 26px 26px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
+#phase :is(.phase-goods article,.phase-store aside){border-radius:22px;box-shadow:var(--key)}
 #phase .phase-goods .sold{background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-juices button{border-radius:20px;box-shadow:var(--key)}
-#phase :is(.phase-price,.phase-prize article button,.phase-forge>footer button,.phase-learn>footer button,.phase-store [data-do]){border-radius:16px}
-#phase .phase-forge .phase-pot button:not(:has(img)){border-radius:18px;background:var(--dent);clay:dent}
-#phase .phase-pot img{border-radius:15px}
-#phase .phase-prize article{background:var(--card);border-radius:28px;box-shadow:var(--board)}
-#phase .phase-slots span{border-radius:16px;background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
+#phase :is(.phase-price,.phase-store [data-do]){border-radius:16px}
+#phase .phase-store .phase-slots span{border-radius:16px;background:var(--dent);clay:dent;box-shadow:0 0 0 4px var(--ink)}
 #phase .phase-choices button:not(.phase-start){border-radius:20px;background:var(--slab)}
 #phase .phase-choices button:not(.phase-start,:disabled):hover{background:#473a87}
 #phase .phase-choices button:disabled{background:var(--dent)}
@@ -231,12 +214,10 @@
 
 #phase .phase-next{background:none;box-shadow:none}
 @media (max-width:639px){
-  #phase :is(.phase-store,.phase-book)>header{padding:8px 10px 10px}
-  #phase .phase-yard [type=search]{flex:1 1 60%}
+  #phase .phase-store>header{padding:8px 10px 10px}
 }
 
 /* --- The map: rolls of clay are the ways, coins are the rooms --- */
-@media (min-width:900px){#phase .phase-book aside{top:98px;margin-top:4px}}
 #phase .phase-chart{clay:table}
 #phase .phase-plan [data-state=open]:hover{background:#8d7cf0}
 #phase .phase-chart>header{z-index:2;margin:0 14px 16px;border-radius:0 0 26px 26px;padding:12px 24px 13px;background:var(--slab);box-shadow:0 0 0 5px var(--ink),0 7px 0 5px var(--ink)}
@@ -269,3 +250,7 @@
   #phase .phase-plan .boss svg{width:54px;height:54px;margin-top:-9px}
   #phase .phase-plan line{stroke-width:7}
 }
+
+/* --- Pages between two black bars --- */
+#phase .phase-shop:has(>.phase-scene){background:rgb(20 14 38/.3);clay:flat}
+#phase .phase-shop:has(>.phase-book){background:rgb(14 11 22/.86);clay:flat}

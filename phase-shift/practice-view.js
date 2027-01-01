@@ -25,15 +25,16 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
   const pair = c => `<span class="phase-pair">${c.need.map(id => image(id,name(id))).join('<i>+</i>')}</span>`
   const dial = (what, text, low, high) => `<div class="phase-dial"><button data-do="${what}" data-by="-1" ${low ? 'disabled' : ''} aria-label="${text} \u2212">\u2212</button><b>${text}</b><button data-do="${what}" data-by="1" ${high ? 'disabled' : ''} aria-label="${text} +">+</button></div>`
 
-  root.innerHTML = `<div class="phase-book phase-yard"><header><h2 id="phase-title" tabindex="-1">${t('Übungsplatz','Practice yard')}</h2>
-      <nav><button data-do="page" data-at="items">Items</button><button data-do="page" data-at="q">${t('Q und Ult','Q and ult')}</button></nav>
+  root.innerHTML = `<div class="phase-scene phase-book phase-yard"><header class="phase-upper"><h2 id="phase-title" tabindex="-1">${t('Übungsplatz','Practice yard')}</h2><div>
       <input type="search" placeholder="${t('Suchen','Search')}" aria-label="${t('Item suchen','Search for an item')}" autocomplete="off" spellcheck="false">
-      <button data-do="close">${t('Schließen','Close')}</button><button class="phase-start" data-do="go">${t('Los','Go')} →</button></header>
+      <button class="phase-word" data-do="close">${symbol('close')}${t('Schließen','Close')}</button></div></header>
     <section><div class="phase-doll"><div class="phase-stand"></div><button data-do="clear" aria-label="${t('Alles zurücklegen','Put everything back')}" title="${t('Alles zurücklegen','Put everything back')}">${symbol('again')}</button></div><div class="phase-ties"></div>
       <div class="phase-row" role="group" aria-label="${t('Figur','Figure')}">${heroes.map(h => `<button data-do="hero" data-at="${h.id}" aria-label="${t(h.de,h.en)}">${figure('hero:'+h.id)}</button>`).join('')}</div>
-      <div class="phase-tune"><span></span><label><input type="checkbox" data-do="fight" ${plan.fight ? 'checked' : ''}>${t('Puppen wehren sich','Dummies fight back')}</label></div>
       <dl class="phase-stats" aria-label="${t('Deine Werte','Your values')}"></dl></section>
-    <div class="phase-list"></div><aside aria-live="polite"></aside></div>`
+    <div class="phase-list"></div><aside aria-live="polite"></aside>
+    <footer class="phase-lower"><nav><button class="phase-word" data-do="page" data-at="items">Items</button><button class="phase-word" data-do="page" data-at="q">${t('Q und Ult','Q and ult')}</button></nav>
+      <div class="phase-tune"><span></span><button class="phase-word phase-flip" data-do="fight" aria-pressed="${!!plan.fight}"><i><u></u></i><span>${t('Puppen wehren sich','Dummies fight back')}</span></button></div>
+      <button class="phase-go" data-do="go">${t('Los','Go')}${symbol('play')}</button></footer></div>`
   const find = s => root.querySelector(s), stand = find('.phase-stand'), list = find('.phase-list'), aside = find('aside'), field = find('input[type=search]')
 
   // --- What there is ------------------------------------------------------------------------------------
@@ -72,7 +73,7 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     enter(stand,plan.hero,{calm})
     ring(stand,g.bag.map(b => ({k:byId[b.id].k,inner:shot(b)})),g.bag.map(talk.title),places(g),knots)
     find('.phase-ties').innerHTML = knots.map(({link,c}) => `<button data-do="tie" data-at="${link.id}" style="--tie:${c}">${symbol('bolt')}${t(link.de,link.en)}</button>`).join('')
-    find('.phase-tune>span').innerHTML = dial('level',`Level ${plan.level}`,plan.level<2,plan.level>=highest)
+    find('.phase-lower .phase-tune>span').innerHTML = dial('level',`Level ${plan.level}`,plan.level<2,plan.level>=highest)
     find('[data-do=clear]').hidden = !plan.bag.length && !plan.talents.some(Boolean)
     find('.phase-stats').innerHTML = sheet(g,t,number,true)
     for (const o of root.querySelectorAll('[data-do=hero]')) o.setAttribute('aria-pressed',o.dataset.at===plan.hero)
@@ -128,12 +129,13 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     tie(at) { picked = 'tie:'+at; tell() },
     combo(at) { for (const id of combos.find(c => c.id===at).need) if (!add(id)) break; show() },
     talent(at, _, step) { plan.talents[step] = plan.talents[step]===at ? undefined : at; show() },
+    fight() { plan.fight = !plan.fight; find('[data-do=fight]').setAttribute('aria-pressed',plan.fight) },
     close() { leave(); done() },
     go() { leave(); go() }
   }
   function leave() {
     plan.seen = {page,list:list.scrollTop,all:root.scrollTop} // next time you go on where you were
-    root.onclick = root.onchange = root.oninput = root.onpointerover = root.onpointerout = null
+    root.onclick = root.oninput = root.onpointerover = root.onpointerout = null
     root.replaceChildren()
   }
   root.onclick = e => {
@@ -145,7 +147,6 @@ export function openBench(root, profile, {t, lang, number, plan, go, done}) {
     acts[what]?.(at,Number(by),Number(step))
     if (focus && !b.isConnected) root.querySelector(focus+':not(:disabled)')?.focus({preventScroll:true})
   }
-  root.onchange = e => { if (e.target.dataset.do==='fight') plan.fight = e.target.checked }
   root.oninput = e => { if (e.target===field) sift() }
   // With a mouse it is enough to point at something to read about it
   const on = e => e.pointerType==='mouse' ? e.target.closest?.('.phase-tiles [data-do=item]')?.dataset.at ?? '' : ''

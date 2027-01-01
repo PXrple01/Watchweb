@@ -32,14 +32,18 @@ function leaving() {
   o.onclick = () => { world.orders.push(['quit']) }
   bar.append(o)
 }
-// Where a menu takes place: the land of the run that waits, and the moon in the sky
-let seen = null
+// Where a menu takes place: the land of the run that waits, and the moon in the sky.
+// scene: what stands behind a page that covers the fight. soft: only the land, far away and out of focus. Without it nothing is drawn there.
+let seen = null, before = null // before: the page it was for
 let stood = 0 // for how many pictures a boss has been entering
 function stage(now) {
-  if (!['start','pause','end'].includes(now)) return seen = null
-  if (seen && !world.dirty.size) return seen
-  const o = find('.phase-cover'), on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
-  return seen = {moon:on>=0 ? on : +sky || 0,place:now==='start' ? +wave ? placeOf(+wave).id : 'dusk' : null}
+  if (now==='play') return seen = null
+  const page = now==='shop' ? find('.phase-shop').children[0] : null
+  if (seen && !world.dirty.size && before===page) return seen
+  before = page
+  const o = find('.phase-cover'), lobby = o.dataset.stage==='start' && (!page || page.matches('.phase-book'))
+  const on = [...o.querySelectorAll('[data-moon]')].findIndex(b => b.get('aria-pressed')==='true'), {sky,wave} = o.dataset
+  return seen = {scene:!page ? 'menu' : page.matches('.phase-scene') ? 'soft' : '',moon:on>=0 ? on : +sky || 0,place:lobby ? +wave ? placeOf(+wave).id : 'dusk' : page && find('.phase-shop').dataset.place || null}
 }
 const acts = {
   // The first call: what has been saved, the language and how large the window is

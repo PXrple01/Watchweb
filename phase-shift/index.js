@@ -430,6 +430,7 @@ export function openArena(lang) {
     phase = game.state+game.wave+(game.board?.at ?? '')
     keep()
     store.hidden = store.inert = false
+    store.dataset.place = placeOf(game.wave).id // the land behind it, for the 3D version
     reflow = null
     const done = () => { if (between()) return market(); store.replaceChildren(); reflow = null; seen = 0; go() }
     if (game.state==='map') reflow = chart(store,game,{t,number,sound,done})

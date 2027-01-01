@@ -113,7 +113,8 @@ func _process(dt: float) -> void:
 		marks.show_moment(now)
 	elif rig.home == Vector3.ZERO:
 		_frame()
-	var menu := mode in ["start", "pause", "end"] # you stand in front of the field and look into the land
+	var scene: String = f.stage.scene if f.stage else "" # what stands behind a page
+	var menu := scene in ["menu", "soft"] # you stand in front of the field and look into the land
 	if f.stage:
 		_stage(f.stage)
 	elif now:
@@ -122,7 +123,7 @@ func _process(dt: float) -> void:
 	marks.visible = mode == "play"
 	marks.modulate.a = 1 - minf(1, field.film * 4)
 	# Behind the other pages nobody sees the land, so nothing has to be drawn there
-	get_viewport().disable_3d = mode == "shop"
+	get_viewport().disable_3d = mode == "shop" and scene == ""
 	var window := get_viewport().get_visible_rect().size
 	var drift := Vector2.ZERO
 	if now and mode == "play" and not Store.calm():
@@ -130,7 +131,7 @@ func _process(dt: float) -> void:
 	rig.follow(now.view if now and mode == "play" else null, size, dt, drift, menu, Store.calm() or fresh_page)
 	fresh_page = false
 	land.show_sky(rig.low > 0)
-	lens.visible = mode != "shop"
+	lens.visible = not get_viewport().disable_3d
 	if lens.visible:
 		lens.look(rig, land.haze)
 	locker.show_team(f.team if mode == "start" else null, dt, Store.calm())
@@ -149,6 +150,9 @@ func _stage(what: Dictionary) -> void:
 	phase = what.moon
 	# Between the figure and the card there is room for the moon, on a phone it stands behind the figure
 	var wide := get_viewport().get_visible_rect().size.aspect()
+	if what.scene == "soft": # beside the panes, below the black bar
+		land.sky.moon(Vector2(18.5 * minf(1, wide / 2.05), 7.0) if wide > 1 else Vector2(3.4, 9.2), 1.7, phase)
+		return
 	land.sky.moon(Vector2(-10.4 * minf(1, wide / 1.9), 9.0) if wide > 1 else Vector2(2.6, 10.5), 2.5, phase)
 
 func _do(orders: Array, loud: float) -> void:

@@ -52,6 +52,247 @@
   #phase .phase-word{font-size:16px}
 }
 
+/* --- Pages between two black bars: one of three, the furnace, the file and the practice yard --- */
+#phase .phase-shop:has(>.phase-scene){background:radial-gradient(ellipse 95% 75% at 50% 42%,#4d4091,#2b2457 62%,#1a1535)}
+#phase .phase-scene{display:grid;grid-template:auto 1fr auto/minmax(0,1fr);min-height:100%}
+#phase .phase-scene>.phase-upper{position:sticky;top:0;z-index:4}
+#phase .phase-scene>.phase-lower{position:sticky;bottom:0;z-index:4;min-height:84px;padding-block:14px max(14px,env(safe-area-inset-bottom))}
+#phase .phase-scene :is(h3,h4,b,dd){font-weight:600;letter-spacing:0}
+#phase .phase-scene p{font-weight:500}
+#phase .phase-scene .phase-values{color:var(--good);font-size:16px}
+#phase .phase-scene em{display:block;color:var(--gold);font-weight:500}
+#phase .phase-scene .phase-tie{border-radius:24%}
+
+/* One of three: three panes of dark glass in front of the land */
+#phase .phase-deck{display:grid;gap:clamp(12px,1.6vw,28px);align-content:center;justify-content:center;grid-template-columns:repeat(3,minmax(0,350px));padding:clamp(14px,3vh,36px) max(var(--side),env(safe-area-inset-left))}
+#phase [data-two]>.phase-deck{grid-template-columns:repeat(2,minmax(0,420px))}
+#phase .phase-deck article{display:grid;grid-template-rows:auto auto 1fr auto;gap:12px;padding:16px;border:1px solid rgb(255 255 255/.16);border-radius:16px;background:rgb(15 14 20/.86)}
+#phase .phase-deck article[data-on]{border-color:var(--pick)}
+#phase .phase-deck h3{display:flex;align-items:center;gap:10px;font-size:22px}
+#phase .phase-deck article>p{font-size:17px;line-height:1.45;color:#fff}
+#phase .phase-deck article>.phase-soft{font-size:15px;color:var(--quiet)}
+#phase .phase-deck :is(canvas,.phase-twin){position:static;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px;cursor:default;background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
+#phase .phase-twin{display:flex;align-items:center;justify-content:center;gap:6%}
+#phase .phase-twin img{width:27%;height:auto;border-radius:22%;box-shadow:0 0 0 2px #ffe9b0,0 0 0 4px #000}
+#phase .phase-prize:not(.phase-learn) article{justify-items:center;text-align:center;padding-top:28px}
+#phase .phase-prize:not(.phase-learn) article>:is(.phase-go,p){justify-self:stretch}
+#phase .phase-prize:not(.phase-learn) h3{justify-content:center}
+#phase .phase-prize .phase-shot{width:116px;height:116px;margin-bottom:6px}
+#phase .phase-prize .phase-fits{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;color:var(--quiet)}
+#phase .phase-prize .phase-fits img{width:30px;height:30px}
+#phase .phase-learn[data-two] article{grid-template-rows:auto auto 1fr auto auto}
+#phase .phase-prize .phase-lower{justify-content:center;flex-wrap:wrap}
+#phase .phase-learn .phase-lower{justify-content:flex-start}
+#phase .phase-prize .phase-lower>p{font-size:17px;color:var(--quiet)}
+#phase .phase-prize .phase-lower>p b{color:#fff}
+#phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;margin:0;font-size:17px;font-weight:500}
+#phase .phase-prize .phase-change:empty{display:none}
+#phase .phase-prize .phase-change div{gap:8px}
+#phase .phase-give{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 28px;flex:1 0 100%;padding-bottom:20px}
+#phase .phase-give p{font-size:17px}
+#phase .phase-give .phase-slots{grid-template-columns:repeat(var(--n),minmax(0,54px))}
+#phase .phase-give .phase-slots button{aspect-ratio:auto}
+#phase .phase-give .phase-slots img{height:auto;aspect-ratio:1}
+#phase .phase-give small{display:block;margin-top:6px;font-size:14px;color:var(--gold)}
+@media (max-width:699px){
+  #phase :is(.phase-deck,[data-two]>.phase-deck){grid-template-columns:minmax(0,1fr)}
+  #phase .phase-prize:not(.phase-learn) h3{justify-content:flex-start}
+  #phase .phase-prize article,#phase .phase-prize:not(.phase-learn) article{grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto;gap:8px 14px;justify-items:start;text-align:left;padding:12px}
+  #phase .phase-prize article>:is(p,.phase-go){grid-column:1/-1}
+  #phase .phase-prize .phase-shot{width:64px;height:64px;margin:4px}
+  #phase .phase-prize .phase-fits{justify-content:flex-start}
+  #phase .phase-deck h3{font-size:19px}
+  #phase .phase-deck article>p{font-size:16px}
+  #phase .phase-learn article,#phase .phase-learn[data-two] article{grid-template-columns:40% minmax(0,1fr);grid-template-rows:auto 1fr auto}
+  #phase .phase-learn :is(canvas,.phase-twin){grid-row:1/3;align-self:start}
+  #phase .phase-learn .phase-deck article>p:not(.phase-soft){grid-column:2;font-size:15px}
+  #phase .phase-prize article>.phase-go{justify-self:stretch}
+  #phase .phase-scene>.phase-lower{min-height:56px;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+}
+@media (max-height:510px) and (min-width:700px){
+  #phase .phase-deck{padding-block:10px;gap:12px}
+  #phase .phase-prize:not(.phase-learn) h3{justify-content:flex-start}
+  #phase .phase-deck article,#phase .phase-prize:not(.phase-learn) article{gap:7px;padding:10px}
+  #phase .phase-prize:not(.phase-learn) article{grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-items:start;text-align:left}
+  #phase .phase-prize:not(.phase-learn) article>:is(p,.phase-go){grid-column:1/-1}
+  #phase .phase-prize .phase-shot{width:54px;height:54px;margin:4px}
+  #phase .phase-deck h3{font-size:18px}
+  #phase .phase-deck article>p{font-size:14.5px;line-height:1.35}
+  #phase .phase-learn :is(canvas,.phase-twin){aspect-ratio:24/9;object-fit:cover}
+  #phase .phase-twin img{width:20%}
+  #phase .phase-scene>.phase-lower{min-height:44px;padding-block:6px max(6px,env(safe-area-inset-bottom))}
+}
+
+/* The furnace: the pot in the middle of the picture, your items in the bar below */
+#phase .phase-forge>section{display:grid;grid-template-columns:minmax(0,620px) minmax(0,430px);gap:clamp(20px,4vw,72px);align-items:center;justify-content:center;padding:24px max(var(--side),env(safe-area-inset-left))}
+#phase .phase-pot{position:relative;width:100%;aspect-ratio:520/200}
+#phase .phase-pot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#phase .phase-pot :is(button,.phase-done){position:absolute;width:16.2%;aspect-ratio:1;border-radius:12%;background:none}
+#phase .phase-pot button{top:16%}
+#phase .phase-pot button:nth-of-type(1){left:3%}
+#phase .phase-pot button:nth-of-type(2){right:3%}
+#phase .phase-pot img{width:100%;height:100%}
+#phase .phase-pot button:not(:has(img)){border:1.5px dashed rgb(255 255 255/.45);background:rgb(15 14 20/.6)}
+#phase .phase-pot .phase-done{left:50%;top:-4%;width:20%;margin-left:-10%}
+#phase .phase-pot :is(.phase-hot,.phase-run){opacity:0;transition:opacity .8s ease}
+#phase .phase-pot[data-one] .phase-run:first-of-type,#phase .phase-pot[data-two] .phase-run:last-of-type{opacity:1}
+#phase .phase-pot[data-one][data-two] .phase-hot{opacity:1}
+#phase .phase-forge .phase-deck{display:block;min-height:250px;padding:0}
+#phase .phase-forge .phase-deck>p{margin-top:36px;padding:24px;border-radius:16px;background:rgb(15 14 20/.86);font-size:19px;line-height:1.5}
+#phase .phase-forge article{grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto;gap:14px 20px;padding:22px}
+#phase .phase-forge article>p{grid-column:1/-1}
+#phase .phase-forge .phase-shot{width:64px;height:64px;margin:4px}
+#phase .phase-forge .phase-slots{display:grid;grid-template-columns:repeat(var(--n),54px);gap:14px}
+#phase .phase-forge .phase-lower .phase-edge{white-space:nowrap}
+#phase .phase-forge .phase-slots button[data-on]{opacity:.35}
+#phase .phase-scene .phase-slots button[aria-pressed=true]{outline-color:var(--pick);outline-offset:3px}
+#phase .phase-forge .phase-slots [data-on] small{display:none}
+#phase .phase-forge .phase-slots button:disabled{opacity:.4}
+#phase .phase-scene .phase-slots span{border:1.5px dashed rgb(255 255 255/.35);border-radius:12%;background:none;box-shadow:none}
+#phase .phase-forge .phase-slots small{position:absolute;left:auto;right:-6px;top:-8px;padding:0 4px;border-radius:4px;background:#000;color:var(--pick);font-size:13px;line-height:17px}
+@media (max-width:899px){
+  #phase .phase-forge>section{grid-template-columns:minmax(0,560px);align-content:start}
+  #phase .phase-forge .phase-deck>p{margin-top:0;padding:16px;font-size:17px}
+  #phase .phase-forge .phase-lower{flex-wrap:wrap;justify-content:center}
+  #phase .phase-forge .phase-lower>*{flex:1 0 100%;justify-content:center}
+  #phase .phase-forge .phase-slots{grid-template-columns:repeat(var(--n),minmax(0,54px))}
+}
+@media (max-width:480px){#phase .phase-forge .phase-lower .phase-edge{padding:0 10px}#phase .phase-forge .phase-lower>div{gap:10px}}
+@media (max-height:510px) and (min-width:640px){
+  #phase .phase-forge>section{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;padding-block:12px}
+  #phase .phase-forge .phase-deck{min-height:190px}
+  #phase .phase-forge .phase-deck>p{margin-top:10px;padding:14px;font-size:15px}
+  #phase .phase-forge article{padding:12px}
+  #phase .phase-forge .phase-slots{grid-template-columns:repeat(var(--n),42px);gap:12px}
+}
+
+/* The file: a dark veil over the land, so that the small pictures and the many words stay easy to read */
+#phase .phase-shop:has(>.phase-book){background:#15111f}
+#phase .phase-pages{display:grid;gap:clamp(20px,3vw,48px);align-items:start;padding:22px max(var(--side),env(safe-area-inset-right)) 28px max(var(--side),env(safe-area-inset-left))}
+#phase .phase-list{min-width:0}
+#phase .phase-list h3{margin:26px 0 12px;font-size:19px}
+#phase .phase-list h3:first-child{margin-top:4px}
+#phase .phase-list h3 small{margin-left:8px;font-size:16px;font-weight:400;color:var(--quiet)}
+#phase .phase-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:12px;padding:3px}
+#phase .phase-tiles button{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:12%;background:rgb(255 255 255/.1);overflow:hidden}
+#phase .phase-tiles :is(img,svg){display:block;width:100%;height:100%}
+#phase .phase-tiles svg{width:82%;height:82%}
+#phase .phase-tiles button:hover{background:rgb(255 255 255/.2)}
+#phase .phase-tiles button[aria-pressed=true]{outline:3px solid var(--pick);outline-offset:2px}
+#phase .phase-blank{font-size:18px;color:var(--quiet)}
+#phase .phase-book ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin:0;padding:0;list-style:none}
+#phase .phase-book li{padding:14px 16px;border-radius:10px;background:rgb(255 255 255/.07);color:var(--quiet)}
+#phase .phase-book li[data-near]{border:1.5px solid var(--pick)}
+#phase .phase-book li p{font-size:16px;line-height:1.45}
+#phase .phase-book li[data-on] p{color:#fff}
+#phase .phase-book h4{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:17px;color:#fff}
+#phase .phase-book h4 svg{flex:none;width:20px;height:20px;fill:currentColor;color:var(--pick)}
+#phase .phase-book h4 img{width:34px;height:34px;border-radius:12%}
+#phase .phase-book .phase-pair{display:flex;align-items:center;gap:10px;margin:8px 0 10px;color:var(--quiet)}
+#phase .phase-pair img{width:42px;height:42px;border-radius:12%}
+#phase .phase-book aside{padding:20px;border:1px solid rgb(255 255 255/.16);border-radius:16px;background:#1d1928}
+#phase .phase-book aside article{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px 18px;padding:0;background:none;box-shadow:none;border-radius:0}
+#phase .phase-book aside article>img{width:64px;height:64px;margin:4px}
+#phase .phase-book aside article>p{grid-column:1/-1}
+#phase .phase-book aside h3{font-size:21px}
+#phase .phase-book aside p{font-size:16px;line-height:1.45}
+#phase .phase-book aside ul{grid-template-columns:minmax(0,1fr);margin-top:16px}
+#phase .phase-book .phase-hero{background:none}
+#phase .phase-scene nav{display:flex;flex-wrap:wrap;gap:4px 30px}
+#phase .phase-scene nav button{color:var(--quiet);border-bottom:2px solid transparent;border-radius:0}
+#phase .phase-scene nav [aria-pressed=true]{color:#fff;border-color:var(--pick)}
+#phase .phase-book>.phase-lower{min-height:64px;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+#phase .phase-book:not(.phase-yard)>.phase-lower{justify-content:center}
+#phase .phase-book .phase-meter{display:block;height:6px;margin-top:10px;border-radius:3px;background:rgb(255 255 255/.14);box-shadow:none;overflow:hidden}
+#phase .phase-book .phase-meter u{display:block;height:100%;border-radius:3px;background:var(--pick);transform-origin:0 50%}
+@media (min-width:900px){
+  #phase .phase-pages:has(aside){grid-template-columns:minmax(0,1fr) 390px}
+  #phase .phase-book:not(.phase-yard){height:100%}
+  #phase .phase-book:not(.phase-yard)>.phase-pages{min-height:0;height:100%;padding-block:0}
+  #phase .phase-pages>*{max-height:100%;overflow:auto;overscroll-behavior:contain}
+  #phase .phase-pages .phase-list{height:100%;padding:22px 16px 28px 3px}
+  #phase .phase-pages aside{margin:22px 0;max-height:calc(100% - 44px)}
+}
+@media (max-width:899px){#phase .phase-book aside{position:sticky;bottom:72px;z-index:3;max-height:46dvh;overflow:auto}}
+@media (max-width:639px){
+  #phase .phase-scene nav{gap:2px 18px}
+  #phase .phase-book aside{padding:14px}
+}
+
+/* The practice yard: your figure on the left, everything to pick from in the middle, what it does on the right */
+#phase[data-drill] :is(.phase-pace,.phase-rank){display:none}
+#phase[data-drill] .phase-head strong{margin-left:auto}
+#phase .phase-yard [type=search]{width:240px;min-width:0;height:40px;padding:0 14px;border:0;border-radius:5px;outline-offset:3px;background:#2b2638;color:#fff;font:500 17px/1.2 var(--face);user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
+#phase .phase-yard [type=search]::placeholder{color:var(--quiet);opacity:1}
+#phase .phase-yard>section{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:0}
+#phase .phase-doll{position:relative;width:min(100%,36vh,370px)}
+#phase .phase-yard .phase-stand{width:100%;margin:0}
+#phase .phase-yard .phase-doll [data-do=clear]{position:absolute;right:3px;bottom:3px;display:grid;place-items:center;width:44px;height:44px;border-radius:22px;background:#2b2638;color:#fff}
+#phase .phase-yard .phase-doll [data-do=clear][hidden]{display:none}
+#phase .phase-doll [data-do=clear] svg{width:20px;height:20px}
+#phase .phase-yard .phase-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;width:min(100%,400px);margin:0;padding:0 3px}
+#phase .phase-yard .phase-row button{display:grid;place-items:center;aspect-ratio:1;min-height:0;border-radius:12%;background:rgb(255 255 255/.1);box-shadow:none}
+#phase .phase-yard .phase-row button:hover{background:rgb(255 255 255/.2)}
+#phase .phase-yard .phase-row button[aria-pressed=true]{background:rgb(255 255 255/.1);outline:3px solid var(--pick);outline-offset:2px;box-shadow:none}
+#phase .phase-yard .phase-ties:empty{display:none}
+#phase .phase-yard .phase-stats{width:min(100%,440px);gap:4px 26px;margin:0;font-size:15px;font-weight:500}
+#phase .phase-tune{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+#phase .phase-dial{display:flex;align-items:center}
+#phase .phase-dial button{width:44px;height:44px;font-size:24px;line-height:1;text-align:center;color:#fff}
+#phase .phase-dial button:hover{color:#dccaff}
+#phase .phase-dial button:disabled{color:#8f889f}
+#phase .phase-dial b{min-width:82px;text-align:center;font-size:17px;font-weight:500}
+#phase .phase-yard aside .phase-dial b{min-width:44px;color:var(--pick)}
+#phase .phase-yard aside .phase-tune{margin-top:14px}
+#phase .phase-yard aside .phase-tune>button{min-height:44px;padding:0 18px;border:1.5px solid rgb(255 255 255/.4);border-radius:5px;font-size:16px;font-weight:500}
+#phase .phase-yard aside .phase-tune>button:hover{background:rgb(255 255 255/.1)}
+/* With this one you would have a combo: a small sign with a bolt */
+#phase .phase-yard [data-near]:before{content:"";position:absolute;top:0;right:0;width:22px;height:22px;border-bottom-left-radius:9px;background:#000}
+#phase .phase-yard [data-near]:after{content:"";position:absolute;top:3px;right:4px;width:12px;height:16px;background:var(--gold);clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%)}
+#phase .phase-yard .phase-list>div+div{margin-top:22px}
+#phase .phase-yard li{padding:0;border:0;background:none}
+#phase .phase-yard li button{display:grid;gap:5px;align-content:start;width:100%;height:100%;padding:14px 16px;border-radius:10px;background:rgb(255 255 255/.07);color:#fff;text-align:left;font-size:16px;line-height:1.45}
+#phase .phase-yard li button:hover{background:rgb(255 255 255/.13)}
+#phase .phase-yard li button[aria-pressed=true]{outline:2px solid var(--pick);outline-offset:-2px}
+#phase .phase-yard li b{display:flex;align-items:center;gap:9px;font-size:17px}
+#phase .phase-yard li span{color:#e6e2f0}
+#phase .phase-yard .phase-pair{margin:4px 0 5px}
+#phase .phase-yard .phase-pair img{width:36px;height:36px}
+#phase .phase-yard .phase-pair i{font-style:normal}
+#phase .phase-left-over{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:15px;color:var(--quiet)}
+#phase .phase-left-over svg{flex:none;width:16px;height:16px;color:var(--gold)}
+#phase .phase-full{margin-top:10px;color:var(--gold)}
+#phase .phase-yard>.phase-lower{min-height:78px;padding-block:14px max(14px,env(safe-area-inset-bottom))}
+#phase .phase-yard>.phase-lower .phase-go{min-width:180px}
+/* With enough room every part scrolls on its own, and your figure always stays in sight */
+@media (min-width:900px),(min-width:640px) and (max-height:510px){
+  #phase .phase-yard{grid-template:auto minmax(0,1fr) auto/minmax(0,2.5fr) minmax(0,3.9fr) minmax(0,2.3fr);height:100%}
+  #phase .phase-yard>:is(.phase-upper,.phase-lower){grid-column:1/-1}
+  #phase .phase-yard>:is(section,.phase-list,aside){min-height:0;overflow:auto;overscroll-behavior:contain}
+  #phase .phase-yard>section{padding:16px 10px 20px max(var(--side),env(safe-area-inset-left))}
+  #phase .phase-yard>.phase-list{padding:20px 20px 28px}
+  #phase .phase-yard>aside{position:static;align-self:start;max-height:calc(100% - 40px);margin:20px max(var(--side),env(safe-area-inset-right)) 20px 0}
+}
+@media (max-width:1249px){#phase .phase-yard .phase-stats{grid-template-columns:minmax(0,1fr);width:min(100%,250px)}}
+@media (max-width:899px) and (min-height:511px){
+  #phase .phase-yard{grid-template-rows:auto auto 1fr auto auto}
+  #phase .phase-yard>section{padding:16px var(--side) 4px}
+  #phase .phase-yard>.phase-list{padding:16px var(--side) 20px}
+  #phase .phase-yard>aside{bottom:128px;margin:0 var(--side) 10px}
+  #phase .phase-yard .phase-stats{display:none}
+  #phase .phase-doll{width:min(100%,27vh,300px)}
+  #phase .phase-yard>.phase-lower{flex-wrap:wrap;padding-block:8px max(8px,env(safe-area-inset-bottom));gap:4px 16px}
+  #phase .phase-yard>.phase-lower .phase-go{min-width:120px;min-height:46px;margin-left:auto}
+  #phase .phase-yard>.phase-lower .phase-tune{order:3;flex:1 0 100%;justify-content:space-between}
+  #phase .phase-yard [type=search]{width:min(200px,34vw)}
+}
+@media (max-height:510px){
+  #phase .phase-doll{width:min(100%,46vh)}
+  #phase .phase-yard .phase-row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:190px}
+  #phase .phase-yard>.phase-lower{min-height:54px;padding-block:4px max(4px,env(safe-area-inset-bottom))}
+  #phase .phase-yard>.phase-lower .phase-go{min-width:110px;min-height:44px}
+}
+
 /* --- Bars above and below the field --- */
 #phase .phase-wrap{position:absolute;inset:0;isolation:isolate;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);touch-action:none}
 #phase [data-away]>*{visibility:hidden}
@@ -308,8 +549,6 @@
 #phase aside[data-try] img{width:44px;height:44px;border-radius:8px}
 #phase .phase-store aside[data-try] dl{font-size:14px;margin-top:8px}
 #phase .phase-goods .phase-change{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;background:var(--deep);font-size:14px}
-#phase .phase-prize .phase-change{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px 24px;min-height:44px;margin:0}
-#phase .phase-prize .phase-change div{gap:8px}
 #phase .phase-grow{background:var(--card);box-shadow:var(--rim);border-radius:13px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 28px;align-content:start}
 #phase .phase-grow h3{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:15px;min-height:28px}
 #phase .phase-grow h3 small{white-space:nowrap;font-size:13px;font-weight:600;color:var(--soft)}
@@ -383,29 +622,7 @@
   #phase .phase-grow{grid-column:3;grid-row:2/span 2;align-self:start;grid-template-columns:minmax(0,1fr)}
 }
 
-/* --- One of three --- */
-#phase .phase-prize{display:grid;gap:22px;align-content:center;justify-items:center;min-height:100%;max-width:1040px;margin:auto;padding:22px 16px}
-#phase :is(.phase-prize,.phase-room) h2{text-shadow:var(--bold);letter-spacing:-.01em}
-#phase .phase-prize h2{font-size:clamp(26px,4vw,36px)}
-#phase .phase-prize .phase-goods{width:100%;grid-template-columns:minmax(0,1fr);gap:18px}
-#phase .phase-prize article{background:#342e64}
-#phase .phase-prize article[data-on]{outline:4px solid var(--mint);outline-offset:3px}
-#phase .phase-prize article button{grid-column:1/-1;min-height:46px;margin:4px 3px 3px;box-shadow:var(--key);background:var(--mint);color:#0c1a2c;font-weight:800;font-size:16px}
-#phase .phase-prize article button:hover{background:#a6fbeb}
-#phase .phase-give{width:min(100%,520px);text-align:center;font-weight:600}
-#phase .phase-give .phase-slots{margin-top:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr));justify-content:center}
-#phase .phase-give .phase-slots button{aspect-ratio:auto}
-#phase .phase-give .phase-slots img{height:auto;aspect-ratio:1}
-#phase .phase-give>button{margin:14px auto 0;min-height:44px;padding:0 18px;font-weight:800;color:#dcd8ef}
-#phase .phase-give>button:hover{background:#ffffff14}
-#phase .phase-give small{display:block;margin-top:7px;font-size:13px;color:var(--gold)}
-@media (min-width:640px){
-  #phase .phase-prize .phase-goods{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #phase .phase-prize article{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;justify-items:center;text-align:center;padding:24px 20px 18px}
-  #phase .phase-prize .phase-shot{width:108px;height:108px;margin-bottom:8px}
-  #phase .phase-prize h3{font-size:20px}
-  #phase .phase-prize article button{justify-self:stretch}
-}
+#phase .phase-room h2{text-shadow:var(--bold);letter-spacing:-.01em}
 
 /* --- Lobby --- */
 /* Before and after a run: figure on the left, menu in the middle, rank on the right */
@@ -619,88 +836,9 @@
 @keyframes phase-bolt{0%{opacity:0}5%{opacity:1}28%{opacity:.85}48%{opacity:0}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#phase .phase-awake{animation:none}#phase .phase-bolts svg{animation:none}#phase .phase-bolts svg:first-child{opacity:1}}
 
-/* --- The furnace --- */
-#phase .phase-forge{gap:16px;max-width:760px;align-content:start;padding-top:clamp(16px,11vh,110px)} /* nothing moves when the card appears */
-#phase .phase-forge>p{max-width:560px;text-align:center;font-size:16px;font-weight:600;color:#dcd8f0}
-#phase .phase-pot{position:relative;width:min(100%,520px);aspect-ratio:520/200}
-#phase .phase-pot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#phase .phase-pot :is(button,.phase-done){position:absolute;width:16.2%;aspect-ratio:1;border-radius:8px;background:none}
-#phase .phase-pot button{top:16%}
-#phase .phase-pot button:nth-of-type(1){left:3%}
-#phase .phase-pot button:nth-of-type(2){right:3%}
-#phase .phase-pot img{width:100%;height:100%}
-#phase .phase-pot button:not(:has(img)){background:var(--deep);box-shadow:0 0 0 4px var(--ink)}
-#phase .phase-pot .phase-done{left:50%;top:-4%;width:20%;margin-left:-10%}
-#phase .phase-pot :is(.phase-hot,.phase-run){opacity:0;transition:opacity .8s ease}
-#phase .phase-pot[data-one] .phase-run:first-of-type,#phase .phase-pot[data-two] .phase-run:last-of-type{opacity:1}
-#phase .phase-pot[data-one][data-two] .phase-hot{opacity:1}
-#phase .phase-forge .phase-goods{display:block;min-height:172px}
-#phase .phase-forge .phase-goods article{grid-template-columns:64px minmax(0,1fr)!important;grid-template-rows:auto auto!important;justify-items:start;text-align:left;padding:14px;gap:8px 14px}
-#phase .phase-forge .phase-goods .phase-shot{width:64px;height:64px;margin:0}
-#phase .phase-forge .phase-goods h3{font-size:18px}
-#phase .phase-forge .phase-slots{width:100%;justify-content:center}
-#phase .phase-forge .phase-slots button[data-on]{opacity:.28}
-#phase .phase-forge .phase-slots [data-on] small{display:none}
-#phase .phase-forge .phase-slots button:disabled{opacity:.4}
-#phase .phase-forge>footer{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;padding-bottom:6px}
-#phase .phase-forge>footer button{min-height:48px;padding:0 clamp(12px,3.6vw,24px);border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}
-#phase .phase-forge>footer .phase-go{background:var(--mint);color:#0c1a2c}
-#phase .phase-forge>footer .phase-go:disabled{background:#302b60;color:#cfcce4}
-@media (max-height:760px){
-  #phase .phase-forge{gap:10px;padding-block:12px}
-  #phase .phase-pot{width:min(100%,400px)}
-}
-@media (max-width:699px){#phase .phase-forge .phase-goods{min-height:204px}}
-@media (max-height:510px) and (min-width:640px){
-  #phase .phase-forge{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:15px 24px;padding:10px 16px}
-  #phase .phase-forge>h2{font-size:22px;grid-area:1/1}
-  #phase .phase-forge>p{grid-area:2/1;font-size:14px}
-  #phase .phase-pot{grid-area:3/1/5;width:min(100%,340px)}
-  #phase .phase-forge .phase-goods{grid-area:1/2/4;width:100%;min-height:220px}
-  #phase .phase-forge .phase-goods article{padding:10px}
-  #phase .phase-forge .phase-slots{grid-area:4/2}
-  #phase .phase-forge>footer{grid-area:5/1/6/3}
-}
-
-/* --- An upgrade for Q --- */
-#phase .phase-prize>small{margin-bottom:-18px;font-size:15px;font-weight:600;color:var(--gold)}
-#phase .phase-learn header{display:grid;gap:4px;justify-items:center;text-align:center}
-#phase .phase-learn header small{font-size:15px;color:var(--gold)}
-#phase .phase-learn header p{font-size:15px;font-weight:600;color:var(--soft)}
-#phase .phase-learn header b{color:#fff}
-#phase .phase-learn canvas{position:static;aspect-ratio:16/9;height:auto;cursor:default;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
-#phase .phase-twin{display:flex;align-items:center;justify-content:center;gap:6%;aspect-ratio:16/9;border-radius:9px;box-shadow:var(--rim);background:radial-gradient(ellipse at center,var(--glow),var(--edge))}
-#phase .phase-twin img{width:27%;height:auto;border-radius:22%;box-shadow:0 0 0 2px #ffe9b0,0 0 0 6px var(--ink)}
-#phase .phase-learn>footer button{min-height:46px;padding:0 22px;border-radius:11px;background:#443c80;box-shadow:var(--key);font-weight:800;font-size:16px}
-#phase .phase-prize article button:disabled{background:#2c2857;color:#c9c6e0}
-#phase .phase-learn article{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;gap:12px;padding:12px;justify-items:stretch;text-align:left}
-#phase .phase-learn .phase-goods article>p{padding:0 4px}
-#phase .phase-learn h3{padding:0 4px;font-size:20px}
-#phase .phase-learn[data-two]{max-width:820px}
-#phase .phase-learn .phase-soft{color:var(--soft)}
 #phase .phase-card .phase-about dd button{display:flex;align-items:center;gap:9px;width:auto;min-height:0;margin:0;padding:4px 0 5px;box-shadow:none;background:none;font:inherit;font-weight:800;color:var(--soft);border-bottom:2px solid transparent;border-radius:0}
 #phase .phase-card .phase-about dd button:is(:hover,[aria-pressed=true]){color:var(--gold);border-color:currentColor}
 #phase .phase-about dd p{margin:3px 0 0}
-#phase .phase-learn[data-two] article{grid-template-rows:auto auto 1fr auto auto!important}
-@media (min-width:700px){#phase .phase-learn[data-two] .phase-goods{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:699px){
-  #phase .phase-learn{align-content:start;gap:14px}
-  #phase .phase-learn article{grid-template-columns:42% minmax(0,1fr)!important;grid-template-rows:auto 1fr auto!important;gap:8px 12px}
-  #phase .phase-learn :is(canvas,.phase-twin){grid-row:1/3;align-self:center}
-  #phase .phase-learn .phase-goods article>p{grid-column:2;font-size:14px;padding:0}
-  #phase .phase-learn h3{padding:0;font-size:17px}
-}
-@media (max-height:510px) and (min-width:700px){
-  #phase .phase-learn{padding-block:8px;gap:8px}
-  #phase .phase-learn header{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 16px}
-  #phase .phase-learn h2{font-size:22px}
-  #phase .phase-learn article{gap:7px;padding:10px}
-  #phase .phase-learn :is(canvas,.phase-twin){aspect-ratio:22/9;object-fit:cover}
-  #phase .phase-learn[data-two] canvas{aspect-ratio:28/9}
-  #phase .phase-twin img{width:20%}
-  #phase .phase-learn .phase-goods article>p{font-size:14px;line-height:1.35}
-  #phase .phase-learn h3{font-size:17px}
-}
 
 /* --- Map --- */
 #phase .phase-chart{position:relative;display:grid;background:var(--ground);grid-template-rows:auto minmax(0,1fr);height:100%}
@@ -772,58 +910,12 @@
 #phase .phase-choices img{width:40px;height:40px;margin:2px;border-radius:7px;box-shadow:var(--rim)}
 #phase .phase-choices button:disabled img{opacity:.45}
 
-/* --- The file --- */
-#phase .phase-book{max-width:1220px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
-#phase .phase-book>header{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 0;background:var(--ground)}
-#phase .phase-book nav{display:flex;flex-wrap:wrap;gap:4px}
-#phase .phase-book header button{min-height:44px;padding:0 13px;color:#dcd8ef;font-size:15px}
-#phase .phase-book header button:not([aria-pressed=true]):hover{background:#ffffff14}
-#phase .phase-book nav [aria-pressed=true]{background:#443c80;box-shadow:var(--rim);color:#fff}
-#phase .phase-book header [data-do=close]{margin:0 3px 0 auto;min-height:42px;background:#443c80;box-shadow:var(--key)}
-#phase .phase-book header [data-do=close]:hover{background:#544b9a}
-#phase .phase-pages{display:grid;gap:20px;align-items:start}
-#phase .phase-list h3{margin:20px 0 10px}
-#phase .phase-list h3:first-child{margin-top:6px}
-#phase .phase-list h3 small{margin-left:6px;font-size:14px;color:var(--soft)}
-#phase .phase-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:13px;padding:3px}
-#phase .phase-tiles button{aspect-ratio:1;border-radius:10px;background:var(--card);box-shadow:var(--rim);display:grid;place-items:center;overflow:hidden}
-#phase .phase-tiles button:has(.phase-blank){background:#1b1936}
-#phase .phase-tiles :is(img,svg){width:100%;height:100%;display:block}
-#phase .phase-tiles svg{width:80%;height:80%}
-#phase .phase-tiles button[aria-pressed=true]{outline:3px solid var(--mint);outline-offset:3px}
-#phase .phase-blank{color:#d0cce8;font-size:18px;font-weight:800}
-#phase .phase-book ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px}
-#phase .phase-book li{padding:13px 15px;border-radius:12px;background:#1b1936;box-shadow:var(--rim);color:var(--soft)}
-#phase .phase-book li[data-on]{background:var(--card)}
-#phase .phase-book li[data-near]{box-shadow:inset 0 0 0 2px var(--lilac),var(--rim)}
-#phase .phase-book li p{font-size:15px;line-height:1.45;font-weight:600}
-#phase .phase-book li[data-on] p{color:#e8e6f6}
-#phase h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:16px;font-weight:800;color:#fff}
-#phase h4 svg{width:20px;height:20px;fill:currentColor;color:var(--gold);flex:none}
-#phase h4 img{width:34px;height:34px;margin:2px;border-radius:6px;box-shadow:0 0 0 2.5px var(--ink)}
-#phase .phase-pair{display:flex;align-items:center;gap:11px;margin:7px 3px 10px;color:var(--gold)}
-#phase .phase-pair img{width:42px;height:42px;border-radius:7px;box-shadow:var(--rim)}
-#phase .phase-book aside{padding:14px;border-radius:13px;background:var(--card);box-shadow:var(--rim)}
-#phase .phase-book aside article{background:none;box-shadow:none;padding:0}
-#phase .phase-book aside ul{grid-template-columns:minmax(0,1fr);margin-top:14px}
-#phase .phase-book aside p{line-height:1.45;font-weight:600}
-@media (min-width:900px){
-  #phase .phase-pages:has(aside){grid-template-columns:minmax(0,1fr) 350px}
-  #phase .phase-book aside{position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto}
-  #phase .phase-pages .phase-goods{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:899px){
-  #phase .phase-pages:has(aside) .phase-list{padding-bottom:8px}
-  #phase .phase-book aside{position:sticky;bottom:0;max-height:46dvh;overflow:auto}
-}
 @media (max-width:560px){
   #phase .phase-store>header::before{content:'';flex-basis:100%;margin-top:-8px;order:1} /* both buttons go to the next line together */
   #phase .phase-store>header button{order:2}
   #phase .phase-store h2 span{display:none}
   #phase .phase-own p{margin-top:18px}
   #phase .phase-chart>header h2{flex-basis:100%}
-  #phase .phase-book nav{order:3;flex-basis:100%}
-  #phase .phase-book header button{padding:0 10px}
   #phase .phase-chart>footer{flex-wrap:wrap;gap:10px}
   #phase .phase-chart>footer .phase-start{width:100%}
   #phase .phase-pick{min-height:268px}
@@ -841,82 +933,6 @@
 }
 @media (max-height:510px){#phase .phase-pick{min-height:0}#phase .phase-chart>footer{bottom:max(6px,env(safe-area-inset-bottom));padding-block:7px}#phase .phase-chart>header{padding-block:8px 4px}}
 
-/* --- The practice yard --- */
-#phase[data-drill] :is(.phase-pace,.phase-rank){display:none}
-#phase[data-drill] .phase-head strong{margin-left:auto}
-#phase .phase-yard>header{gap:6px 14px}
-#phase .phase-yard>header [data-do=close]{margin-right:0}
-#phase .phase-yard>header .phase-start{width:auto;margin:0 3px;padding:0 26px;color:#181127;font-size:16px}
-#phase .phase-yard>header .phase-start:not([aria-pressed=true]):hover{background:#dccbff}
-#phase .phase-yard [type=search]{flex:0 1 230px;min-width:0;height:42px;margin:0 3px;padding:0 14px;border:0;border-radius:10px;outline-offset:3px;background:var(--deep);box-shadow:var(--rim);color:#fff;font:600 16px/1.2 inherit;font-family:inherit;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
-#phase .phase-yard [type=search]::placeholder{color:var(--soft);opacity:1}
-#phase .phase-yard .phase-goods{grid-template-columns:minmax(0,1fr)}
-#phase .phase-yard .phase-list>div+div{margin-top:22px}
-#phase .phase-yard section{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
-#phase .phase-doll{position:relative;width:min(100%,37vh,360px)}
-#phase .phase-yard .phase-stand{width:100%;margin:0}
-#phase .phase-yard .phase-doll [data-do=clear]{position:absolute;right:3px;bottom:3px;width:42px;height:42px;display:grid;place-items:center;padding:0}
-#phase .phase-yard .phase-doll [data-do=clear][hidden]{display:none}
-#phase .phase-doll [data-do=clear] svg{width:20px;height:20px}
-#phase .phase-yard .phase-row{width:min(100%,400px);gap:10px;margin:0;padding:0 3px}
-#phase .phase-yard .phase-ties:empty{display:none}
-#phase .phase-yard .phase-stats{width:min(100%,400px);margin:2px 0 0}
-#phase .phase-tune{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px}
-#phase .phase-tune label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;color:#ded6f8;cursor:pointer}
-#phase .phase-yard :is(.phase-tune button,[data-do=clear]){min-height:40px;padding:0 15px;border-radius:10px;background:#443c80;box-shadow:var(--key);color:#f6f7ff;font-size:14px;font-weight:700}
-#phase .phase-yard :is(.phase-tune button,[data-do=clear]):not(:disabled):hover{background:#544b9a}
-#phase .phase-yard .phase-tune button:disabled{background:#2c2857;color:#c9c6e0}
-#phase .phase-dial{display:flex;align-items:center}
-#phase .phase-yard .phase-dial button{width:42px;padding:0;font-size:20px;line-height:1}
-#phase .phase-dial b{min-width:82px;padding:0 6px;text-align:center;font-size:16px;font-weight:800}
-#phase .phase-yard aside .phase-dial b{min-width:48px;color:var(--gold)}
-#phase .phase-yard aside .phase-tune{justify-content:start;margin:14px 3px 3px}
-#phase .phase-yard .phase-tiles button{position:relative}
-/* With this one you would have a combo: a small sign with a bolt */
-#phase .phase-yard [data-near]:before{content:"";position:absolute;top:0;right:0;width:22px;height:22px;border-bottom-left-radius:9px;background:var(--ink)}
-#phase .phase-yard [data-near]:after{content:"";position:absolute;top:3px;right:4px;width:12px;height:16px;background:var(--gold);clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%)}
-#phase .phase-yard li{padding:0;background:none;box-shadow:none}
-#phase .phase-yard li button{display:grid;gap:5px;align-content:start;width:100%;height:100%;padding:12px 15px;border-radius:12px;background:#1b1936;box-shadow:var(--rim);color:#e8e6f6;text-align:left;font-size:15px;line-height:1.45}
-#phase .phase-yard li button:hover{background:#25224a}
-#phase .phase-yard li button[aria-pressed=true]{background:#443c80;outline:3px solid var(--mint);outline-offset:3px}
-#phase .phase-yard li b{font-size:16px;font-weight:800;color:#fff}
-#phase .phase-yard li span{font-weight:600}
-#phase .phase-yard .phase-pair{margin:4px 3px 5px}
-#phase .phase-yard .phase-pair img{width:36px;height:36px}
-#phase .phase-yard .phase-pair i{font-style:normal}
-#phase .phase-yard aside>.phase-pair{margin:10px 3px}
-#phase .phase-yard aside ul{gap:16px;padding:0 6px}
-#phase .phase-left-over{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--soft)}
-#phase .phase-left-over svg{flex:none;width:16px;height:16px;color:var(--gold);stroke:var(--ink);stroke-width:4;stroke-linejoin:round;paint-order:stroke}
-#phase .phase-full{margin-top:10px;color:var(--gold)}
-/* With enough room every part scrolls on its own, and your figure always stays in sight */
-@media (min-width:900px),(min-width:640px) and (max-height:510px){
-  #phase .phase-yard{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,2.6fr) minmax(0,3.8fr) minmax(0,2.1fr);gap:0 clamp(10px,1.6vw,26px);max-width:1660px;height:100%;padding-bottom:0}
-  #phase .phase-yard>header{position:static;grid-column:1/-1}
-  #phase .phase-yard>:not(header){min-height:0;overflow:auto;overscroll-behavior:contain}
-  #phase .phase-yard section{padding:4px 4px 16px}
-  #phase .phase-yard .phase-list{padding:0 7px 20px}
-  #phase .phase-yard aside{position:static;align-self:start;max-height:calc(100% - 22px);margin:3px 3px 0}
-}
-@media (max-width:1249px){#phase .phase-yard .phase-stats{grid-template-columns:minmax(0,1fr);width:min(100%,230px)}}
-@media (min-width:900px) and (max-width:1249px){
-  #phase .phase-yard{grid-template-columns:minmax(0,2.6fr) minmax(0,3.6fr) minmax(0,2.4fr)}
-  #phase .phase-yard .phase-row{gap:7px}
-  #phase .phase-yard .phase-row button{min-height:0;border-radius:11px}
-}
-@media (max-width:899px) and (min-height:511px){
-  #phase .phase-yard>header{gap:9px 10px;margin-inline:-8px;padding-inline:8px}
-  #phase .phase-yard>header nav{order:4;flex-basis:auto}
-  #phase .phase-yard [type=search]{order:5;flex:1}
-  #phase .phase-yard aside{bottom:max(8px,env(safe-area-inset-bottom));margin:0 3px;box-shadow:var(--rim),0 -8px 0 3px var(--ground),0 14px 0 3px var(--ground)}
-  #phase .phase-yard .phase-stats{display:none}
-  #phase .phase-doll{width:min(100%,27vh,300px)}
-}
-@media (max-height:510px){
-  #phase .phase-doll{width:min(100%,46vh)}
-  #phase .phase-yard>header{padding:7px 0}
-  #phase .phase-yard .phase-row{grid-template-columns:repeat(3,minmax(0,1fr));max-width:190px}
-}
 @media (max-width:480px){#phase [data-stage=start] .phase-left{gap:9px}#phase [data-stage=start] .phase-left>button{gap:7px;padding:0 9px}}
 
 /* --- Small screens --- */
@@ -936,9 +952,6 @@
   #phase .phase-life{flex-basis:200px}
   #phase .phase-keys{margin-left:auto;margin-right:0}
   #phase .phase-keys button{width:46px;height:46px}
-  #phase .phase-prize .phase-shot{width:64px;height:64px;margin:0}
-  #phase .phase-prize{gap:16px;padding-block:12px}
-  #phase .phase-prize article{padding-block:16px 12px}
 }
 @media (max-width:380px){#phase .phase-slots{gap:4px}}
 @media (min-width:1000px) and (max-width:1199px){#phase .phase-slots[data-wide]{grid-template-columns:repeat(8,46px);gap:13px}}

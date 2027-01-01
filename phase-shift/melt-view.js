@@ -2,7 +2,7 @@
 import { ink, outline } from './ink.js'
 import { byId } from './items.js'
 import { alloy, canMelt, melt, pass, places } from './shop.js'
-import { shot, speaker, yields } from './view.js'
+import { shot, speaker, symbol, yields } from './view.js'
 
 // A pot in the middle, and a channel to it from each side. Both glow as soon as something lies there.
 const run = side => `<g class="phase-run" ${side ? 'transform="matrix(-1 0 0 1 520 0)"' : ''}><path d="M100 74h48q22 0 22 20v8" fill="none" stroke="#ff9a4d" stroke-width="7" stroke-linecap="round"/><path d="M100 74h48q22 0 22 20v8" fill="none" stroke="#ffe3a3" stroke-width="2.4" stroke-linecap="round"/></g>`
@@ -18,12 +18,11 @@ export function furnace(root, g, {t, number, sound, done}) {
   const card = b => `<article class="${byId[b.id].k}"><span class="phase-shot">${shot(b)}</span><div><h3>${title(b)} +${b.up}</h3><p class="phase-values">${pieces(yields(b))}</p></div><p>${tale(b)}</p></article>`
   function show(focus) {
     const two = picked.length===2, side = at => { const b = g.bag[picked[at]]; return `<button data-do="out" data-at="${at}" class="${b ? byId[b.id].k : ''}" ${b ? '' : 'disabled'} aria-label="${b ? `${title(b)}: ${t('Herausnehmen','Take out')}` : t('Leer','Empty')}">${b ? shot(b) : ''}</button>` }
-    root.innerHTML = `<div class="phase-prize phase-forge"><h2 id="phase-title" tabindex="-1">${t('Schmelzofen','Furnace')}</h2>
-      <p>${t('Einmal im Lauf werden zwei Items zu einem. Es kann, was beide konnten, braucht nur einen Platz und ist eine Stufe besser.','Once in a run two items become one. It can do what both could, needs only one place and is one step better.')}</p>
-      <div class="phase-pot" ${made || picked.length>0 ? 'data-one' : ''} ${made || two ? 'data-two' : ''}>${pot}${made ? `<span class="phase-done ${byId[made.id].k}">${shot(made)}</span>` : side(0)+side(1)}</div>
-      <div class="phase-goods">${made ? card(made) : two ? card(alloy(g.bag[picked[0]],g.bag[picked[1]])) : ''}</div>
-      <div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${Array.from({length:places(g)},(_, at) => { const b = g.bag[at]; return b ? `<button data-do="in" data-at="${at}" class="${byId[b.id].k}" ${picked.includes(at) ? 'data-on' : ''} ${made || !canMelt(b) ? 'disabled' : ''} aria-pressed="${picked.includes(at)}" aria-label="${title(b)}" title="${title(b)}">${shot(b)}${b.up ? `<small>+${b.up}</small>` : ''}</button>` : '<span></span>' }).join('')}</div>
-      <footer>${made ? `<button class="phase-go" data-do="on">${t('Weiter','Continue')} →</button>` : `<button data-do="on">${t('Nichts verschmelzen','Melt nothing')}</button><button class="phase-go" data-do="melt" ${two ? '' : 'disabled'}>${t('Verschmelzen','Melt')}</button>`}</footer></div>`
+    root.innerHTML = `<div class="phase-scene phase-forge"><header class="phase-upper"><h2 id="phase-title" tabindex="-1">${t('Schmelzofen','Furnace')}</h2></header>
+      <section><div class="phase-pot" ${made || picked.length>0 ? 'data-one' : ''} ${made || two ? 'data-two' : ''}>${pot}${made ? `<span class="phase-done ${byId[made.id].k}">${shot(made)}</span>` : side(0)+side(1)}</div>
+      <div class="phase-deck">${made ? card(made) : two ? card(alloy(g.bag[picked[0]],g.bag[picked[1]])) : `<p>${t('Einmal im Lauf werden zwei Items zu einem. Es kann, was beide konnten, braucht nur einen Platz und ist eine Stufe besser.','Once in a run two items become one. It can do what both could, needs only one place and is one step better.')}</p>`}</div></section>
+      <footer class="phase-lower"><div class="phase-slots" ${g.wide ? 'data-wide' : ''}>${Array.from({length:places(g)},(_, at) => { const b = g.bag[at]; return b ? `<button data-do="in" data-at="${at}" class="${byId[b.id].k}" ${picked.includes(at) ? 'data-on' : ''} ${made || !canMelt(b) ? 'disabled' : ''} aria-pressed="${picked.includes(at)}" aria-label="${title(b)}" title="${title(b)}">${shot(b)}${b.up ? `<small>+${b.up}</small>` : ''}</button>` : '<span></span>' }).join('')}</div>
+      <div>${made ? `<button class="phase-go" data-do="on">${t('Weiter','Continue')}${symbol('play')}</button>` : `<button class="phase-edge" data-do="on">${t('Nichts verschmelzen','Melt nothing')}</button><button class="phase-go" data-do="melt" ${two ? '' : 'disabled'}>${t('Verschmelzen','Melt')}</button>`}</div></footer></div>`
     const same = wanted && root.querySelector(wanted)
     ;(focus!=='start' && same && !same.disabled ? same : root.querySelector(made ? '.phase-go' : 'h2')).focus({preventScroll:true})
   }
