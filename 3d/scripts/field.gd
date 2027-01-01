@@ -194,7 +194,9 @@ func _show_loose(list: Array) -> void:
 		var at: int = used.get(b.id, 0)
 		used[b.id] = at + 1
 		if at >= pool.size():
-			var fresh := Bodies.make(b.id, "figures", 2)
+			var fresh := Bodies.make(b.id, "figures", 3 + at * 4 % Bodies.FOES if at else 2) # each its own number, so that there is a line between two that overlap
+			if not b.id in FLAT:
+				on_ground(fresh)
 			pool.append(fresh)
 			add_child(fresh)
 		var node: Node3D = pool[at]
@@ -209,6 +211,8 @@ func _show_loose(list: Array) -> void:
 		node.scale = Vector3.ONE * grown
 		if b.has("flat"):
 			node.scale = Vector3(1 / sqrt(b.flat), b.flat, 1 / sqrt(b.flat)) * grown
+		if b.y < grown * 60: # whatever lies, rolls or tumbles rests on the ground and never runs into it
+			node.position.y = maxf(b.y, Bodies.low(b.id, node.basis) + 0.02)
 		dye(node, tone_of(b.tone))
 	for id: String in loose:
 		for i in range(used.get(id, 0), loose[id].size()):

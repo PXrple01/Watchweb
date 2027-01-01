@@ -56,7 +56,20 @@ function make(model, how, land) {
   let low = 1e9, high = -1e9
   for (const {pos,at} of still) for (let i = 1; i<pos.length; i += 3) { low = Math.min(low,pos[i]+at[1]); high = Math.max(high,pos[i]+at[1]) }
   const foot = land ? box(.22) : [...box(low+(high-low)*.25),low,...box(low+(high-low)*.05)]
-  return {out,foot:foot && foot.map(v => Math.round(v*1000)/1000),data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
+  return {out,hull:land ? null : hull(list),foot:foot && foot.map(v => Math.round(v*1000)/1000),data:Buffer.concat(rows.map(r => Buffer.from(r.buffer)))}
+}
+
+// Its outermost corners, seen from all sides: enough to know how low it reaches, no matter how it is turned
+const sides = Array.from({length:64},(_, i) => { const y = 1-(i+.5)/32, r = Math.sqrt(1-y*y); return [Math.cos(i*2.39996)*r,y,Math.sin(i*2.39996)*r] })
+function hull(list) {
+  const out = new Map()
+  for (const [x,y,z] of sides) {
+    let far = -1e9, best
+    for (const {pos,at} of list) for (let i = 0; i<pos.length; i += 3) { const d = (pos[i]+at[0])*x+(pos[i+1]+at[1])*y+(pos[i+2]+at[2])*z; if (d>far) { far = d; best = [pos[i]+at[0],pos[i+1]+at[1],pos[i+2]+at[2]] } }
+    best = best.map(v => Math.round(v*100)/100)
+    out.set(best.join(),best)
+  }
+  return [...out.values()].flat()
 }
 
 // Answers with the bytes of one file. A few helpers work at the same time.
@@ -64,19 +77,20 @@ export async function pack(file) {
   const ids = Object.keys(await files[file]()), done = {}, todo = [...ids]
   await Promise.all(Array.from({length:Math.min(4,cpus().length)},() => new Promise((good, bad) => {
     const w = new Worker(new URL(import.meta.url),{workerData:file}), next = () => { const id = todo.shift(); id===undefined ? (w.terminate(),good()) : w.postMessage(id) }
-    w.on('message',({id,out,foot,data}) => { if (id) done[id] = {out,foot,data:Buffer.from(data)}; next() })
+    w.on('message',({id,out,foot,hull,data}) => { if (id) done[id] = {out,foot,hull,data:Buffer.from(data)}; next() })
     w.on('error',bad)
   })))
   const list = {}, rows = []
   let at = 0
   for (const id of ids) { list[id] = done[id].out.map(([name,n,m,...more]) => { const from = at; at += n*(12+12+16+8)+m*4; return [name,from,n,m,...more] }); rows.push(done[id].data) }
   const feet = Object.fromEntries(ids.filter(id => done[id].foot && !id.startsWith('podium')).map(id => [id,done[id].foot]))
-  const head = Buffer.from(JSON.stringify({bodies:list,feet})), size = Buffer.alloc(4)
+  const hulls = Object.fromEntries(ids.filter(id => done[id].hull && !id.startsWith('hero:')).map(id => [id,done[id].hull]))
+  const head = Buffer.from(JSON.stringify({bodies:list,feet,hulls})), size = Buffer.alloc(4)
   size.writeUInt32LE(head.length)
   return Buffer.concat([size,head,...rows])
 }
 if (!isMainThread && workerData in files) {
   const models = await files[workerData]()
-  parentPort.on('message',id => { const {out,foot,data} = make(models[id],clay[workerData](id),workerData==='worlds'); parentPort.postMessage({id,out,foot,data}) })
+  parentPort.on('message',id => { const {out,foot,hull,data} = make(models[id],clay[workerData](id),workerData==='worlds'); parentPort.postMessage({id,out,foot,hull,data}) })
   parentPort.postMessage({})
 }

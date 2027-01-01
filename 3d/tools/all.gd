@@ -3,6 +3,7 @@ extends Node
 ## node make/check.mjs write /folder/test.js
 ## godot --fixed-fps 60 res://tools/all.tscn -- rules=/folder/test.js out=/folder part=0 parts=3 [group=items] [only=id,id] [pictures=1] [film=the last picture] [from=the first picture] [near=how wide around your figure]
 ## moments=file.json: only these pictures of a film, {id: [[number, x, z, name], ...]}, with x and z in the world as the middle, null: your figure
+## sink=1: says how deep everything goes into the ground at most, and where that was
 const HERE := 0.5 ## the picture is taken after this share of the time
 
 var main: Node
@@ -13,6 +14,8 @@ var out: FileAccess
 var known := {} ## every model there is
 var busy := false
 var moments := {}
+var deepest := {} ## kind: [how deep, how deep in front where you see it, in which case]
+var hulls := {} ## mesh: its outermost corners
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -44,6 +47,8 @@ func _process(_dt: float) -> void:
 	if busy:
 		return
 	if left.is_empty():
+		for k: String in deepest:
+			print("sink %-22s %.3f front %.3f %s" % ([k] + deepest[k]))
 		get_tree().quit()
 		return
 	busy = true
@@ -61,6 +66,13 @@ func _process(_dt: float) -> void:
 		steps += stride
 		if s.has("foes"):
 			_show(s, stride / 60.0)
+			if args.has("sink"):
+				for id: String in main.field.foes:
+					_sink("foe:" + str(main.field.foes[id].get_meta("id", "")), main.field.foes[id], str(cases[n].id))
+				for id: String in main.field.loose:
+					for o: Node3D in main.field.loose[id]:
+						_sink("loose:" + id, o, str(cases[n].id))
+				_sink("you", main.field.actor.node, str(cases[n].id))
 			if moments:
 				await _moments(cases[n].id, steps / stride)
 			elif args.has("film") and steps / stride <= int(args.film) and steps / stride >= int(args.get("from", "0")):
@@ -92,6 +104,42 @@ func _process(_dt: float) -> void:
 		out.store_line(JSON.stringify(r))
 		out.flush()
 	busy = false
+
+## How far one thing goes below the ground
+func _sink(kind: String, node: Node3D, where: String) -> void:
+	if not node or not node.visible:
+		return
+	var low := 0.0
+	var front := 0.0
+	for o: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if not o.is_visible_in_tree() or not o.mesh:
+			continue
+		var at := o.global_transform
+		for p: Vector3 in _hull(o.mesh):
+			var q := at * p
+			low = minf(low, q.y)
+			if q.z > node.global_position.z:
+				front = minf(front, q.y)
+	var was: Array = deepest.get_or_add(kind, [0.0, 0.0, ""])
+	if -low > was[0]:
+		deepest[kind] = [-low, maxf(was[1], -front), where]
+	was = deepest[kind]
+	was[1] = maxf(was[1], -front)
+
+func _hull(mesh: Mesh) -> PackedVector3Array:
+	if not hulls.has(mesh):
+		var all: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var out := {}
+		for i in 160:
+			var y := 1 - (i + 0.5) / 80.0
+			var way := Vector3(cos(i * 2.39996) * sqrt(1 - y * y), y, sin(i * 2.39996) * sqrt(1 - y * y))
+			var best := all[0]
+			for p in all:
+				if p.dot(way) > best.dot(way):
+					best = p
+			out[best] = true
+		hulls[mesh] = PackedVector3Array(out.keys())
+	return hulls[mesh]
 
 ## Pictures that were asked for
 func _moments(id: String, at: int) -> void:

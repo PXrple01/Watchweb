@@ -1,6 +1,6 @@
 // Reads phase-shift/style.css and says for every element how it should look. So the menus of the 3D version follow
 // the same file as the ones in the browser. It knows what that file uses, not everything there is.
-import { fitsOne, parse, valued, world } from './page.js'
+import { fitsOne, matters, parse, valued, world } from './page.js'
 import { extra, sheet } from './texts.js'
 
 // --- Numbers with a unit ------------------------------------------------------------------------------------
@@ -188,9 +188,9 @@ function sift() {
 }
 // What stands around the element that is being looked at
 let path = new Map(), turn = 0
-const keysOf = o => o.keys3 ??= [o.tag,...o.classes().map(c => '.'+c),...[...o.attrs.keys()].map(k => k==='id' ? '#'+o.get('id') : '['+k)]
+const keysOf = o => o.keys3 ??= [o.tag,...o.classes().map(c => '.'+c),...[...o.attrs.keys()].filter(k => matters(o,k)).map(k => k==='id' ? '#'+o.get('id') : '['+k)]
 // The element in one line, as far as a selector can see it
-const signOf = o => { if (!o.sign3) { let text = keysOf(o).join(); for (const k of o.attrs.keys()) if (valued.has(k)) text += '|'+o.attrs.get(k); o.sign3 = text } return o.sign3 }
+const signOf = o => { if (!o.sign3) { let text = keysOf(o).join(); for (const k of o.attrs.keys()) if (valued.has(k) && matters(o,k)) text += '|'+o.attrs.get(k); o.sign3 = text } return o.sign3 }
 const signs = new Map([['',0]]), way = [0] // the same for everything around it: a number for each different way through the page
 export const wayNow = () => way.at(-1)
 const enter = o => {

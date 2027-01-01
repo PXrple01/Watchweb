@@ -5,6 +5,7 @@ extends RefCounted
 const U := 0.025 ## one point of the rules in the world
 static var _files := {}
 static var feet := {} ## where a thing of the land touches the ground: middle and half width, [x, z, x, z]
+static var hulls := {} ## the outermost corners of a figure or a loose thing, see low()
 static var _paints := {}
 static var _next := 0
 const LATER := ["arrow", "spell"] ## these only show while a figure needs them
@@ -63,6 +64,12 @@ static func open(file: String) -> Dictionary:
 	var about: Dictionary = JSON.parse_string(bytes.slice(4, 4 + head).get_string_from_utf8())
 	var list: Dictionary = about.bodies
 	feet.merge(about.feet)
+	for id: String in about.hulls:
+		var row: Array = about.hulls[id]
+		var corners := PackedVector3Array()
+		for i in range(0, row.size(), 3):
+			corners.append(Vector3(row[i], row[i + 1], row[i + 2]))
+		hulls[id] = corners
 	var start := 4 + head
 	var out := {}
 	for id: String in list:
@@ -89,6 +96,14 @@ static func open(file: String) -> Dictionary:
 			out[id].append([g[0], mesh, Vector3(g[4], g[5], g[6]), g[7] if g.size() > 7 else "", turned])
 	_files[file] = out
 	return out
+
+## How far its lowest corner is below its own middle, turned and as large as it is now
+static func low(id: String, turn: Basis) -> float:
+	var up := Vector3(turn.x.y, turn.y.y, turn.z.y)
+	var least := 0.0
+	for p: Vector3 in hulls.get(id, PackedVector3Array()):
+		least = minf(least, p.dot(up))
+	return -least
 
 ## A node with everything that belongs to one body. Some parts hang on another one, like long hair on a head.
 ## stamp: see paint(). -1 takes the next free one, so that enemies next to each other have different ones.

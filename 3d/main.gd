@@ -226,7 +226,9 @@ func _do(orders: Array, loud: float) -> void:
 			"hold":
 				held = true
 			"full":
-				get_window().mode = Window.MODE_FULLSCREEN if o[1] else Window.MODE_WINDOWED
+				# On Windows the game has the screen for itself: nothing lays the picture together once more, so it comes sooner and more evenly
+				var large := Window.MODE_EXCLUSIVE_FULLSCREEN if OS.has_feature("windows") else Window.MODE_FULLSCREEN
+				get_window().mode = large if o[1] else Window.MODE_WINDOWED
 			"quit":
 				_leave()
 

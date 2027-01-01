@@ -55,7 +55,7 @@ export function pets(b, g, {bodies, lie, fly, air, wx, wz, calm}) {
   }
   const flying = {
     corn:q => put('corn',q.x,q.y,{up:15,yaw:time*5+q.vx,dark:6}),
-    chunk:q => { lie(); under(q.x,q.y,q.r*1.1); bodies.push({id:'crumb1',x:wx(q.x),z:wz(q.y),y:4*U,k:q.r/15,yaw:Math.PI/2,roll:(q.way ?? 0)/26,a:1,tone:'#b3adcaff'}) },
+    chunk:(q, a) => { lie(); under(q.x,q.y,q.r*1.1); bodies.push({id:'crumb1',x:wx(q.x),z:wz(q.y),y:0,k:q.r/15,yaw:a+Math.PI/2,roll:(q.way ?? 0)/26,a:1,tone:'#b3adcaff'}) },
     dove:(q, a) => put('dove',q.x,q.y,{up:20+(calm ? 0 : Math.sin(time*7)*3),k:1.05,yaw:a,roll:calm ? 0 : Math.sin(time*13)*.2,dark:10})
   }
   const effects = {

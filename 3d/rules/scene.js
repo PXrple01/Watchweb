@@ -307,7 +307,7 @@ export function stage(tilt, most) {
         const a = i*2.399, v = 90+(i*37)%70, t = Math.min(s,.95), up = Math.max(0,(150+(i*53)%110)*t-290*t*t), q = ahead(o,a,o.r*.8+v*t*(1.5-.5*t)), r = (3.2+i%4*1.5)*Math.min(1,(1.5-s)/.35)
         if (r<1) continue
         lie(); under(q.x,q.y,r*1.2,.4)
-        bodies.push({id:'crumb'+i%3,x:wx(q.x),z:wz(q.y),y:(up+3)*U,k:r/20,yaw:a+t*5,roll:t*7,a:1,tone:(falls ? '#8a74d6' : o.c.slice(0,7))+'ff'})
+        bodies.push({id:'crumb'+i%3,x:wx(q.x),z:wz(q.y),y:(up+3+r*.75)*U,k:r/20,yaw:a+t*5,roll:t*7,a:1,tone:(falls ? '#8a74d6' : o.c.slice(0,7))+'ff'})
       }
     }
     trail(hero,mint)
@@ -462,7 +462,7 @@ export function stage(tilt, most) {
       if (s.look==='boomerang') { hoop(s.x,s.y,s.r*.8,s.c,5,.5,s.time*11); continue }
       lie(); under(s.x,s.y,s.r*.9,.4); fly()
       if (s.look==='spike') { solid([a,a+2.4,a-2.4].map((c, i) => { const q = ahead(s,c,s.r*(i ? 1.2 : 2)); return [q.x,q.y] }),s.c); ball(s.x,s.y,s.r*.3,'#fff3d6'); continue }
-      if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:3*U,k:s.r/15,yaw:Math.PI/2-a,roll:g.time*7,a:1,tone:'#b09677ff'}); continue }
+      if (s.look==='boulder') { bodies.push({id:'crumb2',x:wx(s.x),z:wz(s.y),y:0,k:s.r/15,yaw:a+Math.PI/2,roll:g.time*Math.min(14,Math.hypot(s.vx,s.vy)/s.r/1.27),a:1,tone:'#b09677ff'}); continue }
       fly(chest+s.r*.7); swift(s.x,s.y,a,Math.hypot(s.vx,s.vy),s.r,s.c); tail(s.x,s.y,a,s.r*3.2,s.r*.78,shade(s.c,.5)); fly()
       ball(s.x,s.y,s.r,s.c)
     }
@@ -489,7 +489,7 @@ export function stage(tilt, most) {
         for (const p of crumbs(f)) {
           if (p.r<1.3) continue
           lie(); under(p.x,p.y,p.r*1.2,.5*Math.max(.3,1-p.up/60))
-          bodies.push({id:'crumb'+p.i%3,x:wx(p.x),z:wz(p.y),y:(p.up+3)*U,k:p.r/20,yaw:p.turn,roll:0,a:1,flat:p.flat,tone:f.c.slice(0,7)+'ff'})
+          bodies.push({id:'crumb'+p.i%3,x:wx(p.x),z:wz(p.y),y:(p.up+3+p.r*.75*p.flat)*U,k:p.r/20,yaw:p.turn,roll:0,a:1,flat:p.flat,tone:f.c.slice(0,7)+'ff'})
         }
         continue
       }

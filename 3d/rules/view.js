@@ -29,8 +29,12 @@ function flush(everything) {
 let last = 0
 export function update(fight) {
   const now = performance.now(), set = {}, rolls = []
-  if (fight && now-last<30 && !hurry) return {on:roots.filter(open).map(r => r.id),set,gone:[],moves:moving(),rolls,art:[],full:false} // the bars around the fight do not need every picture
-  last = now; hurry = false
+  const rest = () => ({on:roots.filter(open).map(r => r.id),set,gone:[],moves:moving(),rolls,art:[],full:false})
+  if (fight && !hurry) { // the bars around the fight do not need every picture, and their work is spread over two: first every place, then the colours
+    if (now-last<30 && !half) return rest()
+    if (!half) { last = now; flush(); half = true; return rest() }
+  } else last = now
+  hurry = half = false
   flush()
   for (const o of world.repaint) for (const r of roots) if (r.o?.contains(o)) r.paint = true
   world.repaint.clear()
@@ -66,7 +70,7 @@ export function update(fight) {
   gone = []
   return out
 }
-let hurry = false
+let hurry = false, half = false
 export const soon = () => { hurry = true }
 
 // Things that stay in sight while the page scrolls: how far they are away from their place

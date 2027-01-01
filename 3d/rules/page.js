@@ -27,6 +27,15 @@ let stamps = 0 // every change gets its own number, so that none is overlooked
 let version = 0 // goes up when elements come, go or change. Until then every search has the same answer.
 // Something is different in this element, so everything around it has to look again. on: if it stands on the page
 export function touch(o, words) { version++; if (!words) world.looked++; const stamp = ++stamps; let top = o; for (; o; o = o.parentElement) { o.stamp3 = stamp; top = o } return top===body }
+// An attribute is different: only what stands next to the element or in it can look different now, so nothing else is asked again
+function differ(o, k) {
+  const old = world.looked
+  mark(o)
+  if (k==='class' || k==='id' || k==='hidden' || k==='disabled' || deep.has(k)) return
+  world.looked = old
+  if (k==='style') o.at3 = o.at4 = -1; else if (matters(o,k)) again(o.parentElement ?? o)
+}
+const again = o => { o.at3 = o.at4 = -1; for (const c of o.childNodes) if (c instanceof Element) again(c) }
 const mark = (o, words) => { const old = version; if (touch(o,words)) world.dirty.add(o); if (words) version = old }
 
 // --- What a selector means -------------------------------------------------------------------------------
@@ -42,6 +51,9 @@ const states = {
   fullscreen:o => world.full && o.parentElement===body
 }
 const more = (a, b) => [0,1,2].map(i => a[i]+b[i]), most = list => list.reduce((a, b) => (a[0]-b[0] || a[1]-b[1] || a[2]-b[2])>=0 ? a : b,[0,0,0])
+const homes = new Map() // attribute: what an element must have besides it, before a selector asks for it. null: nothing
+const deep = new Set() // attributes that something further up asks for, with :has()
+export const matters = (o, k) => { if (k==='class' || k==='id' || k==='hidden' || k==='disabled') return true; const h = homes.get(k); return !!h && (h.has(null) || h.has(o.tag) || o.classes().some(c => h.has('.'+c))) }
 export const valued = new Set(['id']) // attributes whose value matters for a selector, not only that they are there
 // loose: only the element itself and what is around it decide. Then all brothers that look the same have the same rules.
 // Answers with one row of steps for every part between commas. A row also knows how strong it is (weight),
@@ -51,9 +63,9 @@ export function parse(text) {
   let i = 0
   const list = []
   const inner = () => { let deep = 1, from = i; while (deep) { const c = text[i++]; if (c==='(') deep++; if (c===')') deep-- } return text.slice(from,i-1) }
-  let steps, tests, link, keys
+  let steps, tests, link, keys, asked = [], name3 = null // name3: a class or tag of the part that is being read
   const fresh = () => { steps = []; steps.weight = [0,0,0]; steps.loose = true; tests = []; link = ' '; keys = ['*'] }
-  const close = () => { if (tests.length) { steps.push({link,tests,keys}); steps.keys = keys } tests = []; keys = ['*'] }
+  const close = () => { for (const k of asked) { if (!homes.has(k)) homes.set(k,new Set()); homes.get(k).add(name3) } asked = []; name3 = null; if (tests.length) { steps.push({link,tests,keys}); steps.keys = keys } tests = []; keys = ['*'] }
   const add = (test, w, key) => { tests.push(test); steps.weight = more(steps.weight,w); if (key && keys[0]==='*') keys = key }
   fresh()
   while (text[i]===' ') i++
@@ -62,9 +74,10 @@ export function parse(text) {
     if (c===',') { close(); list.push(steps); fresh(); i++; while (text[i]===' ') i++; continue }
     if (' >+~'.includes(c)) { close(); link = ' '; while (i<text.length && ' >+~'.includes(text[i])) { if (text[i]!==' ') link = text[i]; i++ } if (link==='+' || link==='~') steps.loose = false; continue }
     if (c==='*') { tests.push(() => true); i++; continue }
-    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='), want = v?.replace(/^["']|["']$/g,''); if (want!==undefined) valued.add(k); add(o => want===undefined ? o.has(k) : o.get(k)===want,[0,1,0],['['+k]); i = end+1; continue }
+    if (c==='[') { const end = text.indexOf(']',i), [k,v] = text.slice(i+1,end).split('='), want = v?.replace(/^["']|["']$/g,''); asked.push(k); if (want!==undefined) valued.add(k); add(o => want===undefined ? o.has(k) : o.get(k)===want,[0,1,0],['['+k]); i = end+1; continue }
     const [, sign, name] = /^(\.|#|::?|)([\w-]+)/.exec(text.slice(i))
     i += sign.length+name.length
+    if (sign==='.' || !sign) name3 ??= sign+name
     if (sign==='.') add(o => o.classes().includes(name),[0,1,0],['.'+name])
     else if (sign==='#') add(o => o.get('id')===name,[1,0,0],['#'+name])
     else if (sign && ['before','after','placeholder'].includes(name)) { steps.pseudo = name; steps.weight = more(steps.weight,[0,0,1]); if (!tests.length) tests.push(() => true) }
@@ -74,7 +87,7 @@ export function parse(text) {
       if (name!=='is' && name!=='not') steps.loose = false
       if (name==='nth-child') add(o => nth(arg,(o.parentElement?.children.indexOf(o) ?? 0)+1),[0,1,0])
       else if (name==='nth-of-type') add(o => nth(arg,same(o).indexOf(o)+1),[0,1,0])
-      else if (name==='has') { const parts = parse(arg.replace(/^\s*>/,'')), direct = /^\s*>/.test(arg); add(o => direct ? o.children.some(k => fits(k,parts)) : inside(o,parts),most(parts.map(p => p.weight))) }
+      else if (name==='has') { for (const [,k] of arg.matchAll(/\[([\w-]+)/g)) deep.add(k); const parts = parse(arg.replace(/^\s*>/,'')), direct = /^\s*>/.test(arg); add(o => direct ? o.children.some(k => fits(k,parts)) : inside(o,parts),most(parts.map(p => p.weight))) }
       else { const parts = parse(arg), is = name!=='not'; if (!parts.every(p => p.loose)) steps.loose = false; add(o => fits(o,parts)===is,most(parts.map(p => p.weight)),is && parts.every(p => p.keys[0]!=='*') ? parts.flatMap(p => p.keys) : undefined) }
     } else if (sign) { steps.loose = false; add(states[name] ?? (() => false),[0,1,0]) }
     else add(o => o.tag===name,[0,0,1],[name])
@@ -132,8 +145,8 @@ export class Element {
     const own = this, styles = {}
     this.styles = styles
     this.style = new Proxy(styles,{
-      get:(_, k) => k==='setProperty' ? (n, v) => { if (styles[n]!==String(v)) { styles[n] = String(v); mark(own) } } : styles[k] ?? '',
-      set:(_, k, v) => { if (styles[k]!==String(v)) { styles[k] = String(v); k==='transform' ? world.rested.add(own) : mark(own) } return true }
+      get:(_, k) => k==='setProperty' ? (n, v) => { if (styles[n]!==String(v)) { styles[n] = String(v); differ(own,'style') } } : styles[k] ?? '',
+      set:(_, k, v) => { if (styles[k]!==String(v)) { styles[k] = String(v); k==='transform' ? world.rested.add(own) : differ(own,'style') } return true }
     })
   }
   get tagName() { return this.tag.toUpperCase() }
@@ -154,9 +167,9 @@ export class Element {
     if (this.attrs.get(k)===v) return
     this.attrs.set(k,v)
     this.keys3 = this.sign3 = null
-    mark(this)
+    differ(this,k)
   }
-  removeAttribute(k) { if (this.attrs.delete(k)) { this.keys3 = this.sign3 = null; mark(this) } }
+  removeAttribute(k) { if (this.attrs.delete(k)) { this.keys3 = this.sign3 = null; differ(this,k) } }
   toggleAttribute(k, on = !this.attrs.has(k)) { if (on!==this.attrs.has(k)) on ? this.setAttribute(k,'') : this.removeAttribute(k); return on }
   get className() { return this.get('class') ?? '' }
   set className(v) { this.setAttribute('class',v) }
@@ -174,7 +187,7 @@ export class Element {
     const was = this.childNodes.length
     this.childNodes = v ? [new Text(v)] : []
     for (const o of this.childNodes) o.parentElement = this
-    if (!was!==!v) world.looked++ // :empty
+    if (!was!==!v) again(this.closest('button') ?? this.parentElement ?? this) // :empty, only a button asks for it from further up
     mark(this,true)
   }
   get innerHTML() { return this.childNodes.map(write).join('') }

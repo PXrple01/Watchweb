@@ -254,7 +254,7 @@ Tests: „the film of a boss stays short …“, „the game remembers whether y
 - **Shop mit mehr als sechs Items:** zwei Reihen, kleinere Bilder, rechts bleiben 190 px für die Potions frei, aufgeklappt 420 px (`data-many`, `data-sips` in `style.css`). `shelf.gd` rückt die Kamera so nah heran, dass der Rand des Feldes unter der letzten Reihe liegt.
 - **Spind:** Eine Scheibe wächst beim Öffnen in alle Richtungen gleich. Nur in die Breite machte aus ihrer Kontur einen hohen schwarzen Balken. Die hinteren Figuren stehen in den Lücken, der Mond gleitet neben die Tafel, die kleinen Bilder sind vorher fertig.
 - **Töne:** In Menüs ist alles 11 dB leiser als im Kampf (`SOFT` in `sounds.gd`). Die Figurenwahl hat eigene, sehr leise Töne: `tick` und `settle`.
-- **Vollbild:** Die Windows-Version geht im Vollbild auf (`window/size/mode.windows` in `project.godot`).
+- **Vollbild:** Die Windows-Version geht im Vollbild auf (`window/size/mode.windows` in `project.godot`). Seit 19 im exklusiven.
 - **Gang der Gegner** (`3d/scripts/gait.gd`): 26 Gangarten, jeder Gegner und Boss hat zwei eigene. Wer nacheinander kommt, wechselt sich ab, und jeder geht in leicht anderem Takt. Der erste Gang des Schlägers ist der alte, der gefallen hat. Wer einen neuen Gegner baut, trägt ihn dort ein, ein Test passt darauf auf. Ansehen: `godot --path 3d res://tools/gaits.tscn -- bild.png ghost,hound`.
 
 ### [x] 16. Steinboden, Licht und schnelleres Zeichnen
@@ -287,6 +287,19 @@ Nur in 3D. Oben im Kampf steht neben dem Tempo, wie viele Bilder pro Sekunde es 
 - **Glätten** (`phase-shift/glide.js`, gilt für beide Fassungen): Die Regeln laufen mit 120 Schritten pro Sekunde, der Bildschirm zeigt seine Bilder, wann er will. Bei 144 Hz bewegte sich sonst in jedem fünften bis sechsten Bild nichts. `note` merkt sich vor dem letzten Schritt alle Orte, Winkel und Zeiten, `show` stellt für das Bild alles dazwischen und danach wieder zurück. Die Regeln merken davon nichts. Mehr als 40 Punkte in einem Schritt sind ein Sprung (Flash) und werden sofort gezeigt. Wer den Regeln eine neue Liste mit bewegten Dingen gibt, trägt sie in `lists` ein.
 - **Gleichmäßiger Takt** (nur 3D): `frame` bekommt von Godot in `by`, wie lange das letzte Bild gedauert hat, schon an den Bildschirm angeglichen. Danach läuft die Uhr der Regeln und Seiten (`pass` in `3d/rules/main.js`), nicht mehr nach der Uhr des Computers.
 - **Weiche Spuren** (nur 3D, `3d/rules/scene.js`): hinter Schüssen ab 480 Punkten pro Sekunde (`swift`), hinter dir und Gegnern ab 700 (`trail`) und nach einem Flash oder Sprung (`run:true` an einem `streak`). Gezeichnet mit `leaf`, `drop` 2: ohne Linie, läuft nach hinten und an den Seiten aus. Mit weniger Bewegung gibt es keine. Unschärfe über das ganze Bild gibt es mit Absicht nicht.
+
+### [x] 19. Nichts steckt im Boden, und weniger Ruckler
+
+Alles nur 3D. Ziel: 165 Hz, also höchstens 6 ms für ein Bild.
+
+- **Lose Dinge liegen auf:** `make/models.mjs` schreibt zu jeder Figur und jedem losen Ding die äußersten Punkte mit (`hulls`), `Bodies.low` sagt daraus, wie tief es gerade reicht. `_show_loose` in `field.gd` hebt alles so weit an, dass es auf dem Boden liegt: rollende Steine, Brocken, Krümel, weggeschleuderte Gegner. `y` in `scene.js` muss das nicht mehr ausrechnen.
+- Die Krümel (`crumb0` bis `crumb2` in `make/bits.mjs`) haben ihre Mitte bei 0 und drehen sich darum. Felsen rollen in die Richtung, in die sie fliegen, so schnell wie ihr Umfang es verlangt (höchstens 14 pro Sekunde).
+- Mehrere gleiche Dinge haben verschiedene Nummern (`stamp`), damit auch zwischen ihnen eine schwarze Linie ist. Nur solange sie wirklich ineinander stecken, fehlt sie an der Naht.
+- Prüfen: `tools/all.tscn` mit `sink=1` schreibt am Ende für alles auf, wie tief es höchstens im Boden war. `loose:` muss 0 sein, Figuren mit eigener Haltung ausgenommen.
+- **Seiten:** Ändert sich ein Attribut, wird nur neu gefragt, was neben dem Element oder darin steht (`differ` in `rules/page.js`), und gar nichts, wenn kein Selektor an dieser Stelle danach fragt (`matters`). Ausnahmen: `class`, `id`, `hidden`, `disabled` und alles, was in `:has()` vorkommt. Nach `:empty` darf weiter oben nur ein `button` fragen.
+- Der Spind wird nur noch auf der Startseite gesucht, nicht mehr in jedem Bild des Kampfes.
+- Die Leisten im Kampf werden auf zwei Bilder verteilt: erst die Plätze, dann die Farben (`half` in `rules/view.js`).
+- **Exklusives Vollbild** unter Windows (`project.godot` und `"full"` in `main.gd`).
 
 ## Regeln und Zeichnung sind getrennt
 

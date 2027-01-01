@@ -141,7 +141,7 @@ const acts = {
       for (const k of ['ground','air']) rows[o.id3+k] = s[k].row.subarray(0,cap(s[k].n)*20)
     }
     if (world.dirty.size) { counter(); leaving() }
-    const now = mode(), team = now==='start' ? locker() : locker() && null, dirty = world.dirty.size, pages = update(now==='play'), behind = stage(now,dirty), orders = world.orders.splice(0)
+    const now = mode(), team = now==='start' ? locker() : null, dirty = world.dirty.size, pages = update(now==='play'), behind = stage(now,dirty), orders = world.orders.splice(0)
     return {scene:scene && {...scene,ground:main.ground.n,air:main.air.n,size:main.size},small,pages,gauge:gauge(),orders,loud:loudness(),mode:now,stage:behind,team}
   },
   size({width, height, touch, calm, sharp}) {
