@@ -1,6 +1,6 @@
 # Phase Shift – Übergabe
 
-Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind (Claude und Codex). Die Regeln aus `AGENTS.md` im Hauptordner gelten weiter.
+Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind (Claude und Codex). Die Regeln aus `AGENTS.md` im Hauptordner gelten weiter. **Zuerst `phase-shift/STAND.md` lesen:** wo wir stehen, was gewünscht ist und was schon schiefging.
 
 ## Zwei Fassungen
 
@@ -9,7 +9,7 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 | Classic, im Browser | `phase-shift/` | online, bleibt wie sie ist |
 | Phase Shift 3D, Godot 4.8, für Windows | `3d/` | wird weitergebaut, von **Claude**, nicht mehr von Codex. Eine ältere Fassung ist online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/` und bleibt, wie sie ist |
 
-- Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht.
+- Die Person, der das Spiel gehört, hat Codex am 31.12.2026 von der 3D-Fassung abbestellt. Codex ändert in `3d/` nichts, außer es wird ausdrücklich gewünscht. Seit dem 1.1.2027 soll Codex aber immer auf demselben Stand sein wie Claude. Dafür gibt es `STAND.md`, und beide halten die Datei aktuell.
 - Classic gibt Regeln, Zahlen und Texte vor. Dateien der 3D-Fassung kommen nie in `phase-shift/`.
 
 ## So ist die 3D-Fassung gebaut
@@ -25,8 +25,9 @@ Für alle, die an Phase Shift arbeiten, auch wenn mehrere gleichzeitig dran sind
 
 ## Wo gearbeitet wird
 
+- **Der neueste Stand** liegt im Repo `pxrple01/Watchweb` auf dem Zweig `claude/keen-einstein-vi2tgs`, auch für `phase-shift/`. Der Projektordner unten und `main` sind älter. Wer dort weiterarbeitet, holt sich zuerst diesen Zweig.
 - Claude und Codex arbeiten zusammen im Projektordner `Phase-Shift` auf dem Computer der Person, der das Spiel gehört, mit der App Orca. Er enthält nur dieses Spiel und ist ein eigenes Git-Projekt. Sein Platz auf GitHub ist `PXrple01/Phase-Shift-`.
-- Online kommt das Spiel aus dem Repo `pxrple01/Watchweb`. Diese drei sind an beiden Orten gleich: `phase-shift/`, `phase.test.js` und `checks/phase.mjs`. Geändert wird im Projektordner, danach werden die drei nach Watchweb übertragen. Dort gilt dessen `AGENTS.md`: alle Tests, dann `main` und `gh-pages`.
+- Online kam das Spiel bisher aus dem Repo `pxrple01/Watchweb`, inzwischen wird von Phase Shift nichts mehr veröffentlicht. Diese drei sind an beiden Orten gleich: `phase-shift/`, `phase.test.js` und `checks/phase.mjs`. Geändert wird im Projektordner, danach werden die drei nach Watchweb übertragen. Dort gilt dessen `AGENTS.md`: alle Tests, dann nur auf den Arbeitszweig.
 - Hat sich in Watchweb inzwischen etwas geändert, kommt das zuerst in den Projektordner. Nichts blind überschreiben.
 
 ## Damit sich niemand in die Quere kommt
@@ -261,7 +262,7 @@ Tests: „the film of a boss stays short …“, „the game remembers whether y
 
 **Aussehen (nur 3D)**
 
-- **Boden:** gehauene Steinplatten mit tiefen Fugen, abgenutzten Kanten, einem Rahmen aus langen Steinen und einem gemeißelten Zeichen für jeden der fünf Orte. Der Stein (768 × 768) und die Zeichen (je 640 × 640) entstehen in `3d/make/floors.mjs` und liegen in `3d/models/floors.bin`. Gezeichnet wird er in `3d/shaders/floor.gdshader`. Welches Zeichen ein Ort hat, steht als `sign` in `LOOKS` (`land.gd`).
+- **Boden:** gehauene Steinplatten mit tiefen Fugen, abgenutzten Kanten, einem Rahmen aus langen Steinen und einem gemeißelten Zeichen für jeden der fünf Orte. Seit Punkt 20 sind die Fugen und Zeichen echt und nicht mehr gezeichnet.
 - **Licht:** überall eine Richtung, von links oben (Sonne `(-50, -50, 0)` in `land.gd`, Lampe in `toy.gdshaderinc`). Knete ist matt, ihre Schattenseite bleibt farbig, und die Grenze zum Schatten ist etwas wärmer (`comic.gdshader`). Wer Licht dazubaut, nimmt dieselbe Richtung.
 
 **Schneller, ohne dass sich etwas ändert**
@@ -301,6 +302,17 @@ Alles nur 3D. Ziel: 165 Hz, also höchstens 6 ms für ein Bild.
 - Die Leisten im Kampf werden auf zwei Bilder verteilt: erst die Plätze, dann die Farben (`half` in `rules/view.js`).
 - **Exklusives Vollbild** unter Windows (`project.godot` und `"full"` in `main.gd`).
 
+### [x] 20. Echte Rillen im Steinboden
+
+Nur 3D. Vorher waren Fugen und Zeichen nur mit Licht und Schatten aufgemalt, das sah man im Startmenü.
+
+- **Modell:** `3d/make/slabs.mjs` baut für jeden Ort einen Boden aus einzelnen Steinen: runde Kanten, Fugen 0,2 Meter tief, eingeschnittene Zeichen und Muster bis 0,135 Meter tief, in einigen Steinen ein Riss. Jeder Stein liegt ein klein wenig anders. Wie eine Kante von der Seite aussieht, steht in `JOINT` und `CUT`: Abstand und Höhe.
+- Nichts ragt über 0 hinaus. Darauf verlassen sich Figuren, Schatten und Warnkreise.
+- Die Formen der fünf Zeichen stehen in `signs` in `3d/make/floors.mjs`. Dort entsteht auch die raue Oberfläche (`models/floors.bin`).
+- **Dateien:** `models/floor-<ort>-wide.bin` und `-tall.bin`, etwa 85.000 Dreiecke und 0,9 MB. `npm run build` schreibt sie nur neu, wenn sich `floors.mjs` oder `slabs.mjs` ändert, das dauert dann etwa eine Minute. `_floor` in `land.gd` lädt den Boden eines Ortes erst, wenn er gebraucht wird (etwa 17 ms, beim Wechsel des Ortes).
+- **Licht:** Wie viel Himmel und Sonne in eine Rille kommt, ist für jede Ecke schon ausgerechnet. Der Boden braucht deshalb keinen eigenen Schatten. Die Richtung der Sonne steht als `SUN` in `slabs.mjs` und muss zu `land.gd` passen.
+- `shaders/floor.gdshader` gibt nur noch Farbe, raue Oberfläche und Licht und liest weniger aus Bildern als vorher. Wer flach über den Boden schaut, sieht dunklere Rillen (`v.y`), sonst wirkt das Startmenü unruhig.
+
 ## Regeln und Zeichnung sind getrennt
 
 Die Regeln brauchen keinen Browser und laufen auch in Node. Wer sie verstehen will, fängt damit an:
@@ -325,6 +337,7 @@ Zeichnung und Seiten: `draw.js`, `figures.js`, `ink.js`, `stage.js`, `style.css`
 
 ## Prüfen
 
+- Alle Prüfungen mit fertigen Befehlen: Tabelle in `STAND.md`, Programme in `3d/checks/`.
 - `npm run build`, dann `node --test` im Hauptordner.
 - `node checks/phase.mjs 8 0.7` lässt einen Test-Spieler spielen und zeigt, ob das Spiel zu leicht oder zu schwer geworden ist.
 - `node 3d/make/check.mjs` probiert in den Regeln der 3D-Fassung jedes Item, jede Kombo, jede Fähigkeit, jeden Gegner, jeden Raum und jede besondere Welle aus. Mit einem Namen dahinter nur eine Gruppe, zum Beispiel `combos`. Dasselbe mit echtem Bild macht `3d/tools/all.tscn`.

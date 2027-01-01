@@ -46,8 +46,9 @@ Diese Datei gilt für das ganze Repo. Sie ist kurz und verweist auf alles Weiter
 
 - Das Spiel liegt in `phase-shift/` und ist eine eigene Seite: `https://pxrple01.github.io/Watchweb/phase-shift/`. In PurpleOS kommt es nicht mehr vor, und es benutzt nichts aus den anderen Ordnern.
 - Alle Regeln oben gelten auch hier, bis auf das Veröffentlichen: **Von Phase Shift wird nichts mehr nach `main` oder `gh-pages` hochgeladen.** Die Person, der das Spiel gehört, will nur noch die Windows-Version. Beide Browser-Seiten bleiben, wie sie sind. Die Arbeit liegt auf dem Arbeitszweig, und die Person bekommt das Spiel als Zip.
-- An dem Spiel arbeiten Claude und Codex. Die Fassung in 3D liegt in `3d/` und online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Lies vor der ersten Änderung `phase-shift/AGENTS.md`: was schon entschieden ist, wie die Teile zusammenhängen und wie die 3D-Fassung gebaut ist. Die 3D-Fassung macht Claude.
+- An dem Spiel arbeiten Claude und Codex. Die Fassung in 3D liegt in `3d/` und online unter `https://pxrple01.github.io/Watchweb/phase-shift-3d/`. Lies vor der ersten Änderung zuerst `phase-shift/STAND.md` (der ganze aktuelle Stand, alle Wünsche, offene Punkte und der richtige Zweig) und dann `phase-shift/AGENTS.md`: was schon entschieden ist, wie die Teile zusammenhängen und wie die 3D-Fassung gebaut ist. Die 3D-Fassung macht Claude.
 - Jede Neuerung am Spiel kommt im selben Commit in die Liste „Was die 3D-Fassung nachholen muss“ in `phase-shift/AGENTS.md`: was sich ändert, mit allen Zahlen, und wo es im Code steht.
+- Am Ende jeder Arbeit am Spiel wird `phase-shift/STAND.md` angepasst und mit hochgeladen, damit Claude und Codex immer dasselbe wissen.
 - `npm run build` schreibt für das Spiel `phase-shift/files.json` neu. Auch diese Datei gehört mit in den Commit.
 
 ## Landkarten neu zeichnen

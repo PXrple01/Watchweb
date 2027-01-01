@@ -87,3 +87,15 @@ test('every enemy has two ways to walk that no other kind has', async () => {
     for (const way of ways[id]) { assert.ok(gaits.has(way[0]),way[0]); assert.ok(!seen.has(way.join()),id+' walks like someone else'); seen.add(way.join()) }
   }
 })
+
+test('3D: the floor of every place has real cuts and nothing stands out of it', async () => {
+  const { gunzipSync } = await import('node:zlib'), { signs } = await import('./3d/make/floors.mjs')
+  for (const id in signs) for (const shape of ['wide','tall']) {
+    const file = readFileSync(new URL(`./3d/models/floor-${id}-${shape}.bin`,import.meta.url)), data = gunzipSync(file.subarray(4)), n = data.readUInt32LE(0), count = data.readUInt32LE(4)
+    assert.equal(data.length,8+n*20+count*4)
+    let low = 0, top = -1, last = 0
+    for (let i = 0; i<n; i++) { const y = data.readFloatLE(8+i*12+4); low = Math.min(low,y); top = Math.max(top,y) }
+    for (let i = 0; i<count; i++) last = Math.max(last,data.readUInt32LE(8+n*20+i*4))
+    assert.ok(low<-.19 && top<=0 && last===n-1 && count/3<100000,id+' '+shape)
+  }
+})

@@ -1,4 +1,5 @@
 // Makes everything the 3D version needs out of the browser version: npm run build in the main folder does it.
+import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -24,10 +25,15 @@ write('rules/all.js',bundle(rule('main.js'),setup))
   }
 }
 for (const dir of ['items','fonts','models']) mkdirSync(here(dir),{recursive:true})
-// The stone of the field and its carved signs, only when they have changed
+// The floor of every place, lying and upright, and the surface of its stone. Only when they have changed: that takes a minute
 {
-  const mark = made.floors, list = JSON.parse(readFileSync(here('models/made.txt'),'utf8'))
-  if (list.floors!==mark || !existsSync(here('models/floors.bin'))) { write('models/floors.bin',small((await import('./make/floors.mjs')).floors())); write('models/made.txt',JSON.stringify({...list,floors:mark})) }
+  const mark = made.floors, list = JSON.parse(readFileSync(here('models/made.txt'),'utf8')), {signs,stone} = await import('./make/floors.mjs')
+  const all = Object.keys(signs).flatMap(id => ['wide','tall'].map(shape => [here(`models/floor-${id}-${shape}.bin`),id,shape]))
+  if (list.floors!==mark || !existsSync(here('models/floors.bin')) || all.some(([file]) => !existsSync(file))) {
+    write('models/floors.bin',small(stone()))
+    await Promise.all([0,1,2,3].map(i => new Promise((done, fail) => execFile(process.execPath,[here('make/slabs.mjs'),...all.filter((_, k) => k%4===i).flat()],e => e ? fail(e) : done()))))
+    write('models/made.txt',JSON.stringify({...list,floors:mark}))
+  }
 }
 // The dents of the clay on the pages: 128 x 128 points that fit together at all sides
 {
